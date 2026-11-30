@@ -1,6 +1,5 @@
 import Cocoa
 import Carbon
-import os.log
 
 class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                        ContextCapturerDelegate, VariantHandlerDelegate {
@@ -39,10 +38,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     /// Last error from `LLMServiceDelegate` for the active shortcut LLM call.
     private var lastShortcutLlmError: String?
 
-    private let logger = OSLog(
-        subsystem: "com.makeitsoundnatural.macos",
-        category: "ShortcutHandler"
-    )
+    private let appLog = AppLog(category: "ShortcutHandler")
 
     static var defaultCustomizablePrompt: String {
         PromptTemplates.defaultCustomizablePrompt
@@ -52,15 +48,17 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     ///   - methodChannelHandler: Flutter bridge; `nil` only for unit tests.
     ///   - statusBubble: Injected bubble; default is `StatusBubble.shared`.
     ///   - contextCollector: App context and screenshot capture.
+    ///   - requestRecorder: Records shortcut and Rewrite requests when enabled.
     init(
         methodChannelHandler: MethodChannelHandler? = nil,
         statusBubble: StatusBubbleControlling = StatusBubble.shared,
-        contextCollector: ContextSourceCollector = ContextSourceCollector()
+        contextCollector: ContextSourceCollector = ContextSourceCollector(),
+        requestRecorder: RequestRecorder?
     ) {
         self.methodChannelHandler = methodChannelHandler
         self.statusBubble = statusBubble
         self.contextCollector = contextCollector
-        self.llmService = LLMService()
+        self.llmService = LLMService(recorder: requestRecorder)
         self.contextCapturer = ContextCapturer()
         self.variantHandler = VariantHandler()
 
@@ -122,7 +120,9 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
             // Surface the failure instead of reporting an empty success:
             // the Dart side turns an error into the auth-failure banner, and
             // a nil body with no error reads as "the model returned nothing".
-            self.llmService.processText(text, config: config) { fullContent, error in
+            self.llmService.processText(
+                text, config: config, origin: .rewrite
+            ) { fullContent, error, _ in
                 if fullContent == nil {
                     completion(nil, error ?? "Request failed. Try again.")
                 } else {
@@ -154,14 +154,6 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         self.methodChannelHandler?.onEnableShortcuts = { [weak self] in
             self?.shortcutManager?.enableShortcuts()
         }
-    }
-
-    private func log(_ message: String) {
-        os_log("%{private}@", log: logger, type: .debug, message)
-        #if DEBUG
-        let timestamp = Date().timeIntervalSince1970
-        print("⏱️ [\(String(format: "%.3f", timestamp))] \(message)")
-        #endif
     }
 
     func registerShortcut() {
@@ -218,7 +210,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
             return nil
         }
         let mode = methodChannelHandler?.getAccessibilityContextMode() ?? .off
-        log("App context mode: \(mode.rawValue)")
+        appLog.log("App context mode: \(mode.rawValue)")
         return contextCollector.startAccessibilityCapture(
             AccessibilityContextRequest(
                 mode: mode,
@@ -233,7 +225,10 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     private func validateEditability() -> Bool {
         let editabilityResult = AccessibilityHelper.checkFocusedElementIsEditable()
         if !editabilityResult.isEditable {
-            log("Focused element is not editable: \(editabilityResult.reason ?? "unknown reason")")
+            appLog.log(
+                "Focused element is not editable: " +
+                (editabilityResult.reason ?? "unknown reason")
+            )
             methodChannelHandler?.sendNotEditable(
                 editabilityResult.reason ?? "Focus on a text field to use this shortcut"
             )
@@ -254,15 +249,18 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                 self.lastActiveWindowID = AccessibilityHelper.focusedWindowID(
                     for: frontApp
                 )
-                self.log("Active app captured: \(self.lastActiveAppBundleId ?? "unknown")")
+                self.appLog.log(
+                    "Active app captured: " +
+                    (self.lastActiveAppBundleId ?? "unknown")
+                )
                 let windowID = self.lastActiveWindowID.map(String.init)
                     ?? "unknown"
-                self.log("Active window id captured: \(windowID)")
+                self.appLog.log("Active window id captured: \(windowID)")
             }
 
             self.lastCursorPosition = NSEvent.mouseLocation
             if let cursorPos = self.lastCursorPosition {
-                self.log("Cursor position captured: \(cursorPos)")
+                self.appLog.log("Cursor position captured: \(cursorPos)")
                 self.statusBubble.show(at: cursorPos, state: .processing)
             }
         }
@@ -271,7 +269,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     private func performTextCaptureAndProcess(
         accessibilityCapture: PendingAccessibilityContextCapture?
     ) {
-        log("Starting text capture sequence")
+        appLog.log("Starting text capture sequence")
 
         ClipboardService.captureSelectedText(
             simulateKeyPress: { [weak self] in
@@ -285,10 +283,13 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                     return
                 }
 
-                self.log("Text captured (length: \(selectedText.count)). Sending to UI.")
+                self.appLog.log(
+                    "Text captured (length: \(selectedText.count)). " +
+                    "Sending to UI."
+                )
                 self.methodChannelHandler?.sendTextCaptured(selectedText)
 
-                self.log("Calling OpenAI API...")
+                self.appLog.log("Calling OpenAI API...")
                 guard let apiKey = self.methodChannelHandler?.getApiKey(),
                       let model = self.methodChannelHandler?.getModel() else {
                     self.handleCaptureFailure(captureResult.previousContent)
@@ -310,7 +311,9 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                     guard let self = self else { return }
                     let screenshotMode = self.methodChannelHandler?
                         .getScreenshotContextMode() ?? .off
-                    self.log("Screenshot context mode: \(screenshotMode.rawValue)")
+                    self.appLog.log(
+                        "Screenshot context mode: \(screenshotMode.rawValue)"
+                    )
                     let collected = await self.contextCollector.collect(
                         accessibility: accessibilityCapture,
                         copiedText: selectedText,
@@ -361,23 +364,26 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                         defaultVariant: defaultVariant,
                         config: config,
                         previousClipboard: captureResult.previousContent,
-                        debugEntry: collected.debugEntry
+                        capture: collected.capture
                     )
                 }
             }
         )
     }
 
-    private func startLlmProcessing(
+    /// Sends the captured selection and pastes the variant if focus permits.
+    func startLlmProcessing(
         selectedText: String,
         defaultVariant: String,
         config: LLMService.Configuration,
         previousClipboard: String?,
-        debugEntry: URL?
+        capture: RequestCapture?
     ) {
         shortcutLlmInvocationActive = true
         lastShortcutLlmError = nil
-        llmService.processText(selectedText, config: config) { fullContent, _ in
+        llmService.processText(
+            selectedText, config: config, origin: .shortcut(capture: capture)
+        ) { fullContent, _, record in
             let savedError = self.lastShortcutLlmError
             self.shortcutLlmInvocationActive = false
             self.lastShortcutLlmError = nil
@@ -389,16 +395,10 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                 let message = fullContent == nil
                     ? savedError ?? "Request failed. Try again."
                     : "The model returned an empty rewrite."
-                self.contextCollector.recordResponse(
-                    .init(
-                        selectedText: selectedText,
-                        model: config.model,
-                        fullContent: fullContent,
-                        selectedVariant: nil,
-                        error: message
-                    ),
-                    in: debugEntry
-                )
+                if let fullContent {
+                    // The service finished this record without an error.
+                    record?.finish(content: fullContent, error: message)
+                }
                 self.handleLlmFailure(
                     previousClipboard: previousClipboard,
                     message: message
@@ -406,24 +406,18 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                 return
             }
 
-            self.contextCollector.recordResponse(
-                .init(
-                    selectedText: selectedText,
-                    model: config.model,
-                    fullContent: fullContent,
-                    selectedVariant: variant,
-                    error: nil
-                ),
-                in: debugEntry
-            )
-
             let processingContext = VariantHandler.ProcessingContext(
                 fullContent: fullContent,
                 correctedText: variant,
                 previousClipboard: previousClipboard,
                 lastActiveAppBundleId: self.lastActiveAppBundleId,
-                simulateKeyPress: self.simulateKeyPress,
-                log: self.log
+                simulateKeyPress: { keyCode, flags in
+                    self.simulateKeyPress(keyCode: keyCode, flags: flags)
+                    // Recorded where the paste is sent: VariantHandler skips
+                    // the paste when the frontmost app changed.
+                    record?.setPastedVariant(variant)
+                },
+                log: self.appLog.log
             )
 
             self.variantHandler.handleProcessingResult(processingContext)
@@ -431,7 +425,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     }
 
     private func handleCaptureFailure(_ previousClipboard: String?) {
-        log("Error: No text selected or copy failed")
+        appLog.log("Error: No text selected or copy failed")
         methodChannelHandler?.sendError("No text selected or copy failed")
         DispatchQueue.main.async {
             self.statusBubble.hide()
@@ -444,7 +438,8 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     /// LLM or network failure after text was captured (not a capture failure).
     /// `sendError` was already sent from `LLMServiceDelegate`.
     private func handleLlmFailure(previousClipboard: String?, message: String) {
-        log("LLM request failed: \(message)")
+        appLog.log("LLM request failed")
+        appLog.debugOnly("LLM request failed: \(message)")
         DispatchQueue.main.async {
             self.statusBubble.updateState(.error(message: message))
         }
@@ -469,7 +464,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     // MARK: - ShortcutManagerDelegate
 
     func shortcutManager(_ manager: ShortcutManager, didTriggerHotKeyWithID id: UInt32) {
-        log("Shortcut triggered with ID: \(id)")
+        appLog.log("Shortcut triggered with ID: \(id)")
         dispatcher.dispatch(shortcutID: id)
     }
 
@@ -481,7 +476,12 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         isAuthenticationFailure: Bool,
         provider: String
     ) {
-        log("LLM Service Error: \(error)")
+        appLog.log(
+            "LLM service reported an error " +
+            "(auth failure: \(isAuthenticationFailure), " +
+            "provider: \(provider))"
+        )
+        appLog.debugOnly("LLM Service Error: \(error)")
         if shortcutLlmInvocationActive {
             lastShortcutLlmError = error
         }
@@ -496,42 +496,44 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
     func llmService(_ service: LLMService, didReceiveTimingData: (String, TimeInterval)) {
         let (model, duration) = didReceiveTimingData
-        log("LLM timing - Model: \(model), Duration: \(duration)s")
+        appLog.log("LLM timing - Model: \(model), Duration: \(duration)s")
         methodChannelHandler?.sendTimingData(model: model, seconds: duration)
     }
 
     // MARK: - ContextCapturerDelegate
 
     func contextCapturer(_ capturer: ContextCapturer, didCaptureText text: String, replace: Bool) {
-        log("Context captured (length: \(text.count), replace: \(replace))")
+        appLog.log(
+            "Context captured (length: \(text.count), replace: \(replace))"
+        )
         methodChannelHandler?.sendStoreContext(text: text, replace: replace)
     }
 
     func contextCapturer(_ capturer: ContextCapturer, didFailWithError error: String) {
-        log("Context capture error: \(error)")
+        appLog.log("Context capture error: \(error)")
         methodChannelHandler?.sendError(error)
     }
 
     func contextCapturer(_ capturer: ContextCapturer, didFailWithNotEditable reason: String) {
-        log("Not editable: \(reason)")
+        appLog.log("Not editable: \(reason)")
         methodChannelHandler?.sendNotEditable(reason)
     }
 
     // MARK: - VariantHandlerDelegate
 
     func variantHandler(_ handler: VariantHandler, didGenerateVariants content: String) {
-        log("Variants generated (length: \(content.count))")
+        appLog.log("Variants generated (length: \(content.count))")
         methodChannelHandler?.sendVariantsGenerated(content)
     }
 
     func variantHandler(_ handler: VariantHandler, didFailWithError error: String) {
-        log("Variant handler error: \(error)")
+        appLog.log("Variant handler error: \(error)")
         methodChannelHandler?.sendError(error)
     }
 
     func variantHandler(_ handler: VariantHandler, didChangeWindow: Bool) {
         if didChangeWindow {
-            log("Window changed during processing")
+            appLog.log("Window changed during processing")
             methodChannelHandler?.sendStatus("window_changed")
         }
     }
@@ -543,7 +545,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         inApp bundleId: String?
     ) {
         guard didCompleteSuccessfully else { return }
-        log("Processing completed successfully")
+        appLog.log("Processing completed successfully")
 
         // Only this branch actually pastes, so only it may authorise a later
         // undo. Arrives on the URLSession callback thread; hop to the queue

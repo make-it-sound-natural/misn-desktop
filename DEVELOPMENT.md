@@ -78,17 +78,47 @@ under `macos/`.
 
 ```bash
 make start
-# Without the debug savers:
+# To use the saved diagnostics setting:
 # flutter run -d macos --no-pub
 ```
 
-`make start` turns on two debug savers (`MISN_SAVE_SCREENSHOT_CONTEXT=1`,
-`MISN_SAVE_ACCESSIBILITY_CONTEXT=1`). Each shortcut run writes the screenshot
-and a JSON with the App context read, including the field text and the text
-above it (other people's messages in a chat), the selected text and the
-model's variants, under
-`~/Library/Application Support/Make It Sound Natural/`. The last 20 files are
-kept. Use `flutter run` when that text should not reach the disk.
+`make start` sets `MISN_SAVE_SCREENSHOT_CONTEXT=1` and
+`MISN_SAVE_ACCESSIBILITY_CONTEXT=1`. In debug builds, either variable enables
+local records for every request from the global shortcut and the Rewrite
+screen. You can enable the same records in any build under **Settings ›
+Advanced › Diagnostic logs**.
+
+The newest 20 requests are kept in
+`~/Library/Logs/Make It Sound Natural/requests/`.
+
+- `<timestamp>-<source>.json` contains app and request metadata, the final
+  system prompt, the user's text, and the model's full answer or the error.
+  When App context was read, the record includes available field and nearby
+  text. A shortcut that pasted a variant also records the pasted text.
+- `<timestamp>-<source>.jpg` contains the screenshot when the request sent one.
+  It is removed together with its JSON record when that record ages out.
+
+The source is `shortcut` or `rewrite`. The timestamp uses UTC with
+milliseconds and hyphens in place of colons, as in
+`2026-11-24T10-15-02.123Z-shortcut.json`. In a debug build, set
+`MISN_DIAGNOSTICS_DIR` to use a different diagnostics root for `requests/`
+and the app log files.
+
+The app writes `app.log` in `~/Library/Logs/Make It Sound Natural/` only
+while **Diagnostic logs** is on. The `MISN_SAVE_*` variables enable request
+records only. Each log line uses `<ISO-8601 time> [<category>] <message>`
+with a UTC timestamp in milliseconds, such as `2026-11-24T10:15:02.123Z`.
+Once `app.log` reaches 1 MB, the next write moves it to `app.1.log`,
+replacing the previous copy, and starts a fresh `app.log`.
+
+Use one `AppLog` per Swift type. Use `log` for facts such as counts,
+timings, and error codes. Use `debugOnly` for user text, model output,
+keys, and provider messages. Use `getLogger` in Dart. Its records reach
+the same `app.log` on macOS.
+
+The old `DebugAccessibilityContext` and `DebugScreenshotContext` folders under
+`~/Library/Application Support/Make It Sound Natural/` hold only historical
+captures and can be deleted by hand.
 
 `make start` also copies its console output to
 `~/Library/Logs/Make It Sound Natural/start-<YYYYMMDD-HHMMSS>.log`, one file

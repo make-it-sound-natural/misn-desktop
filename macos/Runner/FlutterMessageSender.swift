@@ -2,6 +2,7 @@ import FlutterMacOS
 
 /// Helper for sending messages to Flutter via method channel
 class FlutterMessageSender {
+    private let appLog = AppLog(category: "FlutterMessageSender")
     private let channel: FlutterMethodChannel
 
     init(channel: FlutterMethodChannel) {
@@ -59,24 +60,16 @@ class FlutterMessageSender {
     }
 
     func sendOpenSettings() {
-        #if DEBUG
-        print("🔵 FlutterMessageSender: sendOpenSettings() called")
-        #endif
+        appLog.log("sendOpenSettings() called")
         DispatchQueue.main.async {
-            #if DEBUG
-            print("🔵 FlutterMessageSender: invoking 'openSettings' on channel")
-            #endif
+            self.appLog.log("invoking 'openSettings' on channel")
             self.channel.invokeMethod("openSettings", arguments: nil)
-            #if DEBUG
-            print("🔵 FlutterMessageSender: 'openSettings' invoked")
-            #endif
+            self.appLog.log("'openSettings' invoked")
         }
     }
 
     func sendTimingData(model: String, seconds: Double) {
-        #if DEBUG
-        print("FlutterMessageSender: sendTimingData - model: \(model), seconds: \(seconds)")
-        #endif
+        appLog.log("sendTimingData - model: \(model), seconds: \(seconds)")
         let args: [String: Any] = ["model": model, "seconds": seconds]
         DispatchQueue.main.async {
             self.channel.invokeMethod("onTimingData", arguments: args)

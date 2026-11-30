@@ -1,15 +1,11 @@
 import Foundation
-import os.log
 
 /// Anthropic's native Messages API with structured outputs, so a completed
 /// reply is the four-variant JSON; refusal and max_tokens replies are not.
 struct AnthropicMessagesFormat: LLMWireFormat {
     private static let messagesUrl = "https://api.anthropic.com/v1/messages"
 
-    private static let logger = OSLog(
-        subsystem: "com.makeitsoundnatural.macos",
-        category: "AnthropicMessagesFormat"
-    )
+    private static let appLog = AppLog(category: "AnthropicMessagesFormat")
 
     func makeRequest(
         text: String,
@@ -61,7 +57,7 @@ struct AnthropicMessagesFormat: LLMWireFormat {
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
             return request
         } catch {
-            Self.log(
+            Self.appLog.log(
                 "Error: Failed to encode payload: \(error.localizedDescription)"
             )
             return nil
@@ -93,7 +89,7 @@ struct AnthropicMessagesFormat: LLMWireFormat {
             }
             return .success(variants.markerContent)
         case "refusal":
-            Self.log(
+            Self.appLog.log(
                 "Refusal category: \(response.stopDetails?.category ?? "none")"
             )
             return .failure(.init(message: "Claude declined to rewrite this text."))
@@ -165,19 +161,12 @@ struct AnthropicMessagesFormat: LLMWireFormat {
     private func unexpectedResponse(
         _ data: Data
     ) -> Result<String, LLMResponseFailure> {
-        Self.log(
+        Self.appLog.log("Error: Unexpected response body: \(data.count) bytes")
+        Self.appLog.debugOnly(
             "Error: Unexpected response body: " +
             (String(data: data, encoding: .utf8) ?? "<\(data.count) bytes>")
         )
         return .failure(.init(message: "Unexpected response from Anthropic."))
-    }
-
-    private static func log(_ message: String) {
-        os_log("%{private}@", log: logger, type: .debug, message)
-        #if DEBUG
-        let timestamp = Date().timeIntervalSince1970
-        print("⏱️ [\(String(format: "%.3f", timestamp))] \(message)")
-        #endif
     }
 }
 

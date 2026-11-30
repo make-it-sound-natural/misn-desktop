@@ -22,6 +22,10 @@ struct AccessibilityPermissionProbe {
 }
 
 class MethodChannelHandler {
+    let appLog = AppLog(category: "MethodChannelHandler")
+    let diagnosticsSettings: DiagnosticsSettings
+    let requestRecorder: RequestRecorder
+    let logFileSink: LogFileSink
     private var channel: FlutterMethodChannel
     private var messageSender: FlutterMessageSender
     private var provider: String = AppDefaults.apiProvider
@@ -37,7 +41,6 @@ class MethodChannelHandler {
     private var defaultVariant: String = AppDefaults.variant
     private var customPrompt: String = ""
     private var targetProfileId: String = "americanEnglish"
-    private var targetProfileName: String = "American English"
     private var targetProfileInstruction: String = "Rewrite in natural American English."
     private var targetProfileSelectionRequired: Bool = true
     private var screenshotContextMode: ScreenshotContextMode = .off
@@ -55,7 +58,15 @@ class MethodChannelHandler {
     var onDisableShortcuts: (() -> Void)?
     var onEnableShortcuts: (() -> Void)?
 
-    init(binaryMessenger: FlutterBinaryMessenger) {
+    init(
+        binaryMessenger: FlutterBinaryMessenger,
+        diagnosticsSettings: DiagnosticsSettings,
+        requestRecorder: RequestRecorder,
+        logFileSink: LogFileSink
+    ) {
+        self.diagnosticsSettings = diagnosticsSettings
+        self.requestRecorder = requestRecorder
+        self.logFileSink = logFileSink
         channel = FlutterMethodChannel(
             name: "com.makeitsoundnatural/shortcut",
             binaryMessenger: binaryMessenger
@@ -123,6 +134,11 @@ class MethodChannelHandler {
         "disableShortcuts": handleDisableShortcuts,
         "enableShortcuts": handleEnableShortcuts,
         "getDefaultPrompt": handleGetDefaultPrompt,
+        "getDiagnosticsEnabled": handleGetDiagnosticsEnabled,
+        "setDiagnosticsEnabled": handleSetDiagnosticsEnabled,
+        "showDiagnosticsFolder": handleShowDiagnosticsFolder,
+        "deleteDiagnostics": handleDeleteDiagnostics,
+        "appendLog": handleAppendLog,
         // Update-related methods
         "checkForUpdates": handleCheckForUpdates,
         "getAppVersion": handleGetAppVersion,
@@ -198,9 +214,7 @@ class MethodChannelHandler {
             result(FlutterError(code: "INVALID_ARGUMENT", message: "Provider must be a string", details: nil))
             return
         }
-        #if DEBUG
-        print("MethodChannelHandler: setProvider called with: \(prov)")
-        #endif
+        appLog.log("setProvider called with: \(prov)")
         provider = prov
         result(nil)
     }
@@ -360,9 +374,7 @@ class MethodChannelHandler {
             result(FlutterError(code: "INVALID_ARGUMENT", message: "Variant must be a string", details: nil))
             return
         }
-        #if DEBUG
-        print("MethodChannelHandler: setDefaultVariant called with: \(variant)")
-        #endif
+        appLog.log("setDefaultVariant called with: \(variant)")
         defaultVariant = variant
         result(nil)
     }
@@ -372,9 +384,7 @@ class MethodChannelHandler {
             result(FlutterError(code: "INVALID_ARGUMENT", message: "Prompt must be a string", details: nil))
             return
         }
-        #if DEBUG
-        print("MethodChannelHandler: setCustomPrompt called (length: \(prompt.count))")
-        #endif
+        appLog.log("setCustomPrompt called (length: \(prompt.count))")
         customPrompt = prompt
         result(nil)
     }
@@ -391,20 +401,16 @@ class MethodChannelHandler {
 
         targetProfileSelectionRequired = data["selectionRequired"] as? Bool ?? true
         targetProfileId = data["id"] as? String ?? "(none)"
-        targetProfileName = data["name"] as? String ?? "(none)"
 
         if let instruction = data["instruction"] as? String,
            !instruction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             targetProfileInstruction = instruction
         }
 
-        #if DEBUG
-        print(
-            "MethodChannelHandler: setTargetProfile id=\(targetProfileId), " +
-            "name=\(targetProfileName), " +
+        appLog.log(
+            "setTargetProfile id=\(targetProfileId), " +
             "selectionRequired=\(targetProfileSelectionRequired)"
         )
-        #endif
 
         result(nil)
     }
@@ -474,25 +480,17 @@ class MethodChannelHandler {
     }
 
     private func handleBringToForeground(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        #if DEBUG
-        print("🔵 MethodChannelHandler: bringToForeground called")
-        #endif
-        DispatchQueue.main.async {
+        appLog.log("bringToForeground called")
+        DispatchQueue.main.async { [appLog] in
             NSApp.activate(ignoringOtherApps: true)
             if let window = NSApp.mainWindow {
                 window.makeKeyAndOrderFront(nil)
-                #if DEBUG
-                print("🔵 MethodChannelHandler: Window brought to front")
-                #endif
+                appLog.log("Window brought to front")
             } else if let window = NSApp.windows.first {
                 window.makeKeyAndOrderFront(nil)
-                #if DEBUG
-                print("🔵 MethodChannelHandler: First window brought to front")
-                #endif
+                appLog.log("First window brought to front")
             } else {
-                #if DEBUG
-                print("🔵 MethodChannelHandler: No window found")
-                #endif
+                appLog.log("No window found")
             }
         }
         result(nil)
@@ -658,9 +656,7 @@ extension MethodChannelHandler {
 
 extension MethodChannelHandler {
     func getProvider() -> String {
-        #if DEBUG
-        print("MethodChannelHandler: getProvider returning: \(provider)")
-        #endif
+        appLog.log("getProvider returning: \(provider)")
         return provider
     }
     func getApiKey() -> String { apiKey }
@@ -671,28 +667,21 @@ extension MethodChannelHandler {
     func getCustomProviderBaseUrl() -> String { customProviderBaseUrl }
     func getContext() -> String { context }
     func getDefaultVariant() -> String {
-        #if DEBUG
-        print("MethodChannelHandler: getDefaultVariant returning: \(defaultVariant)")
-        #endif
+        appLog.log("getDefaultVariant returning: \(defaultVariant)")
         return defaultVariant
     }
     func getCustomPrompt() -> String { customPrompt }
     func getTargetProfileInstruction() -> String {
-        #if DEBUG
-        print(
-            "MethodChannelHandler: getTargetProfileInstruction " +
-            "returning id=\(targetProfileId), name=\(targetProfileName)"
+        appLog.log(
+            "getTargetProfileInstruction returning id=\(targetProfileId)"
         )
-        #endif
         return targetProfileInstruction
     }
     func requiresTargetProfileSelection() -> Bool {
-        #if DEBUG
-        print(
-            "MethodChannelHandler: requiresTargetProfileSelection " +
+        appLog.log(
+            "requiresTargetProfileSelection " +
             "returning: \(targetProfileSelectionRequired)"
         )
-        #endif
         return targetProfileSelectionRequired
     }
 
@@ -714,81 +703,4 @@ extension MethodChannelHandler {
     func sendNotEditable(_ reason: String) { messageSender.sendNotEditable(reason) }
     func sendOpenSettings() { messageSender.sendOpenSettings() }
     func sendTimingData(model: String, seconds: Double) { messageSender.sendTimingData(model: model, seconds: seconds) }
-}
-
-// MARK: - Update Method Handlers
-extension MethodChannelHandler {
-    func handleCheckForUpdates(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        #if DEBUG
-        print("MethodChannelHandler: checkForUpdates called")
-        #endif
-
-        // Set up the callback to receive the result
-        SparkleUpdater.shared.onUpdateCheckComplete = { success, error in
-            DispatchQueue.main.async {
-                if success {
-                    result(["success": true, "error": NSNull()])
-                } else {
-                    result(["success": false, "error": error ?? "Unknown error"])
-                }
-            }
-            // Clear the callback after use
-            SparkleUpdater.shared.onUpdateCheckComplete = nil
-        }
-
-        // Trigger the update check
-        SparkleUpdater.shared.checkForUpdates()
-    }
-
-    func handleGetAppVersion(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        let info = Bundle.main.infoDictionary
-        let version = info?["CFBundleShortVersionString"] as? String ?? "Unknown"
-        let build = info?["CFBundleVersion"] as? String ?? "Unknown"
-        let bundleId = Bundle.main.bundleIdentifier ?? ""
-
-        let releaseChannel: String
-        if bundleId.hasSuffix(".nightly") {
-            releaseChannel = "nightly"
-        } else if bundleId.hasSuffix(".beta") {
-            releaseChannel = "beta"
-        } else {
-            releaseChannel = "stable"
-        }
-
-        result([
-            "version": version,
-            "build": build,
-            "releaseChannel": releaseChannel
-        ])
-    }
-
-    func handleGetLastUpdateCheck(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        if let lastCheck = SparkleUpdater.shared.lastUpdateCheckDate {
-            // Return ISO 8601 formatted date string
-            let formatter = ISO8601DateFormatter()
-            result(formatter.string(from: lastCheck))
-        } else {
-            result(nil)
-        }
-    }
-
-    func handleGetAutomaticUpdateChecks(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        result(SparkleUpdater.shared.automaticallyChecksForUpdates)
-    }
-
-    func handleSetAutomaticUpdateChecks(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        guard let enabled = call.arguments as? Bool else {
-            result(FlutterError(
-                code: "INVALID_ARGUMENT",
-                message: "Argument must be a boolean",
-                details: nil
-            ))
-            return
-        }
-        #if DEBUG
-        print("MethodChannelHandler: setAutomaticUpdateChecks called with: \(enabled)")
-        #endif
-        SparkleUpdater.shared.automaticallyChecksForUpdates = enabled
-        result(nil)
-    }
 }

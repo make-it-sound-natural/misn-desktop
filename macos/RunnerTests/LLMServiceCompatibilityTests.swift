@@ -233,7 +233,7 @@ final class LLMServiceCompatibilityTests: XCTestCase {
             model: "test-model", customPrompt: nil, context: nil,
             targetProfileInstruction: nil, screenshotAttachment: nil,
             accessibilityContext: nil
-        )) { content, error in
+        ), origin: .rewrite) { content, error, _ in
             XCTAssertNil(content)
             XCTAssertEqual(
                 error,

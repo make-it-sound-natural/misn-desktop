@@ -8,8 +8,8 @@ import Foundation
 /// read that still reached the right field sends what it has: app, window,
 /// field label and nearby text.
 enum ContextSourcePolicy {
-    /// Why the screenshot is taken or skipped. The raw value is the slug the
-    /// Accessibility debug saver records.
+    /// Why the screenshot is taken or skipped. The request record uses the
+    /// raw value.
     enum ScreenshotReason: String, Equatable {
         case screenshotOff
         /// App context is off, so the screenshot is the only source.

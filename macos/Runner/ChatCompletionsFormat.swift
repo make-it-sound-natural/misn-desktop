@@ -1,5 +1,4 @@
 import Foundation
-import os.log
 
 /// OpenAI-compatible Chat Completions for OpenRouter and custom providers.
 struct ChatCompletionsFormat: LLMWireFormat {
@@ -8,10 +7,7 @@ struct ChatCompletionsFormat: LLMWireFormat {
     /// later attempt.
     var excludedParameters: Set<LLMCompatibility.Parameter> = []
 
-    private static let logger = OSLog(
-        subsystem: "com.makeitsoundnatural.macos",
-        category: "ChatCompletionsFormat"
-    )
+    private static let appLog = AppLog(category: "ChatCompletionsFormat")
 
     func makeRequest(
         text: String,
@@ -19,7 +15,9 @@ struct ChatCompletionsFormat: LLMWireFormat {
         systemInstructions: String
     ) -> URLRequest? {
         guard let url = requestUrl(for: config) else {
-            Self.log("Error: Invalid URL for provider \(config.provider)")
+            Self.appLog.log(
+                "Error: Invalid URL for provider \(config.provider)"
+            )
             return nil
         }
 
@@ -40,7 +38,7 @@ struct ChatCompletionsFormat: LLMWireFormat {
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
             return request
         } catch {
-            Self.log(
+            Self.appLog.log(
                 "Error: Failed to encode payload: \(error.localizedDescription)"
             )
             return nil
@@ -88,7 +86,7 @@ struct ChatCompletionsFormat: LLMWireFormat {
         do {
             object = try JSONSerialization.jsonObject(with: data)
         } catch {
-            Self.log(
+            Self.appLog.log(
                 "Error: JSON parsing error: \(error.localizedDescription)"
             )
             return .failure(.init(message: "JSON parsing error"))
@@ -98,7 +96,7 @@ struct ChatCompletionsFormat: LLMWireFormat {
             return .failure(.init(message: "Invalid JSON structure"))
         }
         guard let parseResult = LLMResponseParser.parse(json) else {
-            Self.log("Error: Could not parse response")
+            Self.appLog.log("Error: Could not parse response")
             return .failure(.init(message: "Invalid JSON structure"))
         }
         return .success(parseResult.content)
@@ -117,7 +115,9 @@ struct ChatCompletionsFormat: LLMWireFormat {
         guard !rejected.isEmpty else { return nil }
 
         // Removed parameters stay removed; at most two retries.
-        Self.log("Retrying without: \(rejected.map(\.rawValue).sorted())")
+        Self.appLog.log(
+            "Retrying without: \(rejected.map(\.rawValue).sorted())"
+        )
         var copy = self
         copy.excludedParameters = excludedParameters.union(rejected)
         return copy
@@ -195,13 +195,5 @@ formal, concise. Do not wrap it in markdown. Do not add commentary.
                 ]
             ]
         ]
-    }
-
-    private static func log(_ message: String) {
-        os_log("%{private}@", log: logger, type: .debug, message)
-        #if DEBUG
-        let timestamp = Date().timeIntervalSince1970
-        print("⏱️ [\(String(format: "%.3f", timestamp))] \(message)")
-        #endif
     }
 }

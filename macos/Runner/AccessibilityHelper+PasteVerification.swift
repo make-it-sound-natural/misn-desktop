@@ -1,8 +1,10 @@
 import Cocoa
-import os.log
 
 /// Verifies that a paste this app performed is still intact.
 extension AccessibilityHelper {
+    private static let pasteVerificationLog = AppLog(
+        category: "PasteVerification"
+    )
 
     /// Returns whether [text] sits immediately before the caret in the app's
     /// focused text element.
@@ -17,7 +19,7 @@ extension AccessibilityHelper {
     ) -> Bool {
         guard !text.isEmpty else { return false }
         guard let element = focusedElement(for: app) else {
-            log("Cannot verify paste: no focused element")
+            pasteVerificationLog.log("Cannot verify paste: no focused element")
             return false
         }
 
@@ -30,7 +32,7 @@ extension AccessibilityHelper {
             ) == .success,
             let value = valueRef as? String
         else {
-            log("Cannot verify paste: focused element has no readable value")
+            pasteVerificationLog.log("Cannot verify paste: focused element has no readable value")
             return false
         }
 
@@ -44,7 +46,7 @@ extension AccessibilityHelper {
             let rangeValue = rangeRef,
             CFGetTypeID(rangeValue) == AXValueGetTypeID()
         else {
-            log("Cannot verify paste: no selection range")
+            pasteVerificationLog.log("Cannot verify paste: no selection range")
             return false
         }
 
@@ -56,13 +58,13 @@ extension AccessibilityHelper {
                 &range
             )
         else {
-            log("Cannot verify paste: unreadable selection range")
+            pasteVerificationLog.log("Cannot verify paste: unreadable selection range")
             return false
         }
 
         let caret = range.location + range.length
         guard Self.suffixMatches(text, in: value, atCaret: caret) else {
-            log("Cannot verify paste: our text is not at the caret")
+            pasteVerificationLog.log("Cannot verify paste: our text is not at the caret")
             return false
         }
         return true
@@ -96,12 +98,6 @@ extension AccessibilityHelper {
 
         let range = NSRange(location: caret - length, length: length)
         return haystack.substring(with: range) == pasted
-    }
-
-    private static func log(_ message: String) {
-        #if DEBUG
-        print("🔎 PasteVerification: \(message)")
-        #endif
     }
 
     private static func focusedElement(

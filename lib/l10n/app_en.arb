@@ -306,6 +306,34 @@
   "@promptReset": {
     "description": "Success message when prompt is reset"
   },
+  "diagnosticLogs": "Diagnostic logs",
+  "@diagnosticLogs": {
+    "description": "Title of the diagnostic logs setting"
+  },
+  "diagnosticLogsDescription": "Saves app logs and your last 20 rewrite requests on this Mac: your text, text read from the app you type in, screenshots and the model's answers. Nothing is sent anywhere.",
+  "@diagnosticLogsDescription": {
+    "description": "Description of the data kept in diagnostic logs"
+  },
+  "diagnosticLogFiles": "Log files",
+  "@diagnosticLogFiles": {
+    "description": "Title of the local log files row"
+  },
+  "showInFinder": "Show in Finder",
+  "@showInFinder": {
+    "description": "Button to open the diagnostics folder in Finder"
+  },
+  "deleteLogs": "Delete logs",
+  "@deleteLogs": {
+    "description": "Button to delete local diagnostic logs"
+  },
+  "logsDeleted": "Logs deleted",
+  "@logsDeleted": {
+    "description": "Confirmation after deleting local diagnostic logs"
+  },
+  "logsFolderCreateFailed": "Couldn't create the logs folder",
+  "@logsFolderCreateFailed": {
+    "description": "Warning when the diagnostics folder cannot be created"
+  },
   "textToImprove": "Text to improve",
   "@textToImprove": {
     "description": "Label for text input field"

@@ -1,5 +1,4 @@
 import Cocoa
-import os.log
 
 /// Helper for checking macOS accessibility permissions and element editability
 struct AccessibilityHelper {
@@ -8,10 +7,7 @@ struct AccessibilityHelper {
         let reason: String?
     }
 
-    private static let logger = OSLog(
-        subsystem: "com.makeitsoundnatural.macos",
-        category: "AccessibilityHelper"
-    )
+    private static let appLog = AppLog(category: "AccessibilityHelper")
 
     /// Known code editors that don't properly expose accessibility for text views
     /// These apps have custom text rendering and AX APIs return AXWindow instead of AXTextArea
@@ -67,12 +63,14 @@ struct AccessibilityHelper {
     /// - Returns: EditabilityResult with isEditable status and optional reason
     static func checkFocusedElementIsEditable() -> EditabilityResult {
         guard let frontApp = NSWorkspace.shared.frontmostApplication else {
-            log("No frontmost application found")
+            appLog.log("No frontmost application found")
             return EditabilityResult(isEditable: false, reason: "No active application")
         }
 
         if let bundleId = frontApp.bundleIdentifier, knownCodeEditors.contains(bundleId) {
-            log("Known code editor detected: \(bundleId) - allowing operation")
+            appLog.log(
+                "Known code editor detected: \(bundleId) - allowing operation"
+            )
             return EditabilityResult(isEditable: true, reason: nil)
         }
 
@@ -81,7 +79,7 @@ struct AccessibilityHelper {
         }
 
         let role = getElementRole(axElement)
-        log("Focused element role: \(role)")
+        appLog.log("Focused element role: \(role)")
 
         return checkElementEditability(axElement, role: role, appName: frontApp.localizedName)
     }
@@ -98,7 +96,9 @@ struct AccessibilityHelper {
         )
 
         guard focusResult == .success, let focusedWindow = focusedWindow else {
-            log("Could not get focused window (error: \(focusResult.rawValue))")
+            appLog.log(
+                "Could not get focused window (error: \(focusResult.rawValue))"
+            )
             return nil
         }
 
@@ -112,7 +112,10 @@ struct AccessibilityHelper {
 
         guard numberResult == .success,
               let number = windowNumber as? NSNumber else {
-            log("Could not get focused window id (error: \(numberResult.rawValue))")
+            appLog.log(
+                "Could not get focused window id " +
+                "(error: \(numberResult.rawValue))"
+            )
             return nil
         }
 
@@ -131,12 +134,14 @@ struct AccessibilityHelper {
         )
 
         if focusResult != .success {
-            log("Could not get focused element (error: \(focusResult.rawValue))")
+            appLog.log(
+                "Could not get focused element (error: \(focusResult.rawValue))"
+            )
             return nil
         }
 
         guard let element = focusedElement else {
-            log("Focused element is nil")
+            appLog.log("Focused element is nil")
             return nil
         }
 
@@ -164,7 +169,7 @@ struct AccessibilityHelper {
         appName: String?
     ) -> EditabilityResult {
         if editableRoles.contains(role) {
-            log("Element is editable (role: \(role))")
+            appLog.log("Element is editable (role: \(role))")
             return EditabilityResult(isEditable: true, reason: nil)
         }
 
@@ -173,7 +178,7 @@ struct AccessibilityHelper {
         }
 
         if role == "AXWebArea" || role == "AXGroup" || role == "AXScrollArea" {
-            log("Web/Group/ScrollArea detected - allowing operation")
+            appLog.log("Web/Group/ScrollArea detected - allowing operation")
             return EditabilityResult(isEditable: true, reason: nil)
         }
 
@@ -193,7 +198,7 @@ struct AccessibilityHelper {
         )
 
         if result == .success, let isEditable = editableValue as? Bool, isEditable {
-            log("Element is editable (AXEditable: true)")
+            appLog.log("Element is editable (AXEditable: true)")
             return true
         }
 
@@ -209,7 +214,7 @@ struct AccessibilityHelper {
         )
 
         if result == .success {
-            log("Element supports text selection")
+            appLog.log("Element supports text selection")
             return true
         }
 
@@ -218,7 +223,7 @@ struct AccessibilityHelper {
 
     private static func notEditableResult(role: String, appName: String?) -> EditabilityResult {
         let name = appName ?? "Unknown app"
-        log("Element is not editable (role: \(role), app: \(name))")
+        appLog.log("Element is not editable (role: \(role), app: \(name))")
 
         let reason = reasonForRole(role)
         return EditabilityResult(isEditable: false, reason: reason)
@@ -239,13 +244,5 @@ struct AccessibilityHelper {
         default:
             return "The current element is not a text field"
         }
-    }
-
-    private static func log(_ message: String) {
-        os_log("%{private}@", log: logger, type: .debug, message)
-        #if DEBUG
-        let timestamp = Date().timeIntervalSince1970
-        print("⏱️ [\(String(format: "%.3f", timestamp))] \(message)")
-        #endif
     }
 }

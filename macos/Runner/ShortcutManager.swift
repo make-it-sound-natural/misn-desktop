@@ -1,6 +1,5 @@
 import Carbon
 import Cocoa
-import os.log
 
 /// Manages global hotkey registration and validation
 class ShortcutManager {
@@ -15,10 +14,7 @@ class ShortcutManager {
 
     private weak var delegate: ShortcutManagerDelegate?
 
-    private let logger = OSLog(
-        subsystem: "com.makeitsoundnatural.macos",
-        category: "ShortcutManager"
-    )
+    private let appLog = AppLog(category: "ShortcutManager")
 
     init(delegate: ShortcutManagerDelegate) {
         self.delegate = delegate
@@ -31,7 +27,7 @@ class ShortcutManager {
     }
 
     func updateCorrectionShortcut(_ shortcut: String) {
-        log("Updating correction shortcut to: \(shortcut)")
+        appLog.log("Updating correction shortcut to: \(shortcut)")
         currentCorrectionShortcut = shortcut
 
         if let ref = hotKeyRef {
@@ -43,7 +39,7 @@ class ShortcutManager {
     }
 
     func updateReplaceShortcut(_ shortcut: String) {
-        log("Updating replace shortcut to: \(shortcut)")
+        appLog.log("Updating replace shortcut to: \(shortcut)")
         currentReplaceShortcut = shortcut
 
         if let ref = hotKeyRefContextReplace {
@@ -55,7 +51,7 @@ class ShortcutManager {
     }
 
     func updateAppendShortcut(_ shortcut: String) {
-        log("Updating append shortcut to: \(shortcut)")
+        appLog.log("Updating append shortcut to: \(shortcut)")
         currentAppendShortcut = shortcut
 
         if let ref = hotKeyRefContextAppend {
@@ -67,7 +63,7 @@ class ShortcutManager {
     }
 
     func disableShortcuts() {
-        log("Disabling global shortcuts")
+        appLog.log("Disabling global shortcuts")
 
         if let ref = hotKeyRef {
             UnregisterEventHotKey(ref)
@@ -86,7 +82,7 @@ class ShortcutManager {
     }
 
     func enableShortcuts() {
-        log("Enabling global shortcuts")
+        appLog.log("Enabling global shortcuts")
 
         if let current = currentCorrectionShortcut {
             updateCorrectionShortcut(current)
@@ -133,7 +129,7 @@ class ShortcutManager {
 
     private func registerHotKey(_ shortcut: String, id: UInt32, ref: inout EventHotKeyRef?) {
         guard let (keyCode, modifiers) = parseShortcut(shortcut) else {
-            log("Failed to parse shortcut: \(shortcut)")
+            appLog.log("Failed to parse shortcut: \(shortcut)")
             return
         }
 
@@ -174,14 +170,17 @@ class ShortcutManager {
         )
 
         if status == noErr {
-            log("Registered shortcut ID \(id): \(shortcut)")
+            appLog.log("Registered shortcut ID \(id): \(shortcut)")
         } else {
-            log("Failed to register shortcut ID \(id): \(shortcut) (Status: \(status))")
+            appLog.log(
+                "Failed to register shortcut ID \(id): \(shortcut) " +
+                "(Status: \(status))"
+            )
         }
     }
 
     private func handleHotKey(_ event: EventRef?) -> OSStatus {
-        log("Shortcut triggered!")
+        appLog.log("Shortcut triggered!")
 
         var hotKeyID = EventHotKeyID()
         GetEventParameter(
@@ -199,14 +198,14 @@ class ShortcutManager {
     }
 
     private func parseShortcut(_ shortcut: String) -> (UInt32, UInt32)? {
-        log("parseShortcut called with: \(shortcut)")
+        appLog.log("parseShortcut called with: \(shortcut)")
         let parts = shortcut.lowercased().components(separatedBy: "+")
         var modifiers: UInt32 = 0
         var keyCode: UInt32?
 
         for part in parts {
             let trimmed = part.trimmingCharacters(in: .whitespaces)
-            log("Parsing part: '\(trimmed)'")
+            appLog.log("Parsing part: '\(trimmed)'")
             switch trimmed {
             case "cmd", "command", "meta": modifiers |= UInt32(cmdKey)
             case "shift": modifiers |= UInt32(shiftKey)
@@ -214,15 +213,20 @@ class ShortcutManager {
             case "alt", "option": modifiers |= UInt32(optionKey)
             default:
                 keyCode = KeyCodeMapper.keyCode(for: trimmed)
-                log("Parsed key '\(trimmed)' -> code: \(String(describing: keyCode))")
+                appLog.log(
+                    "Parsed key '\(trimmed)' -> code: " +
+                    String(describing: keyCode)
+                )
             }
         }
 
         guard let code = keyCode else {
-            log("parseShortcut failed: No key code found")
+            appLog.log("parseShortcut failed: No key code found")
             return nil
         }
-        log("parseShortcut success: code=\(code), modifiers=\(modifiers)")
+        appLog.log(
+            "parseShortcut success: code=\(code), modifiers=\(modifiers)"
+        )
         return (code, modifiers)
     }
 
@@ -283,14 +287,6 @@ class ShortcutManager {
             return "Screenshots"
         }
         return nil
-    }
-
-    private func log(_ message: String) {
-        os_log("%{private}@", log: logger, type: .debug, message)
-        #if DEBUG
-        let timestamp = Date().timeIntervalSince1970
-        print("⏱️ [\(String(format: "%.3f", timestamp))] \(message)")
-        #endif
     }
 }
 

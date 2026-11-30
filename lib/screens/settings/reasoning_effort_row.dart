@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
@@ -9,6 +8,7 @@ import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
+import 'package:make_it_sound_natural/utils/logger.dart';
 import 'package:make_it_sound_natural/widgets/app_popup_select.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
@@ -63,11 +63,10 @@ class _ReasoningEffortRowState extends State<ReasoningEffortRow> {
       await _settings.setReasoningEffort(effort);
       if (mounted) setState(() => _effort = effort);
     } on Exception catch (error, stackTrace) {
-      developer.log(
+      getLogger('ReasoningEffortRow').warning(
         'Could not save reasoning effort',
-        name: 'ReasoningEffortRow',
-        error: error,
-        stackTrace: stackTrace,
+        error,
+        stackTrace,
       );
       if (!mounted) return;
       showAppToast(context, AppLocalizations.of(context)!.reasoningSaveFailed);

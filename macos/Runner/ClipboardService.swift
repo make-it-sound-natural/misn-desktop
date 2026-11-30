@@ -1,5 +1,4 @@
 import Cocoa
-import os.log
 
 /// Service for capturing and managing clipboard operations
 class ClipboardService {
@@ -9,10 +8,7 @@ class ClipboardService {
         let previousChangeCount: Int
     }
 
-    private static let logger = OSLog(
-        subsystem: "com.makeitsoundnatural.macos",
-        category: "ClipboardService"
-    )
+    private static let appLog = AppLog(category: "ClipboardService")
 
     /// Captures currently selected text by simulating Cmd+C
     /// - Parameters:
@@ -33,7 +29,7 @@ class ClipboardService {
             let oldString = pasteboard.string(forType: .string)
             let oldChangeCount = pasteboard.changeCount
 
-            log("Simulating Cmd+C")
+            appLog.log("Simulating Cmd+C")
             simulateKeyPress()
 
             // Poll for clipboard changes on a background thread to avoid blocking main thread
@@ -65,7 +61,7 @@ class ClipboardService {
                         newContent = currentContent
                         let elapsed = Date().timeIntervalSince(startTime)
                         DispatchQueue.main.async {
-                            log("Clipboard updated after \(String(format: "%.3f", elapsed))s")
+                            appLog.log("Clipboard updated after \(String(format: "%.3f", elapsed))s")
                         }
                         break
                     }
@@ -74,7 +70,7 @@ class ClipboardService {
 
                 if newContent == nil {
                     DispatchQueue.main.async {
-                        log("Clipboard timeout after \(timeout) attempts")
+                        appLog.log("Clipboard timeout after \(timeout) attempts")
                     }
                 }
 
@@ -123,13 +119,5 @@ class ClipboardService {
                 pasteboard.setString(text, forType: .string)
             }
         }
-    }
-
-    private static func log(_ message: String) {
-        os_log("%{private}@", log: logger, type: .debug, message)
-        #if DEBUG
-        let timestamp = Date().timeIntervalSince1970
-        print("⏱️ [\(String(format: "%.3f", timestamp))] \(message)")
-        #endif
     }
 }

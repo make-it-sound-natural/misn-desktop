@@ -45,9 +45,8 @@ extension StatusBubble {
     /// Shows the error state with a compact “!” indicator (no provider text).
     /// - Parameter message: Retained for logging; not shown in the bubble.
     func showError(message: String) {
-        #if DEBUG
-        print("🔴 StatusBubble: showError() with message: \(message)")
-        #endif
+        appLog.log("showError(), message length: \(message.count)")
+        appLog.debugOnly("showError() with message: \(message)")
         spinnerView.stopAnimating()
         spinnerView.isHidden = true
 

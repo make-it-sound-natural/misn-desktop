@@ -30,7 +30,8 @@ final class ShortcutHandlerVariantCompletionTests: XCTestCase {
         let bubble = MockStatusBubble()
         let handler = ShortcutHandler(
             methodChannelHandler: nil,
-            statusBubble: bubble
+            statusBubble: bubble,
+            requestRecorder: nil
         )
 
         handler.variantHandler(
@@ -51,7 +52,8 @@ final class ShortcutHandlerVariantCompletionTests: XCTestCase {
         let bubble = MockStatusBubble()
         let handler = ShortcutHandler(
             methodChannelHandler: nil,
-            statusBubble: bubble
+            statusBubble: bubble,
+            requestRecorder: nil
         )
 
         handler.variantHandler(

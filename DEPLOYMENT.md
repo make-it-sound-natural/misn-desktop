@@ -131,22 +131,23 @@ appcast URLs to point at an external update host instead of GitHub assets.
 
 | Item | Detail |
 | --- | --- |
-| Library | `package:logging` with `dart:developer` (`lib/utils/logger.dart`) |
-| Level | `Logger.root.level = Level.ALL` |
-| Output | Structured messages via `developer.log`, plus a formatted line to stderr via `print` for visibility |
+| Dart logger | `package:logging` via `getLogger` (`lib/utils/logger.dart`) |
+| Dart level | `Logger.root.level = Level.ALL` |
+| Dart console | Structured `developer.log` and formatted `print` output |
+| Native logger | `AppLog` sends to the system log and debug console |
+| File output | `app.log` receives Swift and Dart lines with diagnostics on |
 
-Logs are **local to the machine** (Console / terminal). There is no configured
-shipment to a remote log aggregator.
+Logs are **local to the machine** (Console, terminal, and diagnostic files).
+There is no configured shipment to a remote log aggregator.
 
 Debug-only environment variables:
 
 | Variable | Purpose |
 | --- | --- |
 | `MISN_LOG_FULL_LLM_CONTEXT=1` | Logs full LLM text context instead of hiding it in debug logs. |
-| `MISN_SAVE_SCREENSHOT_CONTEXT=1` | Saves screenshot-context images for local debugging. |
-| `MISN_SCREENSHOT_CONTEXT_DIR` | Overrides the debug screenshot-context output directory. |
-| `MISN_SAVE_ACCESSIBILITY_CONTEXT=1` | Saves one JSON per shortcut run with the App context read and the screenshot decision. |
-| `MISN_ACCESSIBILITY_CONTEXT_DIR` | Overrides the debug App context output directory. |
+| `MISN_SAVE_SCREENSHOT_CONTEXT=1` | Saves a record of every rewrite request, with its screenshot, without the Diagnostic logs switch. |
+| `MISN_SAVE_ACCESSIBILITY_CONTEXT=1` | Same as `MISN_SAVE_SCREENSHOT_CONTEXT=1`; either one is enough. |
+| `MISN_DIAGNOSTICS_DIR` | Replaces `~/Library/Logs/Make It Sound Natural` as the folder that holds `requests/`. |
 
 ## Error reporting
 

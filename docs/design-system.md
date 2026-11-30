@@ -93,7 +93,8 @@ tints this system removes. `surfaceContainerLowest` maps to the field fill,
 - `AppPanel`: the single bordered container.
 - `AppSettingsSection`: header, optional one-line description, and a panel.
 - `AppSettingsRow`: `60 px` row; `title`/`subtitle` for plain text, or
-  `titleWidget`/`subtitleWidget` when a line mixes fonts.
+  `titleWidget`/`subtitleWidget` when a line mixes fonts, or when the row's
+  controls must wrap below the title at large text sizes.
 - `AppSettingsDivider`: full-width row separator inset to the panel padding.
 - `AppSettingsRowIcon`: single-tone row glyph.
 - `AppDialogShell`: the shell for every dialog — 560 compact / 720 default,
