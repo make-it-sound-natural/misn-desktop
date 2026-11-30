@@ -43,6 +43,19 @@ final class AppLogTests: XCTestCase {
         ])
     }
 
+    func testNoticeReachesTheFileInAReleaseBuild() throws {
+        let sink = try makeSink(enabled: true)
+        let logger = AppLog(
+            category: "Keyboard", sink: sink, isDebugBuild: false
+        )
+
+        logger.notice("Key presses are not reaching Flutter")
+
+        XCTAssertEqual(try readMessages(), [
+            "[Keyboard] Key presses are not reaching Flutter"
+        ])
+    }
+
     func testDebugOnlyNeverReachesTheFile() throws {
         let sink = try makeSink(enabled: true)
         let debugLog = AppLog(

@@ -8,7 +8,7 @@ final class LogFileSink {
     static let previousFileName = "app.1.log"
 
     private static let logger = OSLog(
-        subsystem: "com.makeitsoundnatural.macos",
+        subsystem: AppDefaults.logSubsystem,
         category: "LogFileSink"
     )
 

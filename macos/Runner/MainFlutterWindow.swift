@@ -46,6 +46,9 @@ class MainFlutterWindow: NSWindow {
       logFileSink: logFileSink
     )
     self.methodChannelHandler = methodHandler
+    methodHandler.keyboardDiagnostics = KeyboardInputDiagnostics(
+      flutterWindow: self
+    )
 
     let shortcut = ShortcutHandler(
       methodChannelHandler: methodHandler,

@@ -113,8 +113,10 @@ replacing the previous copy, and starts a fresh `app.log`.
 
 Use one `AppLog` per Swift type. Use `log` for facts such as counts,
 timings, and error codes. Use `debugOnly` for user text, model output,
-keys, and provider messages. Use `getLogger` in Dart. Its records reach
-the same `app.log` on macOS.
+keys, and provider messages. Use `notice` for a line that must be readable
+after a restart even with the switch off: macOS keeps it in the unified log
+and shows it unredacted. Use `getLogger` in Dart. Its records reach the same
+`app.log` on macOS.
 
 The old `DebugAccessibilityContext` and `DebugScreenshotContext` folders under
 `~/Library/Application Support/Make It Sound Natural/` hold only historical

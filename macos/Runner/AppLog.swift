@@ -22,7 +22,7 @@ struct AppLog {
         self.sink = sink
         self.isDebugBuild = isDebugBuild
         logger = OSLog(
-            subsystem: "com.makeitsoundnatural.macos",
+            subsystem: AppDefaults.logSubsystem,
             category: category
         )
     }
@@ -30,6 +30,17 @@ struct AppLog {
     /// Writes a message that is safe to persist.
     func log(_ message: String) {
         os_log("%{private}@", log: logger, type: .debug, message)
+        printAndAppend(message)
+    }
+
+    /// Writes a message that must be readable after a restart without the
+    /// switch: macOS keeps it on disk and shows it unredacted in `log show`.
+    func notice(_ message: String) {
+        os_log("%{public}@", log: logger, type: .default, message)
+        printAndAppend(message)
+    }
+
+    private func printAndAppend(_ message: String) {
         if isDebugBuild {
             let timestamp = String(format: "%.3f", Date().timeIntervalSince1970)
             print("⏱️ [\(timestamp)] [\(category)] \(message)")

@@ -101,12 +101,12 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   #   RequestRecorder, RequestRecord, RequestCapture,
     │   #   MethodChannelHandler+Diagnostics
     │   # MethodChannelHandler+Updates handles Sparkle update calls.
-    └── RunnerTests/          # XCTest (dispatch, LLM error parser, LLM wire
-                              # formats and variants JSON, bubble policy,
-                              # App context capture and policy,
-                              # diagnostics settings and request records,
-                              # the logger, the log file and what the
-                              # request, shortcut and bubble paths log);
+    │   # Keyboard diagnostics (logs where key presses get lost when
+    │   # typing stops working; the Dart half is
+    │   # lib/services/keyboard_input_watchdog.dart):
+    │   #   KeyboardInputDiagnostics, KeyDeliveryMonitor,
+    │   #   MethodChannelHandler+KeyboardDiagnostics
+    └── RunnerTests/          # XCTest suites for the Runner types;
                               # LLMServiceTestSupport holds the scripted
                               # URLProtocol and delegate for LLMService tests
 ```
@@ -264,6 +264,7 @@ business rules that belong in shared Dart unless required for OS integration.
   there.
   A `log` line or a Dart log message carries no user text, model output,
   provider message, or secret, and in Swift such content goes to `debugOnly`.
+  A `notice` line follows the same rule and is public in the unified log.
 - **File size (Dart)**: keep **`State` classes under ~400 lines**; extract
   child widgets if a screen mixes unrelated concerns. Keep **private helper
   widgets** in the same file when tightly coupled and **under ~150 lines**;
@@ -375,6 +376,22 @@ All Markdown in this repo **SHOULD** follow:
   This keeps the Flutter engine, method channel, and native shortcut handlers
   alive so global shortcuts continue working while the window is hidden. Use
   app menu Quit, Cmd+Q, or the menu bar Quit item for full termination.
+- **Keyboard diagnostics**: when a focused field ignores typing,
+  `KeyboardInputDiagnostics` writes one line to the unified log (and to
+  `app.log` while Diagnostic logs is on) saying
+  whether the key presses never reached Flutter or reached it and produced
+  no text. The line is written after 6 to 8 key presses into the dead field
+  (the limits are in `KeyDeliveryMonitor` and `KeyboardInputWatchdog`), so
+  keep typing for a few seconds before restarting. It stays on disk and can
+  be read after the restart:
+
+  ```sh
+  log show --last 1h --predicate \
+    'subsystem == "com.makeitsoundnatural.macos" AND category == "Keyboard"'
+  ```
+
+  You MUST NOT log key codes or characters there: the watched fields include
+  API keys.
 - **Local UI verification**: do not take screenshots, click, type, or otherwise
   drive the user's active desktop for visual smoke tests unless explicitly
   requested. Prefer XCTest/AppKit assertions, process/log checks, accessibility

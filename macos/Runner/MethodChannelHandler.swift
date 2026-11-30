@@ -46,6 +46,7 @@ class MethodChannelHandler {
     private var screenshotContextMode: ScreenshotContextMode = .off
     var accessibilityContextMode: AccessibilityContextMode = .off
     private let keychain = KeychainService.shared
+    var keyboardDiagnostics: KeyboardInputDiagnostics?
 
     // Delegate or callback to ShortcutHandler
     var onRegisterShortcut: (() -> Void)?
@@ -139,6 +140,8 @@ class MethodChannelHandler {
         "showDiagnosticsFolder": handleShowDiagnosticsFolder,
         "deleteDiagnostics": handleDeleteDiagnostics,
         "appendLog": handleAppendLog,
+        "acknowledgeKeyEvents": handleAcknowledgeKeyEvents,
+        "reportTextInputStall": handleReportTextInputStall,
         // Update-related methods
         "checkForUpdates": handleCheckForUpdates,
         "getAppVersion": handleGetAppVersion,
