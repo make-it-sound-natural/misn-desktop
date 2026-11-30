@@ -111,6 +111,7 @@ final class CapturingLLMDelegate: LLMServiceDelegate {
 struct LLMProcessResult {
     let content: String?
     let variantOrError: String?
+    let record: RequestRecordHandle?
 }
 
 extension XCTestCase {
@@ -118,14 +119,21 @@ extension XCTestCase {
     func processTextAndWait(
         _ service: LLMService,
         text: String = "Original text",
-        config: LLMService.Configuration
+        config: LLMService.Configuration,
+        origin: RequestOrigin = .rewrite
     ) -> LLMProcessResult {
-        var result = LLMProcessResult(content: nil, variantOrError: nil)
+        var result = LLMProcessResult(
+            content: nil, variantOrError: nil, record: nil
+        )
         let done = expectation(description: "Request completes once")
         done.assertForOverFulfill = true
-        service.processText(text, config: config) { content, variantOrError in
+        service.processText(
+            text, config: config, origin: origin
+        ) { content, variantOrError, record in
             result = LLMProcessResult(
-                content: content, variantOrError: variantOrError
+                content: content,
+                variantOrError: variantOrError,
+                record: record
             )
             done.fulfill()
         }

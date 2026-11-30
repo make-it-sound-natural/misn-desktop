@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/home_screen.dart';
@@ -577,6 +578,49 @@ Formal output.
       expect(find.textContaining(errorMessage), findsOneWidget);
       expect(find.text('Formal output.'), findsOneWidget);
       expect(find.text('Status'), findsNothing);
+    });
+
+    testWidgets('a failed rewrite logs no provider message', (tester) async {
+      const marker = 'private provider error marker';
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel(MethodChannelMethods.channelName),
+            (call) async {
+              switch (call.method) {
+                case MethodChannelMethods.checkAccessibilityPermissions:
+                  return false;
+                case MethodChannelMethods.getDefaultPrompt:
+                  return 'Default prompt text';
+                case MethodChannelMethods.generateVariants:
+                  throw PlatformException(code: 'API_ERROR', message: marker);
+                default:
+                  return null;
+              }
+            },
+          );
+      await pumpHomeScreen(tester);
+
+      final root = Logger.root;
+      final previousLevel = root.level;
+      root.level = Level.ALL;
+      final records = <LogRecord>[];
+      final subscription = root.onRecord.listen(records.add);
+      addTearDown(subscription.cancel);
+      addTearDown(() => root.level = previousLevel);
+
+      await tester.enterText(find.byType(TextField).first, 'Original text');
+      await tester.pump();
+      await tester.tap(find.text('Process'));
+      await tester.pumpAndSettle();
+
+      expect(
+        records.map((record) => record.loggerName),
+        contains('HomeScreen'),
+      );
+      expect(
+        records.map((record) => record.message),
+        everyElement(isNot(contains(marker))),
+      );
     });
 
     testWidgets('manual processing toggles Process button state', (

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/constants/shortcut_status.dart';
@@ -10,6 +11,7 @@ import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
+import 'package:make_it_sound_natural/models/target_profile.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/services/target_profile_service.dart';
@@ -17,6 +19,76 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('ShortcutService logging', () {
+    const channel = MethodChannel(MethodChannelMethods.channelName);
+    late List<LogRecord> records;
+
+    setUp(() {
+      final root = Logger.root;
+      final previousLevel = root.level;
+      root.level = Level.ALL;
+      records = [];
+      final subscription = root.onRecord.listen(records.add);
+      addTearDown(subscription.cancel);
+      addTearDown(() => root.level = previousLevel);
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+      });
+    });
+
+    test(
+      'a failed rewrite logs the error code, not the provider message',
+      () async {
+        const marker = 'private provider error marker';
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async {
+              if (call.method == MethodChannelMethods.generateVariants) {
+                throw PlatformException(code: 'API_ERROR', message: marker);
+              }
+              return null;
+            });
+
+        final service = ShortcutService();
+        final errorEvent = expectLater(service.errorStream, emits(marker));
+        await expectLater(
+          service.generateVariants('Text to rewrite'),
+          throwsA(
+            isA<PlatformException>()
+                .having((error) => error.code, 'code', 'API_ERROR')
+                .having((error) => error.message, 'message', marker),
+          ),
+        );
+        await errorEvent;
+
+        final messages = records.map((record) => record.message);
+        expect(messages, anyElement(contains('API_ERROR')));
+        expect(messages, everyElement(isNot(contains(marker))));
+      },
+    );
+
+    test('setting a target profile logs its id, not its name', () async {
+      const profile = TargetProfile(
+        id: 'custom-profile-id',
+        name: 'private profile name marker',
+        instruction: 'private instruction marker',
+        source: TargetProfileSource.custom,
+      );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (_) async => null);
+
+      await ShortcutService().setTargetProfile(
+        profile,
+        selectionRequired: false,
+      );
+
+      final messages = records.map((record) => record.message);
+      expect(messages, anyElement(contains(profile.id)));
+      expect(messages, everyElement(isNot(contains(profile.name))));
+      expect(messages, everyElement(isNot(contains(profile.instruction))));
+    });
+  });
 
   group('ShortcutService Accessibility permissions', () {
     tearDown(() {

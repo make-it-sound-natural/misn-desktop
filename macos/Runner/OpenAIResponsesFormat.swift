@@ -1,14 +1,10 @@
 import Foundation
-import os.log
 
 /// OpenAI Responses with strict four-variant output and response storage off.
 struct OpenAIResponsesFormat: LLMWireFormat {
     private var omitsReasoning = false
 
-    private static let logger = OSLog(
-        subsystem: AppDefaults.logSubsystem,
-        category: "OpenAIResponsesFormat"
-    )
+    private static let appLog = AppLog(category: "OpenAIResponsesFormat")
 
     func makeRequest(
         text: String,
@@ -103,7 +99,7 @@ struct OpenAIResponsesFormat: LLMWireFormat {
               ).contains(.reasoningEffort)
         else { return nil }
 
-        Self.log("Retrying without: reasoning")
+        Self.appLog.log("Retrying without: reasoning")
         var copy = self
         copy.omitsReasoning = true
         return copy
@@ -125,19 +121,12 @@ struct OpenAIResponsesFormat: LLMWireFormat {
     private func unexpectedResponse(
         _ data: Data
     ) -> Result<String, LLMResponseFailure> {
-        Self.log(
+        Self.appLog.log("Error: Unexpected response body: \(data.count) bytes")
+        Self.appLog.debugOnly(
             "Error: Unexpected response body: " +
             (String(data: data, encoding: .utf8) ?? "<\(data.count) bytes>")
         )
         return .failure(.init(message: "Unexpected response from OpenAI."))
-    }
-
-    private static func log(_ message: String) {
-        os_log("%{private}@", log: logger, type: .debug, message)
-        #if DEBUG
-        let timestamp = Date().timeIntervalSince1970
-        print("⏱️ [\(String(format: "%.3f", timestamp))] \(message)")
-        #endif
     }
 }
 

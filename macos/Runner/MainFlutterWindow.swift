@@ -29,18 +29,31 @@ class MainFlutterWindow: NSWindow {
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
 
+    let diagnosticsSettings = DiagnosticsSettings()
+    let logFileSink = LogFileSink(settings: diagnosticsSettings)
+    AppLog.sharedSink = logFileSink
+    let requestRecorder = RequestRecorder(settings: diagnosticsSettings)
+
     // Set up method channel handler BEFORE registering plugins and before
     // the Dart isolate starts calling methods. With Flutter's merged
     // UI/platform thread mode, Dart code can execute earlier than
     // applicationDidFinishLaunching, so the handler must be ready here.
     let messenger = flutterViewController.engine.binaryMessenger
-    let methodHandler = MethodChannelHandler(binaryMessenger: messenger)
+    let methodHandler = MethodChannelHandler(
+      binaryMessenger: messenger,
+      diagnosticsSettings: diagnosticsSettings,
+      requestRecorder: requestRecorder,
+      logFileSink: logFileSink
+    )
     self.methodChannelHandler = methodHandler
     methodHandler.keyboardDiagnostics = KeyboardInputDiagnostics(
       flutterWindow: self
     )
 
-    let shortcut = ShortcutHandler(methodChannelHandler: methodHandler)
+    let shortcut = ShortcutHandler(
+      methodChannelHandler: methodHandler,
+      requestRecorder: requestRecorder
+    )
     self.shortcutHandler = shortcut
 
     methodHandler.onRegisterShortcut = { [weak shortcut] in

@@ -56,7 +56,10 @@ protocol ScreenshotCapturing {
 final class ScreenshotCapturer: ScreenshotCapturing {
     private let debugLog: (String) -> Void
 
-    init(debugLog: @escaping (String) -> Void = defaultScreenshotCaptureLog) {
+    init(
+        debugLog: @escaping (String) -> Void =
+            AppLog(category: "ScreenshotCapturer").log
+    ) {
         self.debugLog = debugLog
     }
 
@@ -368,10 +371,4 @@ private func describeScreenshotCapture(rect: CGRect) -> String {
     "y=\(Int(rect.origin.y.rounded())), " +
     "w=\(Int(rect.width.rounded())), " +
     "h=\(Int(rect.height.rounded()))"
-}
-
-private func defaultScreenshotCaptureLog(_ message: String) {
-    #if DEBUG
-    print(message)
-    #endif
 }

@@ -41,9 +41,7 @@ extension MethodChannelHandler {
             result(FlutterError(code: "INVALID_ARGUMENT", message: "Model must be a string", details: nil))
             return
         }
-        #if DEBUG
-        print("MethodChannelHandler: setModel called with: \(mdl)")
-        #endif
+        appLog.log("setModel called with: \(mdl)")
         model = mdl
         result(nil)
     }
@@ -51,9 +49,7 @@ extension MethodChannelHandler {
     func getReasoningEffort() -> ReasoningEffort { reasoningEffort }
     func getRequestSpeed() -> RequestSpeed { requestSpeed }
     func getModel() -> String {
-        #if DEBUG
-        print("MethodChannelHandler: getModel returning: \(model)")
-        #endif
+        appLog.log("getModel returning: \(model)")
         return model
     }
 }

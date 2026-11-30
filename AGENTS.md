@@ -96,8 +96,11 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   #   AccessibilityFieldExcerpt, NearbyTextCollector,
     │   #   ElectronAccessibilityEnabler, PendingAccessibilityContextCapture,
     │   #   ContextSourcePolicy, ContextSourceCollector,
-    │   #   MethodChannelHandler+AccessibilityContext,
-    │   #   AccessibilityContextDebugSaver, DebugArtifactStore
+    │   #   MethodChannelHandler+AccessibilityContext
+    │   # Diagnostics: DiagnosticsSettings, AppLog, LogFileSink,
+    │   #   RequestRecorder, RequestRecord, RequestCapture,
+    │   #   MethodChannelHandler+Diagnostics
+    │   # MethodChannelHandler+Updates handles Sparkle update calls.
     │   # Keyboard diagnostics (logs where key presses get lost when
     │   # typing stops working; the Dart half is
     │   # lib/services/keyboard_input_watchdog.dart):
@@ -204,8 +207,7 @@ Design for a **desktop** environment:
   `ShortcutHandler` tests without a real `NSPanel`.
 - **Make invalid states impossible** — prefer enums, typed models, and
   migration fallbacks over stringly-typed state where the UI can persist values.
-- **Observability** — use `dart:developer` `log` in Dart; `os_log` / structured
-  logging patterns in Swift where used.
+- **Observability** — use `getLogger` in Dart and `AppLog` in Swift.
 - **Keep it boring** — prefer Flutter, AppKit, and Swift standard patterns over
   custom frameworks unless they remove real complexity.
 
@@ -256,8 +258,13 @@ business rules that belong in shared Dart unless required for OS integration.
   files; Swift — `PascalCase` types, `camelCase` members.
 - **Errors**: surface user-visible failures (SnackBar, native error bubble);
   do not swallow errors silently.
-- **Logging**: `dart:developer` `log` in Dart; avoid raw `print` in production
-  paths.
+- **Logging**: use `AppLog` at Swift log call sites. Never log directly with
+  `print` or `os_log`, or wrap a log call in `#if DEBUG`. Use `getLogger` at
+  Dart log call sites and never use `developer.log`, `debugPrint`, or `print`
+  there.
+  A `log` line or a Dart log message carries no user text, model output,
+  provider message, or secret, and in Swift such content goes to `debugOnly`.
+  A `notice` line follows the same rule and is public in the unified log.
 - **File size (Dart)**: keep **`State` classes under ~400 lines**; extract
   child widgets if a screen mixes unrelated concerns. Keep **private helper
   widgets** in the same file when tightly coupled and **under ~150 lines**;
@@ -274,7 +281,9 @@ business rules that belong in shared Dart unless required for OS integration.
   and hides its window (`AppDelegate.isTestHost`); an engine still rendering
   crashed the host when XCTest called `exit()`. You MUST NOT write native
   tests that need the engine or the Flutter window; test Swift types
-  directly.
+  directly. `AppLog.sharedSink` starts as `nil` in the host. For tests that
+  read `app.log`, use a sink rooted in a temporary directory. Clear
+  `AppLog.sharedSink` in `tearDown` if the test assigns it.
 - **`make test`** runs release policy tests and **both** app stacks; CI runs
   `pod install` before native tests. `make test-release` uses Python 3
   standard-library unittest to exercise nightly allocation and artifact checks.
@@ -368,7 +377,8 @@ All Markdown in this repo **SHOULD** follow:
   alive so global shortcuts continue working while the window is hidden. Use
   app menu Quit, Cmd+Q, or the menu bar Quit item for full termination.
 - **Keyboard diagnostics**: when a focused field ignores typing,
-  `KeyboardInputDiagnostics` writes one line to the unified log saying
+  `KeyboardInputDiagnostics` writes one line to the unified log (and to
+  `app.log` while Diagnostic logs is on) saying
   whether the key presses never reached Flutter or reached it and produced
   no text. The line is written after 6 to 8 key presses into the dead field
   (the limits are in `KeyDeliveryMonitor` and `KeyboardInputWatchdog`), so

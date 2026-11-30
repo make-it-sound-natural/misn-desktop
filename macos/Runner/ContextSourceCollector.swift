@@ -1,5 +1,4 @@
 import AppKit
-import os.log
 
 /// Where a screenshot would be taken, recorded when the shortcut fired.
 struct ScreenshotTarget {
@@ -13,9 +12,8 @@ struct CollectedContext {
     let accessibilityContext: AccessibilityContext?
     let accessibilityFallbackReason: AccessibilityContext.UnusableReason?
     let screenshot: ScreenshotCaptureResult
-    /// The Accessibility debug JSON of this run, when the saver is on; the
-    /// model's answer is added to it later.
-    let debugEntry: URL?
+    /// Details for the request record when App context was read.
+    let capture: RequestCapture?
 }
 
 /// Runs the Accessibility read and the screenshot for a shortcut run and
@@ -23,8 +21,6 @@ struct CollectedContext {
 final class ContextSourceCollector {
     private let accessibilityCapturer: AccessibilityContextCapturing
     private let screenshotCapturer: ScreenshotCapturing
-    private let accessibilityDebugSaver: AccessibilityContextDebugSaver
-    private let screenshotDebugSaver: ScreenshotDebugSaver
     private let captureDeadline: TimeInterval
     /// Serial, so a hung app cannot pile up reads from repeated shortcuts.
     private let accessibilityQueue = DispatchQueue(
@@ -32,24 +28,16 @@ final class ContextSourceCollector {
         qos: .userInitiated
     )
 
-    private let logger = OSLog(
-        subsystem: AppDefaults.logSubsystem,
-        category: "ContextSource"
-    )
+    private let appLog = AppLog(category: "ContextSource")
 
     init(
         accessibilityCapturer: AccessibilityContextCapturing =
             AccessibilityContextCapturer<LiveAXElementReader>(),
         screenshotCapturer: ScreenshotCapturing = ScreenshotCapturer(),
-        accessibilityDebugSaver: AccessibilityContextDebugSaver =
-            AccessibilityContextDebugSaver(),
-        screenshotDebugSaver: ScreenshotDebugSaver = ScreenshotDebugSaver(),
         captureDeadline: TimeInterval = AccessibilityContextLimits.captureDeadline
     ) {
         self.accessibilityCapturer = accessibilityCapturer
         self.screenshotCapturer = screenshotCapturer
-        self.accessibilityDebugSaver = accessibilityDebugSaver
-        self.screenshotDebugSaver = screenshotDebugSaver
         self.captureDeadline = captureDeadline
     }
 
@@ -76,7 +64,7 @@ final class ContextSourceCollector {
     ) async -> CollectedContext {
         let accessibility = await pending?.result(copiedText: copiedText)
         if let accessibility = accessibility {
-            log(Self.describe(accessibility))
+            appLog.log(Self.describe(accessibility))
         }
 
         let decision = ContextSourcePolicy.decide(
@@ -90,8 +78,8 @@ final class ContextSourceCollector {
             focusFrame: accessibility.flatMap(Self.fieldFrame)
         )
 
-        let debugEntry = accessibility.flatMap {
-            accessibilityDebugSaver.saveIfEnabled(
+        let capture = accessibility.map {
+            RequestCapture(
                 result: $0,
                 decision: decision,
                 screenshotTaken: screenshot.attachment != nil
@@ -101,17 +89,8 @@ final class ContextSourceCollector {
             accessibilityContext: decision.accessibilityContext,
             accessibilityFallbackReason: decision.accessibilityFallbackReason,
             screenshot: screenshot,
-            debugEntry: debugEntry
+            capture: capture
         )
-    }
-
-    /// Adds the model's answer to this run's debug JSON.
-    func recordResponse(
-        _ response: AccessibilityContextDebugSaver.Response,
-        in debugEntry: URL?
-    ) {
-        guard let debugEntry = debugEntry else { return }
-        accessibilityDebugSaver.addResponse(response, to: debugEntry)
     }
 
     /// Where the field is, unless focus moved before the copy.
@@ -135,7 +114,9 @@ final class ContextSourceCollector {
         focusFrame: CGRect?
     ) async -> ScreenshotCaptureResult {
         guard decision.takesScreenshot else {
-            log("Screenshot: skipped/\(decision.screenshotReason.rawValue)")
+            appLog.log(
+                "Screenshot: skipped/\(decision.screenshotReason.rawValue)"
+            )
             return ScreenshotCaptureResult(attachment: nil, warning: nil)
         }
 
@@ -151,19 +132,13 @@ final class ContextSourceCollector {
         let outcome = result.attachment.map {
             "attached, base64Length=\($0.base64Data.count)"
         } ?? "not attached"
-        log(
+        appLog.log(
             "Screenshot: \(Self.format(elapsed)) ms, \(outcome), " +
             "reason=\(decision.screenshotReason.rawValue)"
         )
 
         if let warning = result.warning {
-            log("Screenshot context warning: \(warning)")
-        }
-        if let attachment = result.attachment {
-            _ = screenshotDebugSaver.saveIfEnabled(
-                attachment: attachment,
-                mode: mode
-            )
+            appLog.log("Screenshot context warning: \(warning)")
         }
         return result
     }
@@ -203,12 +178,5 @@ final class ContextSourceCollector {
 
     private static func format(_ milliseconds: Double) -> String {
         String(format: "%.1f", milliseconds)
-    }
-
-    private func log(_ message: String) {
-        os_log("%{private}@", log: logger, type: .debug, message)
-        #if DEBUG
-        print(message)
-        #endif
     }
 }

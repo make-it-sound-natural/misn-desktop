@@ -9,11 +9,22 @@ class StatusBubble: NSPanel {
         case success
         case cancelled
         case error(message: String)
+
+        /// The state name without any associated error text.
+        var caseName: String {
+            switch self {
+            case .processing: return "processing"
+            case .success: return "success"
+            case .cancelled: return "cancelled"
+            case .error: return "error"
+            }
+        }
     }
 
     // MARK: - Singleton
 
     static let shared = StatusBubble()
+    let appLog = AppLog(category: "StatusBubble")
 
     // MARK: - UI Components
 
@@ -74,9 +85,7 @@ class StatusBubble: NSPanel {
     ///   - position: The screen position (typically mouse location)
     ///   - state: The initial state to display
     func show(at position: NSPoint, state: State = .processing) {
-        #if DEBUG
-        print("🟢 StatusBubble: show() called with state: \(state)")
-        #endif
+        appLog.log("show() called with state: \(state.caseName)")
         surfaceLifecycleGeneration += 1
         dismissTimer?.invalidate()
         dismissTimer = nil
@@ -104,9 +113,7 @@ class StatusBubble: NSPanel {
     /// Updates the bubble state and schedules auto-dismiss for terminal states.
     /// - Parameter state: The new state to display
     func updateState(_ state: State) {
-        #if DEBUG
-        print("🟡 StatusBubble: updateState() to: \(state)")
-        #endif
+        appLog.log("updateState() to: \(state.caseName)")
         currentState = state
 
         DispatchQueue.main.async { [weak self] in
@@ -147,9 +154,7 @@ class StatusBubble: NSPanel {
 
     /// Hides the bubble immediately.
     func hide() {
-        #if DEBUG
-        print("🔵 StatusBubble: hide() called, currentState: \(currentState)")
-        #endif
+        appLog.log("hide() called, currentState: \(currentState.caseName)")
         surfaceLifecycleGeneration += 1
         let hideSessionGeneration = surfaceLifecycleGeneration
         dismissTimer?.invalidate()
