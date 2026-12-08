@@ -57,14 +57,26 @@ class _DiagnosticsSettingsRowsState extends State<DiagnosticsSettingsRows> {
     }
   }
 
-  Future<void> _deleteLogs() async {
-    final deleted = await _shortcutService.deleteDiagnostics();
-    if (!mounted || !deleted) return;
+  Future<void> _showFolder() async {
+    final shown = await _shortcutService.showDiagnosticsFolder();
+    if (!mounted || shown) return;
 
     showAppToast(
       context,
-      AppLocalizations.of(context)!.logsDeleted,
-      kind: AppToastKind.success,
+      AppLocalizations.of(context)!.logsFolderCreateFailed,
+      kind: AppToastKind.warning,
+    );
+  }
+
+  Future<void> _deleteLogs() async {
+    final deleted = await _shortcutService.deleteDiagnostics();
+    if (!mounted) return;
+
+    final l10n = AppLocalizations.of(context)!;
+    showAppToast(
+      context,
+      deleted ? l10n.logsDeleted : l10n.logsDeleteFailed,
+      kind: deleted ? AppToastKind.success : AppToastKind.warning,
     );
   }
 
@@ -115,7 +127,7 @@ class _DiagnosticsSettingsRowsState extends State<DiagnosticsSettingsRows> {
                 children: [
                   TextButton(
                     key: const Key('diagnosticLogs-showInFinder'),
-                    onPressed: _shortcutService.showDiagnosticsFolder,
+                    onPressed: _showFolder,
                     child: Text(l10n.showInFinder),
                   ),
                   TextButton(

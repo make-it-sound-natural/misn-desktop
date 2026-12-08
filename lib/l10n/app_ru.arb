@@ -84,6 +84,7 @@
   "showInFinder": "Показать в Finder",
   "deleteLogs": "Удалить журналы",
   "logsDeleted": "Журналы удалены",
+  "logsDeleteFailed": "Не удалось удалить журналы",
   "logsFolderCreateFailed": "Не удалось создать папку журналов",
   "textToImprove": "Текст для улучшения",
   "textToImproveHint": "Вставьте или введите текст, который должен звучать естественно…",

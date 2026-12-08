@@ -609,7 +609,6 @@ class ShortcutService {
       );
       await _channel.invokeMethod(MethodChannelMethods.setTargetProfile, {
         'id': profile?.id,
-        'name': profile?.name,
         'instruction': profile?.instruction,
         'selectionRequired': selectionRequired,
       });
@@ -658,14 +657,17 @@ class ShortcutService {
     }
   }
 
-  /// Asks native to create and open the diagnostics folder in Finder.
-  Future<void> showDiagnosticsFolder() async {
+  /// Asks native to create and open the diagnostics folder in Finder,
+  /// returning false if the folder cannot be made.
+  Future<bool> showDiagnosticsFolder() async {
     try {
       await _channel.invokeMethod<void>(
         MethodChannelMethods.showDiagnosticsFolder,
       );
+      return true;
     } on PlatformException catch (e) {
       _log.warning('Failed to show diagnostics folder: ${e.code}');
+      return false;
     }
   }
 

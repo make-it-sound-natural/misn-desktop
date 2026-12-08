@@ -309,6 +309,9 @@ app_context.
         remembersFormat: Bool,
         completion: @escaping (String?, String?) -> Void
     ) {
+        rewrite.record?.setSystemPrompt(
+            format.sentInstructions(rewrite.systemInstructions)
+        )
         guard let request = format.makeRequest(
             text: rewrite.text,
             config: rewrite.config,
@@ -454,6 +457,7 @@ app_context.
     ) {
         reportFailure(
             errorInfo.message,
+            recordedAs: errorInfo.fullMessage,
             isAuthenticationFailure: errorInfo.isAuthenticationFailure,
             for: rewrite
         )
@@ -461,14 +465,20 @@ app_context.
     }
 
     /// Records the delegate's error even when the completion carries no error.
+    ///
+    /// `fullMessage` is the text before it was cut for display: the record
+    /// keeps all of it, and a key cut in half could not be redacted.
     private func reportFailure(
         _ message: String,
+        recordedAs fullMessage: String? = nil,
         isAuthenticationFailure: Bool,
         for rewrite: RewriteRequest
     ) {
         rewrite.record?.finish(
             content: nil,
-            error: redactedRecordError(message, config: rewrite.config)
+            error: redactedRecordError(
+                fullMessage ?? message, config: rewrite.config
+            )
         )
         delegate?.llmService(
             self,
@@ -487,21 +497,25 @@ app_context.
         _ message: String,
         config: Configuration
     ) -> String {
-        var values = [
+        let keys = [
             config.apiKey,
             config.openRouterApiKey,
             config.anthropicApiKey,
             config.customProviderApiKey
         ].filter { $0.count >= Self.shortestRedactedKeyLength }
-        if let baseURL = config.customProviderBaseUrl,
-           let host = URL(string: baseURL)?.host, !host.isEmpty {
-            values.append(host)
-        }
 
         var redacted = message
-        for value in values {
+        for key in keys {
             redacted = redacted.replacingOccurrences(
-                of: value, with: "[redacted]", options: .literal
+                of: key, with: "[redacted]", options: .literal
+            )
+        }
+        // A host means the same in any letter case, and an error can
+        // repeat it in a case the user did not type.
+        if let baseURL = config.customProviderBaseUrl,
+           let host = URL(string: baseURL)?.host, !host.isEmpty {
+            redacted = redacted.replacingOccurrences(
+                of: host, with: "[redacted]", options: .caseInsensitive
             )
         }
         return redacted

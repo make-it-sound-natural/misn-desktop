@@ -1067,7 +1067,6 @@ void main() {
           .toList();
       final arguments = calls.single.arguments as Map<Object?, Object?>;
       expect(arguments['id'], 'custom_gopnik');
-      expect(arguments['name'], 'гопник');
       expect(
         arguments['instruction'],
         'разговаривай как гопник все на русском языке',

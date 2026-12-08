@@ -3,34 +3,15 @@ import XCTest
 
 /// Checks what a rewrite writes to the diagnostics log.
 final class LLMServiceLogTests: XCTestCase {
-    private let suiteName = "LLMServiceLogTests.\(UUID().uuidString)"
-    private let rootDirectory = FileManager.default.temporaryDirectory
-        .appendingPathComponent(UUID().uuidString, isDirectory: true)
-    private let queue = DispatchQueue(label: "LLMServiceLogTests")
-    private var logWriteFailed = false
+    private let appLog = TemporaryAppLog()
 
     override func setUpWithError() throws {
         try super.setUpWithError()
-        let settings = DiagnosticsSettings(
-            defaults: try XCTUnwrap(UserDefaults(suiteName: suiteName)),
-            environment: [:],
-            isDebugBuild: false,
-            rootDirectory: rootDirectory
-        )
-        try settings.setEnabled(true)
-        AppLog.sharedSink = LogFileSink(
-            settings: settings,
-            queue: queue,
-            reportFailure: { [weak self] _ in self?.logWriteFailed = true }
-        )
+        try appLog.install()
     }
 
     override func tearDown() {
-        AppLog.sharedSink = nil
-        queue.sync {}
-        UserDefaults(suiteName: suiteName)?
-            .removePersistentDomain(forName: suiteName)
-        try? FileManager.default.removeItem(at: rootDirectory)
+        appLog.remove()
         super.tearDown()
     }
 
@@ -189,13 +170,13 @@ final class LLMServiceLogTests: XCTestCase {
         let baseline = run(status: 200, body: body, config: config)
         AppLog.sharedSink = sink
 
-        try FileManager.default.removeItem(at: rootDirectory)
-        let obstruction = URL(fileURLWithPath: rootDirectory.path)
+        try FileManager.default.removeItem(at: appLog.rootDirectory)
+        let obstruction = URL(fileURLWithPath: appLog.rootDirectory.path)
         try Data().write(to: obstruction, options: .atomic)
         let result = run(status: 200, body: body, config: config)
 
-        queue.sync {}
-        XCTAssertTrue(logWriteFailed)
+        appLog.drain()
+        XCTAssertTrue(appLog.writeFailed)
         XCTAssertNotNil(baseline.content)
         XCTAssertEqual(result.content, baseline.content)
         XCTAssertEqual(result.variantOrError, baseline.variantOrError)
@@ -240,12 +221,8 @@ final class LLMServiceLogTests: XCTestCase {
         """#
     }
 
-    /// Drains writes enqueued before the request completed.
     private func readLog(excluding markers: [String]) throws -> String {
-        queue.sync {}
-        XCTAssertFalse(logWriteFailed)
-        let logFile = rootDirectory.appendingPathComponent(LogFileSink.fileName)
-        let log = try String(contentsOf: logFile, encoding: .utf8)
+        let log = try appLog.read()
         for marker in markers {
             XCTAssertFalse(log.contains(marker), "Log contains \(marker)")
         }

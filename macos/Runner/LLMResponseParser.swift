@@ -2,18 +2,13 @@ import Foundation
 
 /// Parses LLM API responses using multiple fallback strategies
 struct LLMResponseParser {
-    struct ParseResult {
-        let content: String
-        let strategy: String
-    }
-
     private static let appLog = AppLog(category: "LLMResponseParser")
 
     /// Parses the JSON response from OpenAI API
     /// Tries multiple strategies to handle different response formats
     /// - Parameter json: The JSON dictionary from the API response
-    /// - Returns: ParseResult with the content and the strategy that succeeded, or nil
-    static func parse(_ json: [String: Any]) -> ParseResult? {
+    /// - Returns: The content from the first strategy that succeeded, or nil
+    static func parse(_ json: [String: Any]) -> String? {
         appLog.log("Response keys: \(json.keys.joined(separator: ", "))")
 
         // Try each parsing strategy in order
@@ -33,7 +28,7 @@ struct LLMResponseParser {
 
     // MARK: - Strategy 0: Chat Completions with Structured Output
 
-    private static func parseStructuredOutput(_ json: [String: Any]) -> ParseResult? {
+    private static func parseStructuredOutput(_ json: [String: Any]) -> String? {
         guard let choices = json["choices"] as? [[String: Any]],
               let firstChoice = choices.first,
               let message = firstChoice["message"] as? [String: Any],
@@ -49,15 +44,12 @@ struct LLMResponseParser {
         }
 
         appLog.log("Parsed via Strategy 0: Chat Completions Structured Output")
-        return ParseResult(
-            content: variants.markerContent,
-            strategy: "Strategy 0: Structured Output"
-        )
+        return variants.markerContent
     }
 
     // MARK: - Strategy 1: Responses API - output array with summary fields
 
-    private static func parseOutputSummary(_ json: [String: Any]) -> ParseResult? {
+    private static func parseOutputSummary(_ json: [String: Any]) -> String? {
         guard let outputArray = json["output"] as? [[String: Any]] else {
             return nil
         }
@@ -78,12 +70,12 @@ struct LLMResponseParser {
             "Parsed via Strategy 1: output[].summary concatenation " +
             "(items: \(extractedSummaries.count))"
         )
-        return ParseResult(content: content, strategy: "Strategy 1: Output Summary Array")
+        return content
     }
 
     // MARK: - Strategy 2: New Responses API - output[0].content[0].text
 
-    private static func parseOutputContentText(_ json: [String: Any]) -> ParseResult? {
+    private static func parseOutputContentText(_ json: [String: Any]) -> String? {
         guard let output = json["output"] as? [[String: Any]],
               let firstItem = output.first,
               let contentList = firstItem["content"] as? [[String: Any]],
@@ -93,12 +85,12 @@ struct LLMResponseParser {
         }
 
         appLog.log("Parsed via Strategy 2: output[0].content[0].text")
-        return ParseResult(content: text, strategy: "Strategy 2: Output Content Text")
+        return text
     }
 
     // MARK: - Strategy 3: Text field as Dictionary - text.content[0].text
 
-    private static func parseTextContentText(_ json: [String: Any]) -> ParseResult? {
+    private static func parseTextContentText(_ json: [String: Any]) -> String? {
         guard let textDict = json["text"] as? [String: Any],
               let contentList = textDict["content"] as? [[String: Any]],
               let firstContent = contentList.first,
@@ -107,35 +99,35 @@ struct LLMResponseParser {
         }
 
         appLog.log("Parsed via Strategy 3: text.content[0].text")
-        return ParseResult(content: text, strategy: "Strategy 3: Text Content")
+        return text
     }
 
     // MARK: - Strategy 4: Direct text field as String
 
-    private static func parseDirectText(_ json: [String: Any]) -> ParseResult? {
+    private static func parseDirectText(_ json: [String: Any]) -> String? {
         guard let text = json["text"] as? String else {
             return nil
         }
 
         appLog.log("Parsed via Strategy 4: direct text string")
-        return ParseResult(content: text, strategy: "Strategy 4: Direct Text")
+        return text
     }
 
     // MARK: - Strategy 5: Output as array of strings
 
-    private static func parseOutputStringArray(_ json: [String: Any]) -> ParseResult? {
+    private static func parseOutputStringArray(_ json: [String: Any]) -> String? {
         guard let output = json["output"] as? [String],
               let firstOutput = output.first else {
             return nil
         }
 
         appLog.log("Parsed via Strategy 5: output array of strings")
-        return ParseResult(content: firstOutput, strategy: "Strategy 5: Output String Array")
+        return firstOutput
     }
 
     // MARK: - Strategy 6: Legacy Chat Completions structure
 
-    private static func parseLegacyChatCompletions(_ json: [String: Any]) -> ParseResult? {
+    private static func parseLegacyChatCompletions(_ json: [String: Any]) -> String? {
         guard let choices = json["choices"] as? [[String: Any]],
               let firstChoice = choices.first,
               let message = firstChoice["message"] as? [String: Any],
@@ -144,18 +136,18 @@ struct LLMResponseParser {
         }
 
         appLog.log("Parsed via Strategy 6: legacy choices structure")
-        return ParseResult(content: text, strategy: "Strategy 6: Legacy Chat")
+        return text
     }
 
     // MARK: - Strategy 7: Top level output string
 
-    private static func parseOutputString(_ json: [String: Any]) -> ParseResult? {
+    private static func parseOutputString(_ json: [String: Any]) -> String? {
         guard let outputStr = json["output"] as? String else {
             return nil
         }
 
         appLog.log("Parsed via Strategy 7: output as string")
-        return ParseResult(content: outputStr, strategy: "Strategy 7: Output String")
+        return outputStr
     }
 
     // MARK: - Logging

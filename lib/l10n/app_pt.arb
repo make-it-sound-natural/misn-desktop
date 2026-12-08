@@ -84,6 +84,7 @@
   "showInFinder": "Mostrar no Finder",
   "deleteLogs": "Excluir registros",
   "logsDeleted": "Registros excluídos",
+  "logsDeleteFailed": "Não foi possível excluir os registros",
   "logsFolderCreateFailed": "Não foi possível criar a pasta de registros",
   "textToImprove": "Texto a melhorar",
   "textToImproveHint": "Cole ou escreva o texto que quer que soe natural…",

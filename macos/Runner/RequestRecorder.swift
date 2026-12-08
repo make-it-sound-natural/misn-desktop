@@ -164,6 +164,16 @@ final class RequestRecordHandle {
         self.log = log
     }
 
+    /// Replaces the recorded prompt with the one an attempt sends. Queues a
+    /// rewrite of this handle's file only when the prompt differs.
+    func setSystemPrompt(_ prompt: String) {
+        update { record in
+            guard record.request.systemPrompt != prompt else { return false }
+            record.request.systemPrompt = prompt
+            return true
+        }
+    }
+
     /// Queues a rewrite of this handle's file unless the handle is inert.
     func finish(content: String?, error: String?) {
         updateResponse {
@@ -195,15 +205,22 @@ final class RequestRecordHandle {
     }
 
     private func updateResponse(
-        _ update: (inout RequestRecord.Response) -> Void
+        _ change: (inout RequestRecord.Response) -> Void
     ) {
+        update { record in
+            var response = record.response ?? RequestRecord.Response()
+            change(&response)
+            record.response = response
+            return true
+        }
+    }
+
+    /// `change` returns whether the record now differs from its file.
+    private func update(_ change: (inout RequestRecord) -> Bool) {
         lock.lock()
         defer { lock.unlock() }
-        guard isActive else { return }
+        guard isActive, change(&record) else { return }
 
-        var response = record.response ?? RequestRecord.Response()
-        update(&response)
-        record.response = response
         queue.async {
             self.rewrite()
         }

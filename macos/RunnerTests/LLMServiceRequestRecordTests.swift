@@ -206,6 +206,66 @@ final class LLMServiceRequestRecordTests: XCTestCase {
         }
     }
 
+    func testLongErrorIsRecordedWholeWithAKeyAtTheDisplayCutRedacted()
+        throws {
+        let marker = "private-marker"
+        let configuration = customProviderConfig(marker: marker)
+        let limit = LLMErrorMessageParser.maxUserErrorLength
+        let lead = String(repeating: "a", count: limit - 10) + " "
+        let message = lead + configuration.customProviderApiKey + " rejected."
+        let transport = makeTransport(responses: [
+            (401, #"{"error":{"message":"\#(message)"}}"#)
+        ])
+        let service = try makeService(transport: transport)
+
+        let result = processTextAndWait(service, config: configuration)
+
+        let shown = try XCTUnwrap(result.variantOrError)
+        XCTAssertEqual(shown.count, limit)
+        XCTAssertTrue(shown.hasPrefix(lead + marker.prefix(4)))
+        XCTAssertEqual(try singleRecord()["response"] as? [String: String], [
+            "error": lead + "[redacted] rejected."
+        ])
+    }
+
+    func testHostInAnotherLetterCaseIsRedactedFromTheRecordedError() throws {
+        let configuration = customProviderConfig(marker: "private-marker")
+        let transport = makeTransport(responses: [
+            (502, #"{"error":{"message":"No route to PRIVATE-MARKER.TEST."}}"#)
+        ])
+        let service = try makeService(transport: transport)
+
+        _ = processTextAndWait(service, config: configuration)
+
+        XCTAssertEqual(try singleRecord()["response"] as? [String: String], [
+            "error": "No route to [redacted]."
+        ])
+    }
+
+    func testRetryWithoutResponseFormatRecordsThePromptThatWasSent() throws {
+        let transport = makeTransport(responses: [
+            (400, #"{"error":{"message":"response_format is not supported"}}"#),
+            (200, #"{"choices":[{"message":{"content":"Rewritten text"}}]}"#)
+        ])
+        let service = try makeService(transport: transport)
+        let text = "Check the draft."
+        let configuration = customProviderConfig(marker: "private-marker")
+
+        _ = processTextAndWait(service, text: text, config: configuration)
+
+        XCTAssertEqual(transport.requests.count, 2)
+        let retry = try jsonBody(XCTUnwrap(transport.requests.last))
+        let messages = try XCTUnwrap(retry["messages"] as? [[String: Any]])
+        let sentPrompt = try XCTUnwrap(messages.first?["content"] as? String)
+        let request = try XCTUnwrap(
+            try singleRecord()["request"] as? [String: String]
+        )
+        XCTAssertNotEqual(sentPrompt, service.buildFinalSystemInstructions(
+            text: text, config: configuration
+        ))
+        XCTAssertEqual(request["systemPrompt"], sentPrompt)
+    }
+
     func testShortPlaceholderKeyStaysInTheRecordedErrorText() throws {
         let configuration = customProviderConfig(
             marker: "private-marker", customProviderApiKey: "1"

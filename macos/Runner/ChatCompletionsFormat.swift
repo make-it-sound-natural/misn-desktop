@@ -25,13 +25,10 @@ struct ChatCompletionsFormat: LLMWireFormat {
         request.httpMethod = "POST"
         configureRequestHeaders(&request, config: config)
 
-        let instructions = excludedParameters.contains(.responseFormat)
-            ? fallbackJsonInstructions(systemInstructions)
-            : systemInstructions
         let body = payload(
             text: text,
             config: config,
-            systemInstructions: instructions
+            systemInstructions: sentInstructions(systemInstructions)
         )
 
         do {
@@ -79,6 +76,13 @@ struct ChatCompletionsFormat: LLMWireFormat {
         return payload
     }
 
+    /// Without `response_format` the instructions ask for the JSON object.
+    func sentInstructions(_ systemInstructions: String) -> String {
+        excludedParameters.contains(.responseFormat)
+            ? fallbackJsonInstructions(systemInstructions)
+            : systemInstructions
+    }
+
     func variantsContent(
         from data: Data
     ) -> Result<String, LLMResponseFailure> {
@@ -95,11 +99,11 @@ struct ChatCompletionsFormat: LLMWireFormat {
         guard let json = object as? [String: Any] else {
             return .failure(.init(message: "Invalid JSON structure"))
         }
-        guard let parseResult = LLMResponseParser.parse(json) else {
+        guard let content = LLMResponseParser.parse(json) else {
             Self.appLog.log("Error: Could not parse response")
             return .failure(.init(message: "Invalid JSON structure"))
         }
-        return .success(parseResult.content)
+        return .success(content)
     }
 
     func retrying(

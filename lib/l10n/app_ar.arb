@@ -84,6 +84,7 @@
   "showInFinder": "عرض في Finder",
   "deleteLogs": "حذف السجلات",
   "logsDeleted": "تم حذف السجلات",
+  "logsDeleteFailed": "تعذّر حذف السجلات",
   "logsFolderCreateFailed": "تعذّر إنشاء مجلد السجلات",
   "textToImprove": "النص للتحسين",
   "textToImproveHint": "الصق أو اكتب النص الذي تريده أن يبدو طبيعيًا…",

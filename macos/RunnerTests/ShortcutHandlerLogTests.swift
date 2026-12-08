@@ -3,34 +3,15 @@ import XCTest
 
 /// Checks what shortcut failures write to the diagnostics log.
 final class ShortcutHandlerLogTests: XCTestCase {
-    private let suiteName = "ShortcutHandlerLogTests.\(UUID().uuidString)"
-    private let rootDirectory = FileManager.default.temporaryDirectory
-        .appendingPathComponent(UUID().uuidString, isDirectory: true)
-    private let queue = DispatchQueue(label: "ShortcutHandlerLogTests")
-    private var logWriteFailed = false
+    private let appLog = TemporaryAppLog()
 
     override func setUpWithError() throws {
         try super.setUpWithError()
-        let settings = DiagnosticsSettings(
-            defaults: try XCTUnwrap(UserDefaults(suiteName: suiteName)),
-            environment: [:],
-            isDebugBuild: false,
-            rootDirectory: rootDirectory
-        )
-        try settings.setEnabled(true)
-        AppLog.sharedSink = LogFileSink(
-            settings: settings,
-            queue: queue,
-            reportFailure: { [weak self] _ in self?.logWriteFailed = true }
-        )
+        try appLog.install()
     }
 
     override func tearDown() {
-        AppLog.sharedSink = nil
-        queue.sync {}
-        UserDefaults(suiteName: suiteName)?
-            .removePersistentDomain(forName: suiteName)
-        try? FileManager.default.removeItem(at: rootDirectory)
+        appLog.remove()
         super.tearDown()
     }
 
@@ -46,7 +27,7 @@ final class ShortcutHandlerLogTests: XCTestCase {
             provider: provider
         )
 
-        let log = try readLog()
+        let log = try appLog.read()
         XCTAssertTrue(log.contains(
             "[ShortcutHandler] LLM service reported an error " +
             "(auth failure: true, provider: \(provider))"
@@ -79,7 +60,7 @@ final class ShortcutHandlerLogTests: XCTestCase {
             capture: nil
         )
 
-        let log = try readLog()
+        let log = try appLog.read()
         XCTAssertTrue(log.contains("[ShortcutHandler] LLM request failed\n"))
         XCTAssertTrue(log.contains("[LLMService] Using provider:"))
         XCTAssertFalse(log.contains(marker))
@@ -91,13 +72,5 @@ final class ShortcutHandlerLogTests: XCTestCase {
             statusBubble: MockStatusBubble(),
             requestRecorder: nil
         )
-    }
-
-    /// Drains writes queued before the shortcut failure was reported.
-    private func readLog() throws -> String {
-        queue.sync {}
-        XCTAssertFalse(logWriteFailed)
-        let file = rootDirectory.appendingPathComponent(LogFileSink.fileName)
-        return try String(contentsOf: file, encoding: .utf8)
     }
 }

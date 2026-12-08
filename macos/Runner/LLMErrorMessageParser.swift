@@ -3,17 +3,33 @@ import Foundation
 /// Parses LLM HTTP error bodies into short user-visible strings.
 enum LLMErrorMessageParser {
     struct ErrorInfo {
+        /// Cut to `maxUserErrorLength` for the bubble and SnackBar.
         let message: String
+        /// The whole text, for the request record.
+        let fullMessage: String
         let isAuthenticationFailure: Bool
+
+        init(
+            message: String,
+            fullMessage: String? = nil,
+            isAuthenticationFailure: Bool
+        ) {
+            self.message = message
+            self.fullMessage = fullMessage ?? message
+            self.isAuthenticationFailure = isAuthenticationFailure
+        }
     }
 
     /// Maximum length for user-visible API error text (bubble and SnackBar).
     static let maxUserErrorLength = 200
 
     static func errorInfo(from data: Data?, statusCode: Int) -> ErrorInfo {
-        let message = userMessage(from: data, statusCode: statusCode)
+        let fullMessage = fullMessage(from: data, statusCode: statusCode)
         return ErrorInfo(
-            message: message,
+            message: truncateForUser(
+                fullMessage, maxLength: maxUserErrorLength
+            ),
+            fullMessage: fullMessage,
             isAuthenticationFailure: isAuthenticationStatus(statusCode)
                 || hasInvalidApiKeyCode(data)
         )
@@ -21,6 +37,15 @@ enum LLMErrorMessageParser {
 
     /// Produces a short user-visible string from an API error body (or nil).
     static func userMessage(from data: Data?, statusCode: Int) -> String {
+        truncateForUser(
+            fullMessage(from: data, statusCode: statusCode),
+            maxLength: maxUserErrorLength
+        )
+    }
+
+    /// The provider's error text at any length, or the message that stands
+    /// in for a body without one.
+    static func fullMessage(from data: Data?, statusCode: Int) -> String {
         guard let data = data, !data.isEmpty else {
             return "HTTP Error: \(statusCode)"
         }
@@ -32,7 +57,7 @@ enum LLMErrorMessageParser {
         if let errorText = json["error"] as? String {
             let trimmed = errorText.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmed.isEmpty {
-                return truncateForUser(trimmed, maxLength: maxUserErrorLength)
+                return trimmed
             }
         }
 
@@ -43,7 +68,7 @@ enum LLMErrorMessageParser {
         if let msg = error["message"] as? String {
             let trimmed = msg.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmed.isEmpty {
-                return truncateForUser(trimmed, maxLength: maxUserErrorLength)
+                return trimmed
             }
         }
 

@@ -136,6 +136,40 @@ final class LogFileSinkTests: XCTestCase {
         )
     }
 
+    func testASecondSinkWaitsForARotationInProgress() throws {
+        let settings = try makeSettings(enabled: true)
+        let full = header() +
+            line("ShortcutHandler", "Shortcut triggered", second: "02") +
+            line("ClipboardService", "Selection copied", second: "03")
+        let pausing = PausingFileManager()
+        let otherQueue = DispatchQueue(label: "LogFileSinkTests.other")
+        let rotating = makeSink(
+            settings: settings, maxBytes: full.utf8.count,
+            fileManager: pausing
+        )
+        let other = makeSink(
+            settings: settings, maxBytes: full.utf8.count, queue: otherQueue
+        )
+        other.append(category: "ShortcutHandler", message: "Shortcut triggered")
+        other.append(category: "ClipboardService", message: "Selection copied")
+        otherQueue.sync {}
+
+        rotating.append(category: "VariantHandler", message: "Rewrite complete")
+        XCTAssertEqual(pausing.paused.wait(timeout: .now() + 5), .success)
+        other.append(category: "StatusBubble", message: "Bubble hidden")
+        otherQueue.async { pausing.resume.signal() }
+        otherQueue.sync {}
+
+        XCTAssertEqual(try readLog("app.1.log"), full)
+        XCTAssertEqual(
+            try readLog(),
+            header(second: "04") +
+                line("VariantHandler", "Rewrite complete", second: "04") +
+                line("StatusBubble", "Bubble hidden", second: "05")
+        )
+        XCTAssertEqual(failures, [])
+    }
+
     func testTurningTheSwitchOffStopsWritingAndKeepsTheFile() throws {
         let settings = try makeSettings(enabled: true)
         let sink = makeSink(settings: settings)
@@ -274,7 +308,9 @@ private extension LogFileSinkTests {
 
     func makeSink(
         settings: DiagnosticsSettings,
-        maxBytes: Int = 1_048_576
+        maxBytes: Int = 1_048_576,
+        fileManager: FileManager = .default,
+        queue: DispatchQueue? = nil
     ) -> LogFileSink {
         LogFileSink(
             settings: settings,
@@ -283,7 +319,8 @@ private extension LogFileSinkTests {
             ),
             systemVersion: "15.2",
             maxBytes: maxBytes,
-            queue: queue,
+            fileManager: fileManager,
+            queue: queue ?? self.queue,
             now: {
                 let date = self.nextDate
                 self.nextDate.addTimeInterval(1)
@@ -332,5 +369,19 @@ private extension LogFileSinkTests {
         try fileManager.createDirectory(
             at: rootDirectory, withIntermediateDirectories: true
         )
+    }
+}
+
+/// Holds a rotation between its size check and its first file change, the
+/// point where a second sink used to rotate the same file.
+private final class PausingFileManager: FileManager {
+    let paused = DispatchSemaphore(value: 0)
+    let resume = DispatchSemaphore(value: 0)
+
+    override func removeItem(at url: URL) throws {
+        paused.signal()
+        // A sink that waits for the rotation never signals; go on without it.
+        _ = resume.wait(timeout: .now() + 0.3)
+        try super.removeItem(at: url)
     }
 }

@@ -84,6 +84,7 @@
   "showInFinder": "Afficher dans le Finder",
   "deleteLogs": "Supprimer les journaux",
   "logsDeleted": "Journaux supprimés",
+  "logsDeleteFailed": "Impossible de supprimer les journaux",
   "logsFolderCreateFailed": "Impossible de créer le dossier des journaux",
   "textToImprove": "Texte à améliorer",
   "textToImproveHint": "Collez ou saisissez le texte à rendre naturel…",

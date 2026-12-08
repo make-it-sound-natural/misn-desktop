@@ -58,7 +58,7 @@ void main() async {
   try {
     await shortcutService.loadAndSyncSettings();
   } on Exception catch (e) {
-    _log.warning('Failed to sync settings on startup: ${e.runtimeType}');
+    _log.warning('Failed to sync settings on startup: ${e.runtimeType}', e);
   }
 
   runApp(const MyApp());

@@ -37,8 +37,9 @@ The App stores the following data locally on your device:
   `~/Library/Logs/Make It Sound Natural/requests/`: the selected text, the
   instructions sent with it, the text read from the app you type in (which
   can include other people's messages), the screenshot when one was sent,
-  and the model's answers. API keys are never saved, and the records are
-  not sent anywhere. While the setting is on, the App also keeps an app
+  and the model's answers or, when the request failed, the error message,
+  which can be your provider's error text. API keys are never saved, and
+  the records are not sent anywhere. While the setting is on, the App also keeps an app
   log, `app.log` and the previous `app.1.log`, about 1 MB each, in
   `~/Library/Logs/Make It Sound Natural/`. It lists what the App did:
   steps, timings, text lengths, HTTP statuses and error codes, provider
@@ -49,7 +50,7 @@ The App stores the following data locally on your device:
   records. A developer can also turn request recording on in debug builds
   with an environment variable.
 
-No personal data is transmitted to any servers other than your configured AI provider (OpenAI, OpenRouter, or Anthropic) for text processing.
+No personal data is transmitted to any servers other than your configured AI provider (OpenAI, OpenRouter, Anthropic, or a custom provider you add) for text processing.
 
 ## Third-Party Services
 

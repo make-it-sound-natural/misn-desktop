@@ -108,7 +108,9 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   #   MethodChannelHandler+KeyboardDiagnostics
     └── RunnerTests/          # XCTest suites for the Runner types;
                               # LLMServiceTestSupport holds the scripted
-                              # URLProtocol and delegate for LLMService tests
+                              # URLProtocol and delegate for LLMService tests;
+                              # AppLogTestSupport routes AppLog to a
+                              # temporary app.log
 ```
 
 ## Build and test commands
@@ -265,6 +267,9 @@ business rules that belong in shared Dart unless required for OS integration.
   A `log` line or a Dart log message carries no user text, model output,
   provider message, or secret, and in Swift such content goes to `debugOnly`.
   A `notice` line follows the same rule and is public in the unified log.
+  In Dart, pass a caught exception as the logger's error argument
+  (`_log.warning('…', e)`): it reaches the debug console and never
+  `app.log`.
 - **File size (Dart)**: keep **`State` classes under ~400 lines**; extract
   child widgets if a screen mixes unrelated concerns. Keep **private helper
   widgets** in the same file when tightly coupled and **under ~150 lines**;
@@ -282,8 +287,9 @@ business rules that belong in shared Dart unless required for OS integration.
   crashed the host when XCTest called `exit()`. You MUST NOT write native
   tests that need the engine or the Flutter window; test Swift types
   directly. `AppLog.sharedSink` starts as `nil` in the host. For tests that
-  read `app.log`, use a sink rooted in a temporary directory. Clear
-  `AppLog.sharedSink` in `tearDown` if the test assigns it.
+  read `app.log`, use `TemporaryAppLog` (`AppLogTestSupport.swift`) or a
+  sink rooted in a temporary directory. Clear `AppLog.sharedSink` in
+  `tearDown` if the test assigns it.
 - **`make test`** runs release policy tests and **both** app stacks; CI runs
   `pod install` before native tests. `make test-release` uses Python 3
   standard-library unittest to exercise nightly allocation and artifact checks.

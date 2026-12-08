@@ -84,6 +84,7 @@
   "showInFinder": "在 Finder 中显示",
   "deleteLogs": "删除日志",
   "logsDeleted": "日志已删除",
+  "logsDeleteFailed": "无法删除日志",
   "logsFolderCreateFailed": "无法创建日志文件夹",
   "textToImprove": "要改进的文本",
   "textToImproveHint": "粘贴或输入想要更自然的文本…",

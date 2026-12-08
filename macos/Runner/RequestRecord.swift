@@ -75,7 +75,8 @@ struct RequestRecord: Encodable {
         let model: String
         let reasoningEffort: String
         let requestSpeed: String
-        let systemPrompt: String
+        /// Replaced when a retry sends different instructions.
+        var systemPrompt: String
         let userText: String
         var screenshotFile: String?
     }

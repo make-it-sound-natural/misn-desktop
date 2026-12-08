@@ -100,6 +100,35 @@ final class LogFileSink {
         let timestamp = formatter.string(from: date)
         let line = "\(timestamp) [\(category)] \(message)\n"
 
+        try withFolderLock {
+            try self.write(line, timestamp: timestamp)
+        }
+    }
+
+    /// Runs `body` while no other build writes or rotates the log.
+    ///
+    /// Two builds share the folder. Without the lock both can find the file
+    /// full: one rotates it and starts a new one, then the other moves that
+    /// new file over the full copy.
+    private func withFolderLock(_ body: () throws -> Void) throws {
+        let descriptor = open(
+            settings.rootDirectory.path, O_RDONLY | O_CLOEXEC
+        )
+        guard descriptor >= 0 else {
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
+        }
+        // Closing the descriptor releases the lock.
+        defer { _ = close(descriptor) }
+
+        while flock(descriptor, LOCK_EX) != 0 {
+            guard errno == EINTR else {
+                throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
+            }
+        }
+        try body()
+    }
+
+    private func write(_ line: String, timestamp: String) throws {
         if let size = try currentFileSize() {
             if size < maxBytes {
                 try appendToCurrentFile(line)
@@ -113,7 +142,7 @@ final class LogFileSink {
         try Data((header + line).utf8).write(to: currentFile, options: .atomic)
     }
 
-    /// Appends at the current end even when another build writes to the file.
+    /// Appends at the current end.
     private func appendToCurrentFile(_ line: String) throws {
         let descriptor = open(currentFile.path, O_WRONLY | O_APPEND | O_CLOEXEC)
         guard descriptor >= 0 else {
@@ -133,7 +162,7 @@ final class LogFileSink {
         }
     }
 
-    /// Checks the current file each time because multiple builds share it.
+    /// Checks the current file each time because several builds share it.
     private func currentFileSize() throws -> Int? {
         do {
             let attributes = try fileManager.attributesOfItem(

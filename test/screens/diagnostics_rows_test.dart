@@ -21,6 +21,7 @@ void main() {
   late bool nativeEnabled;
   late bool enableFails;
   late bool deleteFails;
+  late bool showFails;
   Completer<void>? setReply;
 
   setUp(() {
@@ -29,6 +30,7 @@ void main() {
     nativeEnabled = false;
     enableFails = false;
     deleteFails = false;
+    showFails = false;
     setReply = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
@@ -42,6 +44,11 @@ void main() {
               }
               await setReply?.future;
               nativeEnabled = call.arguments as bool;
+              return null;
+            case MethodChannelMethods.showDiagnosticsFolder:
+              if (showFails) {
+                throw PlatformException(code: 'DIAGNOSTICS_FOLDER_ERROR');
+              }
               return null;
             case MethodChannelMethods.deleteDiagnostics:
               if (deleteFails) {
@@ -87,7 +94,7 @@ void main() {
     final description = find.text(
       'Saves app logs and your last 20 rewrite requests on this Mac: your '
       'text, text read from the app you type in, screenshots and the '
-      "model's answers. Nothing is sent anywhere.",
+      "model's answers. These logs are not sent anywhere.",
     );
     final title = find.text('Diagnostic logs');
     expect(tester.widget<Switch>(switchFinder).value, isFalse);
@@ -164,6 +171,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(methodCalls.last.method, MethodChannelMethods.showDiagnosticsFolder);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('a folder that cannot be shown gives the folder warning', (
+    tester,
+  ) async {
+    showFails = true;
+    await pumpRows(tester);
+
+    await tester.tap(showFinder);
+    await tester.pumpAndSettle();
+
+    expect(find.text("Couldn't create the logs folder"), findsOneWidget);
+    final toast = find.byType(SnackBar);
+    expect(
+      tester.widget<SnackBar>(toast).backgroundColor,
+      AppStatusColors.of(tester.element(toast)).warning,
+    );
   });
 
   testWidgets('Delete logs asks native to delete and confirms with a toast', (
@@ -183,7 +208,7 @@ void main() {
     );
   });
 
-  testWidgets('a failed delete shows no confirmation', (tester) async {
+  testWidgets('a failed delete warns instead of confirming', (tester) async {
     deleteFails = true;
     await pumpRows(tester);
 
@@ -191,7 +216,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(methodCalls.last.method, MethodChannelMethods.deleteDiagnostics);
-    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('Logs deleted'), findsNothing);
+    expect(find.text("Couldn't delete the logs"), findsOneWidget);
+    final toast = find.byType(SnackBar);
+    expect(
+      tester.widget<SnackBar>(toast).backgroundColor,
+      AppStatusColors.of(tester.element(toast)).warning,
+    );
   });
 
   testWidgets(
