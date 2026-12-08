@@ -306,7 +306,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _flow = _flow.withVariants(variants, selectedIndex: selectedIndex);
       });
     } on Exception catch (e) {
-      _log.warning('Error processing text: $e');
+      _log.warning('Error processing text: ${e.runtimeType}', e);
       if (!mounted || generation != _processGeneration) return;
 
       final authFailureProvider = await _authFailureProviderSince(requestStart);
@@ -384,7 +384,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _flow = _flow.withVariants(variants, selectedIndex: selectedIndex);
       });
     } on Exception catch (e) {
-      debugPrint('Error parsing variants: $e');
+      _log.warning('Error parsing variants: ${e.runtimeType}', e);
     }
   }
 

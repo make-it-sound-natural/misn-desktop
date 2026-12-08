@@ -1,13 +1,9 @@
 import Cocoa
 import Carbon
-import os.log
 
 /// Handles text replacement in the original application
 class TextReplacer {
-    private let logger = OSLog(
-        subsystem: AppDefaults.logSubsystem,
-        category: "TextReplacer"
-    )
+    private let appLog = AppLog(category: "TextReplacer")
 
     /// Confirms our paste is still at the caret in [app].
     ///
@@ -51,11 +47,11 @@ class TextReplacer {
         // `FlutterResult`, which must be invoked on the platform thread, and
         // the caller records the outcome in state owned by that queue.
         let finish: (Bool, String) -> Void = { [self] replaced, reason in
-            log(reason)
+            appLog.log(reason)
             DispatchQueue.main.async { completion(replaced) }
         }
 
-        log("replaceTextInOriginalApp triggered")
+        appLog.log("replaceTextInOriginalApp triggered")
         guard let bundleId = lastActiveAppBundleId else {
             finish(false, "Skipped: no previous app tracked")
             return
@@ -73,7 +69,7 @@ class TextReplacer {
                 return
             }
 
-            self.log("Activating app: \(bundleId)")
+            self.appLog.log("Activating app: \(bundleId)")
             app.activate(options: .activateIgnoringOtherApps)
 
             // The verification makes blocking AX calls into another process,
@@ -102,17 +98,17 @@ class TextReplacer {
             override(text)
             return
         }
-        log("Starting replacement sequence")
+        appLog.log("Starting replacement sequence")
 
-        log("Simulating Cmd+Z (Undo)")
+        appLog.log("Simulating Cmd+Z (Undo)")
         simulateKeyPress(keyCode: CGKeyCode(kVK_ANSI_Z), flags: .maskCommand)
 
         usleep(50000)
 
         ClipboardService.setContent(text)
-        log("Clipboard updated with new text")
+        appLog.log("Clipboard updated with new text")
 
-        log("Simulating Cmd+V (Paste)")
+        appLog.log("Simulating Cmd+V (Paste)")
         simulateKeyPress(keyCode: CGKeyCode(kVK_ANSI_V), flags: .maskCommand)
     }
 
@@ -127,13 +123,5 @@ class TextReplacer {
 
         keyDown?.post(tap: .cghidEventTap)
         keyUp?.post(tap: .cghidEventTap)
-    }
-
-    private func log(_ message: String) {
-        os_log("%{private}@", log: logger, type: .debug, message)
-        #if DEBUG
-        let timestamp = Date().timeIntervalSince1970
-        print("⏱️ [\(String(format: "%.3f", timestamp))] \(message)")
-        #endif
     }
 }

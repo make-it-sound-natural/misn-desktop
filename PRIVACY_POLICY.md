@@ -14,7 +14,7 @@ When you use the App to rewrite text:
 
 1. **Selected Text**: The text you select and submit for rewriting is sent to your configured AI provider (OpenAI, OpenRouter, or Anthropic) for processing.
 2. **App context**: Unless you turn it off in Settings, the App also reads text from the app where you press the shortcut and sends it with the selected text. Depending on the mode, this is the app name, window title, field label, the text around your selection, and the text shown above the field, which can include other people's messages. Each part has a length cap. New installs read only the field text; the text above the field is read after you turn it on in onboarding or Settings. If you update from a version where screenshot context was on, the text above the field is read from the first launch without asking; you can turn it off in Settings. Nothing is read from password fields or from any app while a password field is focused.
-3. **Screenshot context**: Off by default for new installs; an update keeps whatever you already had, off included. Once you turn it on in onboarding or Settings, the App takes a screenshot every time you run the shortcut and sends it to your configured AI provider together with the selected text, at high detail (not a shrunk, low-resolution preview), so text in the screenshot stays readable to the provider. What the screenshot shows depends on the mode you pick: the active window cropped to the area around the field you're typing in (the whole window when that area can't be found), the whole active window, or the whole active display. The screenshot is independent of App context: it is sent whenever this setting is on, whether App context is on, off, or unable to read the field, and — unlike App context — it is not skipped while a password field is focused. Screenshot context needs macOS 14 or later and Screen Recording permission (see below); without either, no screenshot is taken and the App shows a warning instead. In debug builds only, and only when a developer sets an environment variable, the App can also save captured screenshots to a local folder on disk, keeping the most recent 20; release builds never do this.
+3. **Screenshot context**: Off by default for new installs; an update keeps whatever you already had, off included. Once you turn it on in onboarding or Settings, the App takes a screenshot every time you run the shortcut and sends it to your configured AI provider together with the selected text, at high detail (not a shrunk, low-resolution preview), so text in the screenshot stays readable to the provider. What the screenshot shows depends on the mode you pick: the active window cropped to the area around the field you're typing in (the whole window when that area can't be found), the whole active window, or the whole active display. The screenshot is independent of App context: it is sent whenever this setting is on, whether App context is on, off, or unable to read the field, and — unlike App context — it is not skipped while a password field is focused. Screenshot context needs macOS 14 or later and Screen Recording permission (see below); without either, no screenshot is taken and the App shows a warning instead.
 4. **Processing**: The AI provider processes your text to generate rewritten variants.
 5. **No Storage by App**: The App does not store your submitted text or the AI-generated responses on any server. All processing happens in real-time.
 
@@ -31,8 +31,26 @@ The App stores the following data locally on your device:
 - **Settings**: Your preferences (keyboard shortcuts, default variant selection, custom prompts)
 - **API Keys**: Your OpenAI, OpenRouter, and/or Anthropic API keys (stored in macOS Keychain)
 - **Context**: Optional context text you provide for better corrections (stored in the App's local settings and kept between launches until you change or clear it)
+- **Diagnostic logs**: Off by default. You can turn them on in Settings ›
+  Advanced, in any build. While they are on, the App saves a record of each
+  of your last 20 rewrite requests on this Mac, under
+  `~/Library/Logs/Make It Sound Natural/requests/`: the selected text, the
+  instructions sent with it, the text read from the app you type in (which
+  can include other people's messages), the screenshot when one was sent,
+  and the model's answers or, when the request failed, the error message,
+  which can be your provider's error text. API keys are never saved, and
+  the records are not sent anywhere. While the setting is on, the App also keeps an app
+  log, `app.log` and the previous `app.1.log`, about 1 MB each, in
+  `~/Library/Logs/Make It Sound Natural/`. It lists what the App did:
+  steps, timings, text lengths, HTTP statuses and error codes, provider
+  and model names, and the names of the apps the shortcut ran in. It never
+  holds your text, text read from other apps, the model's answers or API
+  keys. Turning the setting off keeps the files; **Delete logs** in
+  Settings › Advanced removes the app log together with the request
+  records. A developer can also turn request recording on in debug builds
+  with an environment variable.
 
-No personal data is transmitted to any servers other than your configured AI provider (OpenAI, OpenRouter, or Anthropic) for text processing.
+No personal data is transmitted to any servers other than your configured AI provider (OpenAI, OpenRouter, Anthropic, or a custom provider you add) for text processing.
 
 ## Third-Party Services
 
@@ -161,3 +179,4 @@ Since the App does not store your text data on any server, most data rights can 
 1. Removing your API key from the App settings
 2. Uninstalling the App
 3. Deleting any local preferences (stored in ~/Library/Preferences/)
+4. Choosing **Delete logs** in **Settings › Advanced**

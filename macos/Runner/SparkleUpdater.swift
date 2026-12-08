@@ -10,6 +10,7 @@ final class SparkleUpdater: NSObject, SPUUpdaterDelegate {
 
     static let shared = SparkleUpdater()
 
+    private let appLog = AppLog(category: "SparkleUpdater")
     private var updaterController: SPUStandardUpdaterController?
 
     /// Tracks whether the current update check was initiated by the user.
@@ -42,9 +43,9 @@ final class SparkleUpdater: NSObject, SPUUpdaterDelegate {
             try updaterController?.updater.start()
         } catch {
             // Silently ignore startup errors (e.g., empty appcast, no EdDSA key)
-            #if DEBUG
-            print("SparkleUpdater: Startup error (suppressed): \(error.localizedDescription)")
-            #endif
+            appLog.log(
+                "Startup error (suppressed): \(error.localizedDescription)"
+            )
         }
         #endif
     }
@@ -95,15 +96,11 @@ final class SparkleUpdater: NSObject, SPUUpdaterDelegate {
 
         if isUserInitiatedCheck {
             // User explicitly requested a check, so notify them of the error
-            #if DEBUG
-            print("SparkleUpdater: User-initiated check failed: \(errorMessage)")
-            #endif
+            appLog.log("User-initiated check failed: \(errorMessage)")
             onUpdateCheckComplete?(false, errorMessage)
         } else {
             // Automatic check failed - silently ignore
-            #if DEBUG
-            print("SparkleUpdater: Automatic check failed (suppressed): \(errorMessage)")
-            #endif
+            appLog.log("Automatic check failed (suppressed): \(errorMessage)")
         }
 
         isUserInitiatedCheck = false
@@ -113,9 +110,7 @@ final class SparkleUpdater: NSObject, SPUUpdaterDelegate {
     func updater(_ updater: SPUUpdater, didFinishLoading appcast: SUAppcast) {
         if isUserInitiatedCheck {
             // Check completed successfully
-            #if DEBUG
-            print("SparkleUpdater: Update check completed successfully")
-            #endif
+            appLog.log("Update check completed successfully")
             onUpdateCheckComplete?(true, nil)
         }
         isUserInitiatedCheck = false

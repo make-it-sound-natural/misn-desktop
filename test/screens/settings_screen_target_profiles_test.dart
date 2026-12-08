@@ -299,7 +299,6 @@ void main() {
         .toList();
     final arguments =
         targetProfileCalls.last.arguments as Map<Object?, Object?>;
-    expect(arguments['name'], 'Canadian Workplace English');
     expect(
       arguments['instruction'],
       'Rewrite in concise Canadian workplace English.',

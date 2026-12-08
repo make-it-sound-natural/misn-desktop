@@ -114,6 +114,21 @@ abstract class MethodChannelMethods {
   /// Gets the default prompt template from native.
   static const String getDefaultPrompt = 'getDefaultPrompt';
 
+  /// Gets the persisted diagnostics switch value from native.
+  static const String getDiagnosticsEnabled = 'getDiagnosticsEnabled';
+
+  /// Sets the diagnostics switch value in native settings.
+  static const String setDiagnosticsEnabled = 'setDiagnosticsEnabled';
+
+  /// Opens the local diagnostics folder in Finder.
+  static const String showDiagnosticsFolder = 'showDiagnosticsFolder';
+
+  /// Deletes the local diagnostic logs and rewrite request records.
+  static const String deleteDiagnostics = 'deleteDiagnostics';
+
+  /// Forwards a Dart log record to the native diagnostics log.
+  static const String appendLog = 'appendLog';
+
   /// Temporarily disables global shortcuts.
   static const String disableShortcuts = 'disableShortcuts';
 

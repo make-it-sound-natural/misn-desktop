@@ -1,5 +1,4 @@
 import Foundation
-import os.log
 
 /// Service for communicating with LLM APIs (OpenAI, OpenRouter, etc.)
 class LLMService {
@@ -51,84 +50,95 @@ class LLMService {
         }
     }
 
-    private let logger = OSLog(
-        subsystem: AppDefaults.logSubsystem,
-        category: "LLMService"
-    )
+    private let appLog = AppLog(category: "LLMService")
     let environment: [String: String]
 
     private let session: URLSession
+    private let recorder: RequestRecorder?
     private let reducedFormats = LLMReducedFormatCache()
 
     weak var delegate: LLMServiceDelegate?
 
     init(
         environment: [String: String] = ProcessInfo.processInfo.environment,
-        session: URLSession = .shared
+        session: URLSession = .shared,
+        recorder: RequestRecorder? = nil
     ) {
         self.environment = environment
         self.session = session
+        self.recorder = recorder
     }
 
+    /// The completion's third argument is this request's record, nil
+    /// when requests are not recorded.
     func processText(
         _ text: String,
         config: Configuration,
-        completion: @escaping (String?, String?) -> Void
+        origin: RequestOrigin,
+        completion: @escaping (String?, String?, RequestRecordHandle?) -> Void
     ) {
-        let provider = config.provider
-        let model = config.model
-        log("Using provider: \(provider), model: \(model)")
-        log(
-            "Request settings: speed=\(config.requestSpeed.rawValue), " +
-            "reasoning=\(config.reasoningEffort.rawValue)"
+        logRequestSettings(config)
+
+        let finalInstructions = buildFinalSystemInstructions(
+            text: text, config: config
         )
-        log(
-            "Target profile instruction: " +
-            targetProfileLogValue(config.targetProfileInstruction)
+        let record = recorder?.begin(RecordedRequest(
+            origin: origin,
+            provider: config.provider,
+            model: config.model,
+            reasoningEffort: config.reasoningEffort,
+            requestSpeed: config.requestSpeed,
+            systemPrompt: finalInstructions,
+            userText: text,
+            screenshot: config.screenshotAttachment
+        ))
+        let rewrite = RewriteRequest(
+            text: text, config: config, systemInstructions: finalInstructions,
+            record: record
         )
+        let complete: (String?, String?) -> Void = { content, variantOrError in
+            completion(content, variantOrError, record)
+        }
 
         if let configurationError = configurationError(for: config) {
-            delegate?.llmService(
-                self,
-                didFailWithError: configurationError,
-                isAuthenticationFailure: false,
-                provider: provider
+            reportFailure(
+                configurationError, isAuthenticationFailure: false, for: rewrite
             )
-            completion(nil, configurationError)
+            complete(nil, configurationError)
             return
         }
 
-        #if DEBUG
-        debugLog("═══════════════ LLM REQUEST ═══════════════")
-        debugLog("Original message length: \(text.count)")
-        debugLog("───────────────────────────────────────────")
-        debugLog("Model: \(model)")
-        debugLog("Provider: \(provider)")
-        debugLog("───────────────────────────────────────────")
-        for line in debugRequestContextLines(config: config) {
-            debugLog(line)
-        }
-        debugLog("═══════════════════════════════════════════")
-        #endif
-
-        let finalInstructions = buildFinalSystemInstructions(
-            text: text,
-            config: config
+        appLog.debugOnly("═══════════════ LLM REQUEST ═══════════════")
+        appLog.debugOnly("Original message length: \(text.count)")
+        appLog.debugOnly("───────────────────────────────────────────")
+        appLog.debugOnly("Model: \(config.model)")
+        appLog.debugOnly("Provider: \(config.provider)")
+        appLog.debugOnly("───────────────────────────────────────────")
+        appLog.debugOnly(
+            debugRequestContextLines(config: config).joined(separator: "\n")
         )
+        appLog.debugOnly("═══════════════════════════════════════════")
 
-        #if DEBUG
-        debugLog("System prompt length: \(finalInstructions.count)")
-        debugLog("═══════════════════════════════════════════")
-        #endif
+        appLog.debugOnly("System prompt length: \(finalInstructions.count)")
+        appLog.debugOnly("═══════════════════════════════════════════")
 
-        let rewrite = RewriteRequest(
-            text: text, config: config, systemInstructions: finalInstructions
-        )
         executeRequest(
             rewrite,
             format: startingFormat(for: config),
             remembersFormat: false,
-            completion: completion
+            completion: complete
+        )
+    }
+
+    private func logRequestSettings(_ config: Configuration) {
+        appLog.log("Using provider: \(config.provider), model: \(config.model)")
+        appLog.log(
+            "Request settings: speed=\(config.requestSpeed.rawValue), " +
+            "reasoning=\(config.reasoningEffort.rawValue)"
+        )
+        appLog.log(
+            "Target profile instruction: " +
+            targetProfileLogValue(config.targetProfileInstruction)
         )
     }
 
@@ -136,14 +146,14 @@ class LLMService {
     /// rejection, or the provider's full format.
     private func startingFormat(for config: Configuration) -> LLMWireFormat {
         if let cached = reducedFormats.format(for: .init(config: config)) {
-            log(
+            appLog.log(
                 "Wire format: \(type(of: cached)), without parameters " +
                 "rejected earlier"
             )
             return cached
         }
         let format = LLMWireFormatFactory.forProvider(config.provider)
-        log("Wire format: \(type(of: format))")
+        appLog.log("Wire format: \(type(of: format))")
         return format
     }
 
@@ -179,10 +189,10 @@ class LLMService {
     ) -> String {
         let editablePrompt: String
         if let custom = customPrompt, !custom.isEmpty {
-            log("Using custom prompt (length: \(custom.count))")
+            appLog.log("Using custom prompt (length: \(custom.count))")
             editablePrompt = custom
         } else {
-            log("Using default prompt")
+            appLog.log("Using default prompt")
             editablePrompt = PromptTemplates.defaultCustomizablePrompt
         }
 
@@ -216,7 +226,7 @@ class LLMService {
             userText: userText,
             context: context,
             model: model,
-            logger: { [weak self] message in self?.log(message) }
+            logger: appLog.log
         )
 
         guard !truncatedContext.isEmpty else { return systemInstructions }
@@ -287,6 +297,7 @@ app_context.
         let text: String
         let config: Configuration
         let systemInstructions: String
+        let record: RequestRecordHandle?
     }
 
     /// Sends `rewrite` in `format`. `remembersFormat` is set for a retry, so
@@ -298,15 +309,20 @@ app_context.
         remembersFormat: Bool,
         completion: @escaping (String?, String?) -> Void
     ) {
-        let provider = rewrite.config.provider
+        rewrite.record?.setSystemPrompt(
+            format.sentInstructions(rewrite.systemInstructions)
+        )
         guard let request = format.makeRequest(
             text: rewrite.text,
             config: rewrite.config,
             systemInstructions: rewrite.systemInstructions
         ) else {
             reportErrorResponse(
-                .init(message: "Failed to encode payload", isAuthenticationFailure: false),
-                provider: provider,
+                .init(
+                    message: "Failed to encode payload",
+                    isAuthenticationFailure: false
+                ),
+                rewrite: rewrite,
                 completion: completion
             )
             return
@@ -317,30 +333,32 @@ app_context.
             guard let self = self else { return }
 
             let elapsed = Date().timeIntervalSince(startTime)
-            self.log("Network request finished in \(String(format: "%.3f", elapsed))s")
+            self.appLog.log(
+                "Network request finished in " +
+                "\(String(format: "%.3f", elapsed))s"
+            )
 
             if let error = error {
                 self.handleNetworkError(
                     error,
-                    provider: provider,
+                    rewrite: rewrite,
                     completion: completion
                 )
                 return
             }
 
             guard let httpResponse = response as? HTTPURLResponse else {
-                self.log("Error: Invalid response type")
-                self.delegate?.llmService(
-                    self,
-                    didFailWithError: "Invalid response",
+                self.appLog.log("Error: Invalid response type")
+                self.reportFailure(
+                    "Invalid response",
                     isAuthenticationFailure: false,
-                    provider: provider
+                    for: rewrite
                 )
                 completion(nil, nil)
                 return
             }
 
-            self.log("HTTP Status Code: \(httpResponse.statusCode)")
+            self.appLog.log("HTTP Status Code: \(httpResponse.statusCode)")
 
             guard httpResponse.statusCode == 200 else {
                 self.retryOrReportError(
@@ -354,7 +372,7 @@ app_context.
             }
 
             if remembersFormat {
-                self.log(
+                self.appLog.log(
                     "Remembering \(type(of: format)) without rejected " +
                     "parameters"
                 )
@@ -364,12 +382,11 @@ app_context.
             }
 
             guard let data = data else {
-                self.log("Error: No data received")
-                self.delegate?.llmService(
-                    self,
-                    didFailWithError: "No response data from AI service.",
+                self.appLog.log("Error: No data received")
+                self.reportFailure(
+                    "No response data from AI service.",
                     isAuthenticationFailure: false,
-                    provider: provider
+                    for: rewrite
                 )
                 completion(nil, nil)
                 return
@@ -379,8 +396,7 @@ app_context.
                 data: data,
                 format: format,
                 elapsedNetwork: elapsed,
-                provider: provider,
-                model: rewrite.config.model,
+                rewrite: rewrite,
                 completion: completion
             )
         }
@@ -413,39 +429,96 @@ app_context.
 
         reportErrorResponse(
             errorInfo,
-            provider: rewrite.config.provider,
+            rewrite: rewrite,
             completion: completion
         )
     }
 
     private func handleNetworkError(
         _ error: Error,
-        provider: String,
+        rewrite: RewriteRequest,
         completion: @escaping (String?, String?) -> Void
     ) {
         let message = "Network error: \(error.localizedDescription)"
-        log("Error: \(message)")
-        delegate?.llmService(
-            self,
-            didFailWithError: message,
-            isAuthenticationFailure: false,
-            provider: provider
+        let networkError = error as NSError
+        appLog.log(
+            "Error: network request failed " +
+            "(\(networkError.domain) \(networkError.code))"
         )
+        appLog.debugOnly("Error: \(message)")
+        reportFailure(message, isAuthenticationFailure: false, for: rewrite)
         completion(nil, message)
     }
 
     private func reportErrorResponse(
         _ errorInfo: LLMErrorMessageParser.ErrorInfo,
-        provider: String,
+        rewrite: RewriteRequest,
         completion: @escaping (String?, String?) -> Void
     ) {
-        delegate?.llmService(
-            self,
-            didFailWithError: errorInfo.message,
+        reportFailure(
+            errorInfo.message,
+            recordedAs: errorInfo.fullMessage,
             isAuthenticationFailure: errorInfo.isAuthenticationFailure,
-            provider: provider
+            for: rewrite
         )
         completion(nil, errorInfo.message)
+    }
+
+    /// Records the delegate's error even when the completion carries no error.
+    ///
+    /// `fullMessage` is the text before it was cut for display: the record
+    /// keeps all of it, and a key cut in half could not be redacted.
+    private func reportFailure(
+        _ message: String,
+        recordedAs fullMessage: String? = nil,
+        isAuthenticationFailure: Bool,
+        for rewrite: RewriteRequest
+    ) {
+        rewrite.record?.finish(
+            content: nil,
+            error: redactedRecordError(
+                fullMessage ?? message, config: rewrite.config
+            )
+        )
+        delegate?.llmService(
+            self,
+            didFailWithError: message,
+            isAuthenticationFailure: isAuthenticationFailure,
+            provider: rewrite.config.provider
+        )
+    }
+
+    /// A shorter key is a placeholder for a local provider, not a secret;
+    /// replacing it would garble ordinary words and digits in the error text.
+    private static let shortestRedactedKeyLength = 8
+
+    /// Errors from the provider or system can repeat a key or endpoint host.
+    private func redactedRecordError(
+        _ message: String,
+        config: Configuration
+    ) -> String {
+        let keys = [
+            config.apiKey,
+            config.openRouterApiKey,
+            config.anthropicApiKey,
+            config.customProviderApiKey
+        ].filter { $0.count >= Self.shortestRedactedKeyLength }
+
+        var redacted = message
+        for key in keys {
+            redacted = redacted.replacingOccurrences(
+                of: key, with: "[redacted]", options: .literal
+            )
+        }
+        // A host means the same in any letter case, and an error can
+        // repeat it in a case the user did not type.
+        if let baseURL = config.customProviderBaseUrl,
+           let host = URL(string: baseURL)?.host, !host.isEmpty {
+            redacted = redacted.replacingOccurrences(
+                of: host, with: "[redacted]", options: .caseInsensitive
+            )
+        }
+        return redacted
     }
 
     private func parseErrorInfo(
@@ -453,12 +526,13 @@ app_context.
         statusCode: Int
     ) -> LLMErrorMessageParser.ErrorInfo {
         guard let data = data, !data.isEmpty else {
-            log("Error: HTTP Error: \(statusCode)")
+            appLog.log("Error: HTTP Error: \(statusCode)")
             return LLMErrorMessageParser.errorInfo(from: nil, statusCode: statusCode)
         }
 
+        appLog.log("Error: API error body: \(data.count) bytes")
         if let errorBody = String(data: data, encoding: .utf8) {
-            log("Error: API Error Body: \(errorBody)")
+            appLog.debugOnly("Error: API Error Body: \(errorBody)")
         }
 
         return LLMErrorMessageParser.errorInfo(from: data, statusCode: statusCode)
@@ -468,8 +542,7 @@ app_context.
         data: Data,
         format: LLMWireFormat,
         elapsedNetwork: TimeInterval,
-        provider: String,
-        model: String,
+        rewrite: RewriteRequest,
         completion: @escaping (String?, String?) -> Void
     ) {
         let content: String
@@ -477,47 +550,37 @@ app_context.
         case .success(let variantsContent):
             content = variantsContent
         case .failure(let failure):
-            log("Error: \(failure.message)")
-            delegate?.llmService(
-                self,
-                didFailWithError: failure.message,
+            appLog.log(
+                "Error: response not usable " +
+                "(message length: \(failure.message.count))"
+            )
+            appLog.debugOnly("Error: \(failure.message)")
+            reportFailure(
+                failure.message,
                 isAuthenticationFailure: false,
-                provider: provider
+                for: rewrite
             )
             completion(nil, failure.message)
             return
         }
 
-        log("Successfully parsed content. Length: \(content.count)")
+        appLog.log("Successfully parsed content. Length: \(content.count)")
 
-        delegate?.llmService(self, didReceiveTimingData: (model, elapsedNetwork))
+        delegate?.llmService(
+            self, didReceiveTimingData: (rewrite.config.model, elapsedNetwork)
+        )
 
         let fullContent = content.trimmingCharacters(in: .whitespacesAndNewlines)
         let bestVariant = extractVariant(from: fullContent)
 
-        #if DEBUG
-        debugLog("═══════════════ LLM RESPONSE ══════════════")
-        debugLog("Full content:\n\(fullContent)")
-        debugLog("───────────────────────────────────────────")
-        debugLog("Selected variant:\n\(bestVariant)")
-        debugLog("═══════════════════════════════════════════")
-        #endif
+        appLog.debugOnly("═══════════════ LLM RESPONSE ══════════════")
+        appLog.debugOnly("Full content:\n\(fullContent)")
+        appLog.debugOnly("───────────────────────────────────────────")
+        appLog.debugOnly("Selected variant:\n\(bestVariant)")
+        appLog.debugOnly("═══════════════════════════════════════════")
 
+        rewrite.record?.finish(content: fullContent, error: nil)
         completion(fullContent, bestVariant)
-    }
-
-    private func log(_ message: String) {
-        os_log("%{private}@", log: logger, type: .debug, message)
-        #if DEBUG
-        let timestamp = Date().timeIntervalSince1970
-        print("⏱️ [\(String(format: "%.3f", timestamp))] \(message)")
-        #endif
-    }
-
-    private func debugLog(_ message: String) {
-        #if DEBUG
-        print("🔍 [DEBUG] \(message)")
-        #endif
     }
 }
 protocol LLMServiceDelegate: AnyObject {
@@ -535,7 +598,7 @@ extension LLMService {
         from content: String,
         variant: String = AppDefaults.variant
     ) -> String {
-        log("Extracting variant: \(variant)")
+        appLog.log("Extracting variant: \(variant)")
         let markers = [
             "Balanced": ("---BALANCED---", "---CASUAL---"),
             "Casual": ("---CASUAL---", "---FORMAL---"),

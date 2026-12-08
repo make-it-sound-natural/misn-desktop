@@ -132,10 +132,6 @@ final class ContextSourceCollectorTests: XCTestCase {
         ContextSourceCollector(
             accessibilityCapturer: accessibility,
             screenshotCapturer: screenshot,
-            accessibilityDebugSaver: AccessibilityContextDebugSaver(
-                environment: [:]
-            ),
-            screenshotDebugSaver: ScreenshotDebugSaver(environment: [:]),
             captureDeadline: captureDeadline
         )
     }
@@ -267,6 +263,42 @@ final class ContextSourceCollectorTests: XCTestCase {
         XCTAssertEqual(screenshot.modes, [])
         XCTAssertNil(collected.screenshot.attachment)
         XCTAssertEqual(collected.accessibilityFallbackReason, .rangeUnavailable)
+    }
+
+    func testRunThatReadAppContextCarriesItsCapture() async throws {
+        let mode = AccessibilityContextMode.field
+        for screenshotMode in [ScreenshotContextMode.off, .activeApplication] {
+            let collector = makeCollector(
+                accessibility: FakeAccessibilityContextCapturer(
+                    result: fieldCapture(mode: mode)
+                ),
+                screenshot: FakeScreenshotCapturer()
+            )
+            let collected = await collect(
+                collector, mode: mode, screenshotMode: screenshotMode
+            )
+
+            let capture = try XCTUnwrap(collected.capture)
+            XCTAssertEqual(capture.mode, mode.rawValue)
+            XCTAssertEqual(
+                capture.screenshot.taken, collected.screenshot.attachment != nil
+            )
+        }
+    }
+
+    func testNoCaptureWhenAppContextIsOff() async {
+        let collector = makeCollector(
+            accessibility: FakeAccessibilityContextCapturer(
+                result: fieldCapture(mode: .field)
+            ),
+            screenshot: FakeScreenshotCapturer()
+        )
+
+        let collected = await collect(
+            collector, mode: .off, screenshotMode: .activeApplication
+        )
+
+        XCTAssertNil(collected.capture)
     }
 
     func testAccessibilityOffReadsNothing() async {

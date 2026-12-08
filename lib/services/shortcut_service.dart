@@ -300,7 +300,7 @@ class ShortcutService {
       await SettingsService().clearAuthFailureForActiveProvider();
       return result;
     } on PlatformException catch (e) {
-      _log.warning('Failed to generate variants: ${e.message}');
+      _log.warning('Failed to generate variants: ${e.code}');
       final message = e.message ?? 'Request failed. Try again.';
       _errorController.add(message);
       throw PlatformException(
@@ -603,16 +603,12 @@ class ShortcutService {
     required bool selectionRequired,
   }) async {
     try {
-      final profileLabel = profile == null
-          ? 'none'
-          : '${profile.name} (${profile.id})';
       _log.info(
-        'Sending setTargetProfile to native: $profileLabel, '
+        'Sending setTargetProfile to native: ${profile?.id ?? 'none'}, '
         'selectionRequired=$selectionRequired',
       );
       await _channel.invokeMethod(MethodChannelMethods.setTargetProfile, {
         'id': profile?.id,
-        'name': profile?.name,
         'instruction': profile?.instruction,
         'selectionRequired': selectionRequired,
       });
@@ -631,6 +627,58 @@ class ShortcutService {
     } on PlatformException catch (e) {
       _log.warning('Failed to get default prompt: ${e.message}');
       return '';
+    }
+  }
+
+  /// Reads the persisted diagnostics switch from native.
+  Future<bool> getDiagnosticsEnabled() async {
+    try {
+      final enabled = await _channel.invokeMethod<bool>(
+        MethodChannelMethods.getDiagnosticsEnabled,
+      );
+      return enabled ?? false;
+    } on PlatformException catch (e) {
+      _log.warning('Failed to read diagnostics setting: ${e.code}');
+      return false;
+    }
+  }
+
+  /// Updates the native switch, returning false if the folder cannot be made.
+  Future<bool> setDiagnosticsEnabled({required bool enabled}) async {
+    try {
+      await _channel.invokeMethod<void>(
+        MethodChannelMethods.setDiagnosticsEnabled,
+        enabled,
+      );
+      return true;
+    } on PlatformException catch (e) {
+      _log.warning('Failed to set diagnostics setting: ${e.code}');
+      return false;
+    }
+  }
+
+  /// Asks native to create and open the diagnostics folder in Finder,
+  /// returning false if the folder cannot be made.
+  Future<bool> showDiagnosticsFolder() async {
+    try {
+      await _channel.invokeMethod<void>(
+        MethodChannelMethods.showDiagnosticsFolder,
+      );
+      return true;
+    } on PlatformException catch (e) {
+      _log.warning('Failed to show diagnostics folder: ${e.code}');
+      return false;
+    }
+  }
+
+  /// Deletes local request records, returning false if native reports an error.
+  Future<bool> deleteDiagnostics() async {
+    try {
+      await _channel.invokeMethod<void>(MethodChannelMethods.deleteDiagnostics);
+      return true;
+    } on PlatformException catch (e) {
+      _log.warning('Failed to delete diagnostics: ${e.code}');
+      return false;
     }
   }
 

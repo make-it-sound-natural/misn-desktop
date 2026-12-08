@@ -1,18 +1,14 @@
 import Cocoa
 import Carbon
-import os.log
 
 /// Handles capturing text for context storage
 class ContextCapturer {
-    private let logger = OSLog(
-        subsystem: AppDefaults.logSubsystem,
-        category: "ContextCapturer"
-    )
+    private let appLog = AppLog(category: "ContextCapturer")
 
     weak var delegate: ContextCapturerDelegate?
 
     func captureAndStoreContext(replace: Bool) {
-        log("captureAndStoreContext triggered (replace: \(replace))")
+        appLog.log("captureAndStoreContext triggered (replace: \(replace))")
 
         guard AccessibilityHelper.checkPermissions() else {
             delegate?.contextCapturer(self, didFailWithError: "Accessibility permissions missing")
@@ -21,7 +17,10 @@ class ContextCapturer {
 
         let editabilityResult = AccessibilityHelper.checkFocusedElementIsEditable()
         guard editabilityResult.isEditable else {
-            log("Focused element is not editable: \(editabilityResult.reason ?? "unknown")")
+            appLog.log(
+                "Focused element is not editable: " +
+                (editabilityResult.reason ?? "unknown")
+            )
             delegate?.contextCapturer(
                 self,
                 didFailWithNotEditable: editabilityResult.reason ?? "Focus on a text field"
@@ -75,14 +74,6 @@ class ContextCapturer {
 
         keyDown?.post(tap: .cghidEventTap)
         keyUp?.post(tap: .cghidEventTap)
-    }
-
-    private func log(_ message: String) {
-        os_log("%{private}@", log: logger, type: .debug, message)
-        #if DEBUG
-        let timestamp = Date().timeIntervalSince1970
-        print("⏱️ [\(String(format: "%.3f", timestamp))] \(message)")
-        #endif
     }
 }
 

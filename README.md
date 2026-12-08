@@ -128,9 +128,10 @@ App context is read from the app you rewrite in for each shortcut use. Depending
 on the mode, it includes the app name, window title, field label, the text
 around your selection and, in *Field and nearby text* mode, the text above the
 field, which can be other people's messages. Each part has a length cap. It
-goes only to the chosen provider, together with the selected text, and release
-builds do not save it. Nothing is read from password fields or from any app
-while a password field is focused.
+goes only to the chosen provider, together with the selected text. The app
+saves it on this Mac only while **Diagnostic logs** is on in Settings ›
+Advanced. Nothing is read from password fields or from any app while a
+password field is focused.
 
 See [Privacy Policy](PRIVACY_POLICY.md) for details.
 

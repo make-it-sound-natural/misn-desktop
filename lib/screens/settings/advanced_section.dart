@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/screens/settings/diagnostics_rows.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
@@ -91,6 +92,8 @@ class _AdvancedSettingsSectionState extends State<AdvancedSettingsSection> {
             child: Text(l10n.editPrompt),
           ),
         ),
+        const AppSettingsDivider(),
+        const DiagnosticsSettingsRows(),
       ],
     );
   }

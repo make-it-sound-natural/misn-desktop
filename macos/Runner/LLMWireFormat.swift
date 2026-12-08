@@ -11,6 +11,10 @@ protocol LLMWireFormat {
         systemInstructions: String
     ) -> URLRequest?
 
+    /// The system instructions as `makeRequest` sends them: a reduced
+    /// format can add its own section.
+    func sentInstructions(_ systemInstructions: String) -> String
+
     /// The marker text with the four variants, or the message to show.
     func variantsContent(
         from data: Data
@@ -22,6 +26,12 @@ protocol LLMWireFormat {
         afterErrorData data: Data?,
         statusCode: Int
     ) -> LLMWireFormat?
+}
+
+extension LLMWireFormat {
+    func sentInstructions(_ systemInstructions: String) -> String {
+        systemInstructions
+    }
 }
 
 struct LLMResponseFailure: Error {

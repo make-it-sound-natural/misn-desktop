@@ -113,6 +113,19 @@ final class LLMErrorMessageParserTests: XCTestCase {
         XCTAssertTrue(msg.contains("unknown variant image_url"))
     }
 
+    func testLongProviderMessageIsCutForDisplayAndKeptWholeForTheRecord() {
+        let limit = LLMErrorMessageParser.maxUserErrorLength
+        let text = String(repeating: "a", count: limit + 50)
+        let data = Data(#"{"error":{"message":"\#(text)"}}"#.utf8)
+
+        let parsed = LLMErrorMessageParser.errorInfo(
+            from: data, statusCode: 400
+        )
+
+        XCTAssertEqual(parsed.message, String(text.prefix(limit - 1)) + "…")
+        XCTAssertEqual(parsed.fullMessage, text)
+    }
+
     func testInvalidJsonFallsBackToHttp() {
         let data = Data("{not-json".utf8)
         XCTAssertEqual(

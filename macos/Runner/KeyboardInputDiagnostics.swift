@@ -1,12 +1,12 @@
 import Carbon
 import Cocoa
-import os.log
 
 /// Records where key presses get lost when typing stops working.
 ///
 /// A focused text field that ignores the keyboard leaves no trace by itself,
 /// and restarting the app clears the state. This writes one line to the
-/// unified log when it happens, at a level macOS keeps on disk:
+/// unified log when it happens, at a level macOS keeps on disk, and to the
+/// app log while Diagnostic logs is on:
 ///
 /// ```sh
 /// log show --last 1h --predicate \
@@ -16,10 +16,7 @@ import os.log
 /// Key codes and characters are never recorded: the fields this watches
 /// include API keys.
 final class KeyboardInputDiagnostics {
-    private let logger = OSLog(
-        subsystem: AppDefaults.logSubsystem,
-        category: "Keyboard"
-    )
+    private let appLog = AppLog(category: "Keyboard")
     private let launchedAt = Date()
     private weak var flutterWindow: NSWindow?
     private var deliveryMonitor = KeyDeliveryMonitor()
@@ -52,7 +49,7 @@ final class KeyboardInputDiagnostics {
 
     /// Dart receives key presses, but the focused field's text stays as is.
     func reportTextInputStall(keyPresses: Int, lifecycleState: String) {
-        log(
+        report(
             "Text is not reaching the focused field: \(keyPresses) " +
                 "printable key presses changed nothing. " +
                 "lifecycle=\(lifecycleState)"
@@ -72,7 +69,7 @@ final class KeyboardInputDiagnostics {
     private func checkForStall() {
         let now = Date()
         if let stall = deliveryMonitor.takeStall(at: now) {
-            log(
+            report(
                 "Key presses are not reaching Flutter: " +
                     "\(stall.keyPresses) unacknowledged " +
                     "in \(Int(stall.duration))s."
@@ -95,14 +92,8 @@ final class KeyboardInputDiagnostics {
         }
     }
 
-    private func log(_ message: String) {
-        os_log(
-            "%{public}@ %{public}@",
-            log: logger,
-            type: .default,
-            message,
-            stateDescription()
-        )
+    private func report(_ message: String) {
+        appLog.notice("\(message) \(stateDescription())")
     }
 
     private func stateDescription() -> String {

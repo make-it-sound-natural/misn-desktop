@@ -60,8 +60,7 @@ struct AccessibilityContext: Equatable {
     /// Screen coordinates, origin at the top left. Crops the screenshot to
     /// the part of the window the field belongs to.
     var fieldFrame: CGRect?
-    /// What the field reported, for the debug saver: why a range was
-    /// unusable is otherwise invisible.
+    /// The request record uses this count to explain unusable ranges.
     var fieldCharacterCount: Int?
     var fieldSelection: NSRange?
     /// The range was unusable, so the field's whole value was read.
@@ -84,7 +83,7 @@ struct AccessibilityContext: Equatable {
     }
 }
 
-/// How a nearby text walk went, for the debug saver and logs.
+/// How a nearby text walk went, for the request record and logs.
 struct NearbyTextWalk: Equatable {
     /// What stopped the walk before it found enough text or reached the
     /// window.

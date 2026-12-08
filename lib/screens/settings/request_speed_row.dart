@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
@@ -9,6 +8,7 @@ import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
+import 'package:make_it_sound_natural/utils/logger.dart';
 import 'package:make_it_sound_natural/widgets/app_popup_select.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
@@ -63,11 +63,10 @@ class _RequestSpeedRowState extends State<RequestSpeedRow> {
       await _settings.setRequestSpeed(speed);
       if (mounted) setState(() => _speed = speed);
     } on Exception catch (error, stackTrace) {
-      developer.log(
+      getLogger('RequestSpeedRow').warning(
         'Could not save request speed',
-        name: 'RequestSpeedRow',
-        error: error,
-        stackTrace: stackTrace,
+        error,
+        stackTrace,
       );
       if (!mounted) return;
       showAppToast(
