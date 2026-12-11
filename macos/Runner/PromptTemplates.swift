@@ -108,6 +108,19 @@ These rules are MANDATORY for ALL variants:
 
 second paragraph" → keep both paragraphs with the blank line
        between them. NEVER merge into one line.
+
+7. TONE AND INTENSITY: Keep how strongly the user says it.
+   - Never make the text stronger or weaker than the input: do not add or
+     remove difficulty, emotion, urgency, or certainty.
+   - A light, offhand, or self-ironic remark stays light in every variant.
+     Variant styles change register, not intensity.
+   - In a short informal message, write the everyday phrase a native speaker
+     would use in chat, not a word-for-word rephrasing of the input.
+   - Examples:
+     * "the build is bit slow today" → "the build is a bit slow today"
+       (NOT "the build is painfully slow today")
+     * "i dont remember where i put the link" → "i forgot where i put the
+       link" (NOT "i'm struggling to recall where i put the link")
 </preservation_rules>
 """
 
