@@ -49,8 +49,10 @@ You can finish onboarding without choosing a provider and enable rewrites
 later in Settings.
 
 1. Open **Settings → AI Provider**.
-2. Add your provider's API key. For Anthropic, use a key scoped to one
-   workspace because the app sends no workspace ID.
+2. For a built-in provider, add its API key. For Anthropic, use a key
+   scoped to one workspace because the app sends no workspace ID.
+   For a custom provider, click **Add Provider** and enter its name,
+   base URL and API key.
 3. For OpenRouter or a custom provider, click **Add Model**, choose the
    provider and enter the model ID.
 4. Select a model from the **Model** menu to activate its provider.
@@ -74,9 +76,13 @@ versions visible. Use **Add Model** for other IDs.
 
 If a check fails, the app keeps the last successful list for that provider.
 It uses bundled models until the first successful check. OpenRouter and
-custom providers use only models you add. If Gemini 3 Flash Preview was
-selected on OpenRouter before the update, it stays selected as a custom
-model you can edit or remove.
+custom providers use only models you add. If you previously selected
+`google/gemini-3-flash-preview` on OpenRouter, it stays selected as a
+custom model you can edit or remove.
+
+You can hide every model for a provider without deleting its configuration.
+Hiding the active model clears the selection. Choose a model to resume
+rewrites.
 
 ## Usage
 

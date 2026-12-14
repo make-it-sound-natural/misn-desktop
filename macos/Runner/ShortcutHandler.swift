@@ -75,47 +75,20 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
     private func setupMethodChannelCallbacks() {
         self.methodChannelHandler?.onGenerateVariants = { [weak self] text, completion in
-            guard let self = self,
-                  let apiKey = self.methodChannelHandler?.getApiKey(),
-                  let model = self.methodChannelHandler?.getModel() else {
+            guard let self, let bridge = self.methodChannelHandler else {
                 completion(nil, "Configuration error")
                 return
             }
 
-            if self.methodChannelHandler?.requiresTargetProfileSelection() == true {
+            if bridge.requiresTargetProfileSelection() {
                 let message = "Choose a target language before rewriting."
-                self.methodChannelHandler?.sendError(message)
-                self.methodChannelHandler?.sendOpenSettings()
+                bridge.sendError(message)
+                bridge.sendOpenSettings()
                 completion(nil, message)
                 return
             }
 
-            let config = LLMService.Configuration(
-                provider: self.methodChannelHandler?.getProvider()
-                    ?? AppDefaults.apiProvider,
-                apiKey: apiKey,
-                openRouterApiKey: self.methodChannelHandler?
-                    .getOpenRouterApiKey() ?? AppDefaults.apiKey,
-                anthropicApiKey: self.methodChannelHandler?
-                    .getAnthropicApiKey() ?? AppDefaults.apiKey,
-                customProviderApiKey: self.methodChannelHandler?
-                    .getCustomProviderApiKey(
-                        provider: self.methodChannelHandler?.getProvider()
-                            ?? AppDefaults.apiProvider
-                    ) ?? AppDefaults.apiKey,
-                customProviderBaseUrl: self.methodChannelHandler?
-                    .getCustomProviderBaseUrl(),
-                model: model,
-                customPrompt: self.methodChannelHandler?.getCustomPrompt(),
-                context: self.methodChannelHandler?.getContext(),
-                targetProfileInstruction: self.methodChannelHandler?.getTargetProfileInstruction(),
-                screenshotAttachment: nil,
-                accessibilityContext: nil,
-                reasoningEffort: self.methodChannelHandler?.getReasoningEffort()
-                    ?? AppDefaults.reasoningEffort,
-                requestSpeed: self.methodChannelHandler?.getRequestSpeed()
-                    ?? AppDefaults.requestSpeed
-            )
+            let config = bridge.rewriteConfiguration()
 
             // Surface the failure instead of reporting an empty success:
             // the Dart side turns an error into the auth-failure banner, and
@@ -196,17 +169,18 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         }
     }
 
-    private func captureAndProcessText() {
-        guard let bridge = methodChannelHandler else { return }
-        guard !bridge.getProvider().isEmpty, !bridge.getModel().isEmpty else {
-            bridge.sendOpenSettings()
+    /// Show setup feedback even while onboarding has no Settings listener.
+    func captureAndProcessText(config: LLMService.Configuration, openSettings: () -> Void) {
+        if let error = config.setupError {
+            statusBubble.show(at: NSEvent.mouseLocation, state: .error(message: error))
+            openSettings()
             return
         }
         guard validateEditability() else { return }
         // Started before Cmd+C so the read overlaps the clipboard poll.
         let accessibilityCapture = startAccessibilityContextCapture()
         trackActiveApplication()
-        performTextCaptureAndProcess(accessibilityCapture: accessibilityCapture)
+        performTextCaptureAndProcess(config: config, accessibilityCapture: accessibilityCapture)
     }
 
     private func startAccessibilityContextCapture()
@@ -272,6 +246,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     }
 
     private func performTextCaptureAndProcess(
+        config: LLMService.Configuration,
         accessibilityCapture: PendingAccessibilityContextCapture?
     ) {
         appLog.log("Starting text capture sequence")
@@ -293,13 +268,6 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                     "Sending to UI."
                 )
                 self.methodChannelHandler?.sendTextCaptured(selectedText)
-
-                self.appLog.log("Calling OpenAI API...")
-                guard let apiKey = self.methodChannelHandler?.getApiKey(),
-                      let model = self.methodChannelHandler?.getModel() else {
-                    self.handleCaptureFailure(captureResult.previousContent)
-                    return
-                }
 
                 if self.methodChannelHandler?.requiresTargetProfileSelection() == true {
                     let message = "Choose a target language before rewriting."
@@ -333,41 +301,17 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                         self.methodChannelHandler?.sendError(warning)
                     }
 
-                    let provider = self.methodChannelHandler?
-                        .getProvider() ?? AppDefaults.apiProvider
-
                     let defaultVariant = self.methodChannelHandler?
                         .getDefaultVariant() ?? AppDefaults.variant
-                    let config = LLMService.Configuration(
-                        provider: provider,
-                        apiKey: apiKey,
-                        openRouterApiKey: self.methodChannelHandler?
-                            .getOpenRouterApiKey() ?? AppDefaults.apiKey,
-                        anthropicApiKey: self.methodChannelHandler?
-                            .getAnthropicApiKey() ?? AppDefaults.apiKey,
-                        customProviderApiKey: self.methodChannelHandler?
-                            .getCustomProviderApiKey(provider: provider)
-                            ?? AppDefaults.apiKey,
-                        customProviderBaseUrl: self.methodChannelHandler?
-                            .getCustomProviderBaseUrl(),
-                        model: model,
-                        customPrompt: self.methodChannelHandler?.getCustomPrompt(),
-                        context: self.methodChannelHandler?.getContext(),
-                        targetProfileInstruction: self.methodChannelHandler?.getTargetProfileInstruction(),
-                        screenshotAttachment: collected.screenshot.attachment,
-                        accessibilityContext: collected.accessibilityContext,
-                        reasoningEffort: self.methodChannelHandler?
-                            .getReasoningEffort() ?? AppDefaults.reasoningEffort,
-                        requestSpeed: self.methodChannelHandler?
-                            .getRequestSpeed() ?? AppDefaults.requestSpeed,
-                        accessibilityFallbackReason:
-                            collected.accessibilityFallbackReason
-                    )
+                    var request = config
+                    request.screenshotAttachment = collected.screenshot.attachment
+                    request.accessibilityContext = collected.accessibilityContext
+                    request.accessibilityFallbackReason = collected.accessibilityFallbackReason
 
                     self.startLlmProcessing(
                         selectedText: selectedText,
                         defaultVariant: defaultVariant,
-                        config: config,
+                        config: request,
                         previousClipboard: captureResult.previousContent,
                         capture: collected.capture
                     )
@@ -569,7 +513,11 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
 extension ShortcutHandler: ShortcutActionHandler {
     func performCorrection() {
-        captureAndProcessText()
+        guard let bridge = methodChannelHandler else { return }
+        captureAndProcessText(
+            config: bridge.rewriteConfiguration(),
+            openSettings: bridge.sendOpenSettings
+        )
     }
 
     func captureContext(replace: Bool) {

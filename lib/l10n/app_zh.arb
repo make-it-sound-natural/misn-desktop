@@ -19,6 +19,7 @@
   "configure": "配置",
   "textCorrectedSuccess": "文本修正成功！",
   "errorLabel": "错误：{error}",
+  "keychainUnavailable": "钥匙串不可用",
   "apiKeySaved": "API 密钥已保存",
   "openAccessibilitySettings": "请打开系统设置 > 隐私与安全性 > 辅助功能",
   "settings": "设置",
@@ -146,7 +147,7 @@
   "deleteModelTitle": "删除模型？",
   "modelSlugRequired": "模型 slug 为必填项。",
   "modelSlugDuplicate": "已存在使用此 slug 的模型。",
-  "modelVisibilityRequired": "此提供商至少需保留一个可见模型。",
+  "selectProviderHelper": "选择提供商",
   "targetLanguage": "目标语言",
   "targetLanguageHelper": "选择改写文本的语言或方言",
   "chooseTarget": "选择",
@@ -246,7 +247,7 @@
   "@onboardingProviderTitle": {
     "description": "Onboarding provider setup step title"
   },
-  "onboardingProviderDescription": "你可以先完成设置，稍后再在设置中添加 API 密钥并选择模型。如使用 OpenRouter，请先手动添加模型。",
+  "onboardingProviderDescription": "你可以先完成设置，无需配置 AI 提供商。稍后可在设置中添加 API 密钥并选择模型。如使用 OpenRouter，请先手动添加模型。",
   "@onboardingProviderDescription": {
     "description": "Onboarding provider setup step description"
   },
@@ -395,7 +396,7 @@
   "variantDefaultTag": "默认",
   "rewriteTab": "改写",
   "emptyPrimerSubtitle": "所选语气会直接插入光标处，其他版本保留在这里。",
-  "onboardingDoneDescription": "设置完成。在任意位置选中文本并使用你的快捷键。",
+  "onboardingDoneDescription": "在设置中配置好提供商后，即可在任意位置选中文本并使用快捷键。",
   "onboardingDoneTitle": "一切就绪",
   "shortcutsResetConfirm": "三个全局快捷键将恢复为默认值。",
   "shortcutsFixedNote": "⌘↵ 在 Rewrite 界面启动改写，Esc 取消正在进行的改写。这两个快捷键不可更改。",

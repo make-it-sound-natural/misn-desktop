@@ -119,7 +119,7 @@ void main() {
     });
 
     testWidgets(
-      'clears selection when the last model is removed',
+      'clears a saved model that is no longer listed',
       (tester) async {
         SharedPreferences.setMockInitialValues({
           'api_provider': 'openrouter',

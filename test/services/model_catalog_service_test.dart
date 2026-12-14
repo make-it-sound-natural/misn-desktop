@@ -317,17 +317,10 @@ void main() {
           ModelCatalogService.resolveSelection(
             provider: provider,
             model: model,
-            modelsByProvider: const {
-              'other': [LlmModelEntry(provider: 'other', slug: 'first')],
-              provider: [
-                LlmModelEntry(
-                  provider: provider,
-                  slug: 'hidden',
-                  isHidden: true,
-                ),
-                LlmModelEntry(provider: provider, slug: 'available'),
-              ],
-            },
+            models: const [
+              LlmModelEntry(provider: provider, slug: 'hidden', isHidden: true),
+              LlmModelEntry(provider: provider, slug: 'available'),
+            ],
           ),
           (provider: '', model: ''),
         );
@@ -338,31 +331,31 @@ void main() {
       expect(
         ModelCatalogService.resolveSelection(
           provider: 'empty',
-          model: 'gone',
-          modelsByProvider: const {
-            'empty': [],
-            'other': [LlmModelEntry(provider: 'other', slug: 'available')],
-          },
+          model: 'available',
+          models: const [LlmModelEntry(provider: 'other', slug: 'available')],
         ),
         (provider: '', model: ''),
       );
     });
 
-    test('keeps at least one model visible per provider', () async {
+    test('hiding the last model preserves it for later use', () async {
       const service = ModelCatalogService();
-      await service.addCustomModel(
-        provider: 'openrouter',
-        slug: 'google/gemini-3-flash-preview',
+      const provider = 'openrouter';
+      const slug = 'acme/writer';
+      await service.addCustomModel(provider: provider, slug: slug);
+      await service.setModelHidden(
+        provider: provider,
+        slug: slug,
+        hidden: true,
       );
-
-      await expectLater(
-        service.setModelHidden(
-          provider: 'openrouter',
-          slug: 'google/gemini-3-flash-preview',
-          hidden: true,
-        ),
-        throwsA(isA<ModelCatalogValidationException>()),
+      expect(await service.visibleModelSlugs(provider), isEmpty);
+      expect(await service.customSlugs(provider), contains(slug));
+      await service.setModelHidden(
+        provider: provider,
+        slug: slug,
+        hidden: false,
       );
+      expect(await service.visibleModelSlugs(provider), [slug]);
     });
 
     test('allows custom provider to have zero models', () async {

@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/model_catalog.dart';
 import 'package:make_it_sound_natural/models/catalog_validation_reason.dart';
 import 'package:make_it_sound_natural/models/llm_model_entry.dart';
@@ -105,7 +104,7 @@ class ModelCatalogService {
     }
   }
 
-  /// Returns visible model slugs for active selection.
+  /// Returns the visible model slugs for [provider].
   Future<List<String>> visibleModelSlugs(String provider) async {
     return (await allModels(provider))
         .where((entry) => !entry.isHidden)
@@ -113,19 +112,26 @@ class ModelCatalogService {
         .toList(growable: false);
   }
 
-  /// Resolves the saved choice against the same snapshot the picker renders.
-  /// Losing the selected model must never redirect a rewrite.
+  /// No rewrite destination, including after the user clears a selection.
+  static const ({String provider, String model}) noSelection = (
+    provider: '',
+    model: '',
+  );
+
+  /// Returns the saved choice only if it is listed and visible for [provider].
   static ({String provider, String model}) resolveSelection({
     required String provider,
     required String model,
-    required Map<String, List<LlmModelEntry>> modelsByProvider,
+    required Iterable<LlmModelEntry> models,
   }) {
-    final models = modelsByProvider[provider];
-    if (models != null &&
-        models.any((entry) => !entry.isHidden && entry.slug == model)) {
-      return (provider: provider, model: model);
+    for (final entry in models) {
+      if (entry.provider == provider &&
+          entry.slug == model &&
+          !entry.isHidden) {
+        return (provider: provider, model: model);
+      }
     }
-    return (provider: AppDefaults.apiProvider, model: AppDefaults.model);
+    return noSelection;
   }
 
   /// Adds a user-managed model.
@@ -206,15 +212,6 @@ class ModelCatalogService {
     await _saveHiddenModelIds(hiddenIds);
   }
 
-  /// Hiding a model must leave a visible alternative for its provider.
-  static bool canHide(Iterable<LlmModelEntry> models, LlmModelEntry model) =>
-      models.any(
-        (other) =>
-            other.provider == model.provider &&
-            other.slug != model.slug &&
-            !other.isHidden,
-      );
-
   /// Updates model visibility for built-in or custom models.
   Future<void> setModelHidden({
     required String provider,
@@ -222,17 +219,10 @@ class ModelCatalogService {
     required bool hidden,
   }) async {
     final models = await allModels(provider);
-    final model = models.where((entry) => entry.slug == slug).firstOrNull;
-    if (model == null) {
+    if (!models.any((entry) => entry.slug == slug)) {
       throw const ModelCatalogValidationException(
         CatalogValidationReason.notMutable,
         'Model does not exist.',
-      );
-    }
-    if (hidden && !canHide(models, model)) {
-      throw const ModelCatalogValidationException(
-        CatalogValidationReason.modelVisibilityRequired,
-        'Keep at least one model visible for this provider.',
       );
     }
     final ids = await _hiddenModelIds();

@@ -1,6 +1,5 @@
 import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/constants/model_catalog.dart';
-import 'package:make_it_sound_natural/models/catalog_validation_reason.dart';
 import 'package:make_it_sound_natural/services/model_catalog_service.dart';
 import 'package:make_it_sound_natural/services/model_list_cache.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
@@ -113,7 +112,12 @@ class ModelCatalogMigration {
       );
     }
     for (final slug in plan.hiddenSuccessors) {
-      await _hide(provider, slug);
+      await _catalog.setModelHidden(
+        provider: provider,
+        slug: slug,
+        hidden: true,
+      );
+      _log.info('$provider: hid $slug like the models it replaces');
     }
     if (plan.forgottenHiddenSlugs.isNotEmpty) {
       await _catalog.forgetHiddenSlugs(
@@ -126,22 +130,6 @@ class ModelCatalogMigration {
       final previous = await _settings.getModel();
       await _settings.setModel(successor);
       _log.info('$provider: selected model $previous -> $successor');
-    }
-  }
-
-  Future<void> _hide(String provider, String slug) async {
-    try {
-      await _catalog.setModelHidden(
-        provider: provider,
-        slug: slug,
-        hidden: true,
-      );
-      _log.info('$provider: hid $slug like the models it replaces');
-    } on ModelCatalogValidationException catch (error) {
-      if (error.reason != CatalogValidationReason.modelVisibilityRequired) {
-        rethrow;
-      }
-      _log.info('$provider: kept $slug visible, the last visible model');
     }
   }
 }

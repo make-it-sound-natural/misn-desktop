@@ -19,6 +19,7 @@
   "configure": "Configurar",
   "textCorrectedSuccess": "Texto corrigido com sucesso!",
   "errorLabel": "Erro: {error}",
+  "keychainUnavailable": "Chaves indisponíveis",
   "apiKeySaved": "Chave API salva",
   "openAccessibilitySettings": "Por favor abra Ajustes do Sistema > Privacidade e Segurança > Acessibilidade",
   "settings": "Ajustes",
@@ -45,7 +46,7 @@
   "apiKey": "Chave API",
   "apiKeyHelper": "Salva automaticamente ao clicar fora",
   "model": "Modelo",
-  "selectModelHelper": "Selecionar modelo de AI",
+  "selectModelHelper": "Selecionar modelo de IA",
   "back": "Voltar",
   "statusContextReplaced": "Contexto substituído",
   "statusContextAppended": "Contexto adicionado",
@@ -146,7 +147,7 @@
   "deleteModelTitle": "Excluir modelo?",
   "modelSlugRequired": "O slug do modelo é obrigatório.",
   "modelSlugDuplicate": "Já existe um modelo com este slug.",
-  "modelVisibilityRequired": "Mantenha pelo menos um modelo visível para este provedor.",
+  "selectProviderHelper": "Selecionar um provedor",
   "targetLanguage": "Idioma de destino",
   "targetLanguageHelper": "Escolha idioma ou dialeto para o texto reescrito",
   "chooseTarget": "Escolher",
@@ -246,7 +247,7 @@
   "@onboardingProviderTitle": {
     "description": "Onboarding provider setup step title"
   },
-  "onboardingProviderDescription": "Você pode concluir a configuração sem um provedor de IA. Quando quiser, adicione sua chave de API e escolha um modelo nas configurações. Para o OpenRouter, adicione primeiro um modelo.",
+  "onboardingProviderDescription": "Você pode concluir a configuração sem um provedor de IA. Quando quiser, adicione sua chave de API e escolha um modelo nos Ajustes. Para o OpenRouter, adicione primeiro um modelo.",
   "@onboardingProviderDescription": {
     "description": "Onboarding provider setup step description"
   },
@@ -395,7 +396,7 @@
   "variantDefaultTag": "Predefinida",
   "rewriteTab": "Reescrever",
   "emptyPrimerSubtitle": "O tom escolhido é inserido no cursor; as alternativas ficam aqui.",
-  "onboardingDoneDescription": "A configuração terminou. Selecione texto em qualquer lado e use o seu atalho.",
+  "onboardingDoneDescription": "Depois de configurar um provedor nos Ajustes, selecione um texto em qualquer lugar e use o atalho.",
   "onboardingDoneTitle": "Está tudo pronto",
   "shortcutsResetConfirm": "Os três atalhos globais voltarão aos valores padrão.",
   "shortcutsFixedNote": "⌘↵ inicia uma reescrita na tela Rewrite e Esc cancela a que está em andamento. Estas duas são fixas.",

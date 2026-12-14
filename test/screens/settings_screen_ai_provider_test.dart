@@ -512,7 +512,7 @@ void main() {
     );
   });
 
-  for (final (provider, active, fallback, premium) in [
+  for (final (provider, active, other, premium) in [
     (AppDefaults.openAiProvider, 'gpt-6.1-sol', 'gpt-6-luna', 'gpt-6.3-astra'),
     (
       AppDefaults.anthropicProvider,
@@ -530,7 +530,7 @@ void main() {
           tester,
           onRequest: (_) async => http.Response(
             '{"data":[{"id":"$premium"},{"id":"$active"},'
-            '{"id":"$fallback"}],"has_more":false}',
+            '{"id":"$other"}],"has_more":false}',
             200,
           ),
         );
@@ -574,11 +574,6 @@ void main() {
         modelPicker(tester).options.map((option) => option.label),
         contains('gpt-6.3-astra'),
       );
-      final eye = tester.widget<IconButton>(
-        find.byKey(const Key('apiProvider-visibility-openai-gpt-6.3-astra')),
-      );
-      expect(eye.onPressed, isNull);
-      expect(eye.tooltip, 'Keep at least one model visible for this provider.');
     },
   );
 
@@ -888,7 +883,9 @@ void main() {
     );
   });
 
-  testWidgets('keeps at least one model visible', (tester) async {
+  testWidgets('hiding and showing the last model leaves selection empty', (
+    tester,
+  ) async {
     // Only the migrated OpenRouter model is visible.
     setupSettings(
       hiddenModels: const [
@@ -903,23 +900,21 @@ void main() {
     );
     await pumpSettings(tester);
 
-    // The control refuses up front rather than accepting the press and then
-    // showing a toast: a disabled button is the discoverable form of "no".
     const eye = Key(
       'apiProvider-visibility-openrouter-google/gemini-3-flash-preview',
     );
-    await tester.ensureVisible(find.byKey(eye));
-    await tester.pumpAndSettle();
-    expect(tester.widget<IconButton>(find.byKey(eye)).onPressed, isNull);
+    await tapRowAction(tester, eye);
+    expect(modelPicker(tester).value, isNull);
+    expect(modelPicker(tester).options, isEmpty);
+    expect(modelPicker(tester).enabled, isFalse);
+    await tapRowAction(tester, eye);
+    expect(modelPicker(tester).value, isNull);
+    expect(modelPicker(tester).enabled, isTrue);
     expect(
-      tester.widget<IconButton>(find.byKey(eye)).tooltip,
-      'Keep at least one model visible for this provider.',
-    );
-
-    final prefs = await SharedPreferences.getInstance();
-    expect(
-      prefs.getStringList('llm_hidden_models') ?? const [],
-      isNot(contains('openrouter::google/gemini-3-flash-preview')),
+      modelPicker(
+        tester,
+      ).options.whereType<AppPopupOption<String>>().single.label,
+      'google/gemini-3-flash-preview',
     );
   });
 

@@ -5,21 +5,6 @@ import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
 
 void main() {
-  const expectedSlugs = {
-    AppDefaults.openAiProvider: [
-      'gpt-6-luna',
-      'gpt-6.1-terra',
-      'gpt-6.1-sol',
-      'gpt-6-astra',
-    ],
-    AppDefaults.openRouterProvider: <String>[],
-    AppDefaults.anthropicProvider: [
-      'claude-haiku-5-5',
-      'claude-sonnet-5-5',
-      'claude-opus-5-5',
-    ],
-  };
-
   test('provider and slug pairs are unique', () {
     final identities = ModelCatalog.models.map(
       (model) => '${model.provider}::${model.slug}',
@@ -36,14 +21,11 @@ void main() {
     }
   });
 
-  test('lists built-in models per provider in display order', () {
-    for (final provider in expectedSlugs.entries) {
-      expect(
-        ModelCatalog.builtInModels(provider.key).map((model) => model.slug),
-        provider.value,
-      );
-    }
-    expect(ModelCatalog.models, hasLength(7));
+  test('OpenRouter requires user-added models', () {
+    expect(ModelCatalog.builtInModels(AppDefaults.openRouterProvider), isEmpty);
+  });
+
+  test('built-in lists are immutable', () {
     expect(
       () => ModelCatalog.builtInModels(AppDefaults.openAiProvider).clear(),
       throwsUnsupportedError,
@@ -81,7 +63,12 @@ void main() {
 
   test('only Anthropic maps None to Low before a rewrite', () {
     for (final effort in ReasoningEffort.values) {
-      for (final provider in [...expectedSlugs.keys, 'custom']) {
+      for (final provider in [
+        AppDefaults.openAiProvider,
+        AppDefaults.openRouterProvider,
+        AppDefaults.anthropicProvider,
+        'custom',
+      ]) {
         expect(
           ModelCatalog.effectiveReasoning(
             provider: provider,

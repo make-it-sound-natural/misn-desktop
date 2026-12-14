@@ -16,6 +16,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  const openRouterSelection = <String, Object>{
+    'api_provider': 'openrouter',
+    'openai_model': 'acme/writer',
+    'llm_custom_models': ['{"provider":"openrouter","slug":"acme/writer"}'],
+  };
+
   Future<void> pumpHomeScreen(WidgetTester tester) async {
     // The native minimum window is 980x600; the 800x600 test default is a
     // size the app never actually renders at.
@@ -292,7 +298,7 @@ void main() {
     });
   });
 
-  group('HomeScreen API key banner', () {
+  group('HomeScreen provider setup banner', () {
     setUp(() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
@@ -316,6 +322,43 @@ void main() {
             const MethodChannel(MethodChannelMethods.channelName),
             null,
           );
+    });
+
+    testWidgets('shows setup when Keychain cannot read the selected key', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        'target_profile_selection_confirmed': true,
+        'target_profile_selected_id': 'americanEnglish',
+        ...openRouterSelection,
+      });
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel(MethodChannelMethods.channelName),
+            (call) async {
+              if (call.method ==
+                  MethodChannelMethods.getStoredOpenRouterApiKey) {
+                throw PlatformException(code: 'KEYCHAIN_ERROR');
+              }
+              return null;
+            },
+          );
+      await pumpHomeScreen(tester);
+      expect(
+        find.text('Provider setup required for corrections'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Close').first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Original text');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('rewrite-process')));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Keychain unavailable', findRichText: true),
+        findsWidgets,
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('shows setup until a model is selected even with a key', (
@@ -370,11 +413,9 @@ void main() {
       SharedPreferences.setMockInitialValues({
         'target_profile_selection_confirmed': true,
         'target_profile_selected_id': 'americanEnglish',
-        'api_provider': 'openrouter',
+        ...openRouterSelection,
         'openai_api_key': '',
         'openrouter_api_key': 'openrouter-key',
-        'openai_model': 'acme/writer',
-        'llm_custom_models': ['{"provider":"openrouter","slug":"acme/writer"}'],
       });
 
       await pumpHomeScreen(tester);
@@ -391,7 +432,7 @@ void main() {
       SharedPreferences.setMockInitialValues({
         'target_profile_selection_confirmed': true,
         'target_profile_selected_id': 'americanEnglish',
-        'api_provider': 'openrouter',
+        ...openRouterSelection,
         'openai_api_key': '',
         'openrouter_api_key': '',
       });
@@ -413,8 +454,7 @@ void main() {
         'api_provider': 'openai',
         'openai_api_key': '',
         'openrouter_api_key': 'openrouter-key',
-        'openai_model': 'acme/writer',
-        'llm_custom_models': ['{"provider":"openrouter","slug":"acme/writer"}'],
+        'openai_model': 'gpt-6-luna',
       });
 
       await pumpHomeScreen(tester);
@@ -479,10 +519,8 @@ Formal output.
       SharedPreferences.setMockInitialValues({
         'target_profile_selection_confirmed': true,
         'target_profile_selected_id': 'americanEnglish',
-        'api_provider': 'openrouter',
+        ...openRouterSelection,
         'openrouter_api_key': 'openrouter-key',
-        'openai_model': 'acme/writer',
-        'llm_custom_models': ['{"provider":"openrouter","slug":"acme/writer"}'],
         'default_variant': 'Formal',
       });
     });
@@ -887,10 +925,8 @@ Formal output.
       SharedPreferences.setMockInitialValues({
         'target_profile_selection_confirmed': true,
         'target_profile_selected_id': 'americanEnglish',
-        'api_provider': 'openrouter',
+        ...openRouterSelection,
         'openrouter_api_key': 'openrouter-key',
-        'openai_model': 'acme/writer',
-        'llm_custom_models': ['{"provider":"openrouter","slug":"acme/writer"}'],
         'default_variant': 'Balanced',
       });
     });
@@ -1096,10 +1132,8 @@ Late output from a cancelled run.
       SharedPreferences.setMockInitialValues({
         'target_profile_selection_confirmed': true,
         'target_profile_selected_id': 'americanEnglish',
-        'api_provider': 'openrouter',
+        ...openRouterSelection,
         'openrouter_api_key': 'rejected-key',
-        'openai_model': 'acme/writer',
-        'llm_custom_models': ['{"provider":"openrouter","slug":"acme/writer"}'],
         'provider_auth_failure_openrouter': jsonEncode({
           'provider': 'openrouter',
           'message': 'Invalid API key',
@@ -1301,10 +1335,8 @@ Late output from a cancelled run.
       SharedPreferences.setMockInitialValues({
         'target_profile_selection_confirmed': true,
         'target_profile_selected_id': 'americanEnglish',
-        'api_provider': 'openrouter',
+        ...openRouterSelection,
         'openrouter_api_key': 'router-key',
-        'openai_model': 'acme/writer',
-        'llm_custom_models': ['{"provider":"openrouter","slug":"acme/writer"}'],
       });
       final completer = Completer<String>();
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

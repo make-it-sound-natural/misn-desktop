@@ -71,7 +71,6 @@ This will output a long base64 string. Copy it.
   - Rely on rewrite-time errors for invalid keys.
   - Later surface auth failures near API key settings.
   - Put OpenRouter first in provider ordering.
-  - Show only one built-in model: `google/gemini-3-flash-preview`.
 - [ ] Add first-run onboarding for macOS permissions:
   - Explain why Accessibility is required before triggering the system prompt.
   - Guide the user to grant Accessibility during setup instead of after the

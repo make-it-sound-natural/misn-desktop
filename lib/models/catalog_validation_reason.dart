@@ -11,9 +11,6 @@ enum CatalogValidationReason {
   /// Another model on this provider already uses the slug.
   modelSlugDuplicate,
 
-  /// Hiding this model would leave the picker with nothing to show.
-  modelVisibilityRequired,
-
   /// The provider name field was left empty.
   providerNameRequired,
 

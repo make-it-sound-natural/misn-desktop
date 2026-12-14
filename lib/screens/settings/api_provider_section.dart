@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/catalog_validation_reason.dart';
@@ -18,6 +19,7 @@ import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/services/speed_tracking_service.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
+import 'package:make_it_sound_natural/utils/logger.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
 import 'package:make_it_sound_natural/widgets/app_inline_banner.dart';
 import 'package:make_it_sound_natural/widgets/app_popup_select.dart';
@@ -51,7 +53,7 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
 
   List<LlmProviderEntry> _providers = [];
   Map<String, List<LlmModelEntry>> _modelsByProvider = {};
-  Map<String, bool> _hasKeyByProvider = {};
+  Map<String, bool?> _hasKeyByProvider = {};
   Map<String, ({double? avg, int count})> _speedStats = {};
   String _selectedProvider = AppDefaults.apiProvider;
   String _selectedModel = AppDefaults.model;
@@ -112,14 +114,14 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
     final modelsByProvider = <String, List<LlmModelEntry>>{
       for (var i = 0; i < providers.length; i++) providers[i].id: models[i],
     };
-    final hasKeyByProvider = <String, bool>{
+    final hasKeyByProvider = <String, bool?>{
       for (var i = 0; i < providers.length; i++) providers[i].id: keys[i],
     };
 
     final resolved = ModelCatalogService.resolveSelection(
       provider: storedProvider,
       model: storedModel,
-      modelsByProvider: modelsByProvider,
+      models: modelsByProvider[storedProvider] ?? const [],
     );
     final resolvedProvider = resolved.provider;
     final resolvedModel = resolved.model;
@@ -144,8 +146,16 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
     await _syncSelectedCustomProviderConfig();
   }
 
-  Future<bool> _hasKey(LlmProviderEntry provider) =>
-      _settingsService.hasApiKey(provider.id);
+  Future<bool?> _hasKey(LlmProviderEntry provider) async {
+    try {
+      return await _settingsService.hasApiKey(provider.id);
+    } on PlatformException catch (error) {
+      getLogger(
+        'ApiProviderSection',
+      ).warning('Could not check provider key', error);
+      return null;
+    }
+  }
 
   Future<void> _persistSelection(String provider, String model) async {
     await _settingsService.setProvider(provider);
@@ -160,7 +170,11 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
     final provider = _providers
         .where((entry) => entry.id == _selectedProvider)
         .firstOrNull;
-    if (provider == null || provider.isBuiltIn) return;
+    if (provider == null ||
+        provider.isBuiltIn ||
+        _hasKeyByProvider[provider.id] == null) {
+      return;
+    }
     final apiKey = await _settingsService.getCustomProviderApiKey(provider.id);
     await _shortcutService.setCustomProviderConfig(
       provider: provider.id,
@@ -195,8 +209,6 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
     return switch (reason) {
       CatalogValidationReason.modelSlugRequired => l10n.modelSlugRequired,
       CatalogValidationReason.modelSlugDuplicate => l10n.modelSlugDuplicate,
-      CatalogValidationReason.modelVisibilityRequired =>
-        l10n.modelVisibilityRequired,
       CatalogValidationReason.providerNameRequired => l10n.providerNameRequired,
       CatalogValidationReason.providerNameInvalid => l10n.providerNameInvalid,
       CatalogValidationReason.providerUrlRequired => l10n.providerUrlRequired,
@@ -458,7 +470,7 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
         ApiProviderGroups(
           providers: _providers,
           modelsByProvider: _modelsByProvider,
-          hasSavedKey: _hasSavedKey,
+          hasSavedKey: (id) => _hasKeyByProvider[id],
           selected: (provider: _selectedProvider, model: _selectedModel),
           latencyLabel: (slug) => _latencyLabel(l10n, slug),
           editProvider: (entry) => _openProviderDialog(entry: entry),
@@ -517,6 +529,7 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
               ? null
               : '$_selectedProvider$_modelValueSeparator$_selectedModel',
           placeholder: l10n.selectModelHelper,
+          enabled: options.isNotEmpty,
           options: options,
           monospaceLabels: true,
           onChanged: (value) {

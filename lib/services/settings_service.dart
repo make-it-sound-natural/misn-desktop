@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
@@ -10,10 +11,14 @@ import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/services/model_catalog_service.dart';
+import 'package:make_it_sound_natural/utils/logger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Service for managing application settings persistence.
 class SettingsService {
+  static final Logger _log = getLogger('SettingsService');
+  static const _legacyPreview = 'google/gemini-3-flash-preview';
+
   // Schema version for settings migration
   static const int _currentSchemaVersion = 4;
   static const String _schemaVersionKey = 'settings_schema_version';
@@ -57,6 +62,10 @@ class SettingsService {
         // A locked Keychain should not prevent launch. Leave the schema
         // version unchanged so the implicit selection can be retried.
         if (error.code != 'KEYCHAIN_ERROR') rethrow;
+        _log.warning(
+          'Deferred settings migration because Keychain is unavailable',
+          error,
+        );
         return;
       }
       await prefs.setInt(_schemaVersionKey, _currentSchemaVersion);
@@ -100,38 +109,63 @@ class SettingsService {
       await prefs.setString(_requestSpeedKey, RequestSpeed.fast.name);
     }
 
+    // Migration v3 -> v4: preserve the former OpenRouter selection. Gemini
+    // becomes a removable custom model only when selected. Discard stale
+    // visibility flags so adding it later doesn't create an invisible model.
     if (fromVersion < 4) {
       await _preserveOpenRouterSelection(prefs, fromVersion);
     }
   }
 
-  // Saving just a key used to activate OpenRouter without persisting either
-  // half of the selection. Only infer that choice on an existing install.
   Future<void> _preserveOpenRouterSelection(
     SharedPreferences prefs,
     int fromVersion,
   ) async {
     const provider = AppDefaults.openRouterProvider;
-    const preview = 'google/gemini-3-flash-preview';
     const catalog = ModelCatalogService();
     final savedProvider = prefs.getString(_providerKey);
     final savedModel = prefs.getString(_modelKey);
     final custom = await catalog.customSlugs(provider);
-    if (!custom.contains(preview)) {
-      await catalog.forgetHiddenSlugs(provider: provider, slugs: {preview});
+    if (!custom.contains(_legacyPreview)) {
+      await catalog.forgetHiddenSlugs(
+        provider: provider,
+        slugs: {_legacyPreview},
+      );
     }
-    if (savedProvider != null && savedProvider != provider) return;
-    if (savedModel != null && savedModel != preview) return;
-    if (savedProvider == null &&
-        savedModel == null &&
-        (fromVersion == 0 || !await hasApiKey(provider))) {
-      return;
+    // Older pickers saved just the model. Users who kept both defaults
+    // could have only a key. A key alone means nothing on a fresh install.
+    final keyOnly =
+        savedProvider == null && savedModel == null && fromVersion > 0;
+    final model = _legacyOpenRouterModel(
+      provider: savedProvider,
+      model: savedModel,
+      custom: custom,
+      hasLegacyKey: keyOnly && await hasApiKey(provider),
+    );
+    if (model == null) return;
+    if (!custom.contains(model)) {
+      await catalog.addCustomModel(provider: provider, slug: model);
+      _log.info(
+        'Preserved the selected Gemini preview as a custom OpenRouter model',
+      );
     }
-    if (!custom.contains(preview)) {
-      await catalog.addCustomModel(provider: provider, slug: preview);
+    if (savedProvider == null) await setProvider(provider);
+    if (savedModel == null) await setModel(model);
+  }
+
+  static String? _legacyOpenRouterModel({
+    required String? provider,
+    required String? model,
+    required Set<String> custom,
+    required bool hasLegacyKey,
+  }) {
+    if (provider != null && provider != AppDefaults.openRouterProvider) {
+      return null;
     }
-    await setProvider(provider);
-    await setModel(preview);
+    if (model == null) {
+      return provider != null || hasLegacyKey ? _legacyPreview : null;
+    }
+    return model == _legacyPreview || custom.contains(model) ? model : null;
   }
 
   /// Gets the stored OpenAI API key.
@@ -181,6 +215,14 @@ class SettingsService {
       legacyKey: _openRouterApiKeyKey,
       value: apiKey.trim(),
     );
+    // If Keychain access delayed the upgrade, a key entered now must not
+    // count as evidence that the user relied on the old default.
+    final prefs = await SharedPreferences.getInstance();
+    if ((prefs.getInt(_schemaVersionKey) ?? _currentSchemaVersion) < 4 &&
+        !prefs.containsKey(_providerKey) &&
+        !prefs.containsKey(_modelKey)) {
+      await setProvider(ModelCatalogService.noSelection.provider);
+    }
     await clearProviderAuthFailure(AppDefaults.openRouterProvider);
   }
 
@@ -240,10 +282,6 @@ class SettingsService {
     await clearProviderAuthFailure(provider);
   }
 
-  /// Returns whether the selected provider has a usable API key.
-  Future<bool> hasApiKeyForActiveProvider() async =>
-      hasApiKey(await getProvider());
-
   /// Returns whether [provider] has a usable API key.
   ///
   /// Built-in providers keep their own keys; every other provider uses its
@@ -259,19 +297,21 @@ class SettingsService {
     return key.trim().isNotEmpty;
   }
 
-  /// A hidden or removed selection must not reach native shortcuts on startup.
+  /// Returns the saved provider and model, or an empty selection if the
+  /// model is hidden or no longer listed.
   Future<({String provider, String model})> activeSelection() async {
     final provider = await getProvider();
     final model = await getModel();
+    if (provider.isEmpty || model.isEmpty) {
+      return ModelCatalogService.noSelection;
+    }
     final catalog = ModelCatalogService(
       selection: (provider: provider, model: model),
     );
     return ModelCatalogService.resolveSelection(
       provider: provider,
       model: model,
-      modelsByProvider: {
-        if (provider.isNotEmpty) provider: await catalog.allModels(provider),
-      },
+      models: await catalog.allModels(provider),
     );
   }
 

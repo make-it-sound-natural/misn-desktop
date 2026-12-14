@@ -54,6 +54,10 @@ class HomeShortcutListeners {
       service.textCapturedStream.listen(onTextCaptured),
       service.errorStream.listen(onError),
     ]);
+    final text = service.lastCapturedText;
+    if (text != null && text.isNotEmpty) onTextCaptured(text);
+    final variants = service.lastVariants;
+    if (variants != null && variants.isNotEmpty) onVariants(variants);
   }
 
   /// Cancels every subscription.

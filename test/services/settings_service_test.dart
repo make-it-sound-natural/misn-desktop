@@ -36,6 +36,79 @@ void main() {
       const catalog = ModelCatalogService();
       final settings = SettingsService();
 
+      for (final field in ['api_provider', 'openai_model']) {
+        test('restores the preview with only $field saved', () async {
+          SharedPreferences.setMockInitialValues({
+            'settings_schema_version': 3,
+            field: field == 'api_provider' ? provider : preview,
+          });
+          await settings.migrateIfNeeded();
+          expect(await settings.activeSelection(), (
+            provider: provider,
+            model: preview,
+          ));
+          expect(await catalog.customSlugs(provider), {preview});
+        });
+      }
+
+      test(
+        'restores an implicit provider for a saved custom OpenRouter model',
+        () async {
+          SharedPreferences.setMockInitialValues({
+            'settings_schema_version': 1,
+            'openai_model': 'acme/writer',
+            'llm_custom_models': [
+              '{"provider":"openrouter","slug":"acme/writer"}',
+            ],
+          });
+          await settings.migrateIfNeeded();
+          expect(await settings.activeSelection(), (
+            provider: provider,
+            model: 'acme/writer',
+          ));
+          expect(await catalog.customSlugs(provider), {'acme/writer'});
+        },
+      );
+
+      test('does not infer a provider from an unrelated model alone', () async {
+        SharedPreferences.setMockInitialValues({
+          'settings_schema_version': 3,
+          'openai_model': 'gpt-6-luna',
+          'openrouter_api_key': 'key',
+        });
+        await settings.migrateIfNeeded();
+        expect(await settings.getProvider(), isEmpty);
+        expect(await catalog.allModels(provider), isEmpty);
+      });
+
+      test(
+        'a key added during a deferred upgrade does not select Gemini',
+        () async {
+          SharedPreferences.setMockInitialValues({
+            'settings_schema_version': 3,
+          });
+          String? saved;
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(channel, (call) async {
+                if (call.method == MethodChannelMethods.storeOpenRouterApiKey) {
+                  saved = call.arguments as String;
+                  return null;
+                }
+                if (saved == null) {
+                  throw PlatformException(code: 'KEYCHAIN_ERROR');
+                }
+                return saved;
+              });
+          await settings.migrateIfNeeded();
+          await settings.setOpenRouterApiKey('new-key');
+          await settings.migrateIfNeeded();
+          expect(await settings.hasApiKey(provider), isTrue);
+          expect(await settings.getProvider(), isEmpty);
+          expect(await settings.getModel(), isEmpty);
+          expect(await catalog.allModels(provider), isEmpty);
+        },
+      );
+
       for (final explicit in [true, false]) {
         test(
           'preserves a ${explicit ? "saved" : "key-only"} selection once',
@@ -116,8 +189,6 @@ void main() {
     test('uses centralized default settings when values are absent', () async {
       final service = SettingsService();
 
-      expect(AppDefaults.apiProvider, isEmpty);
-      expect(AppDefaults.model, isEmpty);
       expect(await service.getProvider(), AppDefaults.apiProvider);
       expect(await service.getModel(), AppDefaults.model);
       expect(await service.getRequestSpeed(), AppDefaults.requestSpeed);
@@ -578,10 +649,7 @@ void main() {
       expect(prefs.getKeys(), isEmpty);
     });
 
-    test('checks Anthropic key for active Anthropic provider', () async {
-      SharedPreferences.setMockInitialValues({
-        'api_provider': AppDefaults.anthropicProvider,
-      });
+    test('checks Anthropic key and ignores whitespace', () async {
       var storedKey = 'ant-key';
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
@@ -592,10 +660,10 @@ void main() {
           });
       final service = SettingsService();
 
-      expect(await service.hasApiKeyForActiveProvider(), isTrue);
+      expect(await service.hasApiKey(AppDefaults.anthropicProvider), isTrue);
 
       storedKey = '  ';
-      expect(await service.hasApiKeyForActiveProvider(), isFalse);
+      expect(await service.hasApiKey(AppDefaults.anthropicProvider), isFalse);
     });
 
     test('checks each provider against its own key', () async {
@@ -660,43 +728,37 @@ void main() {
       expect(await service.getApiKey(), 'openai-key');
     });
 
-    test('checks OpenAI key for active OpenAI provider', () async {
+    test('checks the legacy OpenAI key', () async {
       SharedPreferences.setMockInitialValues({
-        'api_provider': 'openai',
         'openai_api_key': 'openai-key',
         'openrouter_api_key': '',
       });
       final service = SettingsService();
 
-      expect(await service.hasApiKeyForActiveProvider(), isTrue);
+      expect(await service.hasApiKey(AppDefaults.openAiProvider), isTrue);
     });
 
-    test('checks OpenRouter key for active OpenRouter provider', () async {
+    test('checks the legacy OpenRouter key', () async {
       SharedPreferences.setMockInitialValues({
-        'api_provider': 'openrouter',
         'openai_api_key': '',
         'openrouter_api_key': 'openrouter-key',
       });
       final service = SettingsService();
 
-      expect(await service.hasApiKeyForActiveProvider(), isTrue);
+      expect(await service.hasApiKey(AppDefaults.openRouterProvider), isTrue);
     });
 
-    test('treats whitespace-only active provider key as missing', () async {
+    test('treats a whitespace-only OpenRouter key as missing', () async {
       SharedPreferences.setMockInitialValues({
-        'api_provider': 'openrouter',
         'openai_api_key': 'openai-key',
         'openrouter_api_key': '   ',
       });
       final service = SettingsService();
 
-      expect(await service.hasApiKeyForActiveProvider(), isFalse);
+      expect(await service.hasApiKey(AppDefaults.openRouterProvider), isFalse);
     });
 
-    test('checks custom key for active custom provider', () async {
-      SharedPreferences.setMockInitialValues({
-        'api_provider': 'tokenguard',
-      });
+    test('checks the custom provider key', () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
             if (call.method ==
@@ -707,7 +769,7 @@ void main() {
           });
       final service = SettingsService();
 
-      expect(await service.hasApiKeyForActiveProvider(), isTrue);
+      expect(await service.hasApiKey('tokenguard'), isTrue);
     });
 
     test(

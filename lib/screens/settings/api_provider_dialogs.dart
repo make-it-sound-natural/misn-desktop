@@ -174,7 +174,7 @@ Future<ModelDialogResult?> showModelDialog(
             AppPopupSelect<String>(
               key: const Key('apiProvider-modelDialogProvider'),
               value: providerId,
-              placeholder: l10n.provider,
+              placeholder: l10n.selectProviderHelper,
               options: [
                 for (final entry in providers)
                   AppPopupOption<String>(

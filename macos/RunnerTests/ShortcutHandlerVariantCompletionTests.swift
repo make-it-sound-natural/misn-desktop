@@ -5,10 +5,12 @@ import XCTest
 final class MockStatusBubble: StatusBubbleControlling {
     var hideCallCount = 0
     var showCallCount = 0
+    var shownState: StatusBubble.State?
     var updateStateCallCount = 0
 
     func show(at position: NSPoint, state: StatusBubble.State) {
         showCallCount += 1
+        shownState = state
     }
 
     func hide() {
@@ -21,6 +23,26 @@ final class MockStatusBubble: StatusBubbleControlling {
 }
 
 final class ShortcutHandlerVariantCompletionTests: XCTestCase {
+
+    func testIncompleteSetupShowsAnErrorEvenWithoutASettingsListener() {
+        for (provider, model, message) in [
+            ("", "", "Choose a provider and model in Settings."),
+            ("openrouter", "", "Add a model for the selected provider in Settings."),
+            ("openrouter", "acme/writer", "Add an API key for the selected provider in Settings.")
+        ] {
+            let bubble = MockStatusBubble()
+            let handler = ShortcutHandler(methodChannelHandler: nil, statusBubble: bubble, requestRecorder: nil)
+            let config = LLMService.Configuration(
+                provider: provider, apiKey: "unrelated", openRouterApiKey: " ",
+                customProviderApiKey: "", customProviderBaseUrl: nil, model: model,
+                customPrompt: nil, context: nil, targetProfileInstruction: nil
+            )
+            var requestedSettings = false
+            handler.captureAndProcessText(config: config) { requestedSettings = true }
+            XCTAssertTrue(requestedSettings)
+            XCTAssertEqual(bubble.shownState, .error(message: message))
+        }
+    }
 
     /// Regression: success completion must not call `hide()`; the bubble already
     /// moved to `.success` via `VariantHandler` → `updateState`, which schedules

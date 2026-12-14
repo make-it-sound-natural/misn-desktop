@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/services/onboarding_service.dart';
+import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -113,9 +113,10 @@ void main() {
 
   test('legacy stored API key counts as existing setup', () async {
     SharedPreferences.setMockInitialValues({
-      'api_provider': AppDefaults.openRouterProvider,
+      'settings_schema_version': 3,
       'openrouter_api_key': 'saved-key',
     });
+    await SettingsService().migrateIfNeeded();
     final service = OnboardingService();
 
     expect(await service.shouldShowOnboarding(), isFalse);

@@ -13,8 +13,7 @@ abstract final class ModelFamilies {
   static List<String> latest(String provider, Set<String> ids) {
     final openAi = provider == AppDefaults.openAiProvider;
     final pattern = openAi ? _openAi : _anthropic;
-    // Match the bundled order. The first visible family is also the fallback
-    // when the user hides the active model.
+    // Match the bundled display order.
     final families = openAi
         ? const ['luna', 'terra', 'sol', 'astra']
         : const ['haiku', 'sonnet', 'opus', 'fable'];
