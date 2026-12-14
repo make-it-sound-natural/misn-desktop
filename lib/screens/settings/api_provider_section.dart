@@ -8,29 +8,22 @@ import 'package:make_it_sound_natural/models/llm_model_entry.dart';
 import 'package:make_it_sound_natural/models/llm_provider_entry.dart';
 import 'package:make_it_sound_natural/models/provider_auth_failure.dart';
 import 'package:make_it_sound_natural/screens/settings/api_provider_dialogs.dart';
+import 'package:make_it_sound_natural/screens/settings/api_provider_groups.dart';
 import 'package:make_it_sound_natural/screens/settings/reasoning_effort_row.dart';
 import 'package:make_it_sound_natural/screens/settings/request_speed_row.dart';
 import 'package:make_it_sound_natural/services/model_catalog_service.dart';
+import 'package:make_it_sound_natural/services/model_discovery.dart';
 import 'package:make_it_sound_natural/services/provider_catalog_service.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/services/speed_tracking_service.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
-import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
 import 'package:make_it_sound_natural/widgets/app_inline_banner.dart';
-import 'package:make_it_sound_natural/widgets/app_panel.dart';
 import 'package:make_it_sound_natural/widgets/app_popup_select.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 
-const double _groupTitleTopSpacing = 24;
-
-/// Width of the two-action slot.
-///
-/// Two `IconButton`s at `VisualDensity.compact`: the 48pt default minus 8 in
-/// each axis, so 40 apiece.
-const double _optionalActionsWidth = 80;
 const String _modelValueSeparator = '::';
 
 /// Settings section for providers, their API keys, and their models.
@@ -49,8 +42,12 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
   final _settingsService = SettingsService();
   final _shortcutService = ShortcutService();
   final _speedTrackingService = SpeedTrackingService();
-  final _modelCatalogService = ModelCatalogService();
   final _providerCatalogService = ProviderCatalogService();
+  late final ModelDiscovery? _discovery = ModelDiscoveryScope.read(context);
+
+  ModelCatalogService get _modelCatalogService => ModelCatalogService(
+    selection: (provider: _selectedProvider, model: _selectedModel),
+  );
 
   List<LlmProviderEntry> _providers = [];
   Map<String, List<LlmModelEntry>> _modelsByProvider = {};
@@ -63,25 +60,55 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
   @override
   void initState() {
     super.initState();
-    unawaited(_loadSettings());
+    _discovery?.addListener(_catalogChanged);
+    unawaited(_initialize());
   }
 
-  List<LlmModelEntry> get _allModels => [
-    for (final provider in _providers) ...?_modelsByProvider[provider.id],
-  ];
+  Future<void> _initialize() async {
+    await _loadSettings();
+    if (!mounted) return;
+    for (final id in ModelDiscovery.providers.where(_hasSavedKey)) {
+      unawaited(_discovery?.refresh(id));
+    }
+  }
 
-  int get _visibleModelCount =>
-      _allModels.where((model) => !model.isHidden).length;
+  @override
+  void dispose() {
+    _discovery?.removeListener(_catalogChanged);
+    super.dispose();
+  }
+
+  bool _hasSavedKey(String id) => _hasKeyByProvider[id] ?? false;
+
+  void _catalogChanged() => unawaited(_readProviderModels());
+
+  Future<void> _readProviderModels() async {
+    final catalog = _modelCatalogService;
+    final models = await Future.wait(
+      ModelDiscovery.providers.map(catalog.allModels),
+    );
+    if (!mounted) return;
+    setState(() {
+      _modelsByProvider.addAll(
+        Map.fromIterables(ModelDiscovery.providers, models),
+      );
+    });
+  }
 
   Future<void> _loadSettings() async {
     final providers = await _providerCatalogService.allProviders();
-    // Each provider's lookups are independent, and `_hasKey` is a method
-    // channel round trip into the Keychain — awaiting them one at a time
-    // serialised the whole reload behind P of them.
-    final models = await Future.wait(
-      providers.map((provider) => _modelCatalogService.allModels(provider.id)),
-    );
+    // A refresh can finish during a Keychain round trip. Read the catalog
+    // after the keys so a slow reload cannot overwrite the refreshed list.
     final keys = await Future.wait(providers.map(_hasKey));
+    final speedStats = await _speedTrackingService.getAllStats();
+    final storedProvider = await _settingsService.getProvider();
+    final storedModel = await _settingsService.getModel();
+    final catalog = ModelCatalogService(
+      selection: (provider: storedProvider, model: storedModel),
+    );
+    final models = await Future.wait(
+      providers.map((provider) => catalog.allModels(provider.id)),
+    );
     final modelsByProvider = <String, List<LlmModelEntry>>{
       for (var i = 0; i < providers.length; i++) providers[i].id: models[i],
     };
@@ -89,21 +116,18 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
       for (var i = 0; i < providers.length; i++) providers[i].id: keys[i],
     };
 
-    final storedProvider = await _settingsService.getProvider();
-    final storedModel = await _settingsService.getModel();
-    final resolved = _resolveSelection(
-      providers.any((p) => p.id == storedProvider)
+    final resolved = ModelCatalogService.resolveSelection(
+      provider: modelsByProvider.containsKey(storedProvider)
           ? storedProvider
           : AppDefaults.apiProvider,
-      storedModel,
-      modelsByProvider,
+      model: storedModel,
+      modelsByProvider: modelsByProvider,
     );
     final resolvedProvider = resolved.provider;
     final resolvedModel = resolved.model;
     final authFailure = await _settingsService.getProviderAuthFailure(
       resolvedProvider,
     );
-    final speedStats = await _speedTrackingService.getAllStats();
     if (!mounted) return;
 
     setState(() {
@@ -125,41 +149,13 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
   Future<bool> _hasKey(LlmProviderEntry provider) =>
       _settingsService.hasApiKey(provider.id);
 
-  /// Keeps the picker pointed at a model that still exists and is visible.
-  ///
-  /// Returns the owning provider alongside the model. Falling back to another
-  /// provider's model while leaving the caller's provider untouched wrote a
-  /// mismatched pair to settings and to the native side, so every rewrite went
-  /// to one provider carrying a model that only exists on another.
-  ({String provider, String model}) _resolveSelection(
-    String provider,
-    String model,
-    Map<String, List<LlmModelEntry>> modelsByProvider,
-  ) {
-    final visible = (modelsByProvider[provider] ?? const <LlmModelEntry>[])
-        .where((entry) => !entry.isHidden)
-        .toList();
-    if (visible.any((entry) => entry.slug == model)) {
-      return (provider: provider, model: model);
-    }
-    if (visible.isNotEmpty) {
-      return (provider: provider, model: visible.first.slug);
-    }
-
-    for (final entry in modelsByProvider.entries) {
-      final firstVisible = entry.value.where((m) => !m.isHidden).toList();
-      if (firstVisible.isNotEmpty) {
-        return (provider: entry.key, model: firstVisible.first.slug);
-      }
-    }
-    return (provider: provider, model: '');
-  }
-
   Future<void> _persistSelection(String provider, String model) async {
     await _settingsService.setProvider(provider);
     await _shortcutService.setProvider(provider);
     await _settingsService.setModel(model);
     await _shortcutService.setModel(provider: provider, model: model);
+    // An older version retained for the previous selection can now disappear.
+    _catalogChanged();
   }
 
   Future<void> _syncSelectedCustomProviderConfig() async {
@@ -187,12 +183,6 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
     });
     await _persistSelection(providerId, slug);
     await _syncSelectedCustomProviderConfig();
-  }
-
-  /// Reloads catalogs after an edit and re-points the picker when the current
-  /// selection disappeared.
-  Future<void> _reloadAfterCatalogChange() async {
-    await _loadSettings();
   }
 
   /// Maps a catalog rejection onto localized copy.
@@ -249,7 +239,7 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
             result.apiKey,
           );
         }
-        await _reloadAfterCatalogChange();
+        await _loadSettings();
         if (!mounted) return;
         showAppToast(
           context,
@@ -282,10 +272,27 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
           await _settingsService.setCustomProviderApiKey(provider.id, key);
         }
     }
+    final refresh = ModelDiscovery.providers.contains(provider.id)
+        ? _discovery?.refresh(provider.id, keyChanged: true)
+        : null;
     await _settingsService.clearProviderAuthFailure(provider.id);
-    await _reloadAfterCatalogChange();
-    if (!mounted) return;
-    showAppToast(context, key.isEmpty ? l10n.apiKeyRemoved : l10n.apiKeySaved);
+    await _loadSettings();
+    final result = await refresh;
+    if (!mounted || (result == ModelRefresh.skipped && key.isNotEmpty)) {
+      return;
+    }
+    if (result == ModelRefresh.failed) {
+      showAppToast(
+        context,
+        l10n.keySavedRefreshFailed(provider.displayName),
+        kind: AppToastKind.warning,
+      );
+    } else {
+      showAppToast(
+        context,
+        key.isEmpty ? l10n.apiKeyRemoved : l10n.apiKeySaved,
+      );
+    }
   }
 
   Future<void> _confirmDeleteProvider(LlmProviderEntry provider) async {
@@ -302,7 +309,7 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
     await _modelCatalogService.deleteProviderModels(provider.id);
     await _providerCatalogService.deleteCustomProvider(provider.id);
     await _settingsService.deleteCustomProviderApiKey(provider.id);
-    await _reloadAfterCatalogChange();
+    await _loadSettings();
     if (!mounted) return;
     showAppToast(context, l10n.providerDeleted);
   }
@@ -341,7 +348,7 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
             newSlug: result.slug,
           );
         }
-        await _reloadAfterCatalogChange();
+        await _loadSettings();
         if (!mounted) return;
         final providerName = _providerName(result.providerId);
         showAppToast(
@@ -380,18 +387,13 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
       showAppToast(context, _localizedCatalogError(l10n, e.reason, e.message));
       return;
     }
-    await _reloadAfterCatalogChange();
+    await _loadSettings();
     if (!mounted) return;
     showAppToast(context, l10n.modelDeleted);
   }
 
   Future<void> _toggleModelVisibility(LlmModelEntry model) async {
     final l10n = AppLocalizations.of(context)!;
-    if (!model.isHidden && _visibleModelCount <= 1) {
-      showAppToast(context, l10n.modelVisibilityRequired);
-      return;
-    }
-
     try {
       await _modelCatalogService.setModelHidden(
         provider: model.provider,
@@ -403,7 +405,7 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
       showAppToast(context, _localizedCatalogError(l10n, e.reason, e.message));
       return;
     }
-    await _reloadAfterCatalogChange();
+    await _loadSettings();
     if (!mounted) return;
     showAppToast(
       context,
@@ -449,8 +451,19 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
           ],
         ),
         if (_activeAuthFailure != null) _buildAuthFailureNote(l10n),
-        _buildProvidersGroup(l10n),
-        _buildModelsGroup(l10n),
+        ApiProviderGroups(
+          providers: _providers,
+          modelsByProvider: _modelsByProvider,
+          hasSavedKey: _hasSavedKey,
+          selected: (provider: _selectedProvider, model: _selectedModel),
+          latencyLabel: (slug) => _latencyLabel(l10n, slug),
+          editProvider: (entry) => _openProviderDialog(entry: entry),
+          editKey: _openProviderKeyDialog,
+          deleteProvider: _confirmDeleteProvider,
+          editModel: (entry) => _openModelDialog(entry: entry),
+          deleteModel: _confirmDeleteModel,
+          toggleVisibility: _toggleModelVisibility,
+        ),
         const SizedBox(height: AppSpacing.md),
         _SectionNote(
           icon: Icons.info_outline_rounded,
@@ -521,309 +534,6 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
           _activeAuthFailure!.message,
           _providerName(_selectedProvider),
         ),
-      ),
-    );
-  }
-
-  Widget _buildProvidersGroup(AppLocalizations l10n) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _GroupHeader(
-          title: l10n.providersGroupTitle,
-          actionLabel: l10n.addProvider,
-          actionKey: const Key('apiProvider-addProvider'),
-          onAction: () => unawaited(_openProviderDialog()),
-        ),
-        AppPanel(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxsPlus),
-          child: Column(
-            children: [
-              for (var i = 0; i < _providers.length; i++) ...[
-                if (i > 0) const AppSettingsDivider(),
-                _buildProviderRow(l10n, _providers[i]),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildProviderRow(AppLocalizations l10n, LlmProviderEntry provider) {
-    final theme = Theme.of(context);
-    final statusColors = AppStatusColors.of(context);
-    final hasKey = _hasKeyByProvider[provider.id] ?? false;
-    final subtitleStyle = AppTextStyles.rowSubtitleOf(context);
-
-    return AppSettingsRow(
-      leading: const AppSettingsRowIcon(icon: Icons.cloud_outlined),
-      title: provider.displayName,
-      subtitleWidget: Text.rich(
-        TextSpan(
-          children: [
-            if (provider.isBuiltIn)
-              TextSpan(text: l10n.builtInProvider)
-            else
-              TextSpan(
-                text: provider.baseUrl,
-                style: AppTextStyles.monoDetailOf(context),
-              ),
-            const TextSpan(text: ' · '),
-            if (hasKey)
-              TextSpan(text: l10n.apiKeySet)
-            else
-              TextSpan(
-                text: l10n.noApiKeyStatus,
-                style: subtitleStyle.copyWith(color: statusColors.warning),
-              ),
-          ],
-        ),
-        style: subtitleStyle,
-        overflow: TextOverflow.ellipsis,
-      ),
-      // Edit and delete sit in a fixed slot that is simply empty on built-in
-      // rows, and the key — the one action every row has — is always last.
-      // Otherwise it shifted ~64pt between rows and the single shared control
-      // was the one that never lined up down the panel.
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _OptionalRowActions(
-            children: provider.isBuiltIn
-                ? const []
-                : [
-                    IconButton(
-                      key: Key('apiProvider-editProvider-${provider.id}'),
-                      onPressed: () =>
-                          unawaited(_openProviderDialog(entry: provider)),
-                      tooltip: l10n.editProvider,
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(
-                        Icons.edit_outlined,
-                        size: AppSizes.iconLg,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    IconButton(
-                      key: Key('apiProvider-deleteProvider-${provider.id}'),
-                      onPressed: () =>
-                          unawaited(_confirmDeleteProvider(provider)),
-                      tooltip: l10n.deleteProvider,
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(
-                        Icons.delete_outline_rounded,
-                        size: AppSizes.iconLg,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-          ),
-          IconButton(
-            key: Key('apiProvider-keyButton-${provider.id}'),
-            onPressed: () => unawaited(_openProviderKeyDialog(provider)),
-            tooltip: hasKey ? l10n.changeApiKeyAction : l10n.setApiKeyAction,
-            visualDensity: VisualDensity.compact,
-            icon: Icon(
-              Icons.key_rounded,
-              size: AppSizes.iconLg,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildModelsGroup(AppLocalizations l10n) {
-    final models = _allModels;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _GroupHeader(
-          title: l10n.modelsGroupTitle,
-          actionLabel: l10n.addModel,
-          actionKey: const Key('apiProvider-addModel'),
-          onAction: _providers.isEmpty
-              ? null
-              : () => unawaited(_openModelDialog()),
-        ),
-        AppPanel(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxsPlus),
-          child: Column(
-            children: [
-              if (models.isEmpty)
-                AppSettingsRow(
-                  leading: const AppSettingsRowIcon(
-                    icon: Icons.memory_rounded,
-                  ),
-                  title: l10n.noModelsYet,
-                  subtitle: l10n.noModelsYetDescription,
-                )
-              else
-                for (var i = 0; i < models.length; i++) ...[
-                  if (i > 0) const AppSettingsDivider(),
-                  _buildModelRow(l10n, models[i]),
-                ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildModelRow(AppLocalizations l10n, LlmModelEntry model) {
-    final theme = Theme.of(context);
-    final latency = _latencyLabel(l10n, model.slug);
-    final origin = model.isBuiltIn ? l10n.builtInModel : l10n.customModel;
-    final isLastVisible = !model.isHidden && _visibleModelCount <= 1;
-
-    return AppSettingsRow(
-      leading: const AppSettingsRowIcon(icon: Icons.memory_rounded),
-      titleWidget: Row(
-        children: [
-          Flexible(
-            child: Text(
-              model.slug,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.monoOf(
-                context,
-              ).copyWith(fontWeight: FontWeight.w600),
-            ),
-          ),
-          if (latency != null) ...[
-            const SizedBox(width: AppSpacing.xs),
-            Text(
-              latency,
-              style: AppTextStyles.monoDetailOf(context),
-            ),
-          ],
-        ],
-      ),
-      title: model.slug,
-      subtitle: '${_providerName(model.provider)} · $origin',
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _OptionalRowActions(
-            children: model.isBuiltIn
-                ? const []
-                : [
-                    IconButton(
-                      key: Key(
-                        'apiProvider-editModel-'
-                        '${model.provider}-${model.slug}',
-                      ),
-                      onPressed: () =>
-                          unawaited(_openModelDialog(entry: model)),
-                      tooltip: l10n.editModel,
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(
-                        Icons.edit_outlined,
-                        size: AppSizes.iconLg,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    IconButton(
-                      key: Key(
-                        'apiProvider-deleteModel-'
-                        '${model.provider}-${model.slug}',
-                      ),
-                      onPressed: () => unawaited(_confirmDeleteModel(model)),
-                      tooltip: l10n.deleteModel,
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(
-                        Icons.delete_outline_rounded,
-                        size: AppSizes.iconLg,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-          ),
-          IconButton(
-            key: Key('apiProvider-visibility-${model.provider}-${model.slug}'),
-            // Disabled rather than live-then-refusing: hiding the last visible
-            // model is impossible, and swallowing the click after the fact
-            // reads as the app ignoring the user. The tooltip carries the
-            // reason, so it is discoverable on hover instead of after a
-            // wasted press.
-            onPressed: isLastVisible
-                ? null
-                : () => unawaited(_toggleModelVisibility(model)),
-            tooltip: isLastVisible
-                ? l10n.modelVisibilityRequired
-                : (model.isHidden ? l10n.showModel : l10n.hideModel),
-            visualDensity: VisualDensity.compact,
-            icon: Icon(
-              model.isHidden
-                  ? Icons.visibility_off_outlined
-                  : Icons.visibility_outlined,
-              size: AppSizes.iconLg,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _GroupHeader extends StatelessWidget {
-  const _GroupHeader({
-    required this.title,
-    required this.actionLabel,
-    required this.actionKey,
-    required this.onAction,
-  });
-
-  final String title;
-  final String actionLabel;
-  final Key actionKey;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xxs,
-        _groupTitleTopSpacing,
-        0,
-        AppSpacing.xs,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(title, style: AppTextStyles.groupTitleOf(context)),
-          ),
-          OutlinedButton.icon(
-            key: actionKey,
-            onPressed: onAction,
-            icon: const Icon(Icons.add_rounded, size: AppSizes.iconMd),
-            label: Text(actionLabel),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Fixed-width slot for the per-row actions only some rows have.
-///
-/// Keeps the action every row shares on one column: without it, edit and
-/// delete pushed the shared control sideways on custom rows only.
-class _OptionalRowActions extends StatelessWidget {
-  const _OptionalRowActions({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: _optionalActionsWidth,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        mainAxisSize: MainAxisSize.min,
-        children: children,
       ),
     );
   }

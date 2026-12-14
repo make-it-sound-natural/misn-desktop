@@ -4,6 +4,9 @@ import Foundation
 /// the variants from a successful response, and whether a rejected request
 /// can be sent again in a reduced form.
 protocol LLMWireFormat {
+    /// Cache only fallback formats that produced usable variants.
+    var isReduced: Bool { get }
+
     /// `nil` when the URL or the JSON body cannot be built.
     func makeRequest(
         text: String,
@@ -24,13 +27,69 @@ protocol LLMWireFormat {
     /// the error should be reported as is.
     func retrying(
         afterErrorData data: Data?,
-        statusCode: Int
+        statusCode: Int,
+        config: LLMService.Configuration
     ) -> LLMWireFormat?
 }
 
 extension LLMWireFormat {
     func sentInstructions(_ systemInstructions: String) -> String {
         systemInstructions
+    }
+}
+
+/// Only the optional settings can change between attempts. Keeping the
+/// original configuration out of the cache also keeps out keys and user text.
+struct LLMRequestOptions: Equatable {
+    var speed: RequestSpeed
+    var effort: ReasoningEffort?
+
+    init(config: LLMService.Configuration) {
+        // Compare the actual wire values so a retry always changes the body.
+        let anthropic = config.provider == AppDefaults.anthropicProvider
+        speed = anthropic && config.requestSpeed == .ultrafast ? .fast : config.requestSpeed
+        effort = anthropic && config.reasoningEffort == .none ? .low : config.reasoningEffort
+    }
+
+    mutating func reduce(
+        speedRejection: LLMCompatibility.Rejection?,
+        effortRejection: LLMCompatibility.Rejection?
+    ) {
+        if let rejection = speedRejection {
+            speed = rejection == .value && speed == .ultrafast ? .fast : .standard
+        }
+        if let rejection = effortRejection, let current = effort {
+            effort = rejection == .value && current != .low ? .low : nil
+        }
+    }
+}
+
+/// Direct providers use different field names but share the retry policy.
+protocol DirectLLMWireFormat: LLMWireFormat {
+    var fallback: LLMRequestOptions? { get set }
+    var speedField: LLMCompatibility.Parameter { get }
+    var effortField: LLMCompatibility.Parameter { get }
+}
+
+extension DirectLLMWireFormat {
+    var isReduced: Bool { fallback != nil }
+
+    func retrying(
+        afterErrorData data: Data?,
+        statusCode: Int,
+        config: LLMService.Configuration
+    ) -> LLMWireFormat? {
+        let rejected = LLMCompatibility.rejections(
+            data: data, statusCode: statusCode, checking: [speedField, effortField]
+        )
+        let current = fallback ?? LLMRequestOptions(config: config)
+        var next = current
+        next.reduce(speedRejection: rejected[speedField], effortRejection: rejected[effortField])
+        // Each setting can step down at most twice. Never resend the same body.
+        guard next != current else { return nil }
+        var copy = self
+        copy.fallback = next
+        return copy
     }
 }
 
@@ -66,12 +125,14 @@ final class LLMReducedFormatCache {
         /// A rejected `none` says nothing about `low`, so each effort is
         /// remembered separately.
         let reasoningEffort: ReasoningEffort
+        let requestSpeed: RequestSpeed
 
         init(config: LLMService.Configuration) {
             provider = config.provider
             customProviderBaseUrl = config.customProviderBaseUrl
             model = config.model
             reasoningEffort = config.reasoningEffort
+            requestSpeed = config.requestSpeed
         }
     }
 

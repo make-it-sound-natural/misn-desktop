@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:cupertino_http/cupertino_http.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:logging/logging.dart';
@@ -11,6 +12,7 @@ import 'package:make_it_sound_natural/screens/onboarding/onboarding_gate.dart';
 import 'package:make_it_sound_natural/services/appearance_controller.dart';
 import 'package:make_it_sound_natural/services/keyboard_input_watchdog.dart';
 import 'package:make_it_sound_natural/services/model_catalog_migration.dart';
+import 'package:make_it_sound_natural/services/model_discovery.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
@@ -75,49 +77,61 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   late final AppearanceController _appearanceController;
+  // URLSession follows macOS proxy settings. The ephemeral session keeps the
+  // authenticated list requests out of the system's persistent HTTP cache.
+  final _discovery = ModelDiscovery(
+    createClient: () => CupertinoClient.fromSessionConfiguration(
+      URLSessionConfiguration.ephemeralSessionConfiguration(),
+    ),
+  );
 
   @override
   void initState() {
     super.initState();
+    _discovery.start();
     _appearanceController = AppearanceController();
     unawaited(_appearanceController.load());
   }
 
   @override
   void dispose() {
+    _discovery.dispose();
     _appearanceController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _appearanceController,
-      builder: (context, _) {
-        final preferences = _appearanceController.preferences;
-        return AppearanceScope(
-          controller: _appearanceController,
-          child: MaterialApp(
-            title: AppMetadata.title,
-            debugShowCheckedModeBanner: false,
-            localizationsDelegates: const [
-              AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            supportedLocales: AppLocalizations.supportedLocales,
-            theme: AppTheme.light(
-              menuFontSize: preferences.menuFontSize,
+    return ModelDiscoveryScope(
+      discovery: _discovery,
+      child: AnimatedBuilder(
+        animation: _appearanceController,
+        builder: (context, _) {
+          final preferences = _appearanceController.preferences;
+          return AppearanceScope(
+            controller: _appearanceController,
+            child: MaterialApp(
+              title: AppMetadata.title,
+              debugShowCheckedModeBanner: false,
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              theme: AppTheme.light(
+                menuFontSize: preferences.menuFontSize,
+              ),
+              darkTheme: AppTheme.dark(
+                menuFontSize: preferences.menuFontSize,
+              ),
+              themeMode: _appearanceController.themeMode,
+              home: const OnboardingGate(),
             ),
-            darkTheme: AppTheme.dark(
-              menuFontSize: preferences.menuFontSize,
-            ),
-            themeMode: _appearanceController.themeMode,
-            home: const OnboardingGate(),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

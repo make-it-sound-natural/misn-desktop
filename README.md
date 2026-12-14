@@ -15,7 +15,7 @@ variants without copying text into a separate chat window.
 - **Provider**: the AI service used for rewrites. The app supports OpenAI,
   OpenRouter, Anthropic, and custom OpenAI-compatible chat completion APIs.
 - **Speed** controls response speed and price for OpenAI and Anthropic.
-  See [Request Speed](docs/request-speed.md) for supported levels and models.
+  See [Request Speed](docs/request-speed.md) for available levels and automatic fallback.
 - **API key**: the provider credential. Keys are entered in Settings and stored
   locally in macOS Keychain.
 - **Shortcut**: the global keyboard shortcut that captures selected text and
@@ -54,6 +54,24 @@ global shortcut cannot capture and replace selected text.
 5. Choose a default model and rewrite variant.
 6. Set or confirm the global shortcut.
 7. Grant Accessibility permission in System Settings when macOS prompts.
+
+### Automatic model updates
+
+With a saved key, the app checks [OpenAI's model list](https://developers.openai.com/api/reference/resources/models/methods/list)
+and [Anthropic's model list](https://platform.claude.com/docs/en/api/models/list)
+independently. It checks at launch and when you open **Settings → AI Provider**
+if the last successful check was at least 24 hours ago. It also checks daily
+while running and whenever you save a key. Click **Refresh models** beside
+**Models** to check now. These requests send no rewrite text.
+
+The picker shows the two newest stable versions of each supported family
+(Astra, Sol, Terra, Luna, Opus, Sonnet, Haiku and Fable). Your selected model
+and manually added models stay available. Hiding one version leaves future
+versions visible. Use **Add Model** for other IDs.
+
+If a check fails, the app keeps the last successful list for that provider.
+It uses bundled models until the first successful check. OpenRouter and
+custom providers keep their existing lists.
 
 ## Usage
 

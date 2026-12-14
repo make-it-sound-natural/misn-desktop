@@ -89,8 +89,8 @@ void main() {
     ),
     (
       name: 'runs at',
-      provider: AppDefaults.openAiProvider,
-      model: 'gpt-6-luna',
+      provider: AppDefaults.anthropicProvider,
+      model: 'claude-haiku-5-5',
       speed: RequestSpeed.ultrafast,
     ),
     (
@@ -208,20 +208,12 @@ void main() {
   });
 
   testWidgets(
-    'shows the downgraded level for a model without the chosen tier',
-    (
-      tester,
-    ) async {
+    'OpenAI shows the requested tier without guessing model support',
+    (tester) async {
       setupSettings(model: 'gpt-6-luna', speed: RequestSpeed.ultrafast);
-      final semantics = tester.ensureSemantics();
       await pumpRow(tester, model: 'gpt-6-luna');
-      const subtitle = 'gpt-6-luna runs at Fast';
-      expect(find.text(subtitle), findsOneWidget);
-      expect(
-        tester.getSemantics(find.byKey(pickerKey)).getSemanticsData().hint,
-        subtitle,
-      );
-      semantics.dispose();
+      expect(find.textContaining('Request Fast for'), findsNothing);
+      expect(find.text('Ultrafast · 6× price'), findsOneWidget);
     },
   );
 
@@ -238,7 +230,7 @@ void main() {
       provider: AppDefaults.anthropicProvider,
       model: model,
     );
-    const subtitle = '$model runs at Fast';
+    const subtitle = 'Request Fast for $model';
     expect(find.text(subtitle), findsOneWidget);
     expect(
       tester.getSemantics(find.byKey(pickerKey)).getSemanticsData().hint,
@@ -247,12 +239,20 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('updates the subtitle when the model changes', (tester) async {
-    setupSettings(model: 'gpt-6-luna', speed: RequestSpeed.ultrafast);
-    await pumpRow(tester, model: 'gpt-6-luna');
-    expect(find.text('gpt-6-luna runs at Fast'), findsOneWidget);
+  testWidgets('updates the subtitle when the provider changes', (tester) async {
+    setupSettings(
+      provider: AppDefaults.anthropicProvider,
+      model: 'claude-haiku-5-5',
+      speed: RequestSpeed.ultrafast,
+    );
+    await pumpRow(
+      tester,
+      provider: AppDefaults.anthropicProvider,
+      model: 'claude-haiku-5-5',
+    );
+    expect(find.text('Request Fast for claude-haiku-5-5'), findsOneWidget);
     await pumpRow(tester);
-    expect(find.text('gpt-6-luna runs at Fast'), findsNothing);
+    expect(find.text('Request Fast for claude-haiku-5-5'), findsNothing);
     expect(
       find.text('Faster tiers answer sooner and cost more.'),
       findsOneWidget,

@@ -2,6 +2,7 @@ import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/constants/model_catalog.dart';
 import 'package:make_it_sound_natural/models/catalog_validation_reason.dart';
 import 'package:make_it_sound_natural/services/model_catalog_service.dart';
+import 'package:make_it_sound_natural/services/model_list_cache.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
 
@@ -34,7 +35,7 @@ class ModelCatalogMigration {
   ModelCatalogMigration({
     ModelCatalogService? catalogService,
     SettingsService? settingsService,
-  }) : _catalog = catalogService ?? ModelCatalogService(),
+  }) : _catalog = catalogService ?? const ModelCatalogService(),
        _settings = settingsService ?? SettingsService();
 
   final ModelCatalogService _catalog;
@@ -84,13 +85,13 @@ class ModelCatalogMigration {
         .map((model) => model.provider)
         .toSet();
     for (final provider in providers) {
+      // Shipped successors only apply before the first live catalog.
+      // A user may have explicitly added a retired built-in since then.
+      if (await ModelListCache.read(provider) != null) continue;
       final selectedProvider = await _settings.getProvider();
       final changes = plan(
         builtIns: ModelCatalog.builtInModels(provider),
-        customSlugs: (await _catalog.allModels(provider))
-            .where((entry) => !entry.isBuiltIn)
-            .map((entry) => entry.slug)
-            .toSet(),
+        customSlugs: await _catalog.customSlugs(provider),
         hiddenSlugs: await _catalog.hiddenSlugs(provider),
         selectedModel: selectedProvider == provider
             ? await _settings.getModel()

@@ -53,7 +53,7 @@ final class LLMServiceOpenAIResponsesTests: XCTestCase {
         let rejections = [
             ("gpt-4.1", "reasoning", "unsupported_parameter"),
             ("gpt-4o-mini", "reasoning", "unsupported_parameter"),
-            ("custom-reasoning-model", "reasoning.effort", "unsupported_value")
+            ("custom-reasoning-model", "reasoning.effort", "unsupported_parameter")
         ]
         for status in [400, 422] {
             for (model, parameter, code) in rejections {
@@ -112,45 +112,117 @@ final class LLMServiceOpenAIResponsesTests: XCTestCase {
         ])
     }
 
-    func testSecondReasoningRejectionIsShownWithoutAnotherRetry() throws {
-        let message = "Unsupported value for reasoning.effort"
-        let error = """
-        {"error":{"param":"reasoning.effort","code":"unsupported_value",
-        "message":"\(message)"}}
-        """
-        let outcome = run(responses: [(400, error), (422, error)])
+    private let tierError = #"{"error":{"param":"service_tier","code":"unsupported_value"}}"#
+    private let effortError = #"{"error":{"param":"reasoning.effort","code":"unsupported_value"}}"#
 
-        XCTAssertEqual(outcome.requests.count, 2)
-        if outcome.requests.count == 2 {
-            XCTAssertNil(try jsonBody(outcome.requests[1])["reasoning"])
+    func testRejectedValuesStepDownInEitherOrderAndPreserveOtherFields() throws {
+        for speedFirst in [true, false] {
+            let errors = speedFirst ? [tierError, effortError] : [effortError, tierError]
+            let outcome = run(
+                responses: [(400, errors[0]), (422, errors[1]), (200, success)],
+                speed: .ultrafast, model: "future-model"
+            )
+            XCTAssertEqual(outcome.variantOrError, "b")
+            XCTAssertEqual(outcome.requests.count, 3)
+            guard outcome.requests.count == 3 else { continue }
+            var expected = try jsonBody(outcome.requests[0])
+            XCTAssertEqual(expected["service_tier"] as? String, "ultrafast")
+            XCTAssertEqual(expected["reasoning"] as? [String: String], ["effort": "none"])
+            for (index, error) in errors.enumerated() {
+                if error == tierError {
+                    expected["service_tier"] = "fast"
+                } else {
+                    expected["reasoning"] = ["effort": "low"]
+                }
+                let payload = try jsonBody(outcome.requests[index + 1])
+                XCTAssertEqual(payload as NSDictionary, expected as NSDictionary)
+            }
         }
+    }
+
+    func testRetriesStopWhenBothOptionsHaveBeenRemoved() throws {
+        let message = "Unsupported value for service_tier"
+        let error = #"{"error":{"message":"Unsupported value for service_tier"}}"#
+        let outcome = run(
+            responses: [(400, tierError), (422, effortError), (400, tierError),
+                        (400, effortError), (422, error)], speed: .ultrafast
+        )
+        let bodies = try outcome.requests.map(jsonBody)
+        XCTAssertEqual(bodies.map { $0["service_tier"] as? String }, [
+            "ultrafast", "fast", "fast", nil, nil
+        ])
+        XCTAssertEqual(bodies.map { ($0["reasoning"] as? [String: String])?["effort"] }, [
+            "none", "none", "low", "low", nil
+        ])
         XCTAssertNil(outcome.content)
-        XCTAssertEqual(outcome.variantOrError, message)
         XCTAssertEqual(outcome.delegate.error, message)
     }
 
-    func testServiceTierRejectionIsShownWithoutRetry() throws {
-        let message = "Unsupported value for service_tier"
+    func testUnsupportedTierParameterSkipsFastAndKeepsReasoning() throws {
+        let error = #"{"error":{"param":"service_tier","code":"unsupported_parameter"}}"#
+        let outcome = run(responses: [(400, error), (200, success)], speed: .ultrafast)
+        XCTAssertEqual(outcome.requests.count, 2)
+        let payload = try jsonBody(XCTUnwrap(outcome.requests.last))
+        XCTAssertNil(payload["service_tier"])
+        XCTAssertEqual(payload["reasoning"] as? [String: String], ["effort": "none"])
+        XCTAssertEqual(outcome.variantOrError, "b")
+    }
+
+    func testOnlySuccessfulFallbackIsReusedForMatchingSettings() throws {
+        let transport = ScriptedLLMTransport(responses: [
+            (400, tierError), (200, "{}"),
+            (400, tierError), (200, success),
+            (200, success), (200, success), (200, success), (200, success)
+        ])
+        defer { transport.invalidate() }
+        let service = LLMService(session: transport.session)
+        let original = config(speed: .fast)
+        for settings in [
+            original, original, original, config(speed: .ultrafast),
+            config(speed: .fast, model: "other"), config(speed: .fast, effort: .medium)
+        ] {
+            _ = processTextAndWait(service, config: settings)
+        }
+        let tiers = try transport.requests.map { try jsonBody($0)["service_tier"] as? String }
+        XCTAssertEqual(tiers, ["fast", nil, "fast", nil, nil, "ultrafast", "fast", "fast"])
+    }
+
+    func testMessageOnlyValueRejectionsLowerBothOptions() throws {
         let error = """
-        {"error":{"param":"service_tier","code":"unsupported_value",
-        "message":"\(message)"}}
+        {"error":{"message":"Unsupported value for service_tier. Invalid value for reasoning.effort."}}
         """
-        let tiers: [(RequestSpeed, String)] = [
-            (.fast, "fast"), (.ultrafast, "ultrafast")
+        let outcome = run(responses: [(422, error), (200, success)], speed: .ultrafast)
+        XCTAssertEqual(outcome.variantOrError, "b")
+        let retry = try jsonBody(XCTUnwrap(outcome.requests.last))
+        XCTAssertEqual(retry["service_tier"] as? String, "fast")
+        XCTAssertEqual(retry["reasoning"] as? [String: String], ["effort": "low"])
+    }
+
+    func testMixedRejectionsOnlyDropTheUnsupportedField() throws {
+        let error = """
+        {"error":{"message":"Unsupported parameter: reasoning. Invalid value for service_tier."}}
+        """
+        let outcome = run(responses: [(400, error), (200, success)], speed: .ultrafast)
+        XCTAssertEqual(outcome.variantOrError, "b")
+        let retry = try jsonBody(XCTUnwrap(outcome.requests.last))
+        XCTAssertEqual(retry["service_tier"] as? String, "fast")
+        XCTAssertNil(retry["reasoning"])
+    }
+
+    func testUnrelatedTierFailuresNeverDowngrade() {
+        let errors = [
+            (400, #"{"error":{"param":"service_tier","message":"Quota exceeded"}}"#),
+            (400, #"{"error":{"message":"Unsupported parameter: service_tier.extra"}}"#),
+            (400, #"{"error":{"param":"model","message":"Unsupported value for service_tier"}}"#),
+            (400, #"{"error":{"message":"service_tier temporarily unavailable"}}"#),
+            (400, #"{"error":{"message":"Unsupported parameter: speed"}}"#),
+            (400, #"{"error":{"code":"insufficient_quota","message":"Fast service_tier is not supported"}}"#),
+            (401, tierError), (403, tierError), (429, tierError), (500, tierError)
         ]
-        for (speed, tier) in tiers {
-            for status in [400, 422] {
-                let outcome = run(responses: [(status, error)], speed: speed)
-                XCTAssertEqual(outcome.requests.count, 1)
-                let request = try XCTUnwrap(outcome.requests.first)
-                XCTAssertEqual(
-                    try jsonBody(request)["service_tier"] as? String,
-                    tier
-                )
-                XCTAssertNil(outcome.content)
-                XCTAssertEqual(outcome.variantOrError, message)
-                XCTAssertEqual(outcome.delegate.error, message)
-            }
+        for error in errors {
+            let outcome = run(responses: [error], speed: .ultrafast)
+            XCTAssertEqual(outcome.requests.count, 1)
+            XCTAssertNil(outcome.content)
         }
     }
 

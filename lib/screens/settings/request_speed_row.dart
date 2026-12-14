@@ -13,7 +13,7 @@ import 'package:make_it_sound_natural/widgets/app_popup_select.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 
-/// Global speed preference and the selected model's effective request tier.
+/// Global speed preference and the provider's speed limit.
 class RequestSpeedRow extends StatefulWidget {
   /// Creates the speed preference row for the selected provider and model.
   const RequestSpeedRow({
@@ -58,7 +58,6 @@ class _RequestSpeedRowState extends State<RequestSpeedRow> {
       await ShortcutService().setRequestSpeed(
         speed,
         provider: widget.provider,
-        model: widget.model,
       );
       await _settings.setRequestSpeed(speed);
       if (mounted) setState(() => _speed = speed);
@@ -84,7 +83,6 @@ class _RequestSpeedRowState extends State<RequestSpeedRow> {
     final available = ModelCatalog.offersSpeed(widget.provider);
     final effective = ModelCatalog.effectiveSpeed(
       provider: widget.provider,
-      model: widget.model,
       requested: _speed,
     );
     final subtitle = !available

@@ -6,21 +6,20 @@ saved locally; missing or unknown saved values use Low. Lower levels favor
 speed, while higher levels allow a larger reasoning budget. Providers decide
 how to interpret the level, so this is not a latency or quality guarantee.
 
-OpenAI receives `reasoning.effort` through the Responses API. None becomes
-`low` on `gpt-6-astra` and `gpt-6.1-sol`, which do not support `none`. The
-Reasoning effort row then shows `gpt-6.1-sol runs at Low`; the saved choice
-stays None.
-On HTTP 400 or 422, an explicit rejection of `reasoning`, `reasoning.effort`,
-or its value allows one retry with the `reasoning` object omitted. This also
-supports manually added OpenAI models that reject reasoning options. The
-retry uses the model's default reasoning and preserves the saved preference
-and all other request fields, including the speed tier. A second rejection,
-rejected speed tier, rate limit, or other error is shown as returned.
+OpenAI receives `reasoning.effort`. Anthropic receives `output_config.effort`
+and uses Low when you choose None. The app applies the same rules to bundled,
+discovered and manually added models.
 
-After a retry succeeds, the reduced request is remembered for the same
-provider, base URL, model, and reasoning level until the app quits, so later
-rewrites skip the failed first request. This applies to every retry on this
-page.
+For these two providers, an HTTP 400 or 422 response that explicitly rejects
+the chosen effort value triggers a retry at Low. If Low is rejected, or if
+the provider rejects the field itself, the app omits the effort setting and
+uses the provider's default. This preserves the structured output format
+and any previous [speed fallback](request-speed.md). The saved preference
+stays unchanged.
+
+After a successful retry, the app remembers the working settings for the
+same provider, base URL, model, requested speed and reasoning level until
+quit. Each new combination starts with the requested settings.
 
 Chat Completions providers (OpenRouter and custom providers) receive the
 top-level `reasoning_effort` field. OpenRouter documents it in its
@@ -40,13 +39,6 @@ Model, credentials, context, image attachment, and other options stay intact.
 The response-format fallback adds the existing JSON-only output instruction.
 Authentication, quota, server errors, unrelated validation failures, and
 repeated rejection of an already removed field do not trigger another retry.
-
-Anthropic receives the level as `output_config.effort` in the Messages API
-request. Its effort has no `none` level, so None becomes `low` for every
-Anthropic model, manually added ones included, and the row shows
-`<model> runs at Low`. Low, Medium, and High map to `low`, `medium`,
-and `high`. Anthropic requests have no parameter-rejection retries: every error
-is shown as returned.
 
 ## Historical latency observations
 

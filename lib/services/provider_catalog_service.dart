@@ -24,6 +24,12 @@ class ProviderCatalogValidationException implements Exception {
 class ProviderCatalogService {
   static const String _customProvidersKey = 'llm_custom_providers';
 
+  /// API root shared by the direct OpenAI provider and model discovery.
+  static const openAiBaseUrl = 'https://api.openai.com/v1';
+
+  /// API root shared by the direct Anthropic provider and model discovery.
+  static const anthropicBaseUrl = 'https://api.anthropic.com/v1';
+
   static const List<LlmProviderEntry> _builtIns = [
     LlmProviderEntry(
       id: AppDefaults.openRouterProvider,
@@ -34,13 +40,13 @@ class ProviderCatalogService {
     LlmProviderEntry(
       id: AppDefaults.openAiProvider,
       displayName: 'OpenAI',
-      baseUrl: 'https://api.openai.com/v1',
+      baseUrl: openAiBaseUrl,
       isBuiltIn: true,
     ),
     LlmProviderEntry(
       id: AppDefaults.anthropicProvider,
       displayName: 'Anthropic',
-      baseUrl: 'https://api.anthropic.com/v1',
+      baseUrl: anthropicBaseUrl,
       isBuiltIn: true,
     ),
   ];

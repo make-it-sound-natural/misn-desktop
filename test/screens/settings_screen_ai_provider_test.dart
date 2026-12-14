@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
+import 'package:make_it_sound_natural/services/model_discovery.dart';
 import 'package:make_it_sound_natural/widgets/app_popup_select.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -102,20 +105,40 @@ void main() {
         );
   }
 
-  Future<void> pumpSettings(WidgetTester tester) async {
+  AppPopupSelect<String> modelPicker(WidgetTester tester) =>
+      tester.widget<AppPopupSelect<String>>(
+        find.byKey(const Key('apiProvider-modelPicker')),
+      );
+
+  Future<void> pumpSettings(
+    WidgetTester tester, {
+    DateTime Function()? now,
+    MockClientHandler? onRequest,
+    Locale locale = const Locale('en'),
+  }) async {
+    final discovery = ModelDiscovery(
+      createClient: () => MockClient(
+        onRequest ?? (_) async => http.Response('offline', 503),
+      ),
+      now: now,
+    );
+    addTearDown(discovery.dispose);
     await tester.binding.setSurfaceSize(const Size(1536, 1024));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
-      const MaterialApp(
-        localizationsDelegates: [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        supportedLocales: AppLocalizations.supportedLocales,
-        locale: Locale('en'),
-        home: SettingsScreen(),
+      ModelDiscoveryScope(
+        discovery: discovery,
+        child: MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: locale,
+          home: const SettingsScreen(),
+        ),
       ),
     );
     await tester.pump(const Duration(milliseconds: 500));
@@ -236,9 +259,7 @@ void main() {
     setupSettings(provider: null, model: null);
     await pumpSettings(tester);
 
-    final picker = tester.widget<AppPopupSelect<String>>(
-      find.byKey(const Key('apiProvider-modelPicker')),
-    );
+    final picker = modelPicker(tester);
     expect(picker.value, '${AppDefaults.apiProvider}::${AppDefaults.model}');
   });
 
@@ -317,6 +338,284 @@ void main() {
     expect(find.textContaining('invalid_api_key'), findsNothing);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('provider_auth_failure_openrouter'), isNull);
+  });
+
+  testWidgets('opening settings discovers Astra without switching from Sol', (
+    tester,
+  ) async {
+    setupSettings(
+      provider: 'openai',
+      model: 'gpt-6.2-sol',
+      customModels: [
+        jsonEncode({'provider': 'openai', 'slug': 'gpt-6.2-sol'}),
+      ],
+    );
+    await pumpSettings(
+      tester,
+      onRequest: (request) async => http.Response(
+        '{"data":[{"id":"gpt-6.2-sol"},{"id":"gpt-6.3-astra"}]}',
+        200,
+      ),
+    );
+    const pickerKey = Key('apiProvider-modelPicker');
+    final picker = modelPicker(tester);
+    expect(picker.value, 'openai::gpt-6.2-sol');
+    expect(
+      picker.options.where((entry) => entry.label == 'gpt-6.2-sol'),
+      hasLength(1),
+    );
+    expect(
+      find.byKey(const Key('apiProvider-editModel-openai-gpt-6.2-sol')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(pickerKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('gpt-6.3-astra').last);
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('openai_model'), 'gpt-6.3-astra');
+    expect(prefs.getString('api_provider'), 'openai');
+  });
+
+  testWidgets('reopening AI Provider checks only stale catalogs', (
+    tester,
+  ) async {
+    setupSettings();
+    var now = DateTime.utc(2026, 12, 14);
+    var requests = 0;
+    Future<void> revisit() async {
+      await tester.tap(find.byKey(const Key('settingsNav-permissions')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('settingsNav-aiProvider')));
+      await tester.pumpAndSettle();
+    }
+
+    await pumpSettings(
+      tester,
+      now: () => now,
+      onRequest: (_) async {
+        requests++;
+        return http.Response('{"data":[{"id":"gpt-6-astra"}]}', 200);
+      },
+    );
+    expect(requests, 1);
+    now = now.add(const Duration(hours: 23));
+    await revisit();
+    expect(requests, 1);
+    now = now.add(const Duration(hours: 1));
+    await revisit();
+    expect(requests, 2);
+  });
+
+  testWidgets('an older version leaves the picker after switching', (
+    tester,
+  ) async {
+    setupSettings(provider: AppDefaults.openAiProvider, model: 'gpt-6-astra');
+    await pumpSettings(
+      tester,
+      onRequest: (_) async => http.Response(
+        '{"data":[{"id":"gpt-6.3-astra"},{"id":"gpt-6.2-astra"}]}',
+        200,
+      ),
+    );
+    expect(modelPicker(tester).value, 'openai::gpt-6-astra');
+    await tester.tap(find.byKey(const Key('apiProvider-modelPicker')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('gpt-6.3-astra').last);
+    await tester.pumpAndSettle();
+    expect(modelPicker(tester).value, 'openai::gpt-6.3-astra');
+    expect(
+      modelPicker(tester).options.map((option) => option.label),
+      isNot(contains('gpt-6-astra')),
+    );
+  });
+
+  testWidgets('hiding a retained version also removes its stale action', (
+    tester,
+  ) async {
+    setupSettings(provider: AppDefaults.openAiProvider, model: 'gpt-6-astra');
+    await pumpSettings(
+      tester,
+      onRequest: (_) async =>
+          http.Response('{"data":[{"id":"gpt-6.3-astra"}]}', 200),
+    );
+    const eye = Key('apiProvider-visibility-openai-gpt-6-astra');
+    await tapRowAction(tester, eye);
+    expect(modelPicker(tester).value, 'openai::gpt-6.3-astra');
+    expect(find.byKey(eye), findsNothing);
+  });
+
+  testWidgets('manual refresh updates each provider independently', (
+    tester,
+  ) async {
+    setupSettings(provider: AppDefaults.openAiProvider, model: 'gpt-6-astra');
+    secureValues[AppDefaults.anthropicProvider] = 'anthropic-key';
+    var manual = false;
+    final hosts = <String>[];
+    await pumpSettings(
+      tester,
+      onRequest: (request) async {
+        final host = request.url.host;
+        if (manual) hosts.add(host);
+        if (host == 'api.openai.com') {
+          final id = manual ? 'gpt-6.3-astra' : 'gpt-6-astra';
+          return http.Response('{"data":[{"id":"$id"}]}', 200);
+        }
+        if (manual) return http.Response('offline', 503);
+        return http.Response(
+          '{"data":[{"id":"claude-opus-5-6"}],"has_more":false}',
+          200,
+        );
+      },
+    );
+    manual = true;
+    await tapRowAction(tester, const Key('apiProvider-refreshModels'));
+    expect(hosts, unorderedEquals(['api.openai.com', 'api.anthropic.com']));
+    expect(
+      find.text('Could not refresh models for Anthropic.'),
+      findsOneWidget,
+    );
+    final picker = modelPicker(tester);
+    expect(picker.value, 'openai::gpt-6-astra');
+    expect(
+      picker.options.map((entry) => entry.label),
+      containsAll([
+        'gpt-6.3-astra',
+        'gpt-6-astra',
+        'claude-opus-5-6',
+      ]),
+    );
+    const slug = 'openai-gpt-6.3-astra';
+    expect(find.byKey(const Key('apiProvider-editModel-$slug')), findsNothing);
+    expect(
+      find.byKey(const Key('apiProvider-deleteModel-$slug')),
+      findsNothing,
+    );
+    await tapRowAction(tester, const Key('apiProvider-visibility-$slug'));
+    expect(
+      modelPicker(tester).options.map((entry) => entry.label),
+      isNot(contains('gpt-6.3-astra')),
+    );
+  });
+
+  for (final (provider, active, fallback, premium) in [
+    (AppDefaults.openAiProvider, 'gpt-6.1-sol', 'gpt-6-luna', 'gpt-6.3-astra'),
+    (
+      AppDefaults.anthropicProvider,
+      'claude-sonnet-5-5',
+      'claude-haiku-5-5',
+      'claude-opus-5-6',
+    ),
+  ]) {
+    testWidgets(
+      'hiding the active $provider version preserves bundled family priority',
+      (tester) async {
+        setupSettings(provider: provider, model: active, openAiKey: '');
+        secureValues[provider] = 'test-key';
+        await pumpSettings(
+          tester,
+          onRequest: (_) async => http.Response(
+            '{"data":[{"id":"$premium"},{"id":"$active"},'
+            '{"id":"$fallback"}],"has_more":false}',
+            200,
+          ),
+        );
+        expect(modelPicker(tester).value, '$provider::$active');
+        expect(find.textContaining(' · From provider'), findsNWidgets(3));
+        await tapRowAction(
+          tester,
+          Key('apiProvider-visibility-$provider-$active'),
+        );
+        expect(modelPicker(tester).value, '$provider::$fallback');
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString('openai_model'), fallback);
+      },
+    );
+  }
+
+  testWidgets(
+    'key save warns about a failed lookup and preserves the cached list',
+    (tester) async {
+      setupSettings();
+      await pumpSettings(
+        tester,
+        onRequest: (request) async =>
+            request.headers['Authorization'] == 'Bearer bad-key'
+            ? http.Response('private provider message', 401)
+            : http.Response('{"data":[{"id":"gpt-6.3-astra"}]}', 200),
+      );
+      await tapRowAction(tester, const Key('apiProvider-keyButton-openai'));
+      await tester.enterText(
+        find.byKey(const Key('apiProvider-keyDialogField')),
+        'bad-key',
+      );
+      await tester.tap(find.byKey(const Key('apiProvider-saveKey')));
+      await tester.pumpAndSettle();
+      expect(secureValues[AppDefaults.openAiProvider], 'bad-key');
+      expect(
+        find.text('API key saved. Could not refresh models for OpenAI.'),
+        findsOneWidget,
+      );
+      expect(
+        modelPicker(tester).options.map((option) => option.label),
+        contains('gpt-6.3-astra'),
+      );
+      final eye = tester.widget<IconButton>(
+        find.byKey(const Key('apiProvider-visibility-openai-gpt-6.3-astra')),
+      );
+      expect(eye.onPressed, isNull);
+      expect(eye.tooltip, 'Keep at least one model visible for this provider.');
+    },
+  );
+
+  testWidgets('both provider failures share one localized warning', (
+    tester,
+  ) async {
+    setupSettings();
+    secureValues[AppDefaults.anthropicProvider] = 'anthropic-key';
+    await pumpSettings(
+      tester,
+      locale: const Locale('ja'),
+      onRequest: (_) async => http.Response('', 503),
+    );
+    await tapRowAction(tester, const Key('apiProvider-refreshModels'));
+    expect(find.textContaining('OpenAI、Anthropic'), findsOneWidget);
+  });
+
+  testWidgets('saving a replacement key bypasses a fresh list', (tester) async {
+    setupSettings();
+    final keys = <String?>[];
+    await pumpSettings(
+      tester,
+      onRequest: (request) async {
+        keys.add(request.headers['Authorization']);
+        final id = keys.length == 1 ? 'gpt-6-astra' : 'gpt-6.3-astra';
+        return http.Response('{"data":[{"id":"$id"}]}', 200);
+      },
+    );
+    await tapRowAction(tester, const Key('apiProvider-keyButton-openai'));
+    await tester.enterText(
+      find.byKey(const Key('apiProvider-keyDialogField')),
+      'replacement-key',
+    );
+    await tester.tap(find.byKey(const Key('apiProvider-saveKey')));
+    await tester.pumpAndSettle();
+    expect(keys, ['Bearer openai-key', 'Bearer replacement-key']);
+    expect(
+      find.byKey(const Key('apiProvider-visibility-openai-gpt-6.3-astra')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('manual refresh is disabled without a direct provider key', (
+    tester,
+  ) async {
+    setupSettings(openAiKey: '');
+    await pumpSettings(tester);
+    final button = tester.widget<IconButton>(
+      find.byKey(const Key('apiProvider-refreshModels')),
+    );
+    expect(button.onPressed, isNull);
   });
 
   testWidgets('picking a model selects its provider and persists both', (
@@ -583,7 +882,7 @@ void main() {
     expect(tester.widget<IconButton>(find.byKey(eye)).onPressed, isNull);
     expect(
       tester.widget<IconButton>(find.byKey(eye)).tooltip,
-      'At least one model must remain visible.',
+      'Keep at least one model visible for this provider.',
     );
 
     final prefs = await SharedPreferences.getInstance();
@@ -615,9 +914,7 @@ void main() {
       setupSettings(model: 'removed/model');
       await pumpSettings(tester);
 
-      final picker = tester.widget<AppPopupSelect<String>>(
-        find.byKey(const Key('apiProvider-modelPicker')),
-      );
+      final picker = modelPicker(tester);
       expect(picker.value, 'openrouter::google/gemini-3-flash-preview');
 
       final prefs = await SharedPreferences.getInstance();
@@ -632,9 +929,7 @@ void main() {
       );
       await pumpSettings(tester);
 
-      final picker = tester.widget<AppPopupSelect<String>>(
-        find.byKey(const Key('apiProvider-modelPicker')),
-      );
+      final picker = modelPicker(tester);
       expect(picker.value, 'openai::gpt-6-luna');
 
       // The provider must travel with the model it fell back to.
@@ -677,9 +972,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final provider = prefs.getString('api_provider')!;
       final model = prefs.getString('openai_model')!;
-      final picker = tester.widget<AppPopupSelect<String>>(
-        find.byKey(const Key('apiProvider-modelPicker')),
-      );
+      final picker = modelPicker(tester);
       expect(picker.value, '$provider::$model');
     });
   });
@@ -707,7 +1000,9 @@ void main() {
     expect(setModel.arguments, 'gpt-6.1-terra');
   });
 
-  testWidgets('picking a model pushes its effective speed', (tester) async {
+  testWidgets('picking an OpenAI model sends the requested speed', (
+    tester,
+  ) async {
     setupSettings(requestSpeed: 'ultrafast');
     await pumpSettings(tester);
     await tester.tap(find.byKey(const Key('apiProvider-modelPicker')));
@@ -720,7 +1015,7 @@ void main() {
             (call) => call.method == MethodChannelMethods.setRequestSpeed,
           )
           .arguments,
-      'fast',
+      'ultrafast',
     );
   });
 
@@ -793,9 +1088,7 @@ void main() {
       );
       // The picker must still point at something that exists.
       expect(prefs.getString('openai_model'), 'acme/writer-v2');
-      final picker = tester.widget<AppPopupSelect<String>>(
-        find.byKey(const Key('apiProvider-modelPicker')),
-      );
+      final picker = modelPicker(tester);
       expect(picker.value, 'tokenguard::acme/writer-v2');
     });
   });

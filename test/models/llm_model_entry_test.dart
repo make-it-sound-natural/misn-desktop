@@ -26,7 +26,7 @@ void main() {
 
       expect(entry.provider, 'openrouter');
       expect(entry.slug, 'anthropic/claude-sonnet-4.6');
-      expect(entry.isBuiltIn, isFalse);
+      expect(entry.origin, ModelOrigin.custom);
       expect(entry.isHidden, isFalse);
     });
 
@@ -40,7 +40,7 @@ void main() {
 
       expect(hidden.provider, 'openrouter');
       expect(hidden.slug, 'anthropic/claude-sonnet-4.6');
-      expect(hidden.isBuiltIn, isFalse);
+      expect(hidden.origin, ModelOrigin.custom);
       expect(hidden.isHidden, isTrue);
     });
   });

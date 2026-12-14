@@ -223,9 +223,10 @@ class SettingsService {
     final provider = await getProvider();
     if (!await hasApiKeyForActiveProvider()) return false;
 
-    final visibleModels = await ModelCatalogService().visibleModelSlugs(
-      provider,
+    final catalog = ModelCatalogService(
+      selection: (provider: provider, model: await getModel()),
     );
+    final visibleModels = await catalog.visibleModelSlugs(provider);
     return visibleModels.isNotEmpty;
   }
 

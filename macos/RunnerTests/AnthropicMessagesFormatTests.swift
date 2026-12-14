@@ -235,7 +235,7 @@ final class AnthropicMessagesFormatTests: XCTestCase {
         {"type":"error","error":{"type":"invalid_request_error","message":"response_format is not supported"}}
         """#.utf8)
 
-        XCTAssertNil(format.retrying(afterErrorData: body, statusCode: 400))
+        XCTAssertNil(format.retrying(afterErrorData: body, statusCode: 400, config: config()))
     }
 
     private func config(

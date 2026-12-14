@@ -47,6 +47,78 @@ final class LLMServiceAnthropicTests: XCTestCase {
         XCTAssertFalse(outcome.delegate.isAuthenticationFailure)
     }
 
+    func testFastModeAndEffortFallbackKeepStructuredOutput() throws {
+        let speed = #"{"error":{"message":"This model does not support fast mode"}}"#
+        let effort = #"{"error":{"message":"output_config.effort: Extra inputs are not permitted"}}"#
+        for errors in [[speed, effort], [effort, speed]] {
+            let outcome = run(
+                responses: [(400, errors[0]), (422, errors[1]), (200, endTurn)],
+                speed: .fast, effort: .high
+            )
+            XCTAssertEqual(outcome.variantOrError, "b")
+            XCTAssertEqual(outcome.requests.count, 3)
+            guard outcome.requests.count == 3 else { continue }
+            var expected = try jsonBody(outcome.requests[0])
+            XCTAssertEqual(expected["speed"] as? String, "fast")
+            var output = try XCTUnwrap(expected["output_config"] as? [String: Any])
+            XCTAssertEqual(output["effort"] as? String, "high")
+            XCTAssertNotNil(output["format"])
+            for (index, error) in errors.enumerated() {
+                if error == speed {
+                    expected.removeValue(forKey: "speed")
+                } else {
+                    output.removeValue(forKey: "effort")
+                    expected["output_config"] = output
+                }
+                let request = outcome.requests[index + 1]
+                XCTAssertEqual(try jsonBody(request) as NSDictionary, expected as NSDictionary)
+                XCTAssertEqual(
+                    request.value(forHTTPHeaderField: "anthropic-beta") != nil,
+                    expected["speed"] != nil
+                )
+            }
+        }
+    }
+
+    func testRejectedEffortValueTriesLowAndThenOmitsOnlyEffort() throws {
+        let error = #"{"error":{"param":"output_config.effort","code":"invalid_value"}}"#
+        let outcome = run(
+            responses: [(422, error), (400, error), (400, error)],
+            speed: .fast, effort: .medium
+        )
+        let bodies = try outcome.requests.map(jsonBody)
+        XCTAssertEqual(bodies.map { ($0["output_config"] as? [String: Any])?["effort"] as? String },
+                       ["medium", "low", nil])
+        XCTAssertTrue(bodies.allSatisfy { $0["speed"] as? String == "fast" })
+        XCTAssertNil(outcome.content)
+    }
+
+    func testNativeProviderLimitsNeverRepeatAnIdenticalRequest() throws {
+        let speed = #"{"error":{"param":"speed","code":"invalid_value"}}"#
+        let effort = #"{"error":{"param":"output_config.effort","code":"unsupported_value"}}"#
+        let outcome = run(
+            responses: [(400, speed), (400, effort), (200, endTurn)],
+            speed: .ultrafast, effort: .none
+        )
+        XCTAssertEqual(outcome.variantOrError, "b")
+        let bodies = try outcome.requests.map(jsonBody)
+        XCTAssertEqual(bodies.map { $0["speed"] as? String }, ["fast", nil, nil])
+        XCTAssertEqual(bodies.map { ($0["output_config"] as? [String: Any])?["effort"] as? String },
+                       ["low", "low", nil])
+    }
+
+    func testUnrelatedFieldsAndRateLimitsDoNotRemoveSpeedOrEffort() {
+        for error in [
+            (400, #"{"error":{"message":"output_config.format is not supported"}}"#),
+            (400, #"{"error":{"message":"Unsupported parameter: reasoning.effort"}}"#),
+            (400, #"{"error":{"message":"Unsupported parameter: service_tier"}}"#),
+            (429, #"{"error":{"message":"Fast mode is not supported"}}"#)
+        ] {
+            let outcome = run(responses: [error], speed: .fast)
+            XCTAssertEqual(outcome.requests.count, 1)
+        }
+    }
+
     func testRateLimitAndServerErrorsShowBodyMessageWithoutRetry() {
         let errors = [
             (429, "rate_limit_error", "Number of requests has exceeded your rate limit"),
@@ -108,7 +180,9 @@ final class LLMServiceAnthropicTests: XCTestCase {
 
     private func run(
         responses: [(Int, String)],
-        anthropicApiKey: String = "anthropic-key"
+        anthropicApiKey: String = "anthropic-key",
+        speed: RequestSpeed = .standard,
+        effort: ReasoningEffort = .low
     ) -> Outcome {
         let transport = ScriptedLLMTransport(responses: responses)
         defer { transport.invalidate() }
@@ -127,7 +201,9 @@ final class LLMServiceAnthropicTests: XCTestCase {
             context: nil,
             targetProfileInstruction: nil,
             screenshotAttachment: nil,
-            accessibilityContext: nil
+            accessibilityContext: nil,
+            reasoningEffort: effort,
+            requestSpeed: speed
         ))
         return Outcome(
             requests: transport.requests,

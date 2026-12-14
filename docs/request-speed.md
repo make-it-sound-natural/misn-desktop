@@ -16,58 +16,36 @@ when a saved speed value is missing or unknown. Installs that had OpenAI
 selected before this setting existed start at Fast once, because their
 requests always used that tier (then called `priority`).
 
-## Built-in model support
+## Automatic fallback
 
-| Provider | Model | Supported levels |
-| --- | --- | --- |
-| OpenAI | `gpt-6-luna` | Standard, Fast |
-| OpenAI | `gpt-6.1-terra` | Standard, Fast |
-| OpenAI | `gpt-6.1-sol` | Standard, Fast, Ultrafast |
-| OpenAI | `gpt-6-astra` | Standard, Fast, Ultrafast |
-| OpenRouter | `google/gemini-3-flash-preview` | Standard |
-| Anthropic | `claude-haiku-5-5` | Standard |
-| Anthropic | `claude-sonnet-5-5` | Standard |
-| Anthropic | `claude-opus-5-5` | Standard, Fast |
+The app tries your chosen speed on OpenAI. Anthropic requests start at
+Fast when you select Ultrafast. OpenRouter and custom providers always
+use Standard. The saved preference stays the same when you switch models.
 
-A built-in model uses its highest supported level at or below the selected
-level. For example, choosing Ultrafast with `gpt-6-luna` sends Fast. The row
-shows `gpt-6-luna runs at Fast`. The saved choice remains Ultrafast, so
-switching to `gpt-6.1-sol` uses Ultrafast.
+When a provider explicitly rejects a speed value in an HTTP 400 or 422
+response, the app retries one step slower. Ultrafast falls back to Fast,
+then Fast falls back to Standard. If the provider rejects the speed field
+itself, the app goes straight to Standard.
 
-Fast mode on `claude-opus-5-5` is generally available. On Claude Opus 5 and
-Opus 4.8, which can be added as manual models, it is a research preview.
+- OpenAI uses `service_tier` for Fast and Ultrafast.
+- Anthropic Fast uses `speed` and the `anthropic-beta` fast-mode header.
+- Standard omits those fields and the fast-mode header.
 
-## Manually added models and providers
+Each retry resends the same text, context and optional screenshot. The
+app changes only the settings the provider rejects. If the provider also
+rejects [reasoning effort](reasoning-effort.md), the app keeps any speed
+change it already made. There are at most five attempts including the
+original request. Authentication failures, rate limits, network errors,
+unrelated validation errors and server errors do not trigger fallback.
 
-- Models added to the built-in OpenAI provider receive the chosen level
-  unchanged. If a model rejects that tier, its provider error is shown.
-- Models added to the built-in Anthropic provider receive the chosen level,
-  with Ultrafast sent as Fast.
-- OpenRouter and custom providers always use Standard. Their Speed control
-  is disabled and shows “Available for OpenAI and Anthropic”.
-
-## Request fields and errors
-
-Built-in OpenAI requests use the Responses API at `/v1/responses`. Fast and
-Ultrafast set `service_tier` to `fast` and `ultrafast`, respectively. Requests
-use strict structured output and `store: false`.
-
-Anthropic Fast requests set the body field `speed` to `fast` and the
-`anthropic-beta` header to `fast-mode-2026-02-01`. Only Opus 5 and Opus 4.8
-require the header; `claude-opus-5-5` accepts it.
-
-Standard requests omit both `service_tier` and `speed`. OpenRouter and custom
-providers use Chat Completions without either field.
-
-A rejected tier or rate limit shows the provider error without a retry.
-OpenAI retries once without the `reasoning` object only when HTTP 400 or 422
-explicitly rejects `reasoning`, `reasoning.effort`, or its value. The retry
-preserves the request's speed tier. See [Reasoning effort](reasoning-effort.md)
-for compatibility fallback details.
+After a successful rewrite, the app remembers the working settings for the
+same provider, endpoint, model, speed and reasoning preference until quit.
+The picker keeps showing your saved preference.
 
 ## Saved GPT model migration
 
-Startup migrates saved built-in OpenAI model selections to their successors.
+Before the first successful catalog refresh, startup migrates saved built-in
+OpenAI model selections to their successors.
 
 | Previous model | Successor |
 | --- | --- |

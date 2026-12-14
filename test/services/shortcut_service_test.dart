@@ -481,13 +481,13 @@ void main() {
 
         expect(
           argumentOf(MethodChannelMethods.setRequestSpeed),
-          savedSpeed == 'ultrafast' ? 'fast' : 'standard',
+          savedSpeed == 'ultrafast' ? 'ultrafast' : 'standard',
         );
       }
     });
 
     test(
-      'setModel sends the model, then reasoning and speed it supports',
+      'setModel sends the saved OpenAI preferences unchanged',
       () async {
         SharedPreferences.setMockInitialValues({
           'request_speed': 'ultrafast',
@@ -506,11 +506,11 @@ void main() {
         ]);
         expect(argumentOf(MethodChannelMethods.setModel), 'gpt-6-luna');
         expect(argumentOf(MethodChannelMethods.setReasoningEffort), 'none');
-        expect(argumentOf(MethodChannelMethods.setRequestSpeed), 'fast');
+        expect(argumentOf(MethodChannelMethods.setRequestSpeed), 'ultrafast');
       },
     );
 
-    test('setModel resolves against the given model, not saved ones', () async {
+    test('setModel resolves against the requested provider', () async {
       SharedPreferences.setMockInitialValues({
         'api_provider': AppDefaults.openRouterProvider,
         'openai_model': 'google/gemini-3-flash-preview',
@@ -523,15 +523,14 @@ void main() {
         model: 'gpt-6.1-sol',
       );
 
-      expect(argumentOf(MethodChannelMethods.setReasoningEffort), 'low');
+      expect(argumentOf(MethodChannelMethods.setReasoningEffort), 'none');
       expect(argumentOf(MethodChannelMethods.setRequestSpeed), 'ultrafast');
     });
 
     test('setRequestSpeed sends the effective level only', () async {
       await ShortcutService().setRequestSpeed(
         RequestSpeed.ultrafast,
-        provider: AppDefaults.openAiProvider,
-        model: 'gpt-6-luna',
+        provider: AppDefaults.anthropicProvider,
       );
 
       expect(methodCalls, hasLength(1));
@@ -552,8 +551,7 @@ void main() {
       await expectLater(
         ShortcutService().setRequestSpeed(
           RequestSpeed.fast,
-          provider: AppDefaults.openAiProvider,
-          model: 'gpt-6-luna',
+          provider: AppDefaults.anthropicProvider,
         ),
         throwsA(
           isA<PlatformException>().having(
@@ -568,8 +566,7 @@ void main() {
     test('setReasoningEffort sends the effective level only', () async {
       await ShortcutService().setReasoningEffort(
         ReasoningEffort.none,
-        provider: AppDefaults.openAiProvider,
-        model: 'gpt-6.1-sol',
+        provider: AppDefaults.anthropicProvider,
       );
 
       expect(methodCalls, hasLength(1));
