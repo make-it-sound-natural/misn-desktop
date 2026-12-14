@@ -46,10 +46,24 @@ extension MethodChannelHandler {
         result(nil)
     }
 
-    func getReasoningEffort() -> ReasoningEffort { reasoningEffort }
-    func getRequestSpeed() -> RequestSpeed { requestSpeed }
-    func getModel() -> String {
-        appLog.log("getModel returning: \(model)")
-        return model
+    /// Snapshot the selected provider and model together before a rewrite.
+    func rewriteConfiguration() -> LLMService.Configuration {
+        let provider = getProvider()
+        return LLMService.Configuration(
+            provider: provider,
+            apiKey: getApiKey(),
+            openRouterApiKey: getOpenRouterApiKey(),
+            anthropicApiKey: getAnthropicApiKey(),
+            customProviderApiKey: getCustomProviderApiKey(provider: provider),
+            customProviderBaseUrl: getCustomProviderBaseUrl(),
+            model: model,
+            customPrompt: getCustomPrompt(),
+            context: getContext(),
+            targetProfileInstruction: getTargetProfileInstruction(),
+            screenshotAttachment: nil,
+            accessibilityContext: nil,
+            reasoningEffort: reasoningEffort,
+            requestSpeed: requestSpeed
+        )
     }
 }

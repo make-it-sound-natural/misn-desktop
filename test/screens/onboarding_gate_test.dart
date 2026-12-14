@@ -126,7 +126,13 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool(OnboardingService.completedKey), isTrue);
+    expect(prefs.containsKey('api_provider'), isFalse);
+    expect(prefs.containsKey('openai_model'), isFalse);
     expect(find.byType(HomeScreen), findsOneWidget);
+    expect(
+      find.text('Provider setup required for corrections'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Off Screenshot context completes without native permission', (

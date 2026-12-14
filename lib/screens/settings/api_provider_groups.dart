@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/llm_model_entry.dart';
 import 'package:make_it_sound_natural/models/llm_provider_entry.dart';
-import 'package:make_it_sound_natural/services/model_catalog_service.dart';
 import 'package:make_it_sound_natural/services/model_discovery.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
@@ -44,8 +43,8 @@ class ApiProviderGroups extends StatelessWidget {
   /// Includes hidden models so users can restore them.
   final Map<String, List<LlmModelEntry>> modelsByProvider;
 
-  /// Whether the provider has credentials.
-  final bool Function(String) hasSavedKey;
+  /// Whether a key is saved, or null when Keychain is unavailable.
+  final bool? Function(String) hasSavedKey;
 
   /// Active rewrite choice.
   final ({String provider, String model}) selected;
@@ -126,9 +125,6 @@ class ApiProviderGroups extends StatelessWidget {
               edit: editModel,
               delete: deleteModel,
               toggle: toggleVisibility,
-              isLastVisible:
-                  !model.isHidden &&
-                  !ModelCatalogService.canHide(models, model),
             ),
     ];
     return Column(
@@ -140,7 +136,7 @@ class ApiProviderGroups extends StatelessWidget {
             providers: [
               for (final provider in providers)
                 if (ModelDiscovery.providers.contains(provider.id) &&
-                    hasSavedKey(provider.id))
+                    (hasSavedKey(provider.id) ?? false))
                   provider,
             ],
           ),
@@ -183,7 +179,7 @@ class _ProviderRow extends StatelessWidget {
   });
 
   final LlmProviderEntry provider;
-  final bool hasKey;
+  final bool? hasKey;
   final Future<void> Function(LlmProviderEntry) edit;
   final Future<void> Function(LlmProviderEntry) delete;
   final Future<void> Function(LlmProviderEntry) editKey;
@@ -209,11 +205,13 @@ class _ProviderRow extends StatelessWidget {
                 style: AppTextStyles.monoDetailOf(context),
               ),
             const TextSpan(text: ' · '),
-            if (hasKey)
+            if (hasKey ?? false)
               TextSpan(text: l10n.apiKeySet)
             else
               TextSpan(
-                text: l10n.noApiKeyStatus,
+                text: hasKey == null
+                    ? l10n.keychainUnavailable
+                    : l10n.noApiKeyStatus,
                 style: subtitleStyle.copyWith(color: statusColors.warning),
               ),
           ],
@@ -236,8 +234,14 @@ class _ProviderRow extends StatelessWidget {
             const SizedBox(width: _optionalActionsWidth),
           IconButton(
             key: Key('apiProvider-keyButton-${provider.id}'),
-            onPressed: () => unawaited(editKey(provider)),
-            tooltip: hasKey ? l10n.changeApiKeyAction : l10n.setApiKeyAction,
+            onPressed: hasKey == null
+                ? null
+                : () => unawaited(editKey(provider)),
+            tooltip: switch (hasKey) {
+              null => l10n.keychainUnavailable,
+              true => l10n.changeApiKeyAction,
+              false => l10n.setApiKeyAction,
+            },
             visualDensity: VisualDensity.compact,
             icon: Icon(
               Icons.key_rounded,
@@ -257,7 +261,6 @@ class _ModelRow extends StatelessWidget {
     required this.providerName,
     required this.latency,
     required this.selected,
-    required this.isLastVisible,
     required this.edit,
     required this.delete,
     required this.toggle,
@@ -267,7 +270,6 @@ class _ModelRow extends StatelessWidget {
   final String providerName;
   final String? latency;
   final bool selected;
-  final bool isLastVisible;
   final Future<void> Function(LlmModelEntry) edit;
   final Future<void> Function(LlmModelEntry) delete;
   final Future<void> Function(LlmModelEntry) toggle;
@@ -323,10 +325,8 @@ class _ModelRow extends StatelessWidget {
             const SizedBox(width: _optionalActionsWidth),
           IconButton(
             key: Key('apiProvider-visibility-${model.provider}-${model.slug}'),
-            onPressed: isLastVisible ? null : () => unawaited(toggle(model)),
-            tooltip: isLastVisible
-                ? l10n.modelVisibilityRequired
-                : (model.isHidden ? l10n.showModel : l10n.hideModel),
+            onPressed: () => unawaited(toggle(model)),
+            tooltip: model.isHidden ? l10n.showModel : l10n.hideModel,
             visualDensity: VisualDensity.compact,
             icon: Icon(
               model.isHidden

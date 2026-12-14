@@ -26,13 +26,27 @@ class LLMService {
         let customPrompt: String?
         let context: String?
         let targetProfileInstruction: String?
-        let screenshotAttachment: ScreenshotAttachment?
-        let accessibilityContext: AccessibilityContext?
+        var screenshotAttachment: ScreenshotAttachment?
+        var accessibilityContext: AccessibilityContext?
         var reasoningEffort: ReasoningEffort = AppDefaults.reasoningEffort
         var requestSpeed: RequestSpeed = AppDefaults.requestSpeed
         /// Why the Accessibility read could not serve as context. Only
         /// reported in debug logs; it never reaches the prompt.
         var accessibilityFallbackReason: AccessibilityContext.UnusableReason?
+
+        /// Shared by the shortcut before capture and the service before sending.
+        var setupError: String? {
+            if provider.isEmpty {
+                return "Choose a provider and model in Settings."
+            }
+            if model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return "Add a model for the selected provider in Settings."
+            }
+            if activeApiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return "Add an API key for the selected provider in Settings."
+            }
+            return nil
+        }
 
         /// The key for `provider`: built-in providers have their own keys,
         /// every other provider uses the custom provider key.
@@ -100,7 +114,7 @@ class LLMService {
             completion(content, variantOrError, record)
         }
 
-        if let configurationError = configurationError(for: config) {
+        if let configurationError = config.setupError {
             reportFailure(
                 configurationError, isAuthenticationFailure: false, for: rewrite
             )
@@ -232,22 +246,6 @@ class LLMService {
 }
 
 extension LLMService {
-    private func configurationError(for config: Configuration) -> String? {
-        if config.activeApiKey
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .isEmpty {
-            return "Add an API key for the selected provider in Settings."
-        }
-
-        if config.model
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .isEmpty {
-            return "Add a model for the selected provider in Settings."
-        }
-
-        return nil
-    }
-
     func appendScreenshotInstructionIfNeededForTesting(
         systemInstructions: String,
         hasScreenshot: Bool

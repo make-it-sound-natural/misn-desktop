@@ -119,7 +119,7 @@ void main() {
     });
 
     testWidgets(
-      'falls back to a valid model when stored model is removed',
+      'clears a saved model that is no longer listed',
       (tester) async {
         SharedPreferences.setMockInitialValues({
           'api_provider': 'openrouter',
@@ -140,21 +140,13 @@ void main() {
 
         expect(tester.takeException(), isNull);
 
-        // The picker spans every provider, so its value carries the owning
-        // provider alongside the slug.
         final modelPicker = tester.widget<AppPopupSelect<String>>(
           find.byKey(const Key('apiProvider-modelPicker')),
         );
-        expect(
-          modelPicker.value,
-          equals('openrouter::google/gemini-3-flash-preview'),
-        );
-
+        expect(modelPicker.value, isNull);
         final prefs = await SharedPreferences.getInstance();
-        expect(
-          prefs.getString('openai_model'),
-          equals('google/gemini-3-flash-preview'),
-        );
+        expect(prefs.getString('openai_model'), isEmpty);
+        expect(prefs.getString('api_provider'), isEmpty);
       },
     );
 

@@ -82,7 +82,7 @@ void main() {
   );
 
   test(
-    'keeps the successor visible when hiding it would leave no visible model',
+    'keeps a provider fully hidden when replacing its last hidden model',
     () async {
       SharedPreferences.setMockInitialValues({
         'llm_hidden_models': [
@@ -95,9 +95,14 @@ void main() {
 
       await ModelCatalogMigration().run();
 
-      expect(await const ModelCatalogService().visibleModelSlugs('openai'), [
-        'gpt-6.1-terra',
-      ]);
+      expect(
+        await const ModelCatalogService().visibleModelSlugs('openai'),
+        isEmpty,
+      );
+      expect(
+        await const ModelCatalogService().hiddenSlugs('openai'),
+        contains('gpt-6.1-terra'),
+      );
       expect(
         await const ModelCatalogService().hiddenSlugs('openai'),
         isNot(contains('gpt-5.4-mini')),

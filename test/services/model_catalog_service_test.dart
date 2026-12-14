@@ -152,7 +152,7 @@ void main() {
       );
     });
 
-    test('keeps custom OpenRouter models with simplified built-ins', () async {
+    test('lists only manually added OpenRouter models', () async {
       const service = ModelCatalogService();
 
       await service.addCustomModel(
@@ -161,7 +161,6 @@ void main() {
       );
 
       expect(await service.visibleModelSlugs(AppDefaults.openRouterProvider), [
-        'google/gemini-3-flash-preview',
         customOpenRouterSlug,
       ]);
     });
@@ -174,10 +173,14 @@ void main() {
         throwsA(isA<ModelCatalogValidationException>()),
       );
 
+      await service.addCustomModel(
+        provider: 'openrouter',
+        slug: customOpenRouterSlug,
+      );
       await expectLater(
         service.addCustomModel(
           provider: 'openrouter',
-          slug: 'google/gemini-3-flash-preview',
+          slug: customOpenRouterSlug,
         ),
         throwsA(isA<ModelCatalogValidationException>()),
       );
@@ -201,8 +204,12 @@ void main() {
       expect(visible, isNot(contains('anthropic/claude-sonet-4.6')));
     });
 
-    test('hides and shows built-in OpenRouter models', () async {
+    test('hides and shows custom OpenRouter models', () async {
       const service = ModelCatalogService();
+      await service.addCustomModel(
+        provider: 'openrouter',
+        slug: 'google/gemini-3-flash-preview',
+      );
       await service.addCustomModel(
         provider: 'openrouter',
         slug: 'anthropic/claude-sonnet-4.6',
@@ -242,6 +249,7 @@ void main() {
 
     test('tracks hidden custom slugs with provider-scoped identity', () async {
       const service = ModelCatalogService();
+      await service.addCustomModel(provider: 'openrouter', slug: 'other/model');
       await service.addCustomModel(
         provider: AppDefaults.openRouterProvider,
         slug: customOpenRouterSlug,
@@ -295,62 +303,59 @@ void main() {
       );
       await expectLater(
         service.deleteCustomModel(
-          provider: 'openrouter',
-          slug: 'google/gemini-3-flash-preview',
+          provider: 'openai',
+          slug: 'gpt-6-luna',
         ),
         throwsA(isA<ModelCatalogValidationException>()),
       );
     });
 
-    test('resolves hidden and missing choices within the same provider', () {
+    test('clears hidden and missing choices without switching models', () {
       const provider = AppDefaults.openAiProvider;
       for (final model in ['hidden', 'missing']) {
         expect(
           ModelCatalogService.resolveSelection(
             provider: provider,
             model: model,
-            modelsByProvider: const {
-              'other': [LlmModelEntry(provider: 'other', slug: 'first')],
-              provider: [
-                LlmModelEntry(
-                  provider: provider,
-                  slug: 'hidden',
-                  isHidden: true,
-                ),
-                LlmModelEntry(provider: provider, slug: 'available'),
-              ],
-            },
+            models: const [
+              LlmModelEntry(provider: provider, slug: 'hidden', isHidden: true),
+              LlmModelEntry(provider: provider, slug: 'available'),
+            ],
           ),
-          (provider: provider, model: 'available'),
+          (provider: '', model: ''),
         );
       }
     });
 
-    test('switches the provider together with a cross-provider fallback', () {
+    test('never switches to a different provider', () {
       expect(
         ModelCatalogService.resolveSelection(
           provider: 'empty',
-          model: 'gone',
-          modelsByProvider: const {
-            'empty': [],
-            'other': [LlmModelEntry(provider: 'other', slug: 'available')],
-          },
+          model: 'available',
+          models: const [LlmModelEntry(provider: 'other', slug: 'available')],
         ),
-        (provider: 'other', model: 'available'),
+        (provider: '', model: ''),
       );
     });
 
-    test('keeps at least one model visible per provider', () async {
+    test('hiding the last model preserves it for later use', () async {
       const service = ModelCatalogService();
-
-      await expectLater(
-        service.setModelHidden(
-          provider: 'openrouter',
-          slug: 'google/gemini-3-flash-preview',
-          hidden: true,
-        ),
-        throwsA(isA<ModelCatalogValidationException>()),
+      const provider = 'openrouter';
+      const slug = 'acme/writer';
+      await service.addCustomModel(provider: provider, slug: slug);
+      await service.setModelHidden(
+        provider: provider,
+        slug: slug,
+        hidden: true,
       );
+      expect(await service.visibleModelSlugs(provider), isEmpty);
+      expect(await service.customSlugs(provider), contains(slug));
+      await service.setModelHidden(
+        provider: provider,
+        slug: slug,
+        hidden: false,
+      );
+      expect(await service.visibleModelSlugs(provider), [slug]);
     });
 
     test('allows custom provider to have zero models', () async {

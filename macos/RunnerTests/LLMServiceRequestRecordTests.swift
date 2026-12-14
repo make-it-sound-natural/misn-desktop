@@ -31,6 +31,18 @@ final class LLMServiceRequestRecordTests: XCTestCase {
         super.tearDown()
     }
 
+    func testUnconfiguredProviderDoesNotUseAnotherProvidersKey() throws {
+        let transport = makeTransport()
+        let service = try makeService(transport: transport)
+        let result = processTextAndWait(
+            service, config: config(provider: AppDefaults.apiProvider)
+        )
+
+        XCTAssertTrue(transport.requests.isEmpty)
+        XCTAssertNil(result.content)
+        XCTAssertEqual(result.variantOrError, "Choose a provider and model in Settings.")
+    }
+
     func testRewriteRequestWritesARecordWithPromptTextAndAnswer() throws {
         let transport = makeTransport()
         let service = try makeService(transport: transport)
@@ -419,12 +431,13 @@ final class LLMServiceRequestRecordTests: XCTestCase {
     }
 
     private func config(
+        provider: String = AppDefaults.openAiProvider,
         apiKey: String = "test-key",
         screenshot: LLMService.ScreenshotAttachment? = nil,
         accessibilityContext: AccessibilityContext? = nil
     ) -> LLMService.Configuration {
         LLMService.Configuration(
-            provider: AppDefaults.openAiProvider,
+            provider: provider,
             apiKey: apiKey,
             openRouterApiKey: "",
             customProviderApiKey: "",

@@ -89,6 +89,10 @@
       }
     }
   },
+  "keychainUnavailable": "Keychain unavailable",
+  "@keychainUnavailable": {
+    "description": "Provider key status when macOS Keychain cannot be read"
+  },
   "apiKeySaved": "API Key saved",
   "@apiKeySaved": {
     "description": "Confirmation message"
@@ -606,9 +610,9 @@
   "@modelSlugDuplicate": {
     "description": "Validation error for duplicate model slug"
   },
-  "modelVisibilityRequired": "Keep at least one model visible for this provider.",
-  "@modelVisibilityRequired": {
-    "description": "Tooltip or validation error when hiding the final visible model for a provider"
+  "selectProviderHelper": "Select a provider",
+  "@selectProviderHelper": {
+    "description": "Prompt before choosing the provider for a new model"
   },
   "targetLanguage": "Target Language",
   "@targetLanguage": {
@@ -832,7 +836,7 @@
   "@onboardingProviderTitle": {
     "description": "Onboarding provider setup step title"
   },
-  "onboardingProviderDescription": "OpenRouter and google/gemini-3-flash-preview are selected by default. Add your API key in settings when you are ready.",
+  "onboardingProviderDescription": "You can finish setup without an AI provider. When you’re ready, add your API key and choose a model in Settings. For OpenRouter, add a model first.",
   "@onboardingProviderDescription": {
     "description": "Onboarding provider setup step description"
   },
@@ -1202,7 +1206,7 @@
   "@emptyPrimerSubtitle": {
     "description": "Second line of the Rewrite empty state"
   },
-  "onboardingDoneDescription": "Setup is finished. Select text anywhere and use your shortcut.",
+  "onboardingDoneDescription": "Once you’ve configured a provider in Settings, select text anywhere and use your shortcut.",
   "@onboardingDoneDescription": {
     "description": "Description of the final onboarding step"
   },

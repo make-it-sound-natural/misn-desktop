@@ -1,15 +1,10 @@
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
-import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Persists and evaluates first-run onboarding state.
 class OnboardingService {
-  /// Creates an onboarding service.
-  OnboardingService({SettingsService? settingsService})
-    : _settingsService = settingsService ?? SettingsService();
-
   /// Completion flag key.
   static const String completedKey = 'onboarding_completed';
 
@@ -21,8 +16,6 @@ class OnboardingService {
       'onboarding_accessibility_skipped';
   static const String _lastStepKey = 'onboarding_last_step';
 
-  final SettingsService _settingsService;
-
   /// Returns whether onboarding should be shown for this launch.
   Future<bool> shouldShowOnboarding() async {
     final prefs = await SharedPreferences.getInstance();
@@ -30,7 +23,7 @@ class OnboardingService {
     if (completed ?? false) return false;
     if (completed != null) return true;
 
-    if (await _hasExistingSetup(prefs)) {
+    if (_hasExistingSetup(prefs)) {
       await markCompleted();
       return false;
     }
@@ -79,7 +72,7 @@ class OnboardingService {
     return saveState(const OnboardingSetupState.completed());
   }
 
-  Future<bool> _hasExistingSetup(SharedPreferences prefs) async {
+  bool _hasExistingSetup(SharedPreferences prefs) {
     const savedSettingKeys = [
       'api_provider',
       'openai_model',
@@ -94,11 +87,7 @@ class OnboardingService {
     }
 
     final screenshotContext = prefs.getString('screenshot_context_mode');
-    if (ScreenshotContextMode.fromValue(screenshotContext) !=
-        AppDefaults.screenshotContextMode) {
-      return true;
-    }
-
-    return _settingsService.hasApiKeyForActiveProvider();
+    return ScreenshotContextMode.fromValue(screenshotContext) !=
+        AppDefaults.screenshotContextMode;
   }
 }

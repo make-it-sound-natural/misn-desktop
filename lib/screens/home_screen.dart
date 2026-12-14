@@ -2,19 +2,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
-import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/shortcut_status.dart';
 import 'package:make_it_sound_natural/l10n/correction_variant_localizations.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
-import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/models/target_profile.dart';
+import 'package:make_it_sound_natural/screens/home/home_settings.dart';
 import 'package:make_it_sound_natural/screens/home/home_shortcut_listeners.dart';
 import 'package:make_it_sound_natural/screens/home/source_panel.dart';
 import 'package:make_it_sound_natural/screens/home/variants_panel.dart';
 import 'package:make_it_sound_natural/screens/home_flow_state.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
 import 'package:make_it_sound_natural/services/openai_service.dart';
-import 'package:make_it_sound_natural/services/provider_catalog_service.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/services/target_profile_service.dart';
@@ -40,7 +38,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _openAIService = OpenAIService();
   final _settingsService = SettingsService();
   final _targetProfileService = TargetProfileService();
-  final _providerCatalogService = ProviderCatalogService();
+  late final _settings = HomeSettings(_settingsService);
   final _contextController = TextEditingController();
   final _textToImproveController = TextEditingController();
 
@@ -54,17 +52,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     onError: _handleShortcutError,
   );
 
-  bool _isApiKeyMissing = false;
   bool _isWindowVisible = true;
 
   /// Bumped whenever a run starts or is cancelled, so a reply that arrives
   /// after cancellation is discarded instead of resurrecting variants.
   int _processGeneration = 0;
   String? _lastSubmittedText;
-  String _autoApplyVariant = AppDefaults.variant;
-  String _currentShortcut = AppDefaults.correctionShortcut;
-  String _replaceShortcut = AppDefaults.replaceShortcut;
-  String _appendShortcut = AppDefaults.appendShortcut;
   int? _justAppliedIndex;
 
   @override
@@ -73,12 +66,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     HardwareKeyboard.instance.addHandler(_handleGlobalKeyEvent);
     unawaited(_loadContext());
-    unawaited(_checkApiKey());
-    unawaited(_loadAutoApplyVariant());
-    unawaited(_loadShortcut());
+    _settings.addListener(_onSettingsChanged);
+    unawaited(_settings.refresh());
     _listeners.start();
-    _checkForCachedText();
-    _checkForCachedVariants();
     unawaited(_showInitialTargetProfilePicker());
   }
 
@@ -110,41 +100,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _loadShortcut() async {
-    final shortcut = await _settingsService.getShortcut();
-    // The footer advertises these two, and the user can rebind them.
-    final replace = await _settingsService.getReplaceShortcut();
-    final append = await _settingsService.getAppendShortcut();
-    if (mounted) {
-      setState(() {
-        _currentShortcut = shortcut;
-        _replaceShortcut = replace;
-        _appendShortcut = append;
-      });
-    }
-  }
-
-  Future<void> _loadAutoApplyVariant() async {
-    final variant = await _settingsService.getDefaultVariant();
-    if (mounted) {
-      setState(() => _autoApplyVariant = variant);
-    }
-  }
-
-  /// Persists the tone applied to future runs, including runs started by the
-  /// global shortcut. Settings -> Writing shows and writes the same value.
-  Future<void> _setAutoApplyVariant(String variant) async {
-    setState(() => _autoApplyVariant = variant);
-    await _settingsService.setDefaultVariant(variant);
-    await ShortcutService().setDefaultVariant(variant);
-  }
-
-  Future<void> _checkApiKey() async {
-    final hasApiKey = await _settingsService.hasReadyActiveProviderForRewrite();
-    if (mounted) {
-      setState(() => _isApiKeyMissing = !hasApiKey);
-    }
-  }
+  void _onSettingsChanged() => setState(() {});
 
   Future<void> _loadContext() async {
     final ctx = await _settingsService.getContext();
@@ -290,6 +246,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final text = _textToImproveController.text.trim();
     if (text.isEmpty) return;
 
+    if (_settings.setup != ProviderSetup.ready) {
+      _openSettings();
+      return;
+    }
     _lastSubmittedText = text;
     final generation = ++_processGeneration;
     final requestStart = DateTime.now().toUtc();
@@ -299,7 +259,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final variants = await _openAIService.generateVariants(text);
       if (!mounted || generation != _processGeneration) return;
 
-      final selectedIndex = await _preferredVariantIndex(variants);
+      final selectedIndex = await _settings.preferredVariantIndex(variants);
       if (!mounted || generation != _processGeneration) return;
 
       setState(() {
@@ -309,7 +269,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _log.warning('Error processing text: ${e.runtimeType}', e);
       if (!mounted || generation != _processGeneration) return;
 
-      final authFailureProvider = await _authFailureProviderSince(requestStart);
+      final authFailureProvider = await _settings.authFailureProviderSince(
+        requestStart,
+      );
       if (!mounted || generation != _processGeneration) return;
 
       if (authFailureProvider != null) {
@@ -329,18 +291,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// Returns the display name of the active provider when it recorded an
-  /// authentication failure for the run that started at [requestStart].
-  Future<String?> _authFailureProviderSince(DateTime requestStart) async {
-    final provider = await _settingsService.getProvider();
-    final failure = await _settingsService.getProviderAuthFailure(provider);
-    if (failure == null || failure.occurredAt.isBefore(requestStart)) {
-      return null;
-    }
-    final entry = await _providerCatalogService.providerById(provider);
-    return entry?.displayName ?? provider;
-  }
-
   void _retryProcessing() {
     final text = _lastSubmittedText;
     if (text == null) return;
@@ -357,28 +307,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     unawaited(ShortcutService().bringToForeground());
   }
 
-  void _checkForCachedVariants() {
-    final cached = ShortcutService().lastVariants;
-    if (cached != null && cached.isNotEmpty) {
-      unawaited(_handleVariantsReceived(cached));
-    }
-  }
-
-  void _checkForCachedText() {
-    final cached = ShortcutService().lastCapturedText;
-    if (cached != null && cached.isNotEmpty) {
-      setState(() {
-        _textToImproveController.text = cached;
-      });
-    }
-  }
-
   Future<void> _handleVariantsReceived(String content) async {
     try {
       final variants = _openAIService.parseVariants(content);
       if (variants.isEmpty) return;
 
-      final selectedIndex = await _preferredVariantIndex(variants);
+      final selectedIndex = await _settings.preferredVariantIndex(variants);
+      if (!mounted) return;
 
       setState(() {
         _flow = _flow.withVariants(variants, selectedIndex: selectedIndex);
@@ -386,19 +321,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } on Exception catch (e) {
       _log.warning('Error parsing variants: ${e.runtimeType}', e);
     }
-  }
-
-  Future<int> _preferredVariantIndex(List<CorrectionVariant> variants) async {
-    final defaultVariant = await _settingsService.getDefaultVariant();
-    final defaultVariantKind = CorrectionVariantKind.tryParseLabel(
-      defaultVariant,
-    );
-    final selectedIndex = variants.indexWhere(
-      (variant) => defaultVariantKind == null
-          ? variant.label == defaultVariant
-          : variant.kind == defaultVariantKind,
-    );
-    return selectedIndex == -1 ? 0 : selectedIndex;
   }
 
   Future<void> _selectVariant(int index) async {
@@ -461,6 +383,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     HardwareKeyboard.instance.removeHandler(_handleGlobalKeyEvent);
     unawaited(_listeners.dispose());
+    _settings.dispose();
     _contextController.dispose();
     _textToImproveController.dispose();
     super.dispose();
@@ -496,16 +419,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     children: [
                       Expanded(
                         child: SourcePanel(
-                          isApiKeyMissing: _isApiKeyMissing,
-                          onConfigureApiKey: _openSettings,
-                          onDismissApiKey: () =>
-                              setState(() => _isApiKeyMissing = false),
+                          showProviderSetup:
+                              _settings.setup == ProviderSetup.missing,
+                          onConfigureProvider: _openSettings,
+                          onDismissProviderSetup: _settings.dismissSetup,
                           textController: _textToImproveController,
                           contextController: _contextController,
                           isProcessing: _flow.isProcessing,
                           onProcess: _processManualText,
-                          replaceShortcut: _replaceShortcut,
-                          appendShortcut: _appendShortcut,
+                          replaceShortcut: _settings.replaceShortcut,
+                          appendShortcut: _settings.appendShortcut,
                           onClearText: _clearTextToImprove,
                           onTextChanged: (_) => setState(() {}),
                           onContextChanged: (_) => _saveContext(),
@@ -516,13 +439,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       Expanded(
                         child: VariantsPanel(
                           flow: _flow,
-                          autoApplyVariant: _autoApplyVariant,
-                          shortcut: _currentShortcut,
+                          autoApplyVariant: _settings.autoApplyVariant,
+                          shortcut: _settings.shortcut,
                           justAppliedIndex: _justAppliedIndex,
                           onSelect: (index) => unawaited(_selectVariant(index)),
                           onCopy: _copyToClipboard,
                           onAutoApplyChanged: (value) =>
-                              unawaited(_setAutoApplyVariant(value)),
+                              unawaited(_settings.setAutoApplyVariant(value)),
                           onOpenSettings: _openSettings,
                           onRetry: _retryProcessing,
                         ),
@@ -539,6 +462,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _openSettings() {
+    if (ModalRoute.of(context)?.isCurrent != true) return;
     unawaited(
       Navigator.push(
         context,
@@ -549,9 +473,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           reverseTransitionDuration: Duration.zero,
         ),
       ).then((_) {
-        unawaited(_checkApiKey());
-        unawaited(_loadAutoApplyVariant());
-        unawaited(_loadShortcut());
+        if (mounted) unawaited(_settings.refresh());
       }),
     );
   }

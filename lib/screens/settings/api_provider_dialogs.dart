@@ -149,7 +149,16 @@ Future<ModelDialogResult?> showModelDialog(
   final slugController = TextEditingController(text: initialSlug ?? '');
   var providerId = providers.any((entry) => entry.id == initialProviderId)
       ? initialProviderId
-      : providers.first.id;
+      : null;
+
+  void save(BuildContext dialogContext) {
+    final provider = providerId;
+    if (provider == null) return;
+    Navigator.of(dialogContext).pop((
+      providerId: provider,
+      slug: slugController.text.trim(),
+    ));
+  }
 
   return showDialog<ModelDialogResult>(
     context: context,
@@ -165,6 +174,7 @@ Future<ModelDialogResult?> showModelDialog(
             AppPopupSelect<String>(
               key: const Key('apiProvider-modelDialogProvider'),
               value: providerId,
+              placeholder: l10n.selectProviderHelper,
               options: [
                 for (final entry in providers)
                   AppPopupOption<String>(
@@ -188,10 +198,7 @@ Future<ModelDialogResult?> showModelDialog(
                   : 'model-id',
               mono: true,
               autofocus: true,
-              onSubmitted: () => Navigator.of(dialogContext).pop((
-                providerId: providerId,
-                slug: slugController.text.trim(),
-              )),
+              onSubmitted: () => save(dialogContext),
             ),
             if (errorText != null) ...[
               const SizedBox(height: AppSpacing.xs),
@@ -209,10 +216,7 @@ Future<ModelDialogResult?> showModelDialog(
           ),
           FilledButton(
             key: const Key('apiProvider-saveModel'),
-            onPressed: () => Navigator.of(dialogContext).pop((
-              providerId: providerId,
-              slug: slugController.text.trim(),
-            )),
+            onPressed: providerId == null ? null : () => save(dialogContext),
             child: Text(l10n.save),
           ),
         ],

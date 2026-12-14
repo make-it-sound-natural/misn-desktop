@@ -43,9 +43,9 @@ const double _dividerGripHeight = 3;
 class SourcePanel extends StatefulWidget {
   /// Creates the source column.
   const SourcePanel({
-    required this.isApiKeyMissing,
-    required this.onConfigureApiKey,
-    required this.onDismissApiKey,
+    required this.showProviderSetup,
+    required this.onConfigureProvider,
+    required this.onDismissProviderSetup,
     required this.textController,
     required this.contextController,
     required this.isProcessing,
@@ -59,14 +59,14 @@ class SourcePanel extends StatefulWidget {
     super.key,
   });
 
-  /// Whether the active provider still needs an API key.
-  final bool isApiKeyMissing;
+  /// Whether to prompt for provider, model or key setup.
+  final bool showProviderSetup;
 
   /// Opens Settings at the provider section.
-  final VoidCallback onConfigureApiKey;
+  final VoidCallback onConfigureProvider;
 
-  /// Hides the missing-key banner for this session.
-  final VoidCallback onDismissApiKey;
+  /// Hides the provider setup banner for this session.
+  final VoidCallback onDismissProviderSetup;
 
   /// Controller for the text to rewrite.
   final TextEditingController textController;
@@ -161,10 +161,10 @@ class _SourcePanelState extends State<SourcePanel> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (widget.isApiKeyMissing)
-                  _ApiKeyBanner(
-                    onConfigure: widget.onConfigureApiKey,
-                    onDismiss: widget.onDismissApiKey,
+                if (widget.showProviderSetup)
+                  _ProviderSetupBanner(
+                    onConfigure: widget.onConfigureProvider,
+                    onDismiss: widget.onDismissProviderSetup,
                   ),
                 Text(
                   l10n.textToImprove,
@@ -368,8 +368,8 @@ class _SourcePanelFooter extends StatelessWidget {
 }
 
 /// Warns that the active provider cannot run a rewrite yet.
-class _ApiKeyBanner extends StatelessWidget {
-  const _ApiKeyBanner({
+class _ProviderSetupBanner extends StatelessWidget {
+  const _ProviderSetupBanner({
     required this.onConfigure,
     required this.onDismiss,
   });

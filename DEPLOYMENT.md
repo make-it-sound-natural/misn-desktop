@@ -39,7 +39,7 @@ For local development and build commands, see [DEVELOPMENT.md](DEVELOPMENT.md).
 | OpenAI API key | Calls the OpenAI Responses API | If provider is OpenAI | macOS **Keychain** in release builds |
 | OpenRouter API key | Calls OpenRouter chat completions | If provider is OpenRouter | macOS **Keychain** in release builds |
 | Anthropic API key | Calls the Anthropic Messages API | If provider is Anthropic | macOS **Keychain** in release builds |
-| Provider and model | Routing and model selection | Has defaults | SharedPreferences |
+| Provider and model | Routing and model selection | Explicit selection required for rewrites | SharedPreferences |
 
 Secrets are **never** committed; users enter keys in the app UI. There is no
 production `.env` file or server-side secret store for the client. Debug builds
@@ -53,7 +53,7 @@ The native layer sends LLM requests to:
 | Service | Endpoint (code) | Purpose |
 | --- | --- | --- |
 | OpenAI | `https://api.openai.com/v1/responses` | Built-in provider |
-| OpenRouter | `https://openrouter.ai/api/v1/chat/completions` | Built-in provider (default) |
+| OpenRouter | `https://openrouter.ai/api/v1/chat/completions` | Built-in provider with user-added models |
 | Anthropic | `https://api.anthropic.com/v1/messages` | Built-in provider |
 | Custom provider | `<base URL>/chat/completions` | Provider added by the user |
 

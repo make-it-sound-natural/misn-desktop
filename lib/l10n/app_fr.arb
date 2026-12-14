@@ -19,6 +19,7 @@
   "configure": "Configurer",
   "textCorrectedSuccess": "Texte corrigé avec succès !",
   "errorLabel": "Erreur : {error}",
+  "keychainUnavailable": "Trousseau indisponible",
   "apiKeySaved": "Clé API enregistrée",
   "openAccessibilitySettings": "Veuillez ouvrir Réglages Système > Confidentialité et sécurité > Accessibilité",
   "settings": "Réglages",
@@ -45,7 +46,7 @@
   "apiKey": "Clé API",
   "apiKeyHelper": "Enregistrement automatique en cliquant ailleurs",
   "model": "Modèle",
-  "selectModelHelper": "Sélectionner le modèle AI",
+  "selectModelHelper": "Sélectionner un modèle d’IA",
   "back": "Retour",
   "statusContextReplaced": "Contexte remplacé",
   "statusContextAppended": "Contexte ajouté",
@@ -146,7 +147,7 @@
   "deleteModelTitle": "Supprimer le modèle ?",
   "modelSlugRequired": "Le slug du modèle est requis.",
   "modelSlugDuplicate": "Un modèle avec ce slug existe déjà.",
-  "modelVisibilityRequired": "Gardez au moins un modèle visible pour ce fournisseur.",
+  "selectProviderHelper": "Sélectionner un fournisseur",
   "targetLanguage": "Langue cible",
   "targetLanguageHelper": "Choisissez la langue ou le dialecte du texte réécrit",
   "chooseTarget": "Choisir",
@@ -246,7 +247,7 @@
   "@onboardingProviderTitle": {
     "description": "Onboarding provider setup step title"
   },
-  "onboardingProviderDescription": "OpenRouter et google/gemini-3-flash-preview sont sélectionnés par défaut. Ajoutez votre clé API dans les réglages quand vous êtes prêt.",
+  "onboardingProviderDescription": "Vous pouvez terminer la configuration sans fournisseur d’IA. Quand vous le souhaitez, ajoutez votre clé API et choisissez un modèle dans les réglages. Pour OpenRouter, ajoutez d’abord un modèle.",
   "@onboardingProviderDescription": {
     "description": "Onboarding provider setup step description"
   },
@@ -395,7 +396,7 @@
   "variantDefaultTag": "Par défaut",
   "rewriteTab": "Réécrire",
   "emptyPrimerSubtitle": "Le ton choisi s’insère au curseur, les autres vous attendent ici.",
-  "onboardingDoneDescription": "La configuration est terminée. Sélectionnez du texte n'importe où et utilisez votre raccourci.",
+  "onboardingDoneDescription": "Après avoir configuré un fournisseur dans les réglages, sélectionnez du texte où vous voulez et utilisez votre raccourci.",
   "onboardingDoneTitle": "Tout est prêt",
   "shortcutsResetConfirm": "Les trois raccourcis globaux reviendront à leurs valeurs par défaut.",
   "shortcutsFixedNote": "⌘↵ lance une reformulation depuis l’écran Rewrite et Esc annule celle en cours. Ces deux touches sont fixes.",

@@ -45,10 +45,6 @@ abstract final class ModelCatalog {
       slug: 'gpt-6-astra',
     ),
     BuiltInModel(
-      provider: AppDefaults.openRouterProvider,
-      slug: 'google/gemini-3-flash-preview',
-    ),
-    BuiltInModel(
       provider: AppDefaults.anthropicProvider,
       slug: 'claude-haiku-5-5',
     ),
