@@ -24,6 +24,9 @@ class AppDefaults {
   /// Provider id for OpenRouter requests.
   static const String openRouterProvider = 'openrouter';
 
+  /// Keep in sync with AppDefaults.anthropicApiVersion in the macOS runner.
+  static const anthropicApiVersion = '2026-10-21';
+
   /// Provider id for native Anthropic Messages API requests.
   static const String anthropicProvider = 'anthropic-messages';
 

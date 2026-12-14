@@ -3,6 +3,8 @@ import Foundation
 /// OpenAI-compatible Chat Completions for OpenRouter and custom providers.
 struct ChatCompletionsFormat: LLMWireFormat {
     let provider: String
+    var isReduced: Bool { !excludedParameters.isEmpty }
+
     /// Parameters a provider rejected earlier; they stay removed on every
     /// later attempt.
     var excludedParameters: Set<LLMCompatibility.Parameter> = []
@@ -108,14 +110,13 @@ struct ChatCompletionsFormat: LLMWireFormat {
 
     func retrying(
         afterErrorData data: Data?,
-        statusCode: Int
+        statusCode: Int,
+        config: LLMService.Configuration
     ) -> LLMWireFormat? {
-        let rejected = LLMCompatibility.rejectedParameters(
-            data: data,
-            statusCode: statusCode
-        ).subtracting(excludedParameters).filter {
-            $0 != .responseFormat || !isOpenRouter
-        }
+        let rejected = Set(LLMCompatibility.rejections(
+            data: data, statusCode: statusCode,
+            checking: isOpenRouter ? [.reasoningEffort] : [.reasoningEffort, .responseFormat]
+        ).keys).subtracting(excludedParameters)
         guard !rejected.isEmpty else { return nil }
 
         // Removed parameters stay removed; at most two retries.

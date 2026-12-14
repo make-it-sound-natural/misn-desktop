@@ -35,7 +35,7 @@ class ModelCatalogMigration {
   ModelCatalogMigration({
     ModelCatalogService? catalogService,
     SettingsService? settingsService,
-  }) : _catalog = catalogService ?? ModelCatalogService(),
+  }) : _catalog = catalogService ?? const ModelCatalogService(),
        _settings = settingsService ?? SettingsService();
 
   final ModelCatalogService _catalog;
@@ -91,10 +91,7 @@ class ModelCatalogMigration {
       final selectedProvider = await _settings.getProvider();
       final changes = plan(
         builtIns: ModelCatalog.builtInModels(provider),
-        customSlugs: (await _catalog.allModels(provider))
-            .where((entry) => !entry.isBuiltIn)
-            .map((entry) => entry.slug)
-            .toSet(),
+        customSlugs: await _catalog.customSlugs(provider),
         hiddenSlugs: await _catalog.hiddenSlugs(provider),
         selectedModel: selectedProvider == provider
             ? await _settings.getModel()

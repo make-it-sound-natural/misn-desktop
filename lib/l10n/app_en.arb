@@ -606,9 +606,9 @@
   "@modelSlugDuplicate": {
     "description": "Validation error for duplicate model slug"
   },
-  "modelVisibilityRequired": "At least one model must remain visible.",
+  "modelVisibilityRequired": "Keep at least one model visible for this provider.",
   "@modelVisibilityRequired": {
-    "description": "Validation error when hiding the final visible model"
+    "description": "Tooltip or validation error when hiding the final visible model for a provider"
   },
   "targetLanguage": "Target Language",
   "@targetLanguage": {
@@ -1040,10 +1040,25 @@
   },
   "modelRefreshFailed": "Could not refresh models for {providers}.",
   "@modelRefreshFailed": {
-    "description": "Names of providers whose model lists failed to refresh",
+    "description": "Warning toast after a manual refresh fails for one or more providers",
     "placeholders": {
       "providers": {
+        "description": "List of affected provider names separated by the locale’s list separator",
         "type": "String"
+      }
+    }
+  },
+  "providerListSeparator": " and ",
+  "@providerListSeparator": {
+    "description": "Conjunction or punctuation, including spacing, between two provider names in a warning"
+  },
+  "keySavedRefreshFailed": "API key saved. Could not refresh models for {provider}.",
+  "@keySavedRefreshFailed": {
+    "description": "Warning after saving a key when the provider model list could not be refreshed",
+    "placeholders": {
+      "provider": {
+        "type": "String",
+        "description": "Name of the provider whose key was saved"
       }
     }
   },
@@ -1225,10 +1240,10 @@
   },
   "reasoningEffort": "Reasoning effort",
   "reasoningDescription": "Lower levels favor speed; higher levels allow deeper reasoning.",
-  "reasoningFallback": "Applies to all models. Models without None use Low; a model that rejects the setting uses its provider’s default.",
-  "reasoningRunsAtLow": "{model} runs at Low",
+  "reasoningFallback": "OpenAI and Anthropic can retry at Low or use the provider’s default if the model rejects your choice.",
+  "reasoningRunsAtLow": "Request Low for {model}",
   "@reasoningRunsAtLow": {
-    "description": "Reasoning row subtitle when the selected model has no None level and runs at Low instead.",
+    "description": "Reasoning row subtitle when the provider starts at Low for a None preference.",
     "placeholders": {
       "model": {
         "type": "String"
@@ -1296,9 +1311,9 @@
   "requestSpeedUltrafast": "Ultrafast",
   "requestSpeedFastOption": "Fast · 2× price",
   "requestSpeedUltrafastOption": "Ultrafast · 6× price",
-  "requestSpeedRunsAt": "{model} runs at {level}",
+  "requestSpeedRunsAt": "Request {level} for {model}",
   "@requestSpeedRunsAt": {
-    "description": "Speed row subtitle when the selected model runs at a slower tier than chosen. `level` is a localized speed level name.",
+    "description": "Speed row subtitle when the provider caps the initial tier. `level` is a localized speed level name.",
     "placeholders": {
       "model": {
         "type": "String"

@@ -58,7 +58,6 @@ class _ReasoningEffortRowState extends State<ReasoningEffortRow> {
       await ShortcutService().setReasoningEffort(
         effort,
         provider: widget.provider,
-        model: widget.model,
       );
       await _settings.setReasoningEffort(effort);
       if (mounted) setState(() => _effort = effort);
@@ -80,7 +79,6 @@ class _ReasoningEffortRowState extends State<ReasoningEffortRow> {
     final l10n = AppLocalizations.of(context)!;
     final effective = ModelCatalog.effectiveReasoning(
       provider: widget.provider,
-      model: widget.model,
       requested: _effort,
     );
     final subtitle = effective != _effort

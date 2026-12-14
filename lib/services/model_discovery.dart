@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
+import 'package:make_it_sound_natural/constants/model_catalog.dart';
 import 'package:make_it_sound_natural/services/model_catalog_service.dart';
 import 'package:make_it_sound_natural/services/model_families.dart';
 import 'package:make_it_sound_natural/services/model_list_cache.dart';
@@ -24,11 +27,12 @@ enum ModelRefresh {
 
 /// Coordinates independent model refreshes across startup and Settings.
 class ModelDiscovery extends ChangeNotifier {
-  /// Uses a clock to expire the last successful result.
-  ModelDiscovery({DateTime Function()? now}) : _now = now ?? DateTime.now;
-
-  /// Shared so opening Settings joins an existing startup request.
-  static final shared = ModelDiscovery();
+  /// The app supplies a macOS transport. Tests inject a clock and mock client.
+  ModelDiscovery({
+    required http.Client Function() createClient,
+    DateTime Function()? now,
+  }) : _createClient = createClient,
+       _now = now ?? DateTime.now;
 
   /// Only direct providers with a supported model-list API.
   static const Set<String> providers = {
@@ -39,9 +43,10 @@ class ModelDiscovery extends ChangeNotifier {
   static const _ttl = Duration(days: 1);
   static final Logger _log = getLogger('ModelDiscovery');
   final DateTime Function() _now;
+  final http.Client Function() _createClient;
   final _settings = SettingsService();
-  final _pending = <String, Future<ModelRefresh>>{};
-  final _clients = <String, ProviderModelsClient>{};
+  final _pending =
+      <String, ({ProviderModelsClient client, Future<ModelRefresh> result})>{};
   final _timers = <String, Timer>{};
   bool _running = false;
 
@@ -68,22 +73,21 @@ class ModelDiscovery extends ChangeNotifier {
     if (!providers.contains(provider)) {
       return Future.value(ModelRefresh.skipped);
     }
-    if (keyChanged) {
-      _clients.remove(provider)?.close();
-      _timers.remove(provider)?.cancel();
-    } else {
-      final pending = _pending[provider];
-      if (pending != null) return pending;
-    }
-    final client = ProviderModelsClient();
-    _clients[provider] = client;
-    return _pending[provider] = _refresh(provider, client, force, keyChanged)
-        .whenComplete(() {
-          if (_clients[provider] == client) {
-            _clients.remove(provider)?.close();
-            unawaited(_pending.remove(provider));
-          }
-        });
+    final pending = _pending[provider];
+    if (pending != null && !keyChanged) return pending.result;
+    pending?.client.close();
+    _timers.remove(provider)?.cancel();
+    final client = ProviderModelsClient(_createClient);
+    final result = _refresh(provider, client, force, keyChanged).whenComplete(
+      () {
+        if (_pending[provider]?.client == client) {
+          _pending.remove(provider);
+          client.close();
+        }
+      },
+    );
+    _pending[provider] = (client: client, result: result);
+    return result;
   }
 
   Future<ModelRefresh> _refresh(
@@ -94,7 +98,7 @@ class ModelDiscovery extends ChangeNotifier {
   ) async {
     try {
       final cache = await ModelListCache.read(provider);
-      if (_clients[provider] != client) return ModelRefresh.skipped;
+      if (_pending[provider]?.client != client) return ModelRefresh.skipped;
       if (cache != null && keyChanged) {
         // Keep the offline list but retry on next open if the new key fails.
         await ModelListCache(
@@ -113,7 +117,7 @@ class ModelDiscovery extends ChangeNotifier {
       final key = provider == AppDefaults.openAiProvider
           ? await _settings.getApiKey()
           : await _settings.getAnthropicApiKey();
-      if (key.isEmpty || _clients[provider] != client) {
+      if (key.isEmpty || _pending[provider]?.client != client) {
         return ModelRefresh.skipped;
       }
       final ids = await client
@@ -122,31 +126,46 @@ class ModelDiscovery extends ChangeNotifier {
       final latest = ModelFamilies.latest(provider, ids);
       if (latest.isEmpty) throw const FormatException('No supported models');
 
-      // Keep a previously managed selection until the user switches away.
-      // Custom models are stored independently and always merged at read time.
-      final selected = await _settings.getModel();
-      final retain =
-          !latest.contains(selected) &&
-          await _settings.getProvider() == provider &&
-          (await ModelCatalogService().allModels(provider)).any(
-            (model) => model.isBuiltIn && model.slug == selected,
-          );
-      if (_clients[provider] != client) return ModelRefresh.skipped;
-      await ModelListCache(
-        latest,
+      final selected = await _settings.getProvider() == provider
+          ? await _settings.getModel()
+          : null;
+      final previous =
+          cache?.ids ??
+          ModelCatalog.builtInModels(provider).map((entry) => entry.slug);
+      final next = ModelListCache.refreshed(
+        ids: latest,
         updated: _now(),
-        retained: retain ? selected : null,
-      ).save(provider);
-      if (_clients[provider] != client) return ModelRefresh.skipped;
+        previousIds: [...previous, ?cache?.retained],
+        customSlugs: selected == null
+            ? const {}
+            : await const ModelCatalogService().customSlugs(provider),
+        selected: selected,
+      );
+      if (_pending[provider]?.client != client) return ModelRefresh.skipped;
+      await next.save(provider);
+      if (_pending[provider]?.client != client) return ModelRefresh.skipped;
+      final added = latest.toSet().difference(previous.toSet()).length;
+      final removed = previous.toSet().difference(latest.toSet()).length;
+      if (cache == null || added != 0 || removed != 0) {
+        _log.info(
+          'Updated $provider models (${latest.length} total, '
+          '$added added, $removed removed).',
+        );
+      }
       _schedule(provider, _ttl);
       notifyListeners();
       return ModelRefresh.updated;
     } on Exception catch (error) {
-      if (_clients[provider] != client) return ModelRefresh.skipped;
-      // Raw transport and parsing errors can contain sensitive response text.
-      _log.warning(
-        'Model refresh failed for $provider (${error.runtimeType}).',
-      );
+      if (_pending[provider]?.client != client) return ModelRefresh.skipped;
+      // Only the safe summary reaches app.log. The exception goes to debug.
+      final reason = switch (error) {
+        ModelListHttpException(:final statusCode) => 'HTTP $statusCode',
+        TimeoutException() => 'timeout',
+        FormatException() => 'invalid response',
+        SocketException() || http.ClientException() => 'network error',
+        _ => error.runtimeType.toString(),
+      };
+      _log.warning('Model refresh failed for $provider ($reason).', error);
       _schedule(provider, _ttl);
       return ModelRefresh.failed;
     }
@@ -157,11 +176,32 @@ class ModelDiscovery extends ChangeNotifier {
     for (final timer in _timers.values) {
       timer.cancel();
     }
-    for (final client in _clients.values) {
-      client.close();
+    _running = false;
+    for (final pending in _pending.values) {
+      pending.client.close();
     }
-    _clients.clear();
     _pending.clear();
     super.dispose();
   }
+}
+
+/// Shares the app-owned discovery service across Settings visits.
+class ModelDiscoveryScope extends InheritedWidget {
+  /// Provides the same instance for the lifetime of the app.
+  const ModelDiscoveryScope({
+    required this.discovery,
+    required super.child,
+    super.key,
+  });
+
+  /// Shared service, owned and disposed by the root widget.
+  final ModelDiscovery discovery;
+
+  /// Standalone Settings screens can be used without automatic refresh.
+  static ModelDiscovery? read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<ModelDiscoveryScope>()?.discovery;
+
+  @override
+  bool updateShouldNotify(ModelDiscoveryScope oldWidget) =>
+      discovery != oldWidget.discovery;
 }

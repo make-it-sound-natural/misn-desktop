@@ -4,7 +4,6 @@ import 'package:make_it_sound_natural/constants/model_catalog.dart';
 import 'package:make_it_sound_natural/models/catalog_validation_reason.dart';
 import 'package:make_it_sound_natural/models/llm_model_entry.dart';
 import 'package:make_it_sound_natural/services/model_list_cache.dart';
-import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Error thrown when a model catalog edit is invalid.
@@ -24,26 +23,36 @@ class ModelCatalogValidationException implements Exception {
 
 /// Persists and resolves local LLM model catalogs.
 class ModelCatalogService {
+  /// Supply the active selection when resolving a retained older version.
+  const ModelCatalogService({this.selection});
+
+  /// Only this provider may display its retained selection.
+  final ({String provider, String model})? selection;
+
   static const String _customModelsKey = 'llm_custom_models';
   static const String _hiddenModelsKey = 'llm_hidden_models';
 
-  /// Returns shipped, user-managed and discovered models for a provider.
+  /// Slugs the user owns, including those also listed by the provider.
+  Future<Set<String>> customSlugs(String provider) async => {
+    for (final entry in await _customModels())
+      if (entry.provider == provider) entry.slug,
+  };
+
+  /// Uses the provider list once available, otherwise the bundled list.
+  /// Includes the retained selection and any manual entries.
   Future<List<LlmModelEntry>> allModels(String provider) async {
     final hidden = await _hiddenModelIds();
-    final custom = {
-      for (final entry in await _customModels())
-        if (entry.provider == provider) entry.slug,
-    };
+    final custom = await customSlugs(provider);
     final cached = await ModelListCache.read(provider);
     final managed =
         cached?.ids ??
         ModelCatalog.builtInModels(provider).map((model) => model.slug);
     final retained = cached?.retained;
-    final settings = SettingsService();
     final keepSelection =
-        retained != null &&
-        await settings.getProvider() == provider &&
-        await settings.getModel() == retained;
+        retained != null && selection == (provider: provider, model: retained);
+    final origin = cached == null
+        ? ModelOrigin.bundled
+        : ModelOrigin.discovered;
     // A matching custom entry keeps its editing controls and appears once,
     // in its family's position. Other custom models keep their original order.
     return [
@@ -51,7 +60,7 @@ class ModelCatalogService {
         LlmModelEntry(
           provider: provider,
           slug: slug,
-          isBuiltIn: !custom.contains(slug),
+          origin: custom.contains(slug) ? ModelOrigin.custom : origin,
           isHidden: hidden.contains(_modelId(provider, slug)),
         ),
     ];
@@ -103,16 +112,27 @@ class ModelCatalogService {
         .toList(growable: false);
   }
 
-  /// Resolves selected model to a visible provider model.
-  Future<String?> resolveVisibleModel({
+  /// Resolves the saved choice against the same snapshot the picker renders.
+  /// A fallback to another provider must also change the request destination.
+  static ({String provider, String model}) resolveSelection({
     required String provider,
-    required String selectedModel,
-  }) async {
-    final visible = await visibleModelSlugs(provider);
-    if (visible.contains(selectedModel)) {
-      return selectedModel;
+    required String model,
+    required Map<String, List<LlmModelEntry>> modelsByProvider,
+  }) {
+    final preferred = modelsByProvider[provider] ?? const <LlmModelEntry>[];
+    final visible = preferred.where((entry) => !entry.isHidden);
+    if (visible.any((entry) => entry.slug == model)) {
+      return (provider: provider, model: model);
     }
-    return visible.isEmpty ? null : visible.first;
+    final fallback =
+        visible.firstOrNull ??
+        modelsByProvider.values
+            .expand((entries) => entries)
+            .where((entry) => !entry.isHidden)
+            .firstOrNull;
+    return fallback == null
+        ? (provider: provider, model: '')
+        : (provider: fallback.provider, model: fallback.slug);
   }
 
   /// Adds a user-managed model.
@@ -193,6 +213,15 @@ class ModelCatalogService {
     await _saveHiddenModelIds(hiddenIds);
   }
 
+  /// Hiding a model must leave a visible alternative for its provider.
+  static bool canHide(Iterable<LlmModelEntry> models, LlmModelEntry model) =>
+      models.any(
+        (other) =>
+            other.provider == model.provider &&
+            other.slug != model.slug &&
+            !other.isHidden,
+      );
+
   /// Updates model visibility for built-in or custom models.
   Future<void> setModelHidden({
     required String provider,
@@ -200,17 +229,17 @@ class ModelCatalogService {
     required bool hidden,
   }) async {
     final models = await allModels(provider);
-    if (!models.any((entry) => entry.slug == slug)) {
+    final model = models.where((entry) => entry.slug == slug).firstOrNull;
+    if (model == null) {
       throw const ModelCatalogValidationException(
         CatalogValidationReason.notMutable,
         'Model does not exist.',
       );
     }
-    if (hidden &&
-        !models.any((entry) => !entry.isHidden && entry.slug != slug)) {
+    if (hidden && !canHide(models, model)) {
       throw const ModelCatalogValidationException(
         CatalogValidationReason.modelVisibilityRequired,
-        'At least one model must remain visible.',
+        'Keep at least one model visible for this provider.',
       );
     }
     final ids = await _hiddenModelIds();

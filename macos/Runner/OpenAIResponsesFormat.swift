@@ -1,8 +1,10 @@
 import Foundation
 
 /// OpenAI Responses with strict four-variant output and response storage off.
-struct OpenAIResponsesFormat: LLMWireFormat {
-    private var omitsReasoning = false
+struct OpenAIResponsesFormat: DirectLLMWireFormat {
+    var fallback: LLMRequestOptions?
+    let speedField = LLMCompatibility.Parameter.serviceTier
+    let effortField = LLMCompatibility.Parameter.reasoningEffort
 
     private static let appLog = AppLog(category: "OpenAIResponsesFormat")
 
@@ -42,11 +44,12 @@ struct OpenAIResponsesFormat: LLMWireFormat {
             ]],
             "store": false
         ]
-        if !omitsReasoning {
-            body["reasoning"] = ["effort": config.reasoningEffort.rawValue]
+        let options = fallback ?? LLMRequestOptions(config: config)
+        if let effort = options.effort {
+            body["reasoning"] = ["effort": effort.rawValue]
         }
-        if let serviceTier = Self.serviceTier(for: config.requestSpeed) {
-            body["service_tier"] = serviceTier
+        if options.speed != .standard {
+            body["service_tier"] = options.speed.rawValue
         }
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
         return request.httpBody == nil ? nil : request
@@ -87,35 +90,6 @@ struct OpenAIResponsesFormat: LLMWireFormat {
             return unexpectedResponse(data)
         }
         return .success(variants.markerContent)
-    }
-
-    func retrying(
-        afterErrorData data: Data?,
-        statusCode: Int
-    ) -> LLMWireFormat? {
-        guard !omitsReasoning,
-              LLMCompatibility.rejectedParameters(
-                  data: data, statusCode: statusCode
-              ).contains(.reasoningEffort)
-        else { return nil }
-
-        Self.appLog.log("Retrying without: reasoning")
-        var copy = self
-        copy.omitsReasoning = true
-        return copy
-    }
-
-    /// OpenAI's `service_tier` value; `nil` sends no tier, which is
-    /// Standard processing.
-    private static func serviceTier(for speed: RequestSpeed) -> String? {
-        switch speed {
-        case .standard:
-            return nil
-        case .fast:
-            return "fast"
-        case .ultrafast:
-            return "ultrafast"
-        }
     }
 
     private func unexpectedResponse(

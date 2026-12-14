@@ -57,15 +57,23 @@ The native layer sends LLM requests to:
 | Anthropic | `https://api.anthropic.com/v1/messages` | Built-in provider |
 | Custom provider | `<base URL>/chat/completions` | Provider added by the user |
 
+For each saved OpenAI or Anthropic key, the app can also send an authenticated
+`GET /v1/models` request to `api.openai.com` or `api.anthropic.com` respectively,
+even when another provider is selected. These requests use macOS system proxy
+settings and carry no rewrite text or screenshots. The app checks daily, when
+a key is saved, and on manual refresh. Launching the app or opening AI Provider
+settings also checks for stale lists. If a lookup fails, the last successful
+list stays available, or the bundled list if no lookup has succeeded.
+
 **Sparkle** checks for updates using the feed URL in `macos/Runner/Info.plist`
 (`SUFeedURL`), which points at the repository’s **`appcast.xml`** (hosted on
 GitHub). Release automation updates that file when a new DMG is published.
 Beta and Nightly builds are configured at build time to use
 `appcast-beta.xml` and `appcast-nightly.xml`.
 
-Outbound HTTPS access to the chosen API host (and to GitHub for the appcast)
-must be allowed wherever the app runs (typical macOS setups allow this by
-default).
+Allow outbound HTTPS to the selected rewrite provider and GitHub for the
+appcast. To enable automatic model updates, also allow the model-list hosts
+for any saved OpenAI and Anthropic keys.
 
 ### System permissions
 

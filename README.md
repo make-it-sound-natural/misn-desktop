@@ -15,7 +15,7 @@ variants without copying text into a separate chat window.
 - **Provider**: the AI service used for rewrites. The app supports OpenAI,
   OpenRouter, Anthropic, and custom OpenAI-compatible chat completion APIs.
 - **Speed** controls response speed and price for OpenAI and Anthropic.
-  See [Request Speed](docs/request-speed.md) for supported levels and models.
+  See [Request Speed](docs/request-speed.md) for available levels and automatic fallback.
 - **API key**: the provider credential. Keys are entered in Settings and stored
   locally in macOS Keychain.
 - **Shortcut**: the global keyboard shortcut that captures selected text and

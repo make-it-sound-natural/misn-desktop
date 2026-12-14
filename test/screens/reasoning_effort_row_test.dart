@@ -49,7 +49,7 @@ void main() {
         await pumpRow(
           tester,
           provider: AppDefaults.openAiProvider,
-          model: 'gpt-6-luna',
+          model: 'gpt-6-astra',
           locale: locale,
           dark: dark,
         );
@@ -78,15 +78,15 @@ void main() {
         addTearDown(() => tester.binding.setSurfaceSize(null));
         await pumpRow(
           tester,
-          provider: AppDefaults.openAiProvider,
-          model: 'gpt-6.1-sol',
+          provider: AppDefaults.anthropicProvider,
+          model: 'claude-sonnet-5-5',
           locale: locale,
           dark: dark,
         );
         final context = tester.element(find.byType(ReasoningEffortRow));
         final l10n = AppLocalizations.of(context)!;
         expect(
-          find.text(l10n.reasoningRunsAtLow('gpt-6.1-sol')),
+          find.text(l10n.reasoningRunsAtLow('claude-sonnet-5-5')),
           findsOneWidget,
         );
         expect(
@@ -106,12 +106,12 @@ void main() {
 
   testWidgets('shows Low for a model without None', (tester) async {
     for (final (provider, model) in [
-      (AppDefaults.openAiProvider, 'gpt-6-astra'),
+      (AppDefaults.anthropicProvider, 'claude-haiku-5-5'),
       (AppDefaults.anthropicProvider, 'custom-claude-model'),
     ]) {
       SharedPreferences.setMockInitialValues({'reasoning_effort': 'none'});
       await pumpRow(tester, provider: provider, model: model);
-      expect(find.text('$model runs at Low'), findsOneWidget);
+      expect(find.text('Request Low for $model'), findsOneWidget);
     }
   });
 
@@ -130,6 +130,6 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.textContaining('runs at'), findsNothing);
+    expect(find.textContaining('Request Low for'), findsNothing);
   });
 }

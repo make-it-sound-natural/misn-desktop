@@ -7,6 +7,27 @@ class ModelListCache {
   /// A missing timestamp marks an offline list due for a refresh.
   const ModelListCache(this.ids, {this.updated, this.retained});
 
+  /// Preserve an older, previously managed choice across consecutive
+  /// refreshes. Custom entries already survive via the user's own list.
+  factory ModelListCache.refreshed({
+    required List<String> ids,
+    required DateTime updated,
+    required Iterable<String> previousIds,
+    required Set<String> customSlugs,
+    required String? selected,
+  }) {
+    final retain =
+        selected != null &&
+        !ids.contains(selected) &&
+        !customSlugs.contains(selected) &&
+        previousIds.contains(selected);
+    return ModelListCache(
+      ids,
+      updated: updated,
+      retained: retain ? selected : null,
+    );
+  }
+
   /// The two most recent versions per family.
   final List<String> ids;
 

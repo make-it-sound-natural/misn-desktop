@@ -2,7 +2,11 @@ import Foundation
 
 /// Anthropic's native Messages API with structured outputs, so a completed
 /// reply is the four-variant JSON; refusal and max_tokens replies are not.
-struct AnthropicMessagesFormat: LLMWireFormat {
+struct AnthropicMessagesFormat: DirectLLMWireFormat {
+    var fallback: LLMRequestOptions?
+    let speedField = LLMCompatibility.Parameter.speed
+    let effortField = LLMCompatibility.Parameter.outputEffort
+
     private static let messagesUrl = "https://api.anthropic.com/v1/messages"
 
     private static let appLog = AppLog(category: "AnthropicMessagesFormat")
@@ -23,6 +27,16 @@ struct AnthropicMessagesFormat: LLMWireFormat {
         )
         request.setValue("application/json", forHTTPHeaderField: "content-type")
 
+        let options = fallback ?? LLMRequestOptions(config: config)
+        var output: [String: Any] = [
+            "format": [
+                "type": "json_schema",
+                "schema": CorrectionVariantsJSON.jsonSchema
+            ]
+        ]
+        if let effort = options.effort {
+            output["effort"] = effort.rawValue
+        }
         var body: [String: Any] = [
             "model": config.model,
             "max_tokens": AppDefaults.anthropicMaxTokens,
@@ -36,17 +50,11 @@ struct AnthropicMessagesFormat: LLMWireFormat {
                     )
                 ]
             ],
-            "output_config": [
-                "effort": Self.effort(for: config.reasoningEffort),
-                "format": [
-                    "type": "json_schema",
-                    "schema": CorrectionVariantsJSON.jsonSchema
-                ]
-            ]
+            "output_config": output
         ]
 
-        if let speed = Self.speed(for: config.requestSpeed) {
-            body["speed"] = speed
+        if options.speed == .fast {
+            body["speed"] = options.speed.rawValue
             request.setValue(
                 AppDefaults.anthropicFastModeBeta,
                 forHTTPHeaderField: "anthropic-beta"
@@ -99,41 +107,6 @@ struct AnthropicMessagesFormat: LLMWireFormat {
             )
         default:
             return unexpectedResponse(data)
-        }
-    }
-
-    /// The request never carries optional parameters to drop, so an error
-    /// is always reported as is.
-    func retrying(
-        afterErrorData data: Data?,
-        statusCode: Int
-    ) -> LLMWireFormat? {
-        nil
-    }
-
-    /// Anthropic's `speed` value; `nil` sends no speed field, which is
-    /// standard processing.
-    private static func speed(for speed: RequestSpeed) -> String? {
-        switch speed {
-        case .standard:
-            return nil
-        // Dart never sends Ultrafast for Anthropic; the case only keeps the
-        // switch exhaustive.
-        case .fast, .ultrafast:
-            return "fast"
-        }
-    }
-
-    /// Anthropic's effort has no `none`, and Dart already resolves None to
-    /// Low for Anthropic; the `.none` case only keeps the switch exhaustive.
-    private static func effort(for level: ReasoningEffort) -> String {
-        switch level {
-        case .none, .low:
-            return "low"
-        case .medium:
-            return "medium"
-        case .high:
-            return "high"
         }
     }
 

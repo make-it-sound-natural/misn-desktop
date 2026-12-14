@@ -1,10 +1,22 @@
+/// Source of a model in the picker.
+enum ModelOrigin {
+  /// Supplied with the app before a provider list is available.
+  bundled,
+
+  /// Returned by the provider.
+  discovered,
+
+  /// Added and editable by the user.
+  custom,
+}
+
 /// One model option known by the app for an LLM provider.
 class LlmModelEntry {
   /// Creates an LLM model entry.
   const LlmModelEntry({
     required this.provider,
     required this.slug,
-    this.isBuiltIn = false,
+    this.origin = ModelOrigin.custom,
     this.isHidden = false,
   });
 
@@ -13,7 +25,11 @@ class LlmModelEntry {
     return LlmModelEntry(
       provider: json['provider'] as String? ?? '',
       slug: json['slug'] as String? ?? '',
-      isBuiltIn: json['isBuiltIn'] as bool? ?? false,
+      origin: switch (json['origin']) {
+        'discovered' => ModelOrigin.discovered,
+        _ =>
+          json['isBuiltIn'] == true ? ModelOrigin.bundled : ModelOrigin.custom,
+      },
       isHidden: json['isHidden'] as bool? ?? false,
     );
   }
@@ -24,8 +40,11 @@ class LlmModelEntry {
   /// Exact provider model slug.
   final String slug;
 
-  /// Whether the app manages this model (shipped or discovered).
-  final bool isBuiltIn;
+  /// How this entry was added.
+  final ModelOrigin origin;
+
+  /// Only manual entries can be renamed or removed.
+  bool get isCustom => origin == ModelOrigin.custom;
 
   /// Whether the model is hidden from normal model selection.
   final bool isHidden;
@@ -35,7 +54,8 @@ class LlmModelEntry {
     return {
       'provider': provider,
       'slug': slug,
-      'isBuiltIn': isBuiltIn,
+      'isBuiltIn': !isCustom,
+      if (origin == ModelOrigin.discovered) 'origin': origin.name,
       'isHidden': isHidden,
     };
   }
@@ -44,13 +64,13 @@ class LlmModelEntry {
   LlmModelEntry copyWith({
     String? provider,
     String? slug,
-    bool? isBuiltIn,
+    ModelOrigin? origin,
     bool? isHidden,
   }) {
     return LlmModelEntry(
       provider: provider ?? this.provider,
       slug: slug ?? this.slug,
-      isBuiltIn: isBuiltIn ?? this.isBuiltIn,
+      origin: origin ?? this.origin,
       isHidden: isHidden ?? this.isHidden,
     );
   }

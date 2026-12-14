@@ -5,11 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
+import 'package:make_it_sound_natural/models/llm_model_entry.dart';
 import 'package:make_it_sound_natural/services/model_catalog_migration.dart';
 import 'package:make_it_sound_natural/services/model_catalog_service.dart';
 import 'package:make_it_sound_natural/services/model_discovery.dart';
+import 'package:make_it_sound_natural/services/model_list_cache.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -21,7 +24,7 @@ void main() {
   const channel = MethodChannel(MethodChannelMethods.channelName);
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-  final catalog = ModelCatalogService();
+  const catalog = ModelCatalogService();
   final settings = SettingsService();
   late ModelDiscovery discovery;
   late DateTime now;
@@ -50,16 +53,13 @@ void main() {
     String provider, {
     bool force = false,
     bool keyChanged = false,
-  }) => http.runWithClient(
-    () => discovery.refresh(provider, force: force, keyChanged: keyChanged),
-    client,
-  );
+  }) => discovery.refresh(provider, force: force, keyChanged: keyChanged);
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     now = DateTime.utc(2026, 12, 14);
     requests = [];
-    discovery = ModelDiscovery(now: () => now);
+    discovery = ModelDiscovery(createClient: client, now: () => now);
     openAiKey = 'openai-test';
     anthropicKey = 'anthropic-test';
     messenger.setMockMethodCallHandler(
@@ -109,19 +109,21 @@ void main() {
       expect(request.headers.containsKey('x-api-key'), isFalse);
       expect(request.body, isEmpty);
       expect(await catalog.visibleModelSlugs(openAi), [
-        'gpt-6.10-astra',
-        astra,
+        'gpt-6-luna',
+        'gpt-6.1-terra',
         'gpt-7-sol',
         'gpt-6.2-sol',
-        'gpt-6.1-terra',
-        'gpt-6-luna',
+        'gpt-6.10-astra',
+        astra,
       ]);
       expect(
-        (await catalog.allModels(openAi)).every((m) => m.isBuiltIn),
+        (await catalog.allModels(
+          openAi,
+        )).every((m) => m.origin == ModelOrigin.discovered),
         isTrue,
       );
       expect(
-        await catalog.visibleModelSlugs('openrouter'),
+        await catalog.visibleModelSlugs(AppDefaults.openRouterProvider),
         isNot(contains(astra)),
       );
     },
@@ -150,17 +152,57 @@ void main() {
       expect(request.url.host, 'api.anthropic.com');
       expect(request.url.path, '/v1/models');
       expect(request.headers['x-api-key'], 'anthropic-test');
-      expect(request.headers['anthropic-version'], '2026-10-21');
+      expect(
+        request.headers['anthropic-version'],
+        AppDefaults.anthropicApiVersion,
+      );
       expect(request.headers.containsKey('authorization'), isFalse);
     }
     expect(await catalog.visibleModelSlugs(anthropic), [
+      'claude-haiku-5-5',
+      'claude-sonnet-5-5',
       'claude-opus-5-10',
       'claude-opus-5-5',
-      'claude-sonnet-5-5',
-      'claude-haiku-5-5',
       'claude-fable-5-2',
     ]);
   });
+
+  test('only a previously managed selection survives outside the new list', () {
+    String? retained(String? selected) => ModelListCache.refreshed(
+      ids: [astra],
+      updated: now,
+      previousIds: ['old', 'custom', astra],
+      customSlugs: {'custom'},
+      selected: selected,
+    ).retained;
+    expect(retained('old'), 'old');
+    for (final slug in [null, 'custom', astra, 'missing']) {
+      expect(retained(slug), isNull);
+    }
+  });
+
+  test(
+    'logs HTTP status and catalog counts without keys or body text',
+    () async {
+      final records = <LogRecord>[];
+      final subscription = Logger.root.onRecord.listen(records.add);
+      addTearDown(subscription.cancel);
+      for (final status in [401, 429, 503]) {
+        respond = (_) async =>
+            http.Response('private provider message', status);
+        expect(await refresh(openAi), ModelRefresh.failed);
+        expect(records.last.message, contains('HTTP $status'));
+        expect(records.last.error, isNotNull);
+      }
+      respond = (_) async => models([astra]);
+      expect(await refresh(openAi), ModelRefresh.updated);
+      expect(records.last.message, contains('1 total'));
+      for (final record in records) {
+        expect(record.message, isNot(contains('private provider message')));
+        expect(record.message, isNot(contains(openAiKey)));
+      }
+    },
+  );
 
   test('bad pagination never replaces a valid Anthropic catalog', () async {
     await refresh(anthropic);
@@ -175,7 +217,12 @@ void main() {
     () async {
       openAiKey = '';
       anthropicKey = '';
-      for (final id in [openAi, anthropic, 'openrouter', 'custom']) {
+      for (final id in [
+        openAi,
+        anthropic,
+        AppDefaults.openRouterProvider,
+        'custom',
+      ]) {
         expect(await refresh(id, force: true), ModelRefresh.skipped);
       }
       expect(requests, isEmpty);
@@ -212,14 +259,16 @@ void main() {
           models([astra, 'gpt-6.2-astra', 'gpt-6.1-astra', 'gpt-6-astra']);
       await refresh(openAi);
       await ModelCatalogMigration().run();
-      final entries = await catalog.allModels(openAi);
+      final entries = await const ModelCatalogService(
+        selection: (provider: openAi, model: 'gpt-6-astra'),
+      ).allModels(openAi);
       expect(entries.map((m) => m.slug), [
         astra,
         'gpt-6.2-astra',
         'gpt-6-astra',
         'gpt-6.1-astra',
       ]);
-      expect(entries.where((m) => !m.isBuiltIn).map((m) => m.slug), [
+      expect(entries.where((m) => m.isCustom).map((m) => m.slug), [
         'gpt-6.2-astra',
         'gpt-6.1-astra',
       ]);
@@ -231,7 +280,12 @@ void main() {
       );
       respond = (_) async => models(['gpt-7-astra']);
       await refresh(openAi, force: true);
-      expect(await catalog.visibleModelSlugs(openAi), contains(astra));
+      expect(
+        await const ModelCatalogService(
+          selection: (provider: openAi, model: astra),
+        ).visibleModelSlugs(openAi),
+        contains(astra),
+      );
     },
   );
 
@@ -322,28 +376,26 @@ void main() {
       respond = (request) async => request.url.host == 'api.openai.com'
           ? slow.future
           : models(['claude-fable-5-2']);
-      await http.runWithClient(() async {
-        final running = ModelDiscovery(now: () => now);
-        try {
-          running.start();
-          await tester.pump();
-          expect(await catalog.visibleModelSlugs(anthropic), [
-            'claude-fable-5-2',
-          ]);
-          expect(
-            await catalog.visibleModelSlugs(openAi),
-            contains('gpt-6-astra'),
-          );
-          slow.complete(models([astra]));
-          await tester.pump();
-          expect(await catalog.visibleModelSlugs(openAi), [astra]);
-          now = now.add(const Duration(days: 1));
-          await tester.pump(const Duration(days: 1));
-          expect(requests, hasLength(4));
-        } finally {
-          running.dispose();
-        }
-      }, client);
+      final running = ModelDiscovery(createClient: client, now: () => now);
+      try {
+        running.start();
+        await tester.pump();
+        expect(await catalog.visibleModelSlugs(anthropic), [
+          'claude-fable-5-2',
+        ]);
+        expect(
+          await catalog.visibleModelSlugs(openAi),
+          contains('gpt-6-astra'),
+        );
+        slow.complete(models([astra]));
+        await tester.pump();
+        expect(await catalog.visibleModelSlugs(openAi), [astra]);
+        now = now.add(const Duration(days: 1));
+        await tester.pump(const Duration(days: 1));
+        expect(requests, hasLength(4));
+      } finally {
+        running.dispose();
+      }
     },
   );
 }

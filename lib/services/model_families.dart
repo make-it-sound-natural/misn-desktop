@@ -13,9 +13,11 @@ abstract final class ModelFamilies {
   static List<String> latest(String provider, Set<String> ids) {
     final openAi = provider == AppDefaults.openAiProvider;
     final pattern = openAi ? _openAi : _anthropic;
+    // Match the bundled order. The first visible family is also the fallback
+    // when the user hides the active model.
     final families = openAi
-        ? const ['astra', 'sol', 'terra', 'luna']
-        : const ['opus', 'sonnet', 'haiku', 'fable'];
+        ? const ['luna', 'terra', 'sol', 'astra']
+        : const ['haiku', 'sonnet', 'opus', 'fable'];
     final versions = <String, Map<int, String>>{};
     for (final id in ids) {
       final match = pattern.firstMatch(id);

@@ -125,7 +125,6 @@ class LLMService {
         executeRequest(
             rewrite,
             format: startingFormat(for: config),
-            remembersFormat: false,
             completion: complete
         )
     }
@@ -146,10 +145,7 @@ class LLMService {
     /// rejection, or the provider's full format.
     private func startingFormat(for config: Configuration) -> LLMWireFormat {
         if let cached = reducedFormats.format(for: .init(config: config)) {
-            appLog.log(
-                "Wire format: \(type(of: cached)), without parameters " +
-                "rejected earlier"
-            )
+            appLog.log("Wire format: \(type(of: cached)), using previous fallback")
             return cached
         }
         let format = LLMWireFormatFactory.forProvider(config.provider)
@@ -300,13 +296,9 @@ app_context.
         let record: RequestRecordHandle?
     }
 
-    /// Sends `rewrite` in `format`. `remembersFormat` is set for a retry, so
-    /// a reduced format that the provider accepts is used from the start
-    /// next time.
     private func executeRequest(
         _ rewrite: RewriteRequest,
         format: LLMWireFormat,
-        remembersFormat: Bool,
         completion: @escaping (String?, String?) -> Void
     ) {
         rewrite.record?.setSystemPrompt(
@@ -371,16 +363,6 @@ app_context.
                 return
             }
 
-            if remembersFormat {
-                self.appLog.log(
-                    "Remembering \(type(of: format)) without rejected " +
-                    "parameters"
-                )
-                self.reducedFormats.store(
-                    format, for: .init(config: rewrite.config)
-                )
-            }
-
             guard let data = data else {
                 self.appLog.log("Error: No data received")
                 self.reportFailure(
@@ -416,12 +398,13 @@ app_context.
         if !errorInfo.isAuthenticationFailure,
            let retryFormat = format.retrying(
                afterErrorData: data,
-               statusCode: statusCode
+               statusCode: statusCode,
+               config: rewrite.config
            ) {
+            appLog.log("Retrying with compatible request options")
             executeRequest(
                 rewrite,
                 format: retryFormat,
-                remembersFormat: true,
                 completion: completion
             )
             return
@@ -566,6 +549,9 @@ app_context.
 
         appLog.log("Successfully parsed content. Length: \(content.count)")
 
+        if format.isReduced {
+            reducedFormats.store(format, for: .init(config: rewrite.config))
+        }
         delegate?.llmService(
             self, didReceiveTimingData: (rewrite.config.model, elapsedNetwork)
         )

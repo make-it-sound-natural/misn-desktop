@@ -4,18 +4,32 @@ import 'package:http/http.dart' as http;
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/services/provider_catalog_service.dart';
 
+/// HTTP status without potentially sensitive provider response content.
+class ModelListHttpException implements Exception {
+  /// Records an unsuccessful model-list request.
+  const ModelListHttpException(this.statusCode);
+
+  /// Status returned by the provider.
+  final int statusCode;
+
+  @override
+  String toString() => 'HTTP $statusCode';
+}
+
 /// Reads a complete model list from one of the two direct providers.
 class ProviderModelsClient {
-  /// Uses a separate transport per lookup so a key change can cancel it.
-  ProviderModelsClient() : _client = http.Client();
+  /// Each lookup owns a separate transport.
+  ProviderModelsClient(this._createClient);
 
-  final http.Client _client;
+  final http.Client Function() _createClient;
+  http.Client? _client;
 
-  /// Releases the transport and cancels outstanding requests.
-  void close() => _client.close();
+  /// Releases the transport when the lookup finishes or is superseded.
+  void close() => _client?.close();
 
-  /// Reads stable model identifiers. Partial pages never reach the cache.
+  /// Collects every model ID before filtering. Partial lists are discarded.
   Future<Set<String>> fetch(String provider, String key) async {
+    final client = _client ??= _createClient();
     final anthropic = provider == AppDefaults.anthropicProvider;
     final base = switch (provider) {
       AppDefaults.openAiProvider => ProviderCatalogService.openAiBaseUrl,
@@ -23,7 +37,10 @@ class ProviderModelsClient {
       _ => throw ArgumentError.value(provider),
     };
     final headers = anthropic
-        ? {'x-api-key': key, 'anthropic-version': '2026-10-21'}
+        ? {
+            'x-api-key': key,
+            'anthropic-version': AppDefaults.anthropicApiVersion,
+          }
         : {'Authorization': 'Bearer $key'};
     final endpoint = Uri.parse('$base/models');
     final ids = <String>{};
@@ -42,10 +59,10 @@ class ProviderModelsClient {
         ..followRedirects = false
         ..headers.addAll(headers);
       final response = await http.Response.fromStream(
-        await _client.send(request),
+        await client.send(request),
       );
       if (response.statusCode != 200) {
-        throw http.ClientException('HTTP ${response.statusCode}');
+        throw ModelListHttpException(response.statusCode);
       }
       final body = jsonDecode(utf8.decode(response.bodyBytes));
       if (body case {'data': final List<dynamic> data}) {

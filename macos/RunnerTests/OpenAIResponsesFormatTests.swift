@@ -170,7 +170,7 @@ final class OpenAIResponsesFormatTests: XCTestCase {
             for error in errors {
                 let data = Data(error.utf8)
                 let retry = try XCTUnwrap(format.retrying(
-                    afterErrorData: data, statusCode: status
+                    afterErrorData: data, statusCode: status, config: config(speed: .ultrafast)
                 ), error)
                 let request = try XCTUnwrap(retry.makeRequest(
                     text: "Original text",
@@ -185,7 +185,7 @@ final class OpenAIResponsesFormatTests: XCTestCase {
                 expected.removeValue(forKey: "reasoning")
                 XCTAssertEqual(payload as NSDictionary, expected as NSDictionary)
                 XCTAssertNil(retry.retrying(
-                    afterErrorData: data, statusCode: status
+                    afterErrorData: data, statusCode: status, config: config(speed: .ultrafast)
                 ))
             }
         }
@@ -205,7 +205,7 @@ final class OpenAIResponsesFormatTests: XCTestCase {
         for status in [400, 422] {
             for error in errors {
                 XCTAssertNil(format.retrying(
-                    afterErrorData: Data(error.utf8), statusCode: status
+                    afterErrorData: Data(error.utf8), statusCode: status, config: config()
                 ), error)
             }
         }
@@ -214,7 +214,7 @@ final class OpenAIResponsesFormatTests: XCTestCase {
         )
         for status in [401, 403, 429, 500, 503] {
             XCTAssertNil(format.retrying(
-                afterErrorData: rejection, statusCode: status
+                afterErrorData: rejection, statusCode: status, config: config()
             ))
         }
     }

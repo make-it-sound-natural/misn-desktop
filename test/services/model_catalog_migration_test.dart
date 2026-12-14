@@ -30,7 +30,7 @@ void main() {
           'openai_model': pair.key,
         });
         final settings = SettingsService();
-        final catalog = ModelCatalogService();
+        const catalog = ModelCatalogService();
 
         await ModelCatalogMigration(
           catalogService: catalog,
@@ -50,11 +50,11 @@ void main() {
 
     await ModelCatalogMigration().run();
 
-    expect(await ModelCatalogService().hiddenSlugs('openai'), {
+    expect(await const ModelCatalogService().hiddenSlugs('openai'), {
       'gpt-6.1-terra',
     });
     expect(
-      await ModelCatalogService().visibleModelSlugs('openai'),
+      await const ModelCatalogService().visibleModelSlugs('openai'),
       isNot(contains('gpt-6.1-terra')),
     );
   });
@@ -74,7 +74,7 @@ void main() {
         await ModelCatalogMigration().run();
 
         expect(
-          await ModelCatalogService().hiddenSlugs('openai'),
+          await const ModelCatalogService().hiddenSlugs('openai'),
           oldHidden.length == 2 ? {'gpt-6.1-sol'} : isEmpty,
         );
       }
@@ -95,11 +95,11 @@ void main() {
 
       await ModelCatalogMigration().run();
 
-      expect(await ModelCatalogService().visibleModelSlugs('openai'), [
+      expect(await const ModelCatalogService().visibleModelSlugs('openai'), [
         'gpt-6.1-terra',
       ]);
       expect(
-        await ModelCatalogService().hiddenSlugs('openai'),
+        await const ModelCatalogService().hiddenSlugs('openai'),
         isNot(contains('gpt-5.4-mini')),
       );
     },
@@ -124,11 +124,11 @@ void main() {
 
         await ModelCatalogMigration().run();
 
-        final entries = (await ModelCatalogService().allModels(
+        final entries = (await const ModelCatalogService().allModels(
           'openai',
         )).where((model) => model.slug == 'gpt-6.1-sol');
         expect(entries, hasLength(1));
-        expect(entries.single.isBuiltIn, isTrue);
+        expect(entries.single.origin, ModelOrigin.bundled);
         expect(entries.single.isHidden, hidden);
         final prefs = await SharedPreferences.getInstance();
         expect(prefs.getStringList('llm_custom_models'), isEmpty);
@@ -152,7 +152,9 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(await SettingsService().getModel(), 'gpt-5.5');
     expect(prefs.getStringList('llm_custom_models'), [custom]);
-    expect(await ModelCatalogService().hiddenSlugs('openai'), {'gpt-5.5'});
+    expect(await const ModelCatalogService().hiddenSlugs('openai'), {
+      'gpt-5.5',
+    });
   });
 
   test('drops hidden ids of replaced models', () async {
@@ -166,13 +168,15 @@ void main() {
 
     await ModelCatalogMigration().run();
 
-    expect(await ModelCatalogService().hiddenSlugs('openai'), {
+    expect(await const ModelCatalogService().hiddenSlugs('openai'), {
       'gpt-6-luna',
       'gpt-6.1-terra',
       'gpt-6.1-sol',
       'unrelated-model',
     });
-    expect(await ModelCatalogService().hiddenSlugs('openrouter'), {'gpt-5.5'});
+    expect(await const ModelCatalogService().hiddenSlugs('openrouter'), {
+      'gpt-5.5',
+    });
   });
 
   test('second run changes nothing', () async {
@@ -219,7 +223,9 @@ void main() {
       expect(await SettingsService().getProvider(), provider);
       expect(await SettingsService().getModel(), 'gpt-5.5');
       expect(prefs.getStringList('llm_custom_models'), [custom]);
-      expect(await ModelCatalogService().hiddenSlugs(provider), {'gpt-5.5'});
+      expect(await const ModelCatalogService().hiddenSlugs(provider), {
+        'gpt-5.5',
+      });
     });
   }
 
@@ -309,9 +315,9 @@ void main() {
 
     expect(await SettingsService().getModel(), 'gpt-6.1-sol');
     expect(
-      await ModelCatalogService().visibleModelSlugs('openai'),
+      await const ModelCatalogService().visibleModelSlugs('openai'),
       contains('gpt-6.1-sol'),
     );
-    expect(await ModelCatalogService().hiddenSlugs('openai'), isEmpty);
+    expect(await const ModelCatalogService().hiddenSlugs('openai'), isEmpty);
   });
 }

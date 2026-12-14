@@ -13,7 +13,7 @@ void main() {
     });
 
     test('lists built-in OpenAI models from the catalog', () async {
-      final models = await ModelCatalogService().allModels(
+      final models = await const ModelCatalogService().allModels(
         AppDefaults.openAiProvider,
       );
 
@@ -23,7 +23,10 @@ void main() {
         'gpt-6.1-sol',
         'gpt-6-astra',
       ]);
-      expect(models.every((model) => model.isBuiltIn), isTrue);
+      expect(
+        models.every((model) => model.origin == ModelOrigin.bundled),
+        isTrue,
+      );
     });
 
     test(
@@ -38,7 +41,7 @@ void main() {
           ],
         });
 
-        expect(await ModelCatalogService().hiddenSlugs('openai'), {
+        expect(await const ModelCatalogService().hiddenSlugs('openai'), {
           'gpt-6-luna',
           'gpt-5.4-nano',
         });
@@ -46,7 +49,7 @@ void main() {
     );
 
     test('removeCustomEntries keeps hidden ids', () async {
-      final service = ModelCatalogService();
+      const service = ModelCatalogService();
       await service.addCustomModel(provider: 'openai', slug: 'custom-model');
       await service.addCustomModel(
         provider: 'openrouter',
@@ -84,7 +87,7 @@ void main() {
             'openrouter::gpt-5.4-nano',
           ],
         });
-        final service = ModelCatalogService();
+        const service = ModelCatalogService();
 
         await service.forgetHiddenSlugs(
           provider: 'openai',
@@ -97,7 +100,7 @@ void main() {
     );
 
     test('adds trimmed custom OpenRouter model and persists it', () async {
-      final service = ModelCatalogService();
+      const service = ModelCatalogService();
 
       await service.addCustomModel(
         provider: 'openrouter',
@@ -109,7 +112,7 @@ void main() {
         contains('anthropic/claude-sonnet-4.6'),
       );
 
-      final reloaded = ModelCatalogService();
+      const reloaded = ModelCatalogService();
       expect(
         await reloaded.visibleModelSlugs('openrouter'),
         contains('anthropic/claude-sonnet-4.6'),
@@ -117,7 +120,7 @@ void main() {
     });
 
     test('keeps custom OpenRouter slug scoped to OpenRouter', () async {
-      final service = ModelCatalogService();
+      const service = ModelCatalogService();
 
       await service.addCustomModel(
         provider: AppDefaults.openRouterProvider,
@@ -133,7 +136,7 @@ void main() {
         isNot(contains(customOpenRouterSlug)),
       );
 
-      final reloaded = ModelCatalogService();
+      const reloaded = ModelCatalogService();
       final openRouterModels = await reloaded.allModels(
         AppDefaults.openRouterProvider,
       );
@@ -143,14 +146,14 @@ void main() {
           predicate<LlmModelEntry>((entry) {
             return entry.provider == AppDefaults.openRouterProvider &&
                 entry.slug == customOpenRouterSlug &&
-                !entry.isBuiltIn;
+                entry.isCustom;
           }),
         ),
       );
     });
 
     test('keeps custom OpenRouter models with simplified built-ins', () async {
-      final service = ModelCatalogService();
+      const service = ModelCatalogService();
 
       await service.addCustomModel(
         provider: AppDefaults.openRouterProvider,
@@ -164,7 +167,7 @@ void main() {
     });
 
     test('rejects empty and duplicate custom slugs', () async {
-      final service = ModelCatalogService();
+      const service = ModelCatalogService();
 
       await expectLater(
         service.addCustomModel(provider: 'openrouter', slug: ' '),
@@ -181,7 +184,7 @@ void main() {
     });
 
     test('edits active custom slug without duplicating old slug', () async {
-      final service = ModelCatalogService();
+      const service = ModelCatalogService();
       await service.addCustomModel(
         provider: 'openrouter',
         slug: 'anthropic/claude-sonet-4.6',
@@ -199,7 +202,7 @@ void main() {
     });
 
     test('hides and shows built-in OpenRouter models', () async {
-      final service = ModelCatalogService();
+      const service = ModelCatalogService();
       await service.addCustomModel(
         provider: 'openrouter',
         slug: 'anthropic/claude-sonnet-4.6',
@@ -238,7 +241,7 @@ void main() {
     });
 
     test('tracks hidden custom slugs with provider-scoped identity', () async {
-      final service = ModelCatalogService();
+      const service = ModelCatalogService();
       await service.addCustomModel(
         provider: AppDefaults.openRouterProvider,
         slug: customOpenRouterSlug,
@@ -275,7 +278,7 @@ void main() {
     });
 
     test('deletes custom model but not built-in model', () async {
-      final service = ModelCatalogService();
+      const service = ModelCatalogService();
       await service.addCustomModel(
         provider: 'openrouter',
         slug: 'anthropic/claude-sonnet-4.6',
@@ -299,23 +302,46 @@ void main() {
       );
     });
 
-    test(
-      'resolves visible fallback for missing or hidden selected model',
-      () async {
-        final service = ModelCatalogService();
-
+    test('resolves hidden and missing choices within the same provider', () {
+      const provider = AppDefaults.openAiProvider;
+      for (final model in ['hidden', 'missing']) {
         expect(
-          await service.resolveVisibleModel(
-            provider: 'openrouter',
-            selectedModel: 'missing/model',
+          ModelCatalogService.resolveSelection(
+            provider: provider,
+            model: model,
+            modelsByProvider: const {
+              'other': [LlmModelEntry(provider: 'other', slug: 'first')],
+              provider: [
+                LlmModelEntry(
+                  provider: provider,
+                  slug: 'hidden',
+                  isHidden: true,
+                ),
+                LlmModelEntry(provider: provider, slug: 'available'),
+              ],
+            },
           ),
-          'google/gemini-3-flash-preview',
+          (provider: provider, model: 'available'),
         );
-      },
-    );
+      }
+    });
+
+    test('switches the provider together with a cross-provider fallback', () {
+      expect(
+        ModelCatalogService.resolveSelection(
+          provider: 'empty',
+          model: 'gone',
+          modelsByProvider: const {
+            'empty': [],
+            'other': [LlmModelEntry(provider: 'other', slug: 'available')],
+          },
+        ),
+        (provider: 'other', model: 'available'),
+      );
+    });
 
     test('keeps at least one model visible per provider', () async {
-      final service = ModelCatalogService();
+      const service = ModelCatalogService();
 
       await expectLater(
         service.setModelHidden(
@@ -328,14 +354,14 @@ void main() {
     });
 
     test('allows custom provider to have zero models', () async {
-      final service = ModelCatalogService();
+      const service = ModelCatalogService();
 
       expect(await service.allModels('tokenguard'), isEmpty);
       expect(await service.visibleModelSlugs('tokenguard'), isEmpty);
     });
 
     test('removes custom models and hidden ids for deleted provider', () async {
-      final service = ModelCatalogService();
+      const service = ModelCatalogService();
       await service.addCustomModel(provider: 'tokenguard', slug: 'kimi-k2.6');
       await service.addCustomModel(
         provider: 'tokenguard',
