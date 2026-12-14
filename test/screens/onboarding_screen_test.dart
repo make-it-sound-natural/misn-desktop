@@ -8,6 +8,7 @@ import 'package:make_it_sound_natural/models/screen_recording_permission_status.
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_screen.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_screenshot_context_choice.dart';
+import 'package:make_it_sound_natural/widgets/app_panel.dart';
 
 void main() {
   Future<void> pumpOnboarding(
@@ -95,6 +96,48 @@ void main() {
     expect(find.text('Set up Make It Sound Natural'), findsOneWidget);
     expect(find.text('AI Provider'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
+  });
+
+  testWidgets('keeps the setup panel centered as the window resizes', (
+    tester,
+  ) async {
+    await pumpOnboarding(tester);
+
+    void expectCentered() {
+      final window = tester.getRect(find.byType(OnboardingScreen));
+      final panel = tester.getRect(find.byType(AppPanel));
+      expect(panel.center, offsetMoreOrLessEquals(window.center, epsilon: 1));
+    }
+
+    expectCentered();
+    tester.view.physicalSize = const Size(960, 700);
+    await tester.pumpAndSettle();
+    expectCentered();
+
+    await tester.tap(find.byKey(const Key('onboarding-continue')));
+    await tester.pumpAndSettle();
+    expectCentered();
+  });
+
+  testWidgets('can scroll to Continue in a short window with large text', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpOnboarding(tester);
+    tester.view.physicalSize = const Size(960, 240);
+    await tester.pumpAndSettle();
+
+    final next = find.byKey(const Key('onboarding-continue'));
+    expect(next.hitTestable(), findsNothing);
+    await tester.scrollUntilVisible(next, 120);
+    await tester.pumpAndSettle();
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('onboarding-accessibility-grant')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('continues through required step', (tester) async {

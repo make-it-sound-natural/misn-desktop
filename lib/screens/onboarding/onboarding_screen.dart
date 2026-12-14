@@ -236,9 +236,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     return Scaffold(
       key: const Key('onboarding-screen'),
-      // Scrolls so the panel survives short windows and larger text sizes.
-      body: SingleChildScrollView(
-        child: Center(
+      // Center against the window. Let taller steps scroll within it.
+      body: Center(
+        child: SingleChildScrollView(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: _onboardingMaxWidth),
             child: Padding(
