@@ -46,8 +46,7 @@ class AppWindowHeader extends StatelessWidget {
         0,
       ),
       decoration: BoxDecoration(
-        // Transparent so the window's vibrancy material shows through; the
-        // hairline is what AppKit draws under a toolbar.
+        // Let the scaffold paint the app theme behind the toolbar.
         border: Border(
           bottom: BorderSide(color: Theme.of(context).dividerColor),
         ),
