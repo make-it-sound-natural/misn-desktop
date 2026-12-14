@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:make_it_sound_natural/constants/model_catalog.dart';
 import 'package:make_it_sound_natural/models/catalog_validation_reason.dart';
 import 'package:make_it_sound_natural/models/llm_model_entry.dart';
+import 'package:make_it_sound_natural/services/model_list_cache.dart';
+import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Error thrown when a model catalog edit is invalid.
@@ -25,25 +27,34 @@ class ModelCatalogService {
   static const String _customModelsKey = 'llm_custom_models';
   static const String _hiddenModelsKey = 'llm_hidden_models';
 
-  /// Returns all built-in and custom models for a provider.
+  /// Returns shipped, user-managed and discovered models for a provider.
   Future<List<LlmModelEntry>> allModels(String provider) async {
     final hidden = await _hiddenModelIds();
-    final builtIns = ModelCatalog.builtInModels(provider).map(
-      (model) => LlmModelEntry(
-        provider: provider,
-        slug: model.slug,
-        isBuiltIn: true,
-        isHidden: hidden.contains(_modelId(provider, model.slug)),
-      ),
-    );
-    final custom = (await _customModels())
-        .where((entry) => entry.provider == provider)
-        .map(
-          (entry) => entry.copyWith(
-            isHidden: hidden.contains(_modelId(provider, entry.slug)),
-          ),
-        );
-    return [...builtIns, ...custom];
+    final custom = {
+      for (final entry in await _customModels())
+        if (entry.provider == provider) entry.slug,
+    };
+    final cached = await ModelListCache.read(provider);
+    final managed =
+        cached?.ids ??
+        ModelCatalog.builtInModels(provider).map((model) => model.slug);
+    final retained = cached?.retained;
+    final settings = SettingsService();
+    final keepSelection =
+        retained != null &&
+        await settings.getProvider() == provider &&
+        await settings.getModel() == retained;
+    // A matching custom entry keeps its editing controls and appears once,
+    // in its family's position. Other custom models keep their original order.
+    return [
+      for (final slug in {...managed, if (keepSelection) retained, ...custom})
+        LlmModelEntry(
+          provider: provider,
+          slug: slug,
+          isBuiltIn: !custom.contains(slug),
+          isHidden: hidden.contains(_modelId(provider, slug)),
+        ),
+    ];
   }
 
   /// Returns hidden slugs, including models no longer in the catalog.

@@ -7,8 +7,8 @@ speed, while higher levels allow a larger reasoning budget. Providers decide
 how to interpret the level, so this is not a latency or quality guarantee.
 
 OpenAI receives `reasoning.effort` through the Responses API. None becomes
-`low` on `gpt-6-astra` and `gpt-6.1-sol`, which do not support `none`. The
-Reasoning effort row then shows `gpt-6.1-sol runs at Low`; the saved choice
+`low` on `gpt-6-astra`, `gpt-6.3-astra`, `gpt-6.1-sol` and `gpt-6.2-sol`.
+The row shows the effective level for the selected model. The saved choice
 stays None.
 On HTTP 400 or 422, an explicit rejection of `reasoning`, `reasoning.effort`,
 or its value allows one retry with the `reasoning` object omitted. This also

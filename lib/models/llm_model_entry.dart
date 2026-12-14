@@ -24,7 +24,7 @@ class LlmModelEntry {
   /// Exact provider model slug.
   final String slug;
 
-  /// Whether the model is shipped by the app.
+  /// Whether the app manages this model (shipped or discovered).
   final bool isBuiltIn;
 
   /// Whether the model is hidden from normal model selection.

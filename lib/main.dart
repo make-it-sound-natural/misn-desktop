@@ -11,6 +11,7 @@ import 'package:make_it_sound_natural/screens/onboarding/onboarding_gate.dart';
 import 'package:make_it_sound_natural/services/appearance_controller.dart';
 import 'package:make_it_sound_natural/services/keyboard_input_watchdog.dart';
 import 'package:make_it_sound_natural/services/model_catalog_migration.dart';
+import 'package:make_it_sound_natural/services/model_discovery.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
@@ -79,12 +80,14 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
+    ModelDiscovery.shared.start();
     _appearanceController = AppearanceController();
     unawaited(_appearanceController.load());
   }
 
   @override
   void dispose() {
+    ModelDiscovery.shared.dispose();
     _appearanceController.dispose();
     super.dispose();
   }

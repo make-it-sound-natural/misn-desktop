@@ -502,7 +502,7 @@
   "@settingsNavLanguage": {
     "description": "Settings sidebar language item"
   },
-  "apiKeySecurityNote": "Your API key is stored securely in macOS Keychain and is never sent by the app.",
+  "apiKeySecurityNote": "API keys are stored in macOS Keychain. Each key is sent only to its provider. Automatic model updates for OpenAI and Anthropic send no rewrite text.",
   "@apiKeySecurityNote": {
     "description": "Security note under AI provider settings"
   },
@@ -1029,6 +1029,27 @@
   "providersGroupTitle": "Providers",
   "@providersGroupTitle": {
     "description": "AI Provider settings string"
+  },
+  "refreshModels": "Refresh models",
+  "@refreshModels": {
+    "description": "Tooltip for manual refresh of model lists"
+  },
+  "modelsRefreshed": "Models refreshed",
+  "@modelsRefreshed": {
+    "description": "Confirmation of a successful manual refresh"
+  },
+  "modelRefreshFailed": "Could not refresh models for {providers}.",
+  "@modelRefreshFailed": {
+    "description": "Names of providers whose model lists failed to refresh",
+    "placeholders": {
+      "providers": {
+        "type": "String"
+      }
+    }
+  },
+  "discoveredModel": "From provider",
+  "@discoveredModel": {
+    "description": "Origin label for a discovered model"
   },
   "modelsGroupTitle": "Models",
   "@modelsGroupTitle": {

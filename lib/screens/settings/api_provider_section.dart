@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
+import 'package:make_it_sound_natural/constants/model_catalog.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/catalog_validation_reason.dart';
 import 'package:make_it_sound_natural/models/llm_model_entry.dart';
@@ -11,6 +12,7 @@ import 'package:make_it_sound_natural/screens/settings/api_provider_dialogs.dart
 import 'package:make_it_sound_natural/screens/settings/reasoning_effort_row.dart';
 import 'package:make_it_sound_natural/screens/settings/request_speed_row.dart';
 import 'package:make_it_sound_natural/services/model_catalog_service.dart';
+import 'package:make_it_sound_natural/services/model_discovery.dart';
 import 'package:make_it_sound_natural/services/provider_catalog_service.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
@@ -50,6 +52,8 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
   final _shortcutService = ShortcutService();
   final _speedTrackingService = SpeedTrackingService();
   final _modelCatalogService = ModelCatalogService();
+  final ModelDiscovery _discovery = ModelDiscovery.shared;
+  bool _refreshing = false;
   final _providerCatalogService = ProviderCatalogService();
 
   List<LlmProviderEntry> _providers = [];
@@ -63,25 +67,75 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
   @override
   void initState() {
     super.initState();
-    unawaited(_loadSettings());
+    _discovery.addListener(_catalogChanged);
+    unawaited(_loadSettings(refreshModels: true));
+  }
+
+  @override
+  void dispose() {
+    _discovery.removeListener(_catalogChanged);
+    super.dispose();
+  }
+
+  void _catalogChanged() => unawaited(_readProviderModels());
+
+  Future<void> _readProviderModels() async {
+    final models = await Future.wait(
+      ModelDiscovery.providers.map(_modelCatalogService.allModels),
+    );
+    if (!mounted) return;
+    setState(() {
+      _modelsByProvider.addAll(
+        Map.fromIterables(ModelDiscovery.providers, models),
+      );
+    });
+  }
+
+  bool _hasSavedKey(String id) => _hasKeyByProvider[id] ?? false;
+
+  Future<void> _refreshModels() async {
+    setState(() => _refreshing = true);
+    final providers = ModelDiscovery.providers.where(_hasSavedKey).toList();
+    final results = await Future.wait(
+      providers.map((id) => _discovery.refresh(id, force: true)),
+    );
+    if (!mounted) return;
+    setState(() => _refreshing = false);
+    final failures = [
+      for (var i = 0; i < results.length; i++)
+        if (results[i] == ModelRefresh.failed) _providerName(providers[i]),
+    ];
+    final l10n = AppLocalizations.of(context)!;
+    if (failures.isNotEmpty) {
+      showAppToast(
+        context,
+        l10n.modelRefreshFailed(failures.join(', ')),
+        kind: AppToastKind.warning,
+      );
+    } else if (results.contains(ModelRefresh.updated)) {
+      showAppToast(context, l10n.modelsRefreshed);
+    }
   }
 
   List<LlmModelEntry> get _allModels => [
     for (final provider in _providers) ...?_modelsByProvider[provider.id],
   ];
 
-  int get _visibleModelCount =>
-      _allModels.where((model) => !model.isHidden).length;
+  bool _isLastVisible(LlmModelEntry model) =>
+      !model.isHidden &&
+      !_modelsByProvider[model.provider]!.any(
+        (entry) => !entry.isHidden && entry.slug != model.slug,
+      );
 
-  Future<void> _loadSettings() async {
+  Future<void> _loadSettings({bool refreshModels = false}) async {
     final providers = await _providerCatalogService.allProviders();
-    // Each provider's lookups are independent, and `_hasKey` is a method
-    // channel round trip into the Keychain — awaiting them one at a time
-    // serialised the whole reload behind P of them.
+    // A refresh can finish during a Keychain round trip. Read the catalog
+    // after the keys so a slow reload cannot overwrite the refreshed list.
+    final keys = await Future.wait(providers.map(_hasKey));
+    final speedStats = await _speedTrackingService.getAllStats();
     final models = await Future.wait(
       providers.map((provider) => _modelCatalogService.allModels(provider.id)),
     );
-    final keys = await Future.wait(providers.map(_hasKey));
     final modelsByProvider = <String, List<LlmModelEntry>>{
       for (var i = 0; i < providers.length; i++) providers[i].id: models[i],
     };
@@ -103,7 +157,6 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
     final authFailure = await _settingsService.getProviderAuthFailure(
       resolvedProvider,
     );
-    final speedStats = await _speedTrackingService.getAllStats();
     if (!mounted) return;
 
     setState(() {
@@ -115,6 +168,12 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
       _selectedModel = resolvedModel;
       _activeAuthFailure = authFailure;
     });
+
+    if (refreshModels) {
+      for (final id in ModelDiscovery.providers.where(_hasSavedKey)) {
+        unawaited(_discovery.refresh(id));
+      }
+    }
 
     if (resolvedProvider != storedProvider || resolvedModel != storedModel) {
       await _persistSelection(resolvedProvider, resolvedModel);
@@ -186,6 +245,7 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
       _activeAuthFailure = authFailure;
     });
     await _persistSelection(providerId, slug);
+    _catalogChanged();
     await _syncSelectedCustomProviderConfig();
   }
 
@@ -281,6 +341,9 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
         } else {
           await _settingsService.setCustomProviderApiKey(provider.id, key);
         }
+    }
+    if (ModelDiscovery.providers.contains(provider.id)) {
+      unawaited(_discovery.refresh(provider.id, keyChanged: true));
     }
     await _settingsService.clearProviderAuthFailure(provider.id);
     await _reloadAfterCatalogChange();
@@ -387,11 +450,6 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
 
   Future<void> _toggleModelVisibility(LlmModelEntry model) async {
     final l10n = AppLocalizations.of(context)!;
-    if (!model.isHidden && _visibleModelCount <= 1) {
-      showAppToast(context, l10n.modelVisibilityRequired);
-      return;
-    }
-
     try {
       await _modelCatalogService.setModelHidden(
         provider: model.provider,
@@ -642,6 +700,20 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
       children: [
         _GroupHeader(
           title: l10n.modelsGroupTitle,
+          extraAction: IconButton(
+            key: const Key('apiProvider-refreshModels'),
+            tooltip: l10n.refreshModels,
+            onPressed:
+                _refreshing || !ModelDiscovery.providers.any(_hasSavedKey)
+                ? null
+                : () => unawaited(_refreshModels()),
+            icon: _refreshing
+                ? const SizedBox.square(
+                    dimension: AppSizes.iconLg,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.refresh_rounded, size: AppSizes.iconLg),
+          ),
           actionLabel: l10n.addModel,
           actionKey: const Key('apiProvider-addModel'),
           onAction: _providers.isEmpty
@@ -675,11 +747,19 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
   Widget _buildModelRow(AppLocalizations l10n, LlmModelEntry model) {
     final theme = Theme.of(context);
     final latency = _latencyLabel(l10n, model.slug);
-    final origin = model.isBuiltIn ? l10n.builtInModel : l10n.customModel;
-    final isLastVisible = !model.isHidden && _visibleModelCount <= 1;
+    final origin = !model.isBuiltIn
+        ? l10n.customModel
+        : ModelCatalog.find(model.provider, model.slug) == null
+        ? l10n.discoveredModel
+        : l10n.builtInModel;
+    final selected =
+        model.provider == _selectedProvider && model.slug == _selectedModel;
+    final isLastVisible = _isLastVisible(model);
 
     return AppSettingsRow(
-      leading: const AppSettingsRowIcon(icon: Icons.memory_rounded),
+      leading: AppSettingsRowIcon(
+        icon: selected ? Icons.check_rounded : Icons.memory_rounded,
+      ),
       titleWidget: Row(
         children: [
           Flexible(
@@ -774,12 +854,14 @@ class _GroupHeader extends StatelessWidget {
     required this.actionLabel,
     required this.actionKey,
     required this.onAction,
+    this.extraAction,
   });
 
   final String title;
   final String actionLabel;
   final Key actionKey;
   final VoidCallback? onAction;
+  final Widget? extraAction;
 
   @override
   Widget build(BuildContext context) {
@@ -795,6 +877,10 @@ class _GroupHeader extends StatelessWidget {
           Expanded(
             child: Text(title, style: AppTextStyles.groupTitleOf(context)),
           ),
+          if (extraAction case final action?) ...[
+            action,
+            const SizedBox(width: AppSpacing.xs),
+          ],
           OutlinedButton.icon(
             key: actionKey,
             onPressed: onAction,

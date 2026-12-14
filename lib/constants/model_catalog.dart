@@ -126,9 +126,7 @@ abstract final class ModelCatalog {
 
   /// Resolves the requested tier against provider and model capabilities.
   ///
-  /// A shipped model gets the fastest tier it supports up to the request; a
-  /// manually added model gets the request, capped at the provider's
-  /// fastest tier.
+  /// Models without known limits use the provider's speed ceiling.
   static RequestSpeed effectiveSpeed({
     required String provider,
     required String model,
@@ -136,7 +134,11 @@ abstract final class ModelCatalog {
   }) {
     final ceiling = _speedCeilings[provider];
     if (ceiling == null) return RequestSpeed.standard;
-    final supported = find(provider, model)?.speeds;
+    // The models endpoint lists identifiers without supported tiers.
+    final supported =
+        provider == AppDefaults.openAiProvider && model == 'gpt-6.3-astra'
+        ? const {RequestSpeed.standard, RequestSpeed.fast}
+        : find(provider, model)?.speeds;
     return RequestSpeed.values.lastWhere(
       (speed) =>
           speed.index <= requested.index &&
@@ -147,14 +149,17 @@ abstract final class ModelCatalog {
 
   /// Resolves reasoning effort against provider and model capabilities.
   ///
-  /// None becomes low where the provider or the shipped model has no `none`
-  /// level; manually added models of other providers get the request.
+  /// None becomes low for providers and model families without that level.
   static ReasoningEffort effectiveReasoning({
     required String provider,
     required String model,
     required ReasoningEffort requested,
   }) {
     if (requested != ReasoningEffort.none) return requested;
+    if (provider == AppDefaults.openAiProvider &&
+        const {'gpt-6.3-astra', 'gpt-6.2-sol'}.contains(model)) {
+      return ReasoningEffort.low;
+    }
     final supportsNone =
         !_providersWithoutNoReasoning.contains(provider) &&
         (find(provider, model)?.supportsNoReasoning ?? true);

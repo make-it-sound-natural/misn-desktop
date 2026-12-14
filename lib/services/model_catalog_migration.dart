@@ -2,6 +2,7 @@ import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/constants/model_catalog.dart';
 import 'package:make_it_sound_natural/models/catalog_validation_reason.dart';
 import 'package:make_it_sound_natural/services/model_catalog_service.dart';
+import 'package:make_it_sound_natural/services/model_list_cache.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
 
@@ -84,6 +85,9 @@ class ModelCatalogMigration {
         .map((model) => model.provider)
         .toSet();
     for (final provider in providers) {
+      // Shipped successors only apply before the first live catalog.
+      // A user may have explicitly added a retired built-in since then.
+      if (await ModelListCache.read(provider) != null) continue;
       final selectedProvider = await _settings.getProvider();
       final changes = plan(
         builtIns: ModelCatalog.builtInModels(provider),

@@ -220,6 +220,29 @@ void main() {
     },
   );
 
+  test('Astra 6.3 caps Ultrafast and requires reasoning on OpenAI', () {
+    for (final speed in RequestSpeed.values) {
+      expect(
+        ModelCatalog.effectiveSpeed(
+          provider: AppDefaults.openAiProvider,
+          model: 'gpt-6.3-astra',
+          requested: speed,
+        ),
+        speed == RequestSpeed.ultrafast ? RequestSpeed.fast : speed,
+      );
+    }
+    for (final slug in ['gpt-6.3-astra', 'gpt-6.2-sol']) {
+      expect(
+        ModelCatalog.effectiveReasoning(
+          provider: AppDefaults.openAiProvider,
+          model: slug,
+          requested: ReasoningEffort.none,
+        ),
+        ReasoningEffort.low,
+      );
+    }
+  });
+
   test('successorOf maps each replaced slug', () {
     const successors = {
       'gpt-5.4-nano': 'gpt-6-luna',

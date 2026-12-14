@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
@@ -317,6 +319,145 @@ void main() {
     expect(find.textContaining('invalid_api_key'), findsNothing);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('provider_auth_failure_openrouter'), isNull);
+  });
+
+  testWidgets('opening settings discovers Astra without switching from Sol', (
+    tester,
+  ) async {
+    setupSettings(
+      provider: 'openai',
+      model: 'gpt-6.2-sol',
+      customModels: [
+        jsonEncode({'provider': 'openai', 'slug': 'gpt-6.2-sol'}),
+      ],
+    );
+    await http.runWithClient(
+      () => pumpSettings(tester),
+      () => MockClient(
+        (request) async => http.Response(
+          '{"data":[{"id":"gpt-6.2-sol"},{"id":"gpt-6.3-astra"}]}',
+          200,
+        ),
+      ),
+    );
+    const pickerKey = Key('apiProvider-modelPicker');
+    final picker = tester.widget<AppPopupSelect<String>>(find.byKey(pickerKey));
+    expect(picker.value, 'openai::gpt-6.2-sol');
+    expect(
+      picker.options.where((entry) => entry.label == 'gpt-6.2-sol'),
+      hasLength(1),
+    );
+    expect(
+      find.byKey(const Key('apiProvider-editModel-openai-gpt-6.2-sol')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(pickerKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('gpt-6.3-astra').last);
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('openai_model'), 'gpt-6.3-astra');
+    expect(prefs.getString('api_provider'), 'openai');
+  });
+
+  testWidgets('manual refresh updates each provider independently', (
+    tester,
+  ) async {
+    setupSettings(provider: 'openai', model: 'gpt-6-astra');
+    secureValues[AppDefaults.anthropicProvider] = 'anthropic-key';
+    var manual = false;
+    final hosts = <String>[];
+    await http.runWithClient(
+      () async {
+        await pumpSettings(tester);
+        manual = true;
+        await tapRowAction(tester, const Key('apiProvider-refreshModels'));
+      },
+      () => MockClient((request) async {
+        final host = request.url.host;
+        if (manual) hosts.add(host);
+        if (host == 'api.openai.com') {
+          final id = manual ? 'gpt-6.3-astra' : 'gpt-6-astra';
+          return http.Response('{"data":[{"id":"$id"}]}', 200);
+        }
+        if (manual) return http.Response('offline', 503);
+        return http.Response(
+          '{"data":[{"id":"claude-opus-5-6"}],"has_more":false}',
+          200,
+        );
+      }),
+    );
+    expect(hosts, unorderedEquals(['api.openai.com', 'api.anthropic.com']));
+    expect(
+      find.text('Could not refresh models for Anthropic.'),
+      findsOneWidget,
+    );
+    final picker = tester.widget<AppPopupSelect<String>>(
+      find.byKey(const Key('apiProvider-modelPicker')),
+    );
+    expect(picker.value, 'openai::gpt-6-astra');
+    expect(
+      picker.options.map((entry) => entry.label),
+      containsAll([
+        'gpt-6.3-astra',
+        'gpt-6-astra',
+        'claude-opus-5-6',
+      ]),
+    );
+    const slug = 'openai-gpt-6.3-astra';
+    expect(find.byKey(const Key('apiProvider-editModel-$slug')), findsNothing);
+    expect(
+      find.byKey(const Key('apiProvider-deleteModel-$slug')),
+      findsNothing,
+    );
+    await tapRowAction(tester, const Key('apiProvider-visibility-$slug'));
+    expect(
+      tester
+          .widget<AppPopupSelect<String>>(
+            find.byKey(const Key('apiProvider-modelPicker')),
+          )
+          .options
+          .map((entry) => entry.label),
+      isNot(contains('gpt-6.3-astra')),
+    );
+  });
+
+  testWidgets('saving a replacement key bypasses a fresh list', (tester) async {
+    setupSettings();
+    final keys = <String?>[];
+    await http.runWithClient(
+      () async {
+        await pumpSettings(tester);
+        await tapRowAction(tester, const Key('apiProvider-keyButton-openai'));
+        await tester.enterText(
+          find.byKey(const Key('apiProvider-keyDialogField')),
+          'replacement-key',
+        );
+        await tester.tap(find.byKey(const Key('apiProvider-saveKey')));
+        await tester.pumpAndSettle();
+      },
+      () => MockClient((request) async {
+        keys.add(request.headers['Authorization']);
+        final id = keys.length == 1 ? 'gpt-6-astra' : 'gpt-6.3-astra';
+        return http.Response('{"data":[{"id":"$id"}]}', 200);
+      }),
+    );
+    expect(keys, ['Bearer openai-key', 'Bearer replacement-key']);
+    expect(
+      find.byKey(const Key('apiProvider-visibility-openai-gpt-6.3-astra')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('manual refresh is disabled without a direct provider key', (
+    tester,
+  ) async {
+    setupSettings(openAiKey: '');
+    await pumpSettings(tester);
+    final button = tester.widget<IconButton>(
+      find.byKey(const Key('apiProvider-refreshModels')),
+    );
+    expect(button.onPressed, isNull);
   });
 
   testWidgets('picking a model selects its provider and persists both', (

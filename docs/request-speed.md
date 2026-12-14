@@ -37,10 +37,14 @@ switching to `gpt-6.1-sol` uses Ultrafast.
 Fast mode on `claude-opus-5-5` is generally available. On Claude Opus 5 and
 Opus 4.8, which can be added as manual models, it is a research preview.
 
-## Manually added models and providers
+## Discovered and manually added models
 
-- Models added to the built-in OpenAI provider receive the chosen level
-  unchanged. If a model rejects that tier, its provider error is shown.
+- [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
+  runs at Fast when Ultrafast is selected. This applies whether the picker
+  discovered the model or you added it manually.
+- OpenAI's model list omits speed tiers. Other OpenAI models without known
+  limits receive the chosen level. If a model rejects that tier, its provider
+  error is shown.
 - Models added to the built-in Anthropic provider receive the chosen level,
   with Ultrafast sent as Fast.
 - OpenRouter and custom providers always use Standard. Their Speed control
