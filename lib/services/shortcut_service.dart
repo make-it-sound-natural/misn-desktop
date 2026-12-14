@@ -97,8 +97,7 @@ class ShortcutService {
   Future<void> loadAndSyncSettings() async {
     final settings = SettingsService();
 
-    // Load and sync provider
-    final provider = await settings.getProvider();
+    final (:provider, :model) = await settings.activeSelection();
     await setProvider(provider);
 
     // Load and sync API key
@@ -125,8 +124,6 @@ class ShortcutService {
       await setContext(context);
     }
 
-    // Load and sync model
-    final model = await settings.getModel();
     await setModel(provider: provider, model: model);
 
     final providerCatalog = ProviderCatalogService();

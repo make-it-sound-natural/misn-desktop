@@ -246,7 +246,7 @@
   "@onboardingProviderTitle": {
     "description": "Onboarding provider setup step title"
   },
-  "onboardingProviderDescription": "OpenRouter و google/gemini-3-flash-preview محددان افتراضيًا. أضف مفتاح API في الإعدادات عندما تكون جاهزًا.",
+  "onboardingProviderDescription": "يمكنك إكمال الإعداد دون مزوّد ذكاء اصطناعي. عندما تكون جاهزًا، أضف مفتاح API واختر نموذجًا في الإعدادات. إذا كنت تستخدم OpenRouter، فأضف نموذجًا أولًا.",
   "@onboardingProviderDescription": {
     "description": "Onboarding provider setup step description"
   },

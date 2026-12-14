@@ -318,7 +318,53 @@ void main() {
           );
     });
 
-    testWidgets('hides banner when OpenRouter provider has a key', (
+    testWidgets('shows setup until a model is selected even with a key', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        'target_profile_selection_confirmed': true,
+        'target_profile_selected_id': 'americanEnglish',
+        'openrouter_api_key': 'openrouter-key',
+      });
+      await pumpHomeScreen(tester);
+      expect(
+        find.text('Provider setup required for corrections'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+      'Process opens Settings without submitting an unconfigured rewrite',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({
+          'target_profile_selection_confirmed': true,
+          'target_profile_selected_id': 'americanEnglish',
+        });
+        final calls = <String>[];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+              const MethodChannel(MethodChannelMethods.channelName),
+              (call) async {
+                calls.add(call.method);
+                return null;
+              },
+            );
+        await pumpHomeScreen(tester);
+        await tester.tap(find.byTooltip('Close').first);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).first, 'Original text');
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('rewrite-process')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('apiProvider-modelPicker')),
+          findsOneWidget,
+        );
+        expect(calls, isNot(contains(MethodChannelMethods.generateVariants)));
+      },
+    );
+
+    testWidgets('hides banner when OpenRouter has a key and selected model', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({
@@ -327,6 +373,8 @@ void main() {
         'api_provider': 'openrouter',
         'openai_api_key': '',
         'openrouter_api_key': 'openrouter-key',
+        'openai_model': 'acme/writer',
+        'llm_custom_models': ['{"provider":"openrouter","slug":"acme/writer"}'],
       });
 
       await pumpHomeScreen(tester);
@@ -365,6 +413,8 @@ void main() {
         'api_provider': 'openai',
         'openai_api_key': '',
         'openrouter_api_key': 'openrouter-key',
+        'openai_model': 'acme/writer',
+        'llm_custom_models': ['{"provider":"openrouter","slug":"acme/writer"}'],
       });
 
       await pumpHomeScreen(tester);
@@ -431,6 +481,8 @@ Formal output.
         'target_profile_selected_id': 'americanEnglish',
         'api_provider': 'openrouter',
         'openrouter_api_key': 'openrouter-key',
+        'openai_model': 'acme/writer',
+        'llm_custom_models': ['{"provider":"openrouter","slug":"acme/writer"}'],
         'default_variant': 'Formal',
       });
     });
@@ -837,6 +889,8 @@ Formal output.
         'target_profile_selected_id': 'americanEnglish',
         'api_provider': 'openrouter',
         'openrouter_api_key': 'openrouter-key',
+        'openai_model': 'acme/writer',
+        'llm_custom_models': ['{"provider":"openrouter","slug":"acme/writer"}'],
         'default_variant': 'Balanced',
       });
     });
@@ -1043,6 +1097,9 @@ Late output from a cancelled run.
         'target_profile_selection_confirmed': true,
         'target_profile_selected_id': 'americanEnglish',
         'api_provider': 'openrouter',
+        'openrouter_api_key': 'rejected-key',
+        'openai_model': 'acme/writer',
+        'llm_custom_models': ['{"provider":"openrouter","slug":"acme/writer"}'],
         'provider_auth_failure_openrouter': jsonEncode({
           'provider': 'openrouter',
           'message': 'Invalid API key',
@@ -1244,6 +1301,10 @@ Late output from a cancelled run.
       SharedPreferences.setMockInitialValues({
         'target_profile_selection_confirmed': true,
         'target_profile_selected_id': 'americanEnglish',
+        'api_provider': 'openrouter',
+        'openrouter_api_key': 'router-key',
+        'openai_model': 'acme/writer',
+        'llm_custom_models': ['{"provider":"openrouter","slug":"acme/writer"}'],
       });
       final completer = Completer<String>();
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

@@ -246,7 +246,7 @@
   "@onboardingProviderTitle": {
     "description": "Onboarding provider setup step title"
   },
-  "onboardingProviderDescription": "OpenRouter et google/gemini-3-flash-preview sont sélectionnés par défaut. Ajoutez votre clé API dans les réglages quand vous êtes prêt.",
+  "onboardingProviderDescription": "Vous pouvez terminer la configuration sans fournisseur d’IA. Quand vous le souhaitez, ajoutez votre clé API et choisissez un modèle dans les réglages. Pour OpenRouter, ajoutez d’abord un modèle.",
   "@onboardingProviderDescription": {
     "description": "Onboarding provider setup step description"
   },

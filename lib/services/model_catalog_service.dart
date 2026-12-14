@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/model_catalog.dart';
 import 'package:make_it_sound_natural/models/catalog_validation_reason.dart';
 import 'package:make_it_sound_natural/models/llm_model_entry.dart';
@@ -113,26 +114,18 @@ class ModelCatalogService {
   }
 
   /// Resolves the saved choice against the same snapshot the picker renders.
-  /// A fallback to another provider must also change the request destination.
+  /// Losing the selected model must never redirect a rewrite.
   static ({String provider, String model}) resolveSelection({
     required String provider,
     required String model,
     required Map<String, List<LlmModelEntry>> modelsByProvider,
   }) {
-    final preferred = modelsByProvider[provider] ?? const <LlmModelEntry>[];
-    final visible = preferred.where((entry) => !entry.isHidden);
-    if (visible.any((entry) => entry.slug == model)) {
+    final models = modelsByProvider[provider];
+    if (models != null &&
+        models.any((entry) => !entry.isHidden && entry.slug == model)) {
       return (provider: provider, model: model);
     }
-    final fallback =
-        visible.firstOrNull ??
-        modelsByProvider.values
-            .expand((entries) => entries)
-            .where((entry) => !entry.isHidden)
-            .firstOrNull;
-    return fallback == null
-        ? (provider: provider, model: '')
-        : (provider: fallback.provider, model: fallback.slug);
+    return (provider: AppDefaults.apiProvider, model: AppDefaults.model);
   }
 
   /// Adds a user-managed model.

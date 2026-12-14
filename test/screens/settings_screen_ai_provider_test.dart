@@ -28,7 +28,9 @@ void main() {
     String openRouterKey = 'openrouter-key',
     String customProviderKey = 'custom-key',
     List<String> customProviders = const [],
-    List<String> customModels = const [],
+    List<String> customModels = const [
+      '{"provider":"openrouter","slug":"google/gemini-3-flash-preview"}',
+    ],
     List<String> hiddenModels = const [],
     String requestSpeed = 'standard',
   }) {
@@ -253,14 +255,23 @@ void main() {
     expect(find.byKey(const Key('apiProvider-providerSelector')), findsNothing);
   });
 
-  testWidgets('defaults a clean install to OpenRouter and Gemini flash', (
+  testWidgets('leaves a clean install unconfigured with keys available', (
     tester,
   ) async {
-    setupSettings(provider: null, model: null);
+    setupSettings(provider: null, model: null, customModels: const []);
     await pumpSettings(tester);
 
     final picker = modelPicker(tester);
-    expect(picker.value, '${AppDefaults.apiProvider}::${AppDefaults.model}');
+    expect(picker.value, isNull);
+    expect(find.text('Select AI model'), findsOneWidget);
+    expect(
+      picker.options.map((entry) => entry.label),
+      isNot(contains('OpenRouter')),
+    );
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.containsKey('api_provider'), isFalse);
+    expect(prefs.containsKey('openai_model'), isFalse);
+    expect(find.byKey(const Key('apiProvider-speedPicker')), findsNothing);
   });
 
   testWidgets('provider rows show key status inline', (tester) async {
@@ -313,6 +324,9 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'api_provider': 'openrouter',
       'openai_model': 'google/gemini-3-flash-preview',
+      'llm_custom_models': [
+        '{"provider":"openrouter","slug":"google/gemini-3-flash-preview"}',
+      ],
       'target_profile_selection_confirmed': true,
       'target_profile_selected_id': 'americanEnglish',
       'provider_auth_failure_openrouter': jsonEncode({
@@ -441,7 +455,7 @@ void main() {
     );
     const eye = Key('apiProvider-visibility-openai-gpt-6-astra');
     await tapRowAction(tester, eye);
-    expect(modelPicker(tester).value, 'openai::gpt-6.3-astra');
+    expect(modelPicker(tester).value, isNull);
     expect(find.byKey(eye), findsNothing);
   });
 
@@ -508,7 +522,7 @@ void main() {
     ),
   ]) {
     testWidgets(
-      'hiding the active $provider version preserves bundled family priority',
+      'hiding the active $provider model requires a new choice',
       (tester) async {
         setupSettings(provider: provider, model: active, openAiKey: '');
         secureValues[provider] = 'test-key';
@@ -526,9 +540,9 @@ void main() {
           tester,
           Key('apiProvider-visibility-$provider-$active'),
         );
-        expect(modelPicker(tester).value, '$provider::$fallback');
+        expect(modelPicker(tester).value, isNull);
         final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getString('openai_model'), fallback);
+        expect(prefs.getString('openai_model'), isEmpty);
       },
     );
   }
@@ -764,16 +778,24 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(find.text('TokenGuard'), findsNothing);
     expect(prefs.getStringList('llm_custom_models') ?? const [], isEmpty);
-    // The picker re-points at a model that still exists.
-    expect(prefs.getString('openai_model'), isNot('acme/custom-writer-1'));
-    expect(prefs.getString('openai_model'), isNotEmpty);
+    expect(prefs.getString('api_provider'), isEmpty);
+    expect(prefs.getString('openai_model'), isEmpty);
+    expect(modelPicker(tester).value, isNull);
   });
 
   testWidgets('adds a model through the shared dialog', (tester) async {
-    setupSettings();
+    setupSettings(provider: null, model: null, customModels: const []);
     await pumpSettings(tester);
 
     await openAddModelDialog(tester);
+    final providerPicker = find.byKey(
+      const Key('apiProvider-modelDialogProvider'),
+    );
+    expect(tester.widget<AppPopupSelect<String>>(providerPicker).value, isNull);
+    await tester.tap(providerPicker);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OpenRouter').last);
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('apiProvider-modelDialogSlug')),
       'openai/gpt-test',
@@ -786,12 +808,20 @@ void main() {
       prefs.getStringList('llm_custom_models')!.single,
       contains('"slug":"openai/gpt-test"'),
     );
+    expect(modelPicker(tester).value, isNull);
+    await tester.tap(find.byKey(const Key('apiProvider-modelPicker')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('openai/gpt-test').last);
+    await tester.pumpAndSettle();
+    expect(prefs.getString('api_provider'), 'openrouter');
+    expect(prefs.getString('openai_model'), 'openai/gpt-test');
   });
 
   testWidgets('blocks a duplicate slug within the same provider', (
     tester,
   ) async {
     setupSettings(
+      model: 'acme/writer',
       customModels: [
         jsonEncode({
           'provider': 'openrouter',
@@ -819,6 +849,7 @@ void main() {
 
   testWidgets('deletes a custom model after confirmation', (tester) async {
     setupSettings(
+      model: 'acme/writer',
       customModels: [
         jsonEncode({
           'provider': 'openrouter',
@@ -858,7 +889,7 @@ void main() {
   });
 
   testWidgets('keeps at least one model visible', (tester) async {
-    // Every model hidden except the single remaining OpenRouter built-in.
+    // Only the migrated OpenRouter model is visible.
     setupSettings(
       hiddenModels: const [
         'openai::gpt-6-luna',
@@ -907,74 +938,35 @@ void main() {
   });
 
   group('stale persisted selection', () {
-    // Regression: these three fallbacks ship in `_resolveSelection`, and the
-    // suite lost their coverage when this screen was restructured. A stale
-    // save must repair itself rather than leave the picker blank.
-    testWidgets('falls back when the stored model is gone', (tester) async {
-      setupSettings(model: 'removed/model');
-      await pumpSettings(tester);
-
-      final picker = modelPicker(tester);
-      expect(picker.value, 'openrouter::google/gemini-3-flash-preview');
-
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('openai_model'), 'google/gemini-3-flash-preview');
-    });
-
-    testWidgets('falls back when the stored model is hidden', (tester) async {
-      // OpenRouter ships exactly one built-in model, so hiding it leaves that
-      // provider with nothing visible and the fallback has to cross providers.
-      setupSettings(
-        hiddenModels: const ['openrouter::google/gemini-3-flash-preview'],
-      );
-      await pumpSettings(tester);
-
-      final picker = modelPicker(tester);
-      expect(picker.value, 'openai::gpt-6-luna');
-
-      // The provider must travel with the model it fell back to.
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('api_provider'), 'openai');
-      expect(prefs.getString('openai_model'), 'gpt-6-luna');
-    });
-
-    testWidgets('keeps the provider when the same provider still has one', (
-      tester,
-    ) async {
-      setupSettings(
-        provider: 'openai',
-        model: 'gpt-6.1-terra',
-        hiddenModels: const ['openai::gpt-6.1-terra'],
-      );
-      await pumpSettings(tester);
-
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('api_provider'), 'openai');
-      expect(prefs.getString('openai_model'), 'gpt-6-luna');
-    });
-
-    testWidgets('falls back when the stored provider is gone', (tester) async {
-      setupSettings(provider: 'gone');
-      await pumpSettings(tester);
-
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('api_provider'), AppDefaults.apiProvider);
-    });
-
-    testWidgets('never persists a model from another provider', (
-      tester,
-    ) async {
-      // `_resolveSelection` may cross providers to find a visible model; when
-      // it does, the provider it writes must be that model's owner.
-      setupSettings(provider: 'openai', model: 'removed/model');
-      await pumpSettings(tester);
-
-      final prefs = await SharedPreferences.getInstance();
-      final provider = prefs.getString('api_provider')!;
-      final model = prefs.getString('openai_model')!;
-      final picker = modelPicker(tester);
-      expect(picker.value, '$provider::$model');
-    });
+    for (final (provider, model) in [
+      ('gone', 'acme/writer'),
+      ('openrouter', 'removed/model'),
+      ('openai', 'gpt-6.1-terra'),
+    ]) {
+      testWidgets('clears an unavailable $provider model on both sides', (
+        tester,
+      ) async {
+        setupSettings(
+          provider: provider,
+          model: model,
+          hiddenModels: const ['openai::gpt-6.1-terra'],
+        );
+        await pumpSettings(tester);
+        expect(modelPicker(tester).value, isNull);
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString('api_provider'), isEmpty);
+        expect(prefs.getString('openai_model'), isEmpty);
+        for (final method in [
+          MethodChannelMethods.setProvider,
+          MethodChannelMethods.setModel,
+        ]) {
+          expect(
+            methodCalls.lastWhere((call) => call.method == method).arguments,
+            '',
+          );
+        }
+      });
+    }
   });
 
   testWidgets('picking a model pushes the pair to the native side', (

@@ -54,7 +54,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     onError: _handleShortcutError,
   );
 
-  bool _isApiKeyMissing = false;
+  bool? _providerReady;
+  bool _setupDismissed = false;
   bool _isWindowVisible = true;
 
   /// Bumped whenever a run starts or is cancelled, so a reply that arrives
@@ -73,7 +74,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     HardwareKeyboard.instance.addHandler(_handleGlobalKeyEvent);
     unawaited(_loadContext());
-    unawaited(_checkApiKey());
+    unawaited(_checkProviderSetup());
     unawaited(_loadAutoApplyVariant());
     unawaited(_loadShortcut());
     _listeners.start();
@@ -139,10 +140,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await ShortcutService().setDefaultVariant(variant);
   }
 
-  Future<void> _checkApiKey() async {
-    final hasApiKey = await _settingsService.hasReadyActiveProviderForRewrite();
+  Future<void> _checkProviderSetup() async {
+    final ready = await _settingsService.hasReadyActiveProviderForRewrite();
     if (mounted) {
-      setState(() => _isApiKeyMissing = !hasApiKey);
+      setState(() {
+        _providerReady = ready;
+        _setupDismissed = false;
+      });
     }
   }
 
@@ -290,6 +294,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final text = _textToImproveController.text.trim();
     if (text.isEmpty) return;
 
+    if (_providerReady != true) {
+      _openSettings();
+      return;
+    }
     _lastSubmittedText = text;
     final generation = ++_processGeneration;
     final requestStart = DateTime.now().toUtc();
@@ -496,10 +504,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     children: [
                       Expanded(
                         child: SourcePanel(
-                          isApiKeyMissing: _isApiKeyMissing,
+                          isApiKeyMissing:
+                              _providerReady == false && !_setupDismissed,
                           onConfigureApiKey: _openSettings,
                           onDismissApiKey: () =>
-                              setState(() => _isApiKeyMissing = false),
+                              setState(() => _setupDismissed = true),
                           textController: _textToImproveController,
                           contextController: _contextController,
                           isProcessing: _flow.isProcessing,
@@ -539,6 +548,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _openSettings() {
+    if (ModalRoute.of(context)?.isCurrent != true) return;
     unawaited(
       Navigator.push(
         context,
@@ -549,7 +559,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           reverseTransitionDuration: Duration.zero,
         ),
       ).then((_) {
-        unawaited(_checkApiKey());
+        _providerReady = null;
+        unawaited(_checkProviderSetup());
         unawaited(_loadAutoApplyVariant());
         unawaited(_loadShortcut());
       }),

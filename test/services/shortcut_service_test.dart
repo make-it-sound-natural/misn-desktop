@@ -468,6 +468,22 @@ void main() {
       },
     );
 
+    test('syncs no destination when the saved model is unavailable', () async {
+      for (final saved in [
+        <String, String>{},
+        {
+          'api_provider': 'openrouter',
+          'openai_model': 'removed/model',
+        },
+      ]) {
+        SharedPreferences.setMockInitialValues(saved);
+        methodCalls.clear();
+        await ShortcutService().loadAndSyncSettings();
+        expect(argumentOf(MethodChannelMethods.setProvider), isEmpty);
+        expect(argumentOf(MethodChannelMethods.setModel), isEmpty);
+      }
+    });
+
     test('loadAndSyncSettings sends the effective speed once', () async {
       for (final savedSpeed in ['ultrafast', 'retired-tier']) {
         SharedPreferences.setMockInitialValues({

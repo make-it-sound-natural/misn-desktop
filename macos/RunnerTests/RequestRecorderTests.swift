@@ -48,7 +48,7 @@ final class RequestRecorderTests: XCTestCase {
         XCTAssertEqual(
             record["request"] as? [String: String],
             [
-                "provider": AppDefaults.apiProvider,
+                "provider": AppDefaults.openAiProvider,
                 "model": "example",
                 "reasoningEffort": "medium",
                 "requestSpeed": "fast",
@@ -343,7 +343,7 @@ final class RequestRecorderTests: XCTestCase {
     ) -> RecordedRequest {
         RecordedRequest(
             origin: origin,
-            provider: AppDefaults.apiProvider,
+            provider: AppDefaults.openAiProvider,
             model: "example",
             reasoningEffort: .medium,
             requestSpeed: .fast,

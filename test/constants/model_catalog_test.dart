@@ -12,7 +12,7 @@ void main() {
       'gpt-6.1-sol',
       'gpt-6-astra',
     ],
-    AppDefaults.openRouterProvider: ['google/gemini-3-flash-preview'],
+    AppDefaults.openRouterProvider: <String>[],
     AppDefaults.anthropicProvider: [
       'claude-haiku-5-5',
       'claude-sonnet-5-5',
@@ -43,7 +43,7 @@ void main() {
         provider.value,
       );
     }
-    expect(ModelCatalog.models, hasLength(8));
+    expect(ModelCatalog.models, hasLength(7));
     expect(
       () => ModelCatalog.builtInModels(AppDefaults.openAiProvider).clear(),
       throwsUnsupportedError,

@@ -9,6 +9,7 @@ import 'package:make_it_sound_natural/models/appearance_preferences.dart';
 import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
+import 'package:make_it_sound_natural/services/model_catalog_service.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -29,11 +30,94 @@ void main() {
           .setMockMethodCallHandler(channel, null);
     });
 
+    group('OpenRouter upgrade', () {
+      const provider = AppDefaults.openRouterProvider;
+      const preview = 'google/gemini-3-flash-preview';
+      const catalog = ModelCatalogService();
+      final settings = SettingsService();
+
+      for (final explicit in [true, false]) {
+        test(
+          'preserves a ${explicit ? "saved" : "key-only"} selection once',
+          () async {
+            SharedPreferences.setMockInitialValues({
+              'settings_schema_version': 3,
+              if (explicit) 'api_provider': provider,
+              if (explicit) 'openai_model': preview,
+              'openrouter_api_key': 'router-key',
+              'llm_custom_models': [
+                '{"provider":"openrouter","slug":"other/model"}',
+              ],
+            });
+            await settings.migrateIfNeeded();
+            expect(await settings.getProvider(), provider);
+            expect(await settings.getModel(), preview);
+            expect(await settings.hasReadyActiveProviderForRewrite(), isTrue);
+            expect(await catalog.customSlugs(provider), {
+              'other/model',
+              preview,
+            });
+            await catalog.deleteCustomModel(provider: provider, slug: preview);
+            await settings.migrateIfNeeded();
+            expect(await catalog.customSlugs(provider), {'other/model'});
+            expect(await settings.hasReadyActiveProviderForRewrite(), isFalse);
+          },
+        );
+      }
+
+      test(
+        'retries a key-only upgrade after Keychain access returns',
+        () async {
+          SharedPreferences.setMockInitialValues({
+            'settings_schema_version': 3,
+          });
+          var locked = true;
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(channel, (call) async {
+                if (locked) throw PlatformException(code: 'KEYCHAIN_ERROR');
+                return 'router-key';
+              });
+          await settings.migrateIfNeeded();
+          expect(await settings.getProvider(), isEmpty);
+          locked = false;
+          await settings.migrateIfNeeded();
+          expect(await settings.getProvider(), provider);
+          expect(await settings.getModel(), preview);
+        },
+      );
+
+      test('leaves a new install unconfigured even with a saved key', () async {
+        SharedPreferences.setMockInitialValues({'openrouter_api_key': 'key'});
+        await settings.migrateIfNeeded();
+        expect(await settings.getProvider(), isEmpty);
+        expect(await settings.getModel(), isEmpty);
+        expect(await catalog.allModels(provider), isEmpty);
+        expect(await settings.hasReadyActiveProviderForRewrite(), isFalse);
+      });
+
+      test(
+        'drops the hidden preview and keeps an unrelated selection',
+        () async {
+          SharedPreferences.setMockInitialValues({
+            'settings_schema_version': 3,
+            'api_provider': 'openai',
+            'openai_model': 'gpt-6-luna',
+            'llm_hidden_models': ['openrouter::$preview', 'openrouter::other'],
+          });
+          await settings.migrateIfNeeded();
+          expect(await catalog.allModels(provider), isEmpty);
+          expect(await catalog.hiddenSlugs(provider), {'other'});
+          expect(await settings.getProvider(), 'openai');
+          expect(await settings.getModel(), 'gpt-6-luna');
+        },
+      );
+    });
+
     test('uses centralized default settings when values are absent', () async {
       final service = SettingsService();
 
-      expect(AppDefaults.apiProvider, AppDefaults.openRouterProvider);
-      expect(AppDefaults.model, 'google/gemini-3-flash-preview');
+      expect(AppDefaults.apiProvider, isEmpty);
+      expect(AppDefaults.model, isEmpty);
       expect(await service.getProvider(), AppDefaults.apiProvider);
       expect(await service.getModel(), AppDefaults.model);
       expect(await service.getRequestSpeed(), AppDefaults.requestSpeed);
@@ -272,7 +356,7 @@ void main() {
         expect(await migrate({}), AccessibilityContextMode.field);
 
         final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getInt('settings_schema_version'), 3);
+        expect(prefs.getInt('settings_schema_version'), 4);
       });
 
       test('upgrade with screenshot off gets field', () async {
@@ -659,6 +743,7 @@ void main() {
       () async {
         SharedPreferences.setMockInitialValues({
           'api_provider': 'tokenguard',
+          'openai_model': 'kimi-k2.6',
           'llm_custom_models': [
             jsonEncode({
               'provider': 'tokenguard',

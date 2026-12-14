@@ -7,8 +7,8 @@ enum AppDefaults {
     /// filter on it.
     static let logSubsystem = "com.makeitsoundnatural.macos"
 
-    /// Provider used when none has been saved.
-    static let apiProvider = openAiProvider
+    /// No request destination until Flutter syncs an explicit selection.
+    static let apiProvider = ""
 
     /// Provider id for direct OpenAI requests.
     static let openAiProvider = "openai"

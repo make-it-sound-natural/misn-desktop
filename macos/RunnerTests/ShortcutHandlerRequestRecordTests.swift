@@ -63,7 +63,7 @@ final class ShortcutHandlerRequestRecordTests: XCTestCase {
     /// The empty key makes the service finish before making a network request.
     private var emptyKeyConfiguration: LLMService.Configuration {
         LLMService.Configuration(
-            provider: AppDefaults.apiProvider,
+            provider: AppDefaults.openAiProvider,
             apiKey: "",
             openRouterApiKey: "",
             customProviderApiKey: "",

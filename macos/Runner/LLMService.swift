@@ -233,6 +233,10 @@ class LLMService {
 
 extension LLMService {
     private func configurationError(for config: Configuration) -> String? {
+        if config.provider.isEmpty {
+            return "Choose a provider and model in Settings."
+        }
+
         if config.activeApiKey
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .isEmpty {

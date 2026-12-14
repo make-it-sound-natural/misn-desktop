@@ -117,9 +117,7 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
     };
 
     final resolved = ModelCatalogService.resolveSelection(
-      provider: modelsByProvider.containsKey(storedProvider)
-          ? storedProvider
-          : AppDefaults.apiProvider,
+      provider: storedProvider,
       model: storedModel,
       modelsByProvider: modelsByProvider,
     );
@@ -347,6 +345,10 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
             oldSlug: entry.slug,
             newSlug: result.slug,
           );
+          if (entry.provider == _selectedProvider &&
+              entry.slug == _selectedModel) {
+            await _persistSelection(entry.provider, result.slug);
+          }
         }
         await _loadSettings();
         if (!mounted) return;
@@ -438,16 +440,18 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
           subtitle: l10n.aiProviderSectionDescription,
           children: [
             _buildModelPickerRow(l10n),
-            const AppSettingsDivider(),
-            ReasoningEffortRow(
-              provider: _selectedProvider,
-              model: _selectedModel,
-            ),
-            const AppSettingsDivider(),
-            RequestSpeedRow(
-              provider: _selectedProvider,
-              model: _selectedModel,
-            ),
+            if (_selectedModel.isNotEmpty) ...[
+              const AppSettingsDivider(),
+              ReasoningEffortRow(
+                provider: _selectedProvider,
+                model: _selectedModel,
+              ),
+              const AppSettingsDivider(),
+              RequestSpeedRow(
+                provider: _selectedProvider,
+                model: _selectedModel,
+              ),
+            ],
           ],
         ),
         if (_activeAuthFailure != null) _buildAuthFailureNote(l10n),
@@ -509,7 +513,10 @@ class _ApiProviderSectionState extends State<ApiProviderSection> {
         ),
         child: AppPopupSelect<String>(
           key: const Key('apiProvider-modelPicker'),
-          value: '$_selectedProvider$_modelValueSeparator$_selectedModel',
+          value: _selectedModel.isEmpty
+              ? null
+              : '$_selectedProvider$_modelValueSeparator$_selectedModel',
+          placeholder: l10n.selectModelHelper,
           options: options,
           monospaceLabels: true,
           onChanged: (value) {

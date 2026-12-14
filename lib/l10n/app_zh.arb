@@ -246,7 +246,7 @@
   "@onboardingProviderTitle": {
     "description": "Onboarding provider setup step title"
   },
-  "onboardingProviderDescription": "默认选择 OpenRouter 和 google/gemini-3-flash-preview。准备好后可在设置中添加 API 密钥。",
+  "onboardingProviderDescription": "你可以先完成设置，稍后再在设置中添加 API 密钥并选择模型。如使用 OpenRouter，请先手动添加模型。",
   "@onboardingProviderDescription": {
     "description": "Onboarding provider setup step description"
   },

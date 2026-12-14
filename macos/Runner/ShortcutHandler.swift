@@ -197,6 +197,11 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     }
 
     private func captureAndProcessText() {
+        guard let bridge = methodChannelHandler else { return }
+        guard !bridge.getProvider().isEmpty, !bridge.getModel().isEmpty else {
+            bridge.sendOpenSettings()
+            return
+        }
         guard validateEditability() else { return }
         // Started before Cmd+C so the read overlaps the clipboard poll.
         let accessibilityCapture = startAccessibilityContextCapture()

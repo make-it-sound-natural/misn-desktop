@@ -30,11 +30,11 @@ class AppDefaults {
   /// Provider id for native Anthropic Messages API requests.
   static const String anthropicProvider = 'anthropic-messages';
 
-  /// Default API provider used when no provider has been saved.
-  static const String apiProvider = openRouterProvider;
+  /// Empty until a model and its provider are selected.
+  static const String apiProvider = '';
 
-  /// Default LLM model used when no model has been saved.
-  static const String model = 'google/gemini-3-flash-preview';
+  /// Empty until the user chooses a model.
+  static const String model = '';
 
   /// Default reasoning budget for rewrites.
   static const ReasoningEffort reasoningEffort = ReasoningEffort.low;

@@ -15,7 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Service for managing application settings persistence.
 class SettingsService {
   // Schema version for settings migration
-  static const int _currentSchemaVersion = 3;
+  static const int _currentSchemaVersion = 4;
   static const String _schemaVersionKey = 'settings_schema_version';
 
   static const String _apiKeyKey = 'openai_api_key';
@@ -51,7 +51,14 @@ class SettingsService {
     final storedVersion = prefs.getInt(_schemaVersionKey) ?? 0;
 
     if (storedVersion < _currentSchemaVersion) {
-      await _runMigrations(prefs, storedVersion);
+      try {
+        await _runMigrations(prefs, storedVersion);
+      } on PlatformException catch (error) {
+        // A locked Keychain should not prevent launch. Leave the schema
+        // version unchanged so the implicit selection can be retried.
+        if (error.code != 'KEYCHAIN_ERROR') rethrow;
+        return;
+      }
       await prefs.setInt(_schemaVersionKey, _currentSchemaVersion);
     }
   }
@@ -92,6 +99,39 @@ class SettingsService {
         prefs.getString(_providerKey) == AppDefaults.openAiProvider) {
       await prefs.setString(_requestSpeedKey, RequestSpeed.fast.name);
     }
+
+    if (fromVersion < 4) {
+      await _preserveOpenRouterSelection(prefs, fromVersion);
+    }
+  }
+
+  // Saving just a key used to activate OpenRouter without persisting either
+  // half of the selection. Only infer that choice on an existing install.
+  Future<void> _preserveOpenRouterSelection(
+    SharedPreferences prefs,
+    int fromVersion,
+  ) async {
+    const provider = AppDefaults.openRouterProvider;
+    const preview = 'google/gemini-3-flash-preview';
+    const catalog = ModelCatalogService();
+    final savedProvider = prefs.getString(_providerKey);
+    final savedModel = prefs.getString(_modelKey);
+    final custom = await catalog.customSlugs(provider);
+    if (!custom.contains(preview)) {
+      await catalog.forgetHiddenSlugs(provider: provider, slugs: {preview});
+    }
+    if (savedProvider != null && savedProvider != provider) return;
+    if (savedModel != null && savedModel != preview) return;
+    if (savedProvider == null &&
+        savedModel == null &&
+        (fromVersion == 0 || !await hasApiKey(provider))) {
+      return;
+    }
+    if (!custom.contains(preview)) {
+      await catalog.addCustomModel(provider: provider, slug: preview);
+    }
+    await setProvider(provider);
+    await setModel(preview);
   }
 
   /// Gets the stored OpenAI API key.
@@ -209,6 +249,7 @@ class SettingsService {
   /// Built-in providers keep their own keys; every other provider uses its
   /// custom provider key.
   Future<bool> hasApiKey(String provider) async {
+    if (provider.isEmpty) return false;
     final key = switch (provider) {
       AppDefaults.openRouterProvider => await getOpenRouterApiKey(),
       AppDefaults.openAiProvider => await getApiKey(),
@@ -218,16 +259,26 @@ class SettingsService {
     return key.trim().isNotEmpty;
   }
 
-  /// Returns whether the selected provider has key and visible model.
-  Future<bool> hasReadyActiveProviderForRewrite() async {
+  /// A hidden or removed selection must not reach native shortcuts on startup.
+  Future<({String provider, String model})> activeSelection() async {
     final provider = await getProvider();
-    if (!await hasApiKeyForActiveProvider()) return false;
-
+    final model = await getModel();
     final catalog = ModelCatalogService(
-      selection: (provider: provider, model: await getModel()),
+      selection: (provider: provider, model: model),
     );
-    final visibleModels = await catalog.visibleModelSlugs(provider);
-    return visibleModels.isNotEmpty;
+    return ModelCatalogService.resolveSelection(
+      provider: provider,
+      model: model,
+      modelsByProvider: {
+        if (provider.isNotEmpty) provider: await catalog.allModels(provider),
+      },
+    );
+  }
+
+  /// Whether the selected model is visible and its provider has a key.
+  Future<bool> hasReadyActiveProviderForRewrite() async {
+    final selection = await activeSelection();
+    return hasApiKey(selection.provider);
   }
 
   /// Records non-secret auth-failure metadata for a provider.
