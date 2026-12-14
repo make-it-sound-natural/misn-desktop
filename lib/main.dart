@@ -38,18 +38,12 @@ void main() async {
   await settingsService.migrateIfNeeded();
   await ModelCatalogMigration().run();
 
-  // Initialize macOS window styling for translucency
+  // Let AppWindowHeader extend into the macOS titlebar.
   if (Platform.isMacOS) {
     await WindowManipulator.initialize();
     await WindowManipulator.hideTitle();
     await WindowManipulator.makeTitlebarTransparent();
     await WindowManipulator.enableFullSizeContentView();
-    await WindowManipulator.addVisualEffectSubview(
-      VisualEffectSubviewProperties(
-        material: NSVisualEffectViewMaterial.underWindowBackground,
-        state: NSVisualEffectViewState.followsWindowActiveState,
-      ),
-    );
   }
 
   // Initialize shortcut service and load saved settings

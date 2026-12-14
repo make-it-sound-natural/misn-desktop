@@ -279,6 +279,14 @@ business rules that belong in shared Dart unless required for OS integration.
 
 ### Testing
 
+- When a regression test fails, fix the production code.
+- You MUST NOT modify test expectations, widen tolerances, replace baselines,
+  skip tests, or remove coverage to accommodate a change in production
+  behavior without explicit human approval.
+- If the expected behavior needs to change, explain the current and proposed
+  behavior and ask for approval before modifying the tests.
+- Adding new regression tests is encouraged. Verify that they fail before
+  the fix and pass unchanged afterward.
 - **Dart**: tests under `test/`; use `flutter_test`; Arrange-Act-Assert.
 - **Native**: `macos/RunnerTests/` — XCTest; `@testable import` the app module
   (e.g. `Make_It_Sound_Natural`).

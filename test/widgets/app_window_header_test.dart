@@ -66,7 +66,7 @@ void main() {
     }
   });
 
-  testWidgets('is transparent so the window material shows through', (
+  testWidgets('lets the scaffold background show through and draws a divider', (
     tester,
   ) async {
     await pumpHeader(tester, width: 1_200);
