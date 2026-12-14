@@ -7,6 +7,26 @@
         <language>en</language>
 
     <item>
+        <title>Nightly 1.2.0-nightly.20261214.3</title>
+        <pubDate>Mon, 14 Dec 2026 23:09:44 GMT</pubDate>
+        <sparkle:version>2026121403</sparkle:version>
+        <sparkle:shortVersionString>1.2.0-nightly.20261214.3</sparkle:shortVersionString>
+        <sparkle:minimumSystemVersion>10.15</sparkle:minimumSystemVersion>
+        <description><![CDATA[
+            <h2>What's Changed</h2>
+            <ul>
+            <li>Nightly build. Not for production use.</li>
+            </ul>
+        ]]></description>
+        <enclosure
+            url="https://github.com/make-it-sound-natural/misn-desktop/releases/download/v1.2.0-nightly.20261214.3/MakeItSoundNaturalNightly-1.2.0-nightly.20261214.3.dmg"
+            sparkle:edSignature="+attgwQQCyO4S2K4z+X1KkpUAcXeBwOZj33k7QQ9iDBBoHnppv8nq02NM0w6K2bssx2xYckAgKU+QQS/1hqQDQ=="
+            length="12761787"
+            type="application/octet-stream"/>
+    </item>
+
+
+    <item>
         <title>Nightly 1.2.0-nightly.20261214.2</title>
         <pubDate>Mon, 14 Dec 2026 19:37:10 GMT</pubDate>
         <sparkle:version>2026121402</sparkle:version>
