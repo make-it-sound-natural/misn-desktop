@@ -47,10 +47,6 @@ class ContextCapturer {
             completion: { [weak self] captureResult in
                 guard let self = self else { return }
 
-                if let old = captureResult.previousContent {
-                    ClipboardService.restore(old)
-                }
-
                 guard let selectedText = captureResult.text, !selectedText.isEmpty else {
                     self.delegate?.contextCapturer(self, didFailWithError: "No text selected or copy failed")
                     StatusBubble.shared.hide()

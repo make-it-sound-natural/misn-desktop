@@ -38,7 +38,6 @@ final class ShortcutHandlerRequestRecordTests: XCTestCase {
             selectedText: "Check the draft.",
             defaultVariant: AppDefaults.variant,
             config: emptyKeyConfiguration,
-            previousClipboard: nil,
             capture: capture
         )
 

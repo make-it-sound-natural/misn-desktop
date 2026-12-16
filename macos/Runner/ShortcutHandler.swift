@@ -259,7 +259,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                 guard let self = self else { return }
 
                 guard let selectedText = captureResult.text, !selectedText.isEmpty else {
-                    self.handleCaptureFailure(captureResult.previousContent)
+                    self.handleCaptureFailure()
                     return
                 }
 
@@ -273,10 +273,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                     let message = "Choose a target language before rewriting."
                     self.methodChannelHandler?.sendError(message)
                     self.methodChannelHandler?.sendOpenSettings()
-                    self.handleLlmFailure(
-                        previousClipboard: captureResult.previousContent,
-                        message: message
-                    )
+                    self.handleLlmFailure(message: message)
                     return
                 }
 
@@ -312,7 +309,6 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                         selectedText: selectedText,
                         defaultVariant: defaultVariant,
                         config: request,
-                        previousClipboard: captureResult.previousContent,
                         capture: collected.capture
                     )
                 }
@@ -325,7 +321,6 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         selectedText: String,
         defaultVariant: String,
         config: LLMService.Configuration,
-        previousClipboard: String?,
         capture: RequestCapture?
     ) {
         shortcutLlmInvocationActive = true
@@ -348,17 +343,13 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                     // The service finished this record without an error.
                     record?.finish(content: fullContent, error: message)
                 }
-                self.handleLlmFailure(
-                    previousClipboard: previousClipboard,
-                    message: message
-                )
+                self.handleLlmFailure(message: message)
                 return
             }
 
             let processingContext = VariantHandler.ProcessingContext(
                 fullContent: fullContent,
                 correctedText: variant,
-                previousClipboard: previousClipboard,
                 lastActiveAppBundleId: self.lastActiveAppBundleId,
                 simulateKeyPress: { keyCode, flags in
                     self.simulateKeyPress(keyCode: keyCode, flags: flags)
@@ -373,27 +364,21 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         }
     }
 
-    private func handleCaptureFailure(_ previousClipboard: String?) {
+    private func handleCaptureFailure() {
         appLog.log("Error: No text selected or copy failed")
         methodChannelHandler?.sendError("No text selected or copy failed")
         DispatchQueue.main.async {
             self.statusBubble.hide()
         }
-        if let old = previousClipboard {
-            ClipboardService.restore(old)
-        }
     }
 
     /// LLM or network failure after text was captured (not a capture failure).
     /// `sendError` was already sent from `LLMServiceDelegate`.
-    private func handleLlmFailure(previousClipboard: String?, message: String) {
+    private func handleLlmFailure(message: String) {
         appLog.log("LLM request failed")
         appLog.debugOnly("LLM request failed: \(message)")
         DispatchQueue.main.async {
             self.statusBubble.updateState(.error(message: message))
-        }
-        if let old = previousClipboard {
-            ClipboardService.restore(old)
         }
     }
 

@@ -6,21 +6,36 @@ class VariantHandler {
     struct ProcessingContext {
         let fullContent: String?
         let correctedText: String?
-        let previousClipboard: String?
         let lastActiveAppBundleId: String?
         let simulateKeyPress: (CGKeyCode, CGEventFlags) -> Void
         let log: (String) -> Void
     }
 
+    private let pasteboard: NSPasteboard
+    private let statusBubble: StatusBubbleControlling
+    private let pasteDelayMicroseconds: useconds_t
+    private let restoreDelaySeconds: TimeInterval
+
     weak var delegate: VariantHandlerDelegate?
+
+    init(
+        pasteboard: NSPasteboard = .general,
+        statusBubble: StatusBubbleControlling = StatusBubble.shared,
+        pasteDelayMicroseconds: useconds_t = 50_000,
+        restoreDelaySeconds: TimeInterval = 0.6
+    ) {
+        self.pasteboard = pasteboard
+        self.statusBubble = statusBubble
+        self.pasteDelayMicroseconds = pasteDelayMicroseconds
+        self.restoreDelaySeconds = restoreDelaySeconds
+    }
 
     func handleProcessingResult(_ context: ProcessingContext) {
         let fullContent = context.fullContent
         let correctedText = context.correctedText
-        let previousClipboard = context.previousClipboard
         let log = context.log
         guard let correctedText = correctedText, let fullContent = fullContent else {
-            handleFailure(previousClipboard, log: log)
+            handleFailure(log: log)
             return
         }
 
@@ -28,33 +43,29 @@ class VariantHandler {
         delegate?.variantHandler(self, didGenerateVariants: fullContent)
 
         if checkWindowChanged(context.lastActiveAppBundleId, log: log) {
-            handleWindowChanged(previousClipboard, log: log)
+            handleWindowChanged(log: log)
             return
         }
 
         pasteAndRestore(
             correctedText,
-            previousClipboard: previousClipboard,
             bundleId: context.lastActiveAppBundleId,
             simulateKeyPress: context.simulateKeyPress,
             log: log
         )
     }
 
-    private func handleFailure(_ previousClipboard: String?, log: @escaping (String) -> Void) {
+    private func handleFailure(log: @escaping (String) -> Void) {
         log("Error: Failed to get correction (callback returned nil)")
         DispatchQueue.main.async {
             if !StatusBubble.shared.isShowingError {
                 log("Hiding bubble (not showing error)")
-                StatusBubble.shared.hide()
+                self.statusBubble.hide()
             } else {
                 log("Bubble showing error - not hiding")
             }
         }
         delegate?.variantHandler(self, didFailWithError: "Failed to get correction")
-        if let old = previousClipboard {
-            ClipboardService.restore(old)
-        }
     }
 
     private func checkWindowChanged(_ lastActiveAppBundleId: String?, log: @escaping (String) -> Void) -> Bool {
@@ -69,42 +80,47 @@ class VariantHandler {
         return changed
     }
 
-    private func handleWindowChanged(_ previousClipboard: String?, log: @escaping (String) -> Void) {
+    private func handleWindowChanged(log: @escaping (String) -> Void) {
         DispatchQueue.main.async {
-            StatusBubble.shared.updateState(.cancelled)
+            self.statusBubble.updateState(.cancelled)
         }
 
         delegate?.variantHandler(self, didChangeWindow: true)
-
-        if let old = previousClipboard {
-            log("Restoring original clipboard content (no paste)")
-            ClipboardService.restore(old)
-        }
     }
 
     private func pasteAndRestore(
         _ text: String,
-        previousClipboard: String?,
         bundleId: String?,
         simulateKeyPress: @escaping (CGKeyCode, CGEventFlags) -> Void,
         log: @escaping (String) -> Void
     ) {
         log("Preparing to paste corrected text...")
-        ClipboardService.setContent(text)
+        let prepared = ClipboardService.snapshotAndSetTransientContent(
+            text,
+            pasteboard: pasteboard
+        )
 
-        usleep(50000)
+        if pasteDelayMicroseconds > 0 {
+            usleep(pasteDelayMicroseconds)
+        }
 
         log("Simulating Cmd+V")
         simulateKeyPress(CGKeyCode(kVK_ANSI_V), .maskCommand)
 
         DispatchQueue.main.async {
-            StatusBubble.shared.updateState(.success)
+            self.statusBubble.updateState(.success)
         }
 
-        DispatchQueue.global().asyncAfter(deadline: .now() + 0.6) {
-            if let old = previousClipboard {
-                log("Restoring original clipboard content")
-                ClipboardService.restore(old)
+        DispatchQueue.main.asyncAfter(deadline: .now() + restoreDelaySeconds) {
+            let restored = ClipboardService.restore(
+                prepared.snapshot,
+                expectedChangeCount: prepared.changeCount,
+                pasteboard: self.pasteboard
+            )
+            if restored {
+                log("Restored original clipboard content")
+            } else {
+                log("Skipped clipboard restore (pasteboard changed)")
             }
         }
 
