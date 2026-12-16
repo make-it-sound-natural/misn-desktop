@@ -56,7 +56,6 @@ final class ShortcutHandlerLogTests: XCTestCase {
             selectedText: marker,
             defaultVariant: AppDefaults.variant,
             config: config,
-            previousClipboard: nil,
             capture: nil
         )
 

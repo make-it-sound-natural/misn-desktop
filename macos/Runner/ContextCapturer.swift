@@ -44,14 +44,10 @@ class ContextCapturer {
             simulateKeyPress: { [weak self] in
                 self?.simulateKeyPress(keyCode: CGKeyCode(kVK_ANSI_C), flags: .maskCommand)
             },
-            completion: { [weak self] captureResult in
+            completion: { [weak self] capturedText in
                 guard let self = self else { return }
 
-                if let old = captureResult.previousContent {
-                    ClipboardService.restore(old)
-                }
-
-                guard let selectedText = captureResult.text, !selectedText.isEmpty else {
+                guard let selectedText = capturedText, !selectedText.isEmpty else {
                     self.delegate?.contextCapturer(self, didFailWithError: "No text selected or copy failed")
                     StatusBubble.shared.hide()
                     return
