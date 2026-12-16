@@ -11,23 +11,40 @@ class VariantHandler {
         let log: (String) -> Void
     }
 
+    static let textRestoreDelaySeconds: TimeInterval = 0.6
+    static let nonTextRestoreDelaySeconds: TimeInterval = 1.2
+
+    static func defaultRestoreDelay(
+        for snapshot: ClipboardSnapshot
+    ) -> TimeInterval {
+        snapshot.containsNonText
+            ? nonTextRestoreDelaySeconds
+            : textRestoreDelaySeconds
+    }
+
     private let pasteboard: NSPasteboard
     private let statusBubble: StatusBubbleControlling
+    private let frontmostBundleId: () -> String?
     private let pasteDelayMicroseconds: useconds_t
-    private let restoreDelaySeconds: TimeInterval
+    private let restoreDelay: (ClipboardSnapshot) -> TimeInterval
 
     weak var delegate: VariantHandlerDelegate?
 
     init(
         pasteboard: NSPasteboard = .general,
         statusBubble: StatusBubbleControlling = StatusBubble.shared,
+        frontmostBundleId: @escaping () -> String? = {
+            NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        },
         pasteDelayMicroseconds: useconds_t = 50_000,
-        restoreDelaySeconds: TimeInterval = 0.6
+        restoreDelay: @escaping (ClipboardSnapshot) -> TimeInterval =
+            VariantHandler.defaultRestoreDelay
     ) {
         self.pasteboard = pasteboard
         self.statusBubble = statusBubble
+        self.frontmostBundleId = frontmostBundleId
         self.pasteDelayMicroseconds = pasteDelayMicroseconds
-        self.restoreDelaySeconds = restoreDelaySeconds
+        self.restoreDelay = restoreDelay
     }
 
     func handleProcessingResult(_ context: ProcessingContext) {
@@ -43,7 +60,7 @@ class VariantHandler {
         delegate?.variantHandler(self, didGenerateVariants: fullContent)
 
         if checkWindowChanged(context.lastActiveAppBundleId, log: log) {
-            handleWindowChanged(log: log)
+            handleWindowChanged()
             return
         }
 
@@ -58,7 +75,7 @@ class VariantHandler {
     private func handleFailure(log: @escaping (String) -> Void) {
         log("Error: Failed to get correction (callback returned nil)")
         DispatchQueue.main.async {
-            if !StatusBubble.shared.isShowingError {
+            if !self.statusBubble.isShowingError {
                 log("Hiding bubble (not showing error)")
                 self.statusBubble.hide()
             } else {
@@ -69,7 +86,7 @@ class VariantHandler {
     }
 
     private func checkWindowChanged(_ lastActiveAppBundleId: String?, log: @escaping (String) -> Void) -> Bool {
-        let currentBundleId = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        let currentBundleId = frontmostBundleId()
         let changed = currentBundleId != lastActiveAppBundleId
 
         if changed {
@@ -80,7 +97,7 @@ class VariantHandler {
         return changed
     }
 
-    private func handleWindowChanged(log: @escaping (String) -> Void) {
+    private func handleWindowChanged() {
         DispatchQueue.main.async {
             self.statusBubble.updateState(.cancelled)
         }
@@ -100,9 +117,7 @@ class VariantHandler {
             pasteboard: pasteboard
         )
 
-        if pasteDelayMicroseconds > 0 {
-            usleep(pasteDelayMicroseconds)
-        }
+        usleep(pasteDelayMicroseconds)
 
         log("Simulating Cmd+V")
         simulateKeyPress(CGKeyCode(kVK_ANSI_V), .maskCommand)
@@ -111,7 +126,8 @@ class VariantHandler {
             self.statusBubble.updateState(.success)
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + restoreDelaySeconds) {
+        let delay = restoreDelay(prepared.snapshot)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             let restored = ClipboardService.restore(
                 prepared.snapshot,
                 expectedChangeCount: prepared.changeCount,

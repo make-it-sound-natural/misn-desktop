@@ -1,6 +1,11 @@
 import Cocoa
 
-/// Snapshot of every pasteboard item and its ordered type-to-data payloads.
+/// Snapshot of concrete pasteboard items and representations.
+///
+/// Promised file types are treated as uncapturable (`isComplete == false`),
+/// only the highest-priority raster image flavor per item is read so lazy
+/// providers are not materialized unnecessarily, and reading stops once the
+/// cumulative byte budget is exceeded.
 struct ClipboardSnapshot {
     /// A single pasteboard item's ordered representations.
     struct Item {
@@ -8,18 +13,157 @@ struct ClipboardSnapshot {
     }
 
     let items: [Item]
+    /// `true` when the pasteboard was empty or every item was read within budget
+    /// without encountering promised-file metadata.
+    let isComplete: Bool
 
     var isEmpty: Bool {
         items.isEmpty
+    }
+
+    /// `true` when any captured item contains a non-plain-text representation.
+    var containsNonText: Bool {
+        items.contains { item in
+            item.representations.contains { !Self.plainTextTypes.contains($0.type) }
+        }
+    }
+
+    private static let promisedTypePrefix = "com.apple.pasteboard.promised-"
+    private static let promisedTypes: Set<String> = [
+        "com.apple.NSFilePromiseItemMetaData",
+        "com.apple.pasteboard.NSFilePromiseID"
+    ]
+    private static let preferredRasterImageTypes: [NSPasteboard.PasteboardType] = [
+        .png,
+        .tiff,
+        NSPasteboard.PasteboardType("public.jpeg"),
+        NSPasteboard.PasteboardType("public.heic"),
+        NSPasteboard.PasteboardType("com.compuserve.gif"),
+        NSPasteboard.PasteboardType("com.apple.pict")
+    ]
+    private static let rasterImageTypeSet = Set(preferredRasterImageTypes)
+    private static let plainTextTypes: Set<NSPasteboard.PasteboardType> = [
+        .string,
+        NSPasteboard.PasteboardType("public.utf16-external-plain-text"),
+        NSPasteboard.PasteboardType("public.utf16-plain-text"),
+        NSPasteboard.PasteboardType("NSStringPboardType")
+    ]
+
+    static func capture(
+        from pasteboard: NSPasteboard,
+        maxBytes: Int,
+        log: AppLog
+    ) -> ClipboardSnapshot {
+        guard let pasteboardItems = pasteboard.pasteboardItems,
+              !pasteboardItems.isEmpty else {
+            return ClipboardSnapshot(items: [], isComplete: true)
+        }
+
+        var totalBytes = 0
+        var snapshotItems: [Item] = []
+
+        for item in pasteboardItems {
+            if item.types.contains(where: isPromisedType) {
+                log.log("Clipboard contains promised file; skipping restore")
+                return ClipboardSnapshot(items: [], isComplete: false)
+            }
+            guard let representations = readRepresentations(
+                from: item,
+                maxBytes: maxBytes,
+                totalBytes: &totalBytes,
+                log: log
+            ) else {
+                return ClipboardSnapshot(items: [], isComplete: false)
+            }
+            snapshotItems.append(Item(representations: representations))
+        }
+
+        return ClipboardSnapshot(items: snapshotItems, isComplete: true)
+    }
+
+    func write(to pasteboard: NSPasteboard, log: AppLog) -> Bool {
+        guard isComplete else { return false }
+
+        pasteboard.clearContents()
+        if isEmpty {
+            return true
+        }
+
+        let pasteboardItems: [NSPasteboardItem] = items.map { item in
+            let pasteboardItem = NSPasteboardItem()
+            for representation in item.representations {
+                pasteboardItem.setData(
+                    representation.data,
+                    forType: representation.type
+                )
+            }
+            return pasteboardItem
+        }
+
+        let written = pasteboard.writeObjects(pasteboardItems)
+        if !written {
+            log.log("Failed to restore \(pasteboardItems.count) clipboard items")
+        }
+        return written
+    }
+
+    private static func isPromisedType(
+        _ type: NSPasteboard.PasteboardType
+    ) -> Bool {
+        type.rawValue.hasPrefix(promisedTypePrefix) ||
+            promisedTypes.contains(type.rawValue)
+    }
+
+    private static func filterTypes(
+        _ types: [NSPasteboard.PasteboardType]
+    ) -> [NSPasteboard.PasteboardType] {
+        let chosenRaster = preferredRasterImageTypes.first { types.contains($0) }
+        return types.filter { !rasterImageTypeSet.contains($0) || $0 == chosenRaster }
+    }
+
+    private static func readRepresentations(
+        from item: NSPasteboardItem,
+        maxBytes: Int,
+        totalBytes: inout Int,
+        log: AppLog
+    ) -> [(type: NSPasteboard.PasteboardType, data: Data)]? {
+        let candidateTypes = filterTypes(item.types)
+        var representations: [(
+            type: NSPasteboard.PasteboardType,
+            data: Data
+        )] = []
+
+        for type in candidateTypes {
+            if totalBytes >= maxBytes {
+                log.log(
+                    "Clipboard snapshot reached cumulative \(maxBytes)-byte " +
+                    "budget; skipping restore"
+                )
+                return nil
+            }
+            guard let data = item.data(forType: type) else { continue }
+            if totalBytes + data.count > maxBytes {
+                log.log(
+                    "Clipboard snapshot exceeded cumulative \(maxBytes)-byte " +
+                    "budget (current: \(totalBytes) bytes, next: " +
+                    "\(data.count) bytes); skipping restore"
+                )
+                return nil
+            }
+            totalBytes += data.count
+            representations.append((type: type, data: data))
+        }
+
+        if representations.isEmpty {
+            log.log("Clipboard item had no readable data; skipping restore")
+            return nil
+        }
+        return representations
     }
 }
 
 /// Service for capturing and managing clipboard operations.
 class ClipboardService {
-    struct CaptureResult {
-        let text: String?
-    }
-
     static let transientType = NSPasteboard.PasteboardType(
         "org.nspasteboard.TransientType"
     )
@@ -27,6 +171,11 @@ class ClipboardService {
         "org.nspasteboard.AutoGeneratedType"
     )
     static let defaultMaxSnapshotBytes = 100 * 1024 * 1024
+
+    private struct PendingRestore {
+        let snapshot: ClipboardSnapshot
+        let expectedChangeCount: Int
+    }
 
     private struct PollRequest {
         let timeout: Int
@@ -36,23 +185,26 @@ class ClipboardService {
         let snapshot: ClipboardSnapshot
     }
 
-    private static let promisedTypePrefix = "com.apple.pasteboard.promised-"
-    private static let filePromiseMetadataType =
-        "com.apple.NSFilePromiseItemMetaData"
+    private static var pendingRestores: [NSPasteboard.Name: PendingRestore] = [:]
     private static let appLog = AppLog(category: "ClipboardService")
 
-    /// Captures all concrete representations on `pasteboard`.
+    /// Captures a bounded snapshot of `pasteboard`, stopping if promised-file
+    /// metadata is present or cumulative bytes exceed `maxBytes`.
     static func snapshot(
         from pasteboard: NSPasteboard = .general,
         maxBytes: Int = defaultMaxSnapshotBytes
     ) -> ClipboardSnapshot {
         onMainSync {
-            readSnapshot(from: pasteboard, maxBytes: maxBytes)
+            ClipboardSnapshot.capture(
+                from: pasteboard,
+                maxBytes: maxBytes,
+                log: appLog
+            )
         }
     }
 
-    /// Restores `snapshot` when `pasteboard.changeCount` matches
-    /// `expectedChangeCount`.
+    /// Restores `snapshot` when `snapshot.isComplete` and
+    /// `pasteboard.changeCount` still matches `expectedChangeCount`.
     @discardableResult
     static func restore(
         _ snapshot: ClipboardSnapshot,
@@ -61,25 +213,29 @@ class ClipboardService {
     ) -> Bool {
         onMainSync {
             guard pasteboard.changeCount == expectedChangeCount else {
+                if pendingRestores[pasteboard.name]?.expectedChangeCount ==
+                    expectedChangeCount {
+                    pendingRestores.removeValue(forKey: pasteboard.name)
+                }
                 appLog.log(
                     "Skipping clipboard restore because pasteboard changed"
                 )
                 return false
             }
-            writeSnapshot(snapshot, to: pasteboard)
-            return true
+            pendingRestores.removeValue(forKey: pasteboard.name)
+            return snapshot.write(to: pasteboard, log: appLog)
         }
     }
 
-    /// Snapshots `pasteboard`, writes `text` with transient markers so
-    /// clipboard managers ignore it, and returns the snapshot plus resulting
-    /// `changeCount`.
+    /// Snapshots `pasteboard` (adopting any active pending paste restore),
+    /// writes `text` with transient markers so clipboard managers ignore it,
+    /// and returns the snapshot plus resulting `changeCount`.
     static func snapshotAndSetTransientContent(
         _ text: String,
         pasteboard: NSPasteboard = .general
     ) -> (snapshot: ClipboardSnapshot, changeCount: Int) {
         onMainSync {
-            let previous = readSnapshot(from: pasteboard)
+            let previous = captureOrAdoptSnapshot(from: pasteboard)
             pasteboard.clearContents()
 
             let item = NSPasteboardItem()
@@ -90,22 +246,36 @@ class ClipboardService {
             if !pasteboard.writeObjects([item]) {
                 appLog.log("Failed to write transient clipboard content")
             }
-            return (snapshot: previous, changeCount: pasteboard.changeCount)
+            let writtenCount = pasteboard.changeCount
+            pendingRestores[pasteboard.name] = PendingRestore(
+                snapshot: previous,
+                expectedChangeCount: writtenCount
+            )
+            return (snapshot: previous, changeCount: writtenCount)
         }
     }
 
-    /// Captures currently selected text by simulating Cmd+C, then immediately
-    /// restores the prior clipboard contents.
+    /// Captures currently selected text by simulating Cmd+C.
+    ///
+    /// Restores the prior clipboard on the main thread as soon as a poll
+    /// detects `pasteboard.changeCount` changed and the snapshot is complete.
+    /// Leaves the clipboard untouched on timeout.
+    /// - Parameters:
+    ///   - timeout: Maximum number of poll attempts before timing out.
+    ///   - pollIntervalMicroseconds: Delay between poll attempts in µs.
+    ///   - pasteboard: Target pasteboard (defaults to `.general`).
+    ///   - simulateKeyPress: Invoked on the main thread to trigger Cmd+C.
+    ///   - completion: Called on the main queue with captured text or `nil`.
     static func captureSelectedText(
         timeout: Int = 20,
         pollIntervalMicroseconds: useconds_t = 50_000,
         pasteboard: NSPasteboard = .general,
         simulateKeyPress: @escaping () -> Void,
-        completion: @escaping (CaptureResult) -> Void
+        completion: @escaping (String?) -> Void
     ) {
         // NSPasteboard is NOT thread-safe. All access must be on main thread.
         DispatchQueue.main.async {
-            let snapshot = readSnapshot(from: pasteboard)
+            let snapshot = captureOrAdoptSnapshot(from: pasteboard)
             let oldChangeCount = pasteboard.changeCount
 
             appLog.log("Simulating Cmd+C")
@@ -130,6 +300,7 @@ class ClipboardService {
         pasteboard: NSPasteboard = .general
     ) {
         onMainSync {
+            pendingRestores.removeValue(forKey: pasteboard.name)
             pasteboard.clearContents()
             pasteboard.setString(text, forType: .string)
         }
@@ -142,97 +313,26 @@ class ClipboardService {
         return DispatchQueue.main.sync(execute: work)
     }
 
-    private static func isPromisedType(
-        _ type: NSPasteboard.PasteboardType
-    ) -> Bool {
-        type.rawValue.hasPrefix(promisedTypePrefix) ||
-            type.rawValue == filePromiseMetadataType
-    }
-
-    private static func readSnapshot(
+    private static func captureOrAdoptSnapshot(
         from pasteboard: NSPasteboard,
         maxBytes: Int = defaultMaxSnapshotBytes
     ) -> ClipboardSnapshot {
-        guard let pasteboardItems = pasteboard.pasteboardItems,
-              !pasteboardItems.isEmpty else {
-            return ClipboardSnapshot(items: [])
-        }
-
-        var totalBytes = 0
-        var snapshotItems: [ClipboardSnapshot.Item] = []
-
-        for item in pasteboardItems {
-            let representations = readRepresentations(
-                from: item,
-                maxBytes: maxBytes,
-                totalBytes: &totalBytes
-            )
-            if !representations.isEmpty {
-                snapshotItems.append(
-                    ClipboardSnapshot.Item(representations: representations)
-                )
+        if let pending = pendingRestores[pasteboard.name] {
+            if pasteboard.changeCount == pending.expectedChangeCount {
+                return pending.snapshot
             }
+            pendingRestores.removeValue(forKey: pasteboard.name)
         }
-
-        return ClipboardSnapshot(items: snapshotItems)
-    }
-
-    private static func readRepresentations(
-        from item: NSPasteboardItem,
-        maxBytes: Int,
-        totalBytes: inout Int
-    ) -> [(type: NSPasteboard.PasteboardType, data: Data)] {
-        var representations: [(
-            type: NSPasteboard.PasteboardType,
-            data: Data
-        )] = []
-
-        for type in item.types where !isPromisedType(type) {
-            guard let data = item.data(forType: type) else { continue }
-            if totalBytes + data.count > maxBytes {
-                appLog.log(
-                    "Skipping clipboard representation (\(data.count) bytes) " +
-                    "above \(maxBytes)-byte snapshot cap"
-                )
-                continue
-            }
-            totalBytes += data.count
-            representations.append((type: type, data: data))
-        }
-
-        return representations
-    }
-
-    private static func writeSnapshot(
-        _ snapshot: ClipboardSnapshot,
-        to pasteboard: NSPasteboard
-    ) {
-        pasteboard.clearContents()
-        if snapshot.isEmpty {
-            return
-        }
-
-        let pasteboardItems: [NSPasteboardItem] = snapshot.items.map { item in
-            let pasteboardItem = NSPasteboardItem()
-            for representation in item.representations {
-                pasteboardItem.setData(
-                    representation.data,
-                    forType: representation.type
-                )
-            }
-            return pasteboardItem
-        }
-
-        if !pasteboard.writeObjects(pasteboardItems) {
-            appLog.log(
-                "Failed to restore \(pasteboardItems.count) clipboard items"
-            )
-        }
+        return ClipboardSnapshot.capture(
+            from: pasteboard,
+            maxBytes: maxBytes,
+            log: appLog
+        )
     }
 
     private static func pollForClipboardChange(
         _ request: PollRequest,
-        completion: @escaping (CaptureResult) -> Void
+        completion: @escaping (String?) -> Void
     ) {
         DispatchQueue.global(qos: .userInitiated).async {
             let startTime = Date()
@@ -240,9 +340,7 @@ class ClipboardService {
             var changed = false
 
             for _ in 0..<request.timeout {
-                if request.pollIntervalMicroseconds > 0 {
-                    usleep(request.pollIntervalMicroseconds)
-                }
+                usleep(request.pollIntervalMicroseconds)
                 let outcome = checkAndRestoreIfChanged(
                     pasteboard: request.pasteboard,
                     oldChangeCount: request.oldChangeCount,
@@ -269,7 +367,7 @@ class ClipboardService {
             }
 
             DispatchQueue.main.async {
-                completion(CaptureResult(text: capturedText))
+                completion(capturedText)
             }
         }
     }
@@ -279,12 +377,17 @@ class ClipboardService {
         oldChangeCount: Int,
         snapshot: ClipboardSnapshot
     ) -> (changed: Bool, text: String?) {
-        DispatchQueue.main.sync {
+        onMainSync {
             guard pasteboard.changeCount != oldChangeCount else {
                 return (changed: false, text: nil)
             }
             let copied = pasteboard.string(forType: .string)
-            writeSnapshot(snapshot, to: pasteboard)
+            pendingRestores.removeValue(forKey: pasteboard.name)
+            if snapshot.isComplete {
+                _ = snapshot.write(to: pasteboard, log: appLog)
+            } else {
+                appLog.log("Skipping post-copy restore for incomplete snapshot")
+            }
             return (changed: true, text: copied)
         }
     }

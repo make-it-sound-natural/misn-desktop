@@ -60,7 +60,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         self.contextCollector = contextCollector
         self.llmService = LLMService(recorder: requestRecorder)
         self.contextCapturer = ContextCapturer()
-        self.variantHandler = VariantHandler()
+        self.variantHandler = VariantHandler(statusBubble: statusBubble)
 
         self.shortcutManager = ShortcutManager(delegate: self)
         self.textReplacer = TextReplacer()
@@ -255,10 +255,10 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
             simulateKeyPress: { [weak self] in
                 self?.simulateKeyPress(keyCode: CGKeyCode(kVK_ANSI_C), flags: .maskCommand)
             },
-            completion: { [weak self] captureResult in
+            completion: { [weak self] capturedText in
                 guard let self = self else { return }
 
-                guard let selectedText = captureResult.text, !selectedText.isEmpty else {
+                guard let selectedText = capturedText, !selectedText.isEmpty else {
                     self.handleCaptureFailure()
                     return
                 }

@@ -3,6 +3,7 @@ import XCTest
 
 /// Records calls for `StatusBubbleControlling` without a real `NSPanel`.
 final class MockStatusBubble: StatusBubbleControlling {
+    var isShowingError = false
     var hideCallCount = 0
     var showCallCount = 0
     var shownState: StatusBubble.State?

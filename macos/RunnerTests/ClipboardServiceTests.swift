@@ -2,6 +2,24 @@ import Cocoa
 import XCTest
 @testable import Make_It_Sound_Natural
 
+private final class LazyFlavorProvider: NSObject, NSPasteboardItemDataProvider {
+    let payload: Data
+    var requestedTypes: [NSPasteboard.PasteboardType] = []
+
+    init(payload: Data) {
+        self.payload = payload
+    }
+
+    func pasteboard(
+        _ pasteboard: NSPasteboard?,
+        item: NSPasteboardItem,
+        provideDataForType type: NSPasteboard.PasteboardType
+    ) {
+        requestedTypes.append(type)
+        item.setData(payload, forType: type)
+    }
+}
+
 final class ClipboardServiceTests: XCTestCase {
     private var pasteboard: NSPasteboard!
 
@@ -12,41 +30,43 @@ final class ClipboardServiceTests: XCTestCase {
     }
 
     override func tearDown() {
+        ClipboardService.setContent("", pasteboard: pasteboard)
         pasteboard.releaseGlobally()
         pasteboard = nil
         super.tearDown()
     }
 
-    func testCaptureSelectedTextPreservesPngAndTiffScreenshot() {
+    func testCaptureSelectedTextPreservesPngAndSkipsLazyTiff() {
         let pngData = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
-        let tiffData = Data([0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00])
-        writeItem([(type: .png, data: pngData), (type: .tiff, data: tiffData)])
+        let lazyTiff = LazyFlavorProvider(payload: Data(repeating: 0x11, count: 16))
+        let item = NSPasteboardItem()
+        item.setData(pngData, forType: .png)
+        item.setDataProvider(lazyTiff, forTypes: [.tiff])
+        pasteboard.clearContents()
+        XCTAssertTrue(pasteboard.writeObjects([item]))
 
-        let done = expectation(description: "capture completes")
-        var capturedText: String?
+        let captured = captureSelectedText {
+            self.pasteboard.clearContents()
+            self.pasteboard.setString("selected text", forType: .string)
+        }
 
-        ClipboardService.captureSelectedText(
-            timeout: 3,
-            pollIntervalMicroseconds: 5_000,
-            pasteboard: pasteboard,
-            simulateKeyPress: {
-                self.pasteboard.clearContents()
-                self.pasteboard.setString("selected text", forType: .string)
-            },
-            completion: { result in
-                capturedText = result.text
-                done.fulfill()
-            }
-        )
-
-        wait(for: [done], timeout: 2)
-        XCTAssertEqual(capturedText, "selected text")
+        XCTAssertEqual(captured, "selected text")
+        XCTAssertTrue(lazyTiff.requestedTypes.isEmpty)
         XCTAssertNil(pasteboard.string(forType: .string))
+        XCTAssertEqual(pasteboard.pasteboardItems?.first?.data(forType: .png), pngData)
+    }
 
-        let items = pasteboard.pasteboardItems ?? []
-        XCTAssertEqual(items.count, 1)
-        XCTAssertEqual(items.first?.data(forType: .png), pngData)
-        XCTAssertEqual(items.first?.data(forType: .tiff), tiffData)
+    func testCaptureSelectedTextPreservesTiffWhenNoPng() {
+        let tiffData = Data([0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00])
+        writeItem([(type: .tiff, data: tiffData)])
+
+        let captured = captureSelectedText {
+            self.pasteboard.clearContents()
+            self.pasteboard.setString("selected text", forType: .string)
+        }
+
+        XCTAssertEqual(captured, "selected text")
+        XCTAssertEqual(pasteboard.pasteboardItems?.first?.data(forType: .tiff), tiffData)
     }
 
     func testCaptureSelectedTextPreservesRichTextAndPlainTextInOrder() {
@@ -55,34 +75,14 @@ final class ClipboardServiceTests: XCTestCase {
         writeItem([(type: .rtf, data: rtfData), (type: .string, data: plainData)])
         let expectedTypes = pasteboard.pasteboardItems?.first?.types ?? []
 
-        let done = expectation(description: "capture completes")
-        var capturedText: String?
+        let captured = captureSelectedText {
+            self.pasteboard.clearContents()
+            self.pasteboard.setString("newly selected", forType: .string)
+        }
 
-        ClipboardService.captureSelectedText(
-            timeout: 3,
-            pollIntervalMicroseconds: 5_000,
-            pasteboard: pasteboard,
-            simulateKeyPress: {
-                self.pasteboard.clearContents()
-                self.pasteboard.setString("newly selected", forType: .string)
-            },
-            completion: { result in
-                capturedText = result.text
-                done.fulfill()
-            }
-        )
-
-        wait(for: [done], timeout: 2)
-        XCTAssertEqual(capturedText, "newly selected")
-
+        XCTAssertEqual(captured, "newly selected")
         let item = pasteboard.pasteboardItems?.first
         XCTAssertEqual(item?.types, expectedTypes)
-        if let rtfIndex = item?.types.firstIndex(of: .rtf),
-           let stringIndex = item?.types.firstIndex(of: .string) {
-            XCTAssertLessThan(rtfIndex, stringIndex)
-        } else {
-            XCTFail("Expected both .rtf and .string types to be restored")
-        }
         XCTAssertEqual(item?.data(forType: .rtf), rtfData)
         XCTAssertEqual(item?.data(forType: .string), plainData)
     }
@@ -94,30 +94,15 @@ final class ClipboardServiceTests: XCTestCase {
         firstItem.setData(firstURL, forType: .fileURL)
         let secondItem = NSPasteboardItem()
         secondItem.setData(secondURL, forType: .fileURL)
-
         pasteboard.clearContents()
         XCTAssertTrue(pasteboard.writeObjects([firstItem, secondItem]))
 
-        let done = expectation(description: "capture completes")
-        var capturedText: String?
+        let captured = captureSelectedText {
+            self.pasteboard.clearContents()
+            self.pasteboard.setString("copied selection", forType: .string)
+        }
 
-        ClipboardService.captureSelectedText(
-            timeout: 3,
-            pollIntervalMicroseconds: 5_000,
-            pasteboard: pasteboard,
-            simulateKeyPress: {
-                self.pasteboard.clearContents()
-                self.pasteboard.setString("copied selection", forType: .string)
-            },
-            completion: { result in
-                capturedText = result.text
-                done.fulfill()
-            }
-        )
-
-        wait(for: [done], timeout: 2)
-        XCTAssertEqual(capturedText, "copied selection")
-
+        XCTAssertEqual(captured, "copied selection")
         let items = pasteboard.pasteboardItems ?? []
         XCTAssertEqual(items.count, 2)
         XCTAssertEqual(items[0].data(forType: .fileURL), firstURL)
@@ -127,25 +112,12 @@ final class ClipboardServiceTests: XCTestCase {
     func testCaptureSelectedTextPreservesEmptyClipboard() {
         pasteboard.clearContents()
 
-        let done = expectation(description: "capture completes")
-        var capturedText: String?
+        let captured = captureSelectedText {
+            self.pasteboard.clearContents()
+            self.pasteboard.setString("copied", forType: .string)
+        }
 
-        ClipboardService.captureSelectedText(
-            timeout: 3,
-            pollIntervalMicroseconds: 5_000,
-            pasteboard: pasteboard,
-            simulateKeyPress: {
-                self.pasteboard.clearContents()
-                self.pasteboard.setString("copied", forType: .string)
-            },
-            completion: { result in
-                capturedText = result.text
-                done.fulfill()
-            }
-        )
-
-        wait(for: [done], timeout: 2)
-        XCTAssertEqual(capturedText, "copied")
+        XCTAssertEqual(captured, "copied")
         XCTAssertTrue((pasteboard.pasteboardItems ?? []).isEmpty)
     }
 
@@ -154,49 +126,42 @@ final class ClipboardServiceTests: XCTestCase {
         writeItem([(type: .png, data: pngData)])
         let changeCountBefore = pasteboard.changeCount
 
-        let done = expectation(description: "capture times out")
-        var capturedText: String? = "sentinel"
+        let captured = captureSelectedText(timeout: 2) {}
 
-        ClipboardService.captureSelectedText(
-            timeout: 2,
-            pollIntervalMicroseconds: 5_000,
-            pasteboard: pasteboard,
-            simulateKeyPress: {},
-            completion: { result in
-                capturedText = result.text
-                done.fulfill()
-            }
-        )
-
-        wait(for: [done], timeout: 2)
-        XCTAssertNil(capturedText)
+        XCTAssertNil(captured)
         XCTAssertEqual(pasteboard.changeCount, changeCountBefore)
         XCTAssertEqual(pasteboard.pasteboardItems?.first?.data(forType: .png), pngData)
     }
 
-    func testSnapshotSkipsPromisedFileTypesAndRespectsByteCap() {
-        let promisedType = NSPasteboard.PasteboardType(
-            "com.apple.pasteboard.promised-file-url"
-        )
-        let metadataType = NSPasteboard.PasteboardType(
-            "com.apple.NSFilePromiseItemMetaData"
-        )
-        let hugeTiff = Data(repeating: 0xAA, count: 64)
-        let smallPng = Data([0x89, 0x50, 0x4E, 0x47])
-
-        writeItem([
-            (type: promisedType, data: Data("file:///promised".utf8)),
-            (type: metadataType, data: Data("meta".utf8)),
-            (type: .tiff, data: hugeTiff),
-            (type: .png, data: smallPng)
-        ])
+    func testOverCapSnapshotStopsReadingAndSkipsRestore() {
+        let firstItem = NSPasteboardItem()
+        firstItem.setData(Data(repeating: 0xAA, count: 32), forType: .png)
+        let lazySecond = LazyFlavorProvider(payload: Data("never".utf8))
+        let secondItem = NSPasteboardItem()
+        secondItem.setDataProvider(lazySecond, forTypes: [.string])
+        pasteboard.clearContents()
+        XCTAssertTrue(pasteboard.writeObjects([firstItem, secondItem]))
 
         let snapshot = ClipboardService.snapshot(from: pasteboard, maxBytes: 16)
-        XCTAssertEqual(snapshot.items.count, 1)
+        XCTAssertFalse(snapshot.isComplete)
+        XCTAssertTrue(lazySecond.requestedTypes.isEmpty)
 
-        let types = snapshot.items[0].representations.map(\.type)
-        XCTAssertEqual(types, [.png])
-        XCTAssertEqual(snapshot.items[0].representations[0].data, smallPng)
+        XCTAssertFalse(restore(snapshot, expectedCount: pasteboard.changeCount))
+        XCTAssertEqual(pasteboard.pasteboardItems?.count, 2)
+    }
+
+    func testPromisedFileMarksSnapshotIncompleteAndSkipsRestore() {
+        let promiseID = NSPasteboard.PasteboardType("com.apple.pasteboard.NSFilePromiseID")
+        writeItem([
+            (type: promiseID, data: Data("promise-id".utf8)),
+            (type: .string, data: Data("filename.txt".utf8))
+        ])
+
+        let snapshot = ClipboardService.snapshot(from: pasteboard)
+        XCTAssertFalse(snapshot.isComplete)
+
+        XCTAssertFalse(restore(snapshot, expectedCount: pasteboard.changeCount))
+        XCTAssertEqual(pasteboard.string(forType: .string), "filename.txt")
     }
 
     func testTransientWriteSetsMarkersAndGuardedRestoreRestoresOriginal() {
@@ -207,134 +172,110 @@ final class ClipboardServiceTests: XCTestCase {
             "rewritten text",
             pasteboard: pasteboard
         )
-
         let transientItem = pasteboard.pasteboardItems?.first
         XCTAssertEqual(transientItem?.string(forType: .string), "rewritten text")
         XCTAssertNotNil(transientItem?.data(forType: ClipboardService.transientType))
-        XCTAssertNotNil(
-            transientItem?.data(forType: ClipboardService.autoGeneratedType)
-        )
+        XCTAssertNotNil(transientItem?.data(forType: ClipboardService.autoGeneratedType))
 
-        let restored = ClipboardService.restore(
-            prepared.snapshot,
-            expectedChangeCount: prepared.changeCount,
-            pasteboard: pasteboard
-        )
-        XCTAssertTrue(restored)
-
+        XCTAssertTrue(restore(prepared.snapshot, expectedCount: prepared.changeCount))
         let restoredItem = pasteboard.pasteboardItems?.first
         XCTAssertEqual(restoredItem?.data(forType: .png), pngData)
         XCTAssertNil(restoredItem?.data(forType: ClipboardService.transientType))
-        XCTAssertNil(
-            restoredItem?.data(forType: ClipboardService.autoGeneratedType)
-        )
+        XCTAssertNil(restoredItem?.data(forType: ClipboardService.autoGeneratedType))
     }
 
     func testGuardedRestoreSkipsWhenPasteboardChanged() {
-        let pngData = Data([0x89, 0x50, 0x4E, 0x47])
-        writeItem([(type: .png, data: pngData)])
-
+        writeItem([(type: .png, data: Data([0x89, 0x50, 0x4E, 0x47]))])
         let prepared = ClipboardService.snapshotAndSetTransientContent(
             "rewritten text",
             pasteboard: pasteboard
         )
 
-        // Simulate the user copying something else before restore runs.
         pasteboard.clearContents()
         pasteboard.setString("user copied this", forType: .string)
 
-        let restored = ClipboardService.restore(
-            prepared.snapshot,
-            expectedChangeCount: prepared.changeCount,
+        XCTAssertFalse(restore(prepared.snapshot, expectedCount: prepared.changeCount))
+        XCTAssertEqual(pasteboard.string(forType: .string), "user copied this")
+    }
+
+    func testChainedCaptureInsidePendingRestoreAdoptsOriginalSnapshot() {
+        let pngData = Data([0x89, 0x50, 0x4E, 0x47, 0x42])
+        writeItem([(type: .png, data: pngData)])
+
+        let firstPaste = ClipboardService.snapshotAndSetTransientContent(
+            "first rewrite",
+            pasteboard: pasteboard
+        )
+        let captured = captureSelectedText {
+            self.pasteboard.clearContents()
+            self.pasteboard.setString("second selection", forType: .string)
+        }
+
+        XCTAssertEqual(captured, "second selection")
+        XCTAssertFalse(restore(firstPaste.snapshot, expectedCount: firstPaste.changeCount))
+        XCTAssertEqual(pasteboard.pasteboardItems?.first?.data(forType: .png), pngData)
+        XCTAssertNil(pasteboard.string(forType: .string))
+    }
+
+    func testChainedCaptureTimeoutKeepsPendingRestoreActive() {
+        let pngData = Data([0x89, 0x50, 0x4E, 0x47, 0x43])
+        writeItem([(type: .png, data: pngData)])
+
+        let firstPaste = ClipboardService.snapshotAndSetTransientContent(
+            "first rewrite",
+            pasteboard: pasteboard
+        )
+        XCTAssertNil(captureSelectedText(timeout: 2) {})
+        XCTAssertTrue(restore(firstPaste.snapshot, expectedCount: firstPaste.changeCount))
+        XCTAssertEqual(pasteboard.pasteboardItems?.first?.data(forType: .png), pngData)
+    }
+
+    func testOverlappingTransientWritesPreserveOriginalSnapshot() {
+        let pngData = Data([0x89, 0x50, 0x4E, 0x47, 0x44])
+        writeItem([(type: .png, data: pngData)])
+
+        let firstPaste = ClipboardService.snapshotAndSetTransientContent(
+            "first rewrite",
+            pasteboard: pasteboard
+        )
+        let secondPaste = ClipboardService.snapshotAndSetTransientContent(
+            "second rewrite",
             pasteboard: pasteboard
         )
 
-        XCTAssertFalse(restored)
-        XCTAssertEqual(pasteboard.string(forType: .string), "user copied this")
-        XCTAssertNil(pasteboard.pasteboardItems?.first?.data(forType: .png))
+        XCTAssertFalse(restore(firstPaste.snapshot, expectedCount: firstPaste.changeCount))
+        XCTAssertTrue(restore(secondPaste.snapshot, expectedCount: secondPaste.changeCount))
+        XCTAssertEqual(pasteboard.pasteboardItems?.first?.data(forType: .png), pngData)
     }
 
-    func testVariantHandlerPasteRestoresScreenshotAndSkipsOnConcurrentCopy() {
-        let pngData = Data([0x89, 0x50, 0x4E, 0x47, 0x99])
-        let activeBundleId = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-        let handler = VariantHandler(
+    private func restore(_ snapshot: ClipboardSnapshot, expectedCount: Int) -> Bool {
+        ClipboardService.restore(
+            snapshot,
+            expectedChangeCount: expectedCount,
+            pasteboard: pasteboard
+        )
+    }
+
+    private func captureSelectedText(
+        timeout: Int = 3,
+        simulateCopy: @escaping () -> Void
+    ) -> String? {
+        let done = expectation(description: "capture completes")
+        var captured: String?
+
+        ClipboardService.captureSelectedText(
+            timeout: timeout,
+            pollIntervalMicroseconds: 5_000,
             pasteboard: pasteboard,
-            statusBubble: MockStatusBubble(),
-            pasteDelayMicroseconds: 0,
-            restoreDelaySeconds: 0.05
+            simulateKeyPress: simulateCopy,
+            completion: { text in
+                captured = text
+                done.fulfill()
+            }
         )
 
-        // 1. Successful paste preserves transient markers during Cmd+V and restores PNG.
-        writeItem([(type: .png, data: pngData)])
-        var pastedTextSeenAtCmdV: String?
-        var sawTransientMarkerAtCmdV = false
-        let pasteDone = expectation(description: "paste restore completes")
-
-        handler.handleProcessingResult(VariantHandler.ProcessingContext(
-            fullContent: "variants",
-            correctedText: "polished text",
-            lastActiveAppBundleId: activeBundleId,
-            simulateKeyPress: { _, _ in
-                pastedTextSeenAtCmdV = self.pasteboard.string(forType: .string)
-                let item = self.pasteboard.pasteboardItems?.first
-                sawTransientMarkerAtCmdV =
-                    item?.data(forType: ClipboardService.transientType) != nil
-            },
-            log: { _ in }
-        ))
-
-        XCTAssertEqual(pastedTextSeenAtCmdV, "polished text")
-        XCTAssertTrue(sawTransientMarkerAtCmdV)
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
-            pasteDone.fulfill()
-        }
-        wait(for: [pasteDone], timeout: 2)
-        XCTAssertEqual(pasteboard.pasteboardItems?.first?.data(forType: .png), pngData)
-        XCTAssertNil(pasteboard.string(forType: .string))
-
-        // 2. Concurrent copy before restore delay prevents overwriting the new copy.
-        writeItem([(type: .png, data: pngData)])
-        let concurrentDone = expectation(description: "concurrent copy kept")
-
-        handler.handleProcessingResult(VariantHandler.ProcessingContext(
-            fullContent: "variants",
-            correctedText: "polished text",
-            lastActiveAppBundleId: activeBundleId,
-            simulateKeyPress: { _, _ in
-                self.pasteboard.clearContents()
-                self.pasteboard.setString("newer user copy", forType: .string)
-            },
-            log: { _ in }
-        ))
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
-            concurrentDone.fulfill()
-        }
-        wait(for: [concurrentDone], timeout: 2)
-        XCTAssertEqual(pasteboard.string(forType: .string), "newer user copy")
-
-        // 3. Failure and window-changed routes leave the clipboard untouched.
-        writeItem([(type: .png, data: pngData)])
-        let countBeforeFailure = pasteboard.changeCount
-
-        handler.handleProcessingResult(VariantHandler.ProcessingContext(
-            fullContent: nil,
-            correctedText: nil,
-            lastActiveAppBundleId: activeBundleId,
-            simulateKeyPress: { _, _ in XCTFail("Must not paste on failure") },
-            log: { _ in }
-        ))
-        handler.handleProcessingResult(VariantHandler.ProcessingContext(
-            fullContent: "variants",
-            correctedText: "polished text",
-            lastActiveAppBundleId: "com.example.definitely.not.frontmost",
-            simulateKeyPress: { _, _ in XCTFail("Must not paste on window change") },
-            log: { _ in }
-        ))
-
-        XCTAssertEqual(pasteboard.changeCount, countBeforeFailure)
-        XCTAssertEqual(pasteboard.pasteboardItems?.first?.data(forType: .png), pngData)
+        wait(for: [done], timeout: 2)
+        return captured
     }
 
     private func writeItem(
