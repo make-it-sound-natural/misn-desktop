@@ -32,6 +32,7 @@
 		SCMANAGERSTYLEKEYS01 /* ShortcutManager+StyleKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = SCMANAGERSTYLEKEYS02 /* ShortcutManager+StyleKeys.swift */; };
 		BUBBLETEXTS01 /* BubbleTexts.swift in Sources */ = {isa = PBXBuildFile; fileRef = BUBBLETEXTS02 /* BubbleTexts.swift */; };
 		STYLESWAPPER01 /* StyleSwapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = STYLESWAPPER02 /* StyleSwapper.swift */; };
+		REWRITETASK01 /* RewriteTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = REWRITETASK02 /* RewriteTask.swift */; };
 		STYLETONE01 /* StyleTone.swift in Sources */ = {isa = PBXBuildFile; fileRef = STYLETONE02 /* StyleTone.swift */; };
 		STYLEKEYSVIEW01 /* StyleKeysView.swift in Sources */ = {isa = PBXBuildFile; fileRef = STYLEKEYSVIEW02 /* StyleKeysView.swift */; };
 		STYLEKEYBUTTON01 /* StyleKeyButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = STYLEKEYBUTTON02 /* StyleKeyButton.swift */; };
@@ -54,6 +55,7 @@
 		BUBBLETEXTSTESTS01 /* BubbleTextsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BUBBLETEXTSTESTS02 /* BubbleTextsTests.swift */; };
 		BUBBLEVIEWTESTS01 /* BubbleViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BUBBLEVIEWTESTS02 /* BubbleViewTests.swift */; };
 		STYLESWAPPERTESTS01 /* StyleSwapperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = STYLESWAPPERTESTS02 /* StyleSwapperTests.swift */; };
+		REWRITETASKTESTS01 /* RewriteTaskTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = REWRITETASKTESTS02 /* RewriteTaskTests.swift */; };
 		STATUSBUBBLEOFFERTESTS01 /* StatusBubbleOfferTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = STATUSBUBBLEOFFERTESTS02 /* StatusBubbleOfferTests.swift */; };
 		CLIPTEST0001 /* ClipboardServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CLIPTEST0002 /* ClipboardServiceTests.swift */; };
 		VARHTEST0001 /* VariantHandlerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = VARHTEST0002 /* VariantHandlerTests.swift */; };
@@ -199,6 +201,7 @@
 		BUBBLETEXTSTESTS02 /* BubbleTextsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BubbleTextsTests.swift; sourceTree = "<group>"; };
 		BUBBLEVIEWTESTS02 /* BubbleViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BubbleViewTests.swift; sourceTree = "<group>"; };
 		STYLESWAPPERTESTS02 /* StyleSwapperTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StyleSwapperTests.swift; sourceTree = "<group>"; };
+		REWRITETASKTESTS02 /* RewriteTaskTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RewriteTaskTests.swift; sourceTree = "<group>"; };
 		STATUSBUBBLEOFFERTESTS02 /* StatusBubbleOfferTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatusBubbleOfferTests.swift; sourceTree = "<group>"; };
 		CLIPTEST0002 /* ClipboardServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClipboardServiceTests.swift; sourceTree = "<group>"; };
 		VARHTEST0002 /* VariantHandlerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VariantHandlerTests.swift; sourceTree = "<group>"; };
@@ -236,6 +239,7 @@
 		SCMANAGERSTYLEKEYS02 /* ShortcutManager+StyleKeys.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ShortcutManager+StyleKeys.swift"; sourceTree = "<group>"; };
 		BUBBLETEXTS02 /* BubbleTexts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BubbleTexts.swift; sourceTree = "<group>"; };
 		STYLESWAPPER02 /* StyleSwapper.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StyleSwapper.swift; sourceTree = "<group>"; };
+		REWRITETASK02 /* RewriteTask.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RewriteTask.swift; sourceTree = "<group>"; };
 		STYLETONE02 /* StyleTone.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StyleTone.swift; sourceTree = "<group>"; };
 		STYLEKEYSVIEW02 /* StyleKeysView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StyleKeysView.swift; sourceTree = "<group>"; };
 		STYLEKEYBUTTON02 /* StyleKeyButton.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StyleKeyButton.swift; sourceTree = "<group>"; };
@@ -395,6 +399,7 @@
 				BUBBLETEXTSTESTS02 /* BubbleTextsTests.swift */,
 				BUBBLEVIEWTESTS02 /* BubbleViewTests.swift */,
 				STYLESWAPPERTESTS02 /* StyleSwapperTests.swift */,
+				REWRITETASKTESTS02 /* RewriteTaskTests.swift */,
 				STATUSBUBBLEOFFERTESTS02 /* StatusBubbleOfferTests.swift */,
 				CLIPTEST0002 /* ClipboardServiceTests.swift */,
 				VARHTEST0002 /* VariantHandlerTests.swift */,
@@ -509,6 +514,7 @@
 				SCMANAGERSTYLEKEYS02 /* ShortcutManager+StyleKeys.swift */,
 				BUBBLETEXTS02 /* BubbleTexts.swift */,
 				STYLESWAPPER02 /* StyleSwapper.swift */,
+				REWRITETASK02 /* RewriteTask.swift */,
 				STYLETONE02 /* StyleTone.swift */,
 				STYLEKEYSVIEW02 /* StyleKeysView.swift */,
 				STYLEKEYBUTTON02 /* StyleKeyButton.swift */,
@@ -832,6 +838,7 @@
 				BUBBLETEXTSTESTS01 /* BubbleTextsTests.swift in Sources */,
 				BUBBLEVIEWTESTS01 /* BubbleViewTests.swift in Sources */,
 				STYLESWAPPERTESTS01 /* StyleSwapperTests.swift in Sources */,
+				REWRITETASKTESTS01 /* RewriteTaskTests.swift in Sources */,
 				STATUSBUBBLEOFFERTESTS01 /* StatusBubbleOfferTests.swift in Sources */,
 				CLIPTEST0001 /* ClipboardServiceTests.swift in Sources */,
 				VARHTEST0001 /* VariantHandlerTests.swift in Sources */,
@@ -888,6 +895,7 @@
 				SCMANAGERSTYLEKEYS01 /* ShortcutManager+StyleKeys.swift in Sources */,
 				BUBBLETEXTS01 /* BubbleTexts.swift in Sources */,
 				STYLESWAPPER01 /* StyleSwapper.swift in Sources */,
+				REWRITETASK01 /* RewriteTask.swift in Sources */,
 				STYLETONE01 /* StyleTone.swift in Sources */,
 				STYLEKEYSVIEW01 /* StyleKeysView.swift in Sources */,
 				STYLEKEYBUTTON01 /* StyleKeyButton.swift in Sources */,

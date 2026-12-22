@@ -85,10 +85,13 @@ class LLMService {
 
     /// The completion's third argument is this request's record, nil
     /// when requests are not recorded.
+    /// - Parameter task: Cancels the rewrite. Then neither the delegate nor
+    ///   the completion hears of it.
     func processText(
         _ text: String,
         config: Configuration,
         origin: RequestOrigin,
+        task: RewriteTask = RewriteTask(),
         completion: @escaping (String?, String?, RequestRecordHandle?) -> Void
     ) {
         logRequestSettings(config)
@@ -108,9 +111,10 @@ class LLMService {
         ))
         let rewrite = RewriteRequest(
             text: text, config: config, systemInstructions: finalInstructions,
-            record: record
+            record: record, task: task
         )
         let complete: (String?, String?) -> Void = { content, variantOrError in
+            guard task.finish() else { return }
             completion(content, variantOrError, record)
         }
 
@@ -292,6 +296,7 @@ app_context.
         let config: Configuration
         let systemInstructions: String
         let record: RequestRecordHandle?
+        let task: RewriteTask
     }
 
     private func executeRequest(
@@ -321,6 +326,11 @@ app_context.
 
         let task = session.dataTask(with: request) { [weak self] data, response, error in
             guard let self = self else { return }
+            guard rewrite.task.isRunning else {
+                self.appLog.log("Rewrite cancelled")
+                rewrite.record?.finish(content: nil, error: "Cancelled")
+                return
+            }
 
             let elapsed = Date().timeIntervalSince(startTime)
             self.appLog.log(
@@ -339,12 +349,11 @@ app_context.
 
             guard let httpResponse = response as? HTTPURLResponse else {
                 self.appLog.log("Error: Invalid response type")
+                let message = "Invalid response"
                 self.reportFailure(
-                    "Invalid response",
-                    isAuthenticationFailure: false,
-                    for: rewrite
+                    message, isAuthenticationFailure: false, for: rewrite
                 )
-                completion(nil, nil)
+                completion(nil, message)
                 return
             }
 
@@ -363,12 +372,11 @@ app_context.
 
             guard let data = data else {
                 self.appLog.log("Error: No data received")
+                let message = "No response data from AI service."
                 self.reportFailure(
-                    "No response data from AI service.",
-                    isAuthenticationFailure: false,
-                    for: rewrite
+                    message, isAuthenticationFailure: false, for: rewrite
                 )
-                completion(nil, nil)
+                completion(nil, message)
                 return
             }
 
@@ -380,7 +388,7 @@ app_context.
                 completion: completion
             )
         }
-        task.resume()
+        rewrite.task.send(task)
     }
 
     /// Sends `rewrite` again without the parameters the provider rejected,

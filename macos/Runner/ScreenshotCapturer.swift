@@ -259,7 +259,7 @@ private extension ScreenshotCapturer {
         }) ?? content.displays.first else {
             return nil
         }
-        let filter = SCContentFilter(display: display, excludingWindows: [])
+        let filter = SCContentFilter(display: display, excludingWindows: content.ownPanels)
         guard let visibleSource = ScreenshotCaptureSelection.visibleSourceRect(
             windowFrame: capturedFrame,
             displayFrame: display.frame,
@@ -354,7 +354,7 @@ private extension ScreenshotCapturer {
         }
         debugLog("Screenshot selected display: id=\(display.displayID)")
         return ScreenshotCaptureTargetCandidate(
-            filter: SCContentFilter(display: display, excludingWindows: []),
+            filter: SCContentFilter(display: display, excludingWindows: content.ownPanels),
             sourceRect: nil
         )
     }
@@ -363,6 +363,17 @@ private extension ScreenshotCapturer {
         mode == .activeApplication || mode == .fieldArea
             ? ScreenshotCaptureWarning.activeWindowUnavailable.message
             : ScreenshotCaptureWarning.captureFailed.message
+    }
+}
+
+@available(macOS 14.0, *)
+private extension SCShareableContent {
+    /// The bubble and the other panels of this app that float above all
+    /// windows. They would only cover what the model should see.
+    var ownPanels: [SCWindow] {
+        windows.filter {
+            $0.owningApplication?.processID == getpid() && $0.windowLayer > 0
+        }
     }
 }
 

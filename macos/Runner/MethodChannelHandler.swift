@@ -52,7 +52,8 @@ class MethodChannelHandler {
     // Delegate or callback to ShortcutHandler
     var onRegisterShortcut: (() -> Void)?
     var onReplaceText: ((String, @escaping (Bool) -> Void) -> Void)?
-    var onGenerateVariants: ((String, @escaping (String?, String?) -> Void) -> Void)?
+    var onGenerateVariants: ((String, @escaping (Result<String, RewriteFailure>) -> Void) -> Void)?
+    var onCancelRewrite: (() -> Void)?
     var onUpdateCorrectionShortcut: ((String) -> Void)?
     var onUpdateReplaceShortcut: ((String) -> Void)?
     var onUpdateAppendShortcut: ((String) -> Void)?
@@ -97,6 +98,7 @@ class MethodChannelHandler {
         "registerShortcut": handleRegisterShortcut,
         "replaceTextInOriginalApp": handleReplaceText,
         "generateVariants": handleGenerateVariants,
+        "cancelRewrite": handleCancelRewrite,
         "checkAccessibilityPermissions": handleCheckAccessibilityPermissions,
         "requestAccessibilityPermission": handleRequestAccessibilityPermission,
         "setProvider": handleSetProvider,
@@ -192,13 +194,21 @@ class MethodChannelHandler {
             result(FlutterError(code: "INVALID_ARGUMENT", message: "Text must be a string", details: nil))
             return
         }
-        onGenerateVariants?(text) { fullContent, error in
-            if let err = error {
-                result(FlutterError(code: "API_ERROR", message: err, details: nil))
-            } else {
+        onGenerateVariants?(text) { outcome in
+            switch outcome {
+            case .success(let fullContent):
                 result(fullContent)
+            case .failure(.failed(let message)):
+                result(FlutterError(code: "API_ERROR", message: message, details: nil))
+            case .failure(.cancelled):
+                result(FlutterError(code: "CANCELLED", message: nil, details: nil))
             }
         }
+    }
+
+    private func handleCancelRewrite(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        onCancelRewrite?()
+        result(nil)
     }
 
     private func handleCheckAccessibilityPermissions(

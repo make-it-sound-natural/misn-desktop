@@ -39,10 +39,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     private var lastActiveWindowID: CGWindowID?
     private var lastCursorPosition: NSPoint?
 
-    /// True only during global-shortcut `processText` (not Flutter `generateVariants`).
-    private var shortcutLlmInvocationActive = false
-    /// Last error from `LLMServiceDelegate` for the active shortcut LLM call.
-    private var lastShortcutLlmError: String?
+    private let rewrites = RewriteSlot()
 
     private let appLog = AppLog(category: "ShortcutHandler")
 
@@ -82,7 +79,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     private func setupMethodChannelCallbacks() {
         self.methodChannelHandler?.onGenerateVariants = { [weak self] text, completion in
             guard let self, let bridge = self.methodChannelHandler else {
-                completion(nil, "Configuration error")
+                completion(.failure(.failed("Configuration error")))
                 return
             }
 
@@ -90,7 +87,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                 let message = "Choose a target language before rewriting."
                 bridge.sendError(message)
                 bridge.sendOpenSettings()
-                completion(nil, message)
+                completion(.failure(.failed(message)))
                 return
             }
 
@@ -99,15 +96,21 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
             // Surface the failure instead of reporting an empty success:
             // the Dart side turns an error into the auth-failure banner, and
             // a nil body with no error reads as "the model returned nothing".
+            let task = self.rewrites.start { completion(.failure(.cancelled)) }
             self.llmService.processText(
-                text, config: config, origin: .rewrite
+                text, config: config, origin: .rewrite, task: task
             ) { fullContent, error, _ in
-                if fullContent == nil {
-                    completion(nil, error ?? "Request failed. Try again.")
+                if let fullContent {
+                    completion(.success(fullContent))
                 } else {
-                    completion(fullContent, nil)
+                    completion(.failure(.failed(error ?? "Request failed. Try again.")))
                 }
             }
+        }
+
+        self.methodChannelHandler?.onCancelRewrite = { [weak self] in
+            self?.rewrites.cancel()
+            self?.statusBubble.hide()
         }
 
         self.methodChannelHandler?.onUpdateCorrectionShortcut = { [weak self] shortcut in
@@ -285,6 +288,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                     return
                 }
 
+                let task = self.rewrites.start()
                 Task { [weak self] in
                     guard let self = self else { return }
                     let screenshotMode = self.methodChannelHandler?
@@ -302,6 +306,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                             cursorLocation: self.lastCursorPosition
                         )
                     )
+                    guard task.isRunning else { return }
                     if let warning = collected.screenshot.warning {
                         self.methodChannelHandler?.sendError(warning)
                     }
@@ -317,7 +322,8 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                         selectedText: selectedText,
                         defaultVariant: defaultVariant,
                         config: request,
-                        capture: collected.capture
+                        capture: collected.capture,
+                        task: task
                     )
                 }
             }
@@ -329,27 +335,24 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         selectedText: String,
         defaultVariant: String,
         config: LLMService.Configuration,
-        capture: RequestCapture?
+        capture: RequestCapture?,
+        task: RewriteTask? = nil
     ) {
-        shortcutLlmInvocationActive = true
-        lastShortcutLlmError = nil
         llmService.processText(
-            selectedText, config: config, origin: .shortcut(capture: capture)
-        ) { fullContent, _, record in
-            let savedError = self.lastShortcutLlmError
-            self.shortcutLlmInvocationActive = false
-            self.lastShortcutLlmError = nil
-
+            selectedText, config: config, origin: .shortcut(capture: capture),
+            task: task ?? rewrites.start()
+        ) { fullContent, error, record in
             guard let fullContent, let variant = self.llmService.pasteableVariant(
                 from: fullContent,
                 variant: defaultVariant
             ) else {
                 let message = fullContent == nil
-                    ? savedError ?? "Request failed. Try again."
+                    ? error ?? "Request failed. Try again."
                     : "The model returned an empty rewrite."
                 if let fullContent {
                     // The service finished this record without an error.
                     record?.finish(content: fullContent, error: message)
+                    self.methodChannelHandler?.sendError(message)
                 }
                 self.handleLlmFailure(message: message)
                 return
@@ -429,9 +432,6 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
             "provider: \(provider))"
         )
         appLog.debugOnly("LLM Service Error: \(error)")
-        if shortcutLlmInvocationActive {
-            lastShortcutLlmError = error
-        }
         methodChannelHandler?.sendError(error)
         if isAuthenticationFailure {
             methodChannelHandler?.sendProviderAuthFailure(
