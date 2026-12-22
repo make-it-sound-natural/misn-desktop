@@ -1,0 +1,93 @@
+import Cocoa
+
+/// The four styles in the bubble: taking another one, and when they go.
+extension StatusBubble {
+
+    /// - Parameter words: Shown by the next success beside the check mark.
+    func offer(_ words: BubbleWords) {
+        DispatchQueue.main.async { self.words = words }
+    }
+
+    func unfoldStyles(_ offer: StyleOffer) {
+        let keys = unfold { palette, isMirrored in
+            StyleKeysView(
+                current: offer.current,
+                names: offer.names,
+                palette: palette,
+                scale: textScale,
+                isMirrored: isMirrored
+            )
+        }
+        keys.onPick = offer.onPick
+        styleKeys = keys
+        shownOffer = offer
+        startWatching()
+        offer.onVisible(true)
+    }
+
+    /// Marks another style after its text has replaced the last one.
+    func select(_ tone: StyleTone) {
+        guard shownOffer != nil else { return }
+        shownOffer?.current = tone
+        styleKeys?.select(tone, animated: !isCalm)
+        let result = palette.hue(tone).line
+        let colors = MarkView.Colors(ring: palette.ring, wave: palette.ink, result: result)
+        bubbleView.show(.success, colors: colors, animated: !isCalm)
+        if !isCalm { bubbleView.bump() }
+        if !isHeld { scheduleDismiss() }
+    }
+
+    // MARK: - The pointer and the keyboard
+
+    /// The styles go as soon as the user types on or clicks elsewhere, and they
+    /// stay while the pointer is on them.
+    private func startWatching() {
+        let moves = NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { [weak self] _ in
+            self?.pointerMoved()
+        }
+        let others: NSEvent.EventTypeMask = [.keyDown, .leftMouseDown, .rightMouseDown]
+        let goesOn = NSEvent.addGlobalMonitorForEvents(matching: others) { [weak self] event in
+            // Our own ⌘Z and ⌘V arrive here too.
+            guard !event.isFromThisApp else { return }
+            self?.hide()
+        }
+        offerMonitors = [moves, goesOn].compactMap { $0 }
+        bubbleView.onLeave = { [weak self] in self?.hold(false) }
+    }
+
+    func endOffer() {
+        shownOffer?.onVisible(false)
+        shownOffer = nil
+        offerMonitors.forEach(NSEvent.removeMonitor)
+        offerMonitors = []
+        bubbleView.onLeave = {}
+        styleKeys = nil
+        isHeld = false
+        ignoresMouseEvents = true
+    }
+
+    private func pointerMoved() {
+        let point = convertPoint(fromScreen: NSEvent.mouseLocation)
+        if bubbleView.contains(point) != isHeld { hold(!isHeld) }
+    }
+
+    /// While the pointer is on the bubble it takes clicks and does not leave.
+    private func hold(_ isOver: Bool) {
+        guard isHeld != isOver else { return }
+        isHeld = isOver
+        ignoresMouseEvents = !isOver
+        if isOver {
+            dismissTimer?.invalidate()
+        } else {
+            scheduleDismiss()
+        }
+    }
+}
+
+private extension NSEvent {
+    /// Whether this app has made the event, such as a simulated ⌘V.
+    var isFromThisApp: Bool {
+        let sender = cgEvent?.getIntegerValueField(.eventSourceUnixProcessID)
+        return sender == Int64(ProcessInfo.processInfo.processIdentifier)
+    }
+}

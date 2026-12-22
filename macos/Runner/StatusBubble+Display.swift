@@ -3,43 +3,30 @@ import Cocoa
 /// State display and visual updates for StatusBubble
 extension StatusBubble {
 
-    /// Shows the processing state with spinner animation
+    /// Shows the running mark.
     func showProcessing() {
-        spinnerView.isHidden = false
-        spinnerView.startAnimating()
-        iconLabel.isHidden = true
-
-        containerView.layer?.borderWidth = 0
+        draw(.running, result: palette.ink)
     }
 
-    /// Shows the success state with checkmark icon
+    /// Shows the check mark and, after a moment, the words beside it.
     func showSuccess() {
-        spinnerView.stopAnimating()
-        spinnerView.isHidden = true
-
-        iconLabel.stringValue = "✓"
-        iconLabel.textColor = NSColor.systemGreen
-        iconLabel.isHidden = false
-
-        // Add subtle green border
-        containerView.layer?.borderWidth = 2
-        containerView.layer?.borderColor = NSColor.systemGreen
-            .withAlphaComponent(0.5).cgColor
+        endOffer()
+        switch words {
+        case .styles(let offer):
+            draw(.success, result: palette.hue(offer.current).line)
+            unfoldStyles(offer)
+        case .text(let text, _):
+            draw(.success, result: palette.ink)
+            unfold { BubbleLabelView(text, palette: $0, scale: textScale, isMirrored: $1) }
+        case .nothing:
+            draw(.success, result: palette.ink)
+        }
+        if !isCalm { bubbleView.bump() }
     }
 
-    /// Shows the cancelled state with X icon
+    /// Shows the flat line of a stopped run.
     func showCancelled() {
-        spinnerView.stopAnimating()
-        spinnerView.isHidden = true
-
-        iconLabel.stringValue = "✗"
-        iconLabel.textColor = NSColor.systemOrange
-        iconLabel.isHidden = false
-
-        // Add subtle orange border
-        containerView.layer?.borderWidth = 2
-        containerView.layer?.borderColor = NSColor.systemOrange
-            .withAlphaComponent(0.5).cgColor
+        draw(.cancelled, result: palette.stopped)
     }
 
     /// Shows the error state with a compact “!” indicator (no provider text).
@@ -47,44 +34,40 @@ extension StatusBubble {
     func showError(message: String) {
         appLog.log("showError(), message length: \(message.count)")
         appLog.debugOnly("showError() with message: \(message)")
-        spinnerView.stopAnimating()
-        spinnerView.isHidden = true
-
-        iconLabel.stringValue = "!"
-        iconLabel.textColor = NSColor.systemRed
-        iconLabel.frame = NSRect(
-            x: 0,
-            y: (bubbleSize - 28) / 2,
-            width: bubbleSize,
-            height: 28
-        )
-        iconLabel.isHidden = false
-
-        // Purple border (matching app theme)
-        containerView.layer?.borderWidth = 2
-        containerView.layer?.borderColor = primaryColor
-            .withAlphaComponent(0.6).cgColor
-
+        draw(.error, result: palette.failed)
+        if !isCalm { bubbleView.shake() }
         orderFrontRegardless()
     }
 
-    /// Resets the bubble to its compact circular size
-    func resetToCompactSize() {
-        containerView.frame = NSRect(
-            x: 0,
-            y: 0,
-            width: bubbleSize,
-            height: bubbleSize
-        )
-        containerView.layer?.cornerRadius = bubbleSize / 2
-        NSCursor.arrow.set()
+    private func draw(_ pose: MarkPose, result: NSColor) {
+        let colors = MarkView.Colors(ring: palette.ring, wave: palette.ink, result: result)
+        bubbleView.show(pose, colors: colors, animated: !isCalm)
     }
 
-    /// Schedules automatic dismissal after the standard delay (success, cancelled, error).
+    /// Opens the pill on the side where it has room.
+    /// - Parameter make: Gets the colours and whether it opens to the left.
+    @discardableResult
+    func unfold<Words: NSView>(_ make: (BubblePalette, Bool) -> Words) -> Words {
+        var toLeft = false
+        var view = make(palette, toLeft)
+        if !hasRoomOnTheRight(for: view.frame.width) {
+            toLeft = true
+            view = make(palette, toLeft)
+        }
+        bubbleView.unfold(view, toLeft: toLeft, animated: !isCalm)
+        return view
+    }
+
+    /// How long the bubble stays in its present state.
+    private var duration: TimeInterval {
+        currentState == .success ? words.duration : BubbleWords.nothing.duration
+    }
+
+    /// Schedules automatic dismissal (success, cancelled, error).
     /// Uses `.common` run-loop mode so the timer still fires during event tracking.
     func scheduleDismiss() {
         dismissTimer?.invalidate()
-        let timer = Timer(timeInterval: dismissDelay, repeats: false) { [weak self] _ in
+        let timer = Timer(timeInterval: duration, repeats: false) { [weak self] _ in
             self?.hide()
         }
         RunLoop.main.add(timer, forMode: .common)

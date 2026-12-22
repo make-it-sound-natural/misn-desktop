@@ -54,6 +54,11 @@ class ContextCapturer {
                 }
 
                 self.delegate?.contextCapturer(self, didCaptureText: selectedText, replace: replace)
+                if let words = self.delegate?.bubbleTexts {
+                    StatusBubble.shared.offer(
+                        .text(replace ? words.contextReplaced : words.contextAppended)
+                    )
+                }
                 StatusBubble.shared.updateState(.success)
             }
         )
@@ -77,4 +82,10 @@ protocol ContextCapturerDelegate: AnyObject {
     func contextCapturer(_ capturer: ContextCapturer, didCaptureText text: String, replace: Bool)
     func contextCapturer(_ capturer: ContextCapturer, didFailWithError error: String)
     func contextCapturer(_ capturer: ContextCapturer, didFailWithNotEditable reason: String)
+    /// What the bubble says.
+    var bubbleTexts: BubbleTexts { get }
+}
+
+extension ContextCapturerDelegate {
+    var bubbleTexts: BubbleTexts { BubbleTexts() }
 }

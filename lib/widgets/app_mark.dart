@@ -299,7 +299,7 @@ class _MarkMotion extends ChangeNotifier {
       final rest =
           (angle / 360 - 0.02).ceilToDouble() * 360 +
           (to.crack > 0 ? _breakAngle : 0);
-      angle = approach(angle, rest, seconds, 0.2);
+      angle = approach(angle, rest, seconds, 0.2, closeEnough: 0.1);
     }
     if (to.flow == 0) {
       phase = approach(phase, (phase + 0.3).roundToDouble(), seconds, 0.16);

@@ -1,7 +1,8 @@
 import Cocoa
 
 /// A floating status bubble that appears near the cursor to show processing status.
-/// Shows different states: processing (spinner), success (checkmark), or cancelled (X).
+/// Shows the mark of the app in different states: running, a check mark, a flat
+/// line or an exclamation mark. After a rewrite it offers the four styles.
 class StatusBubble: NSPanel {
 
     enum State: Equatable {
@@ -28,28 +29,13 @@ class StatusBubble: NSPanel {
 
     // MARK: - UI Components
 
-    let containerView = NSView()
-    let spinnerView = StatusBubbleSpinnerView(
-        frame: NSRect(
-            x: 0,
-            y: 0,
-            width: StatusBubbleSpinnerView.diameter,
-            height: StatusBubbleSpinnerView.diameter
-        )
-    )
-    let iconLabel = NSTextField(labelWithString: "")
+    let bubbleView = BubbleView()
 
-    // App theme colors
-    let primaryColor = NSColor(
-        red: 0x8E/255.0,
-        green: 0x24/255.0,
-        blue: 0xAA/255.0,
-        alpha: 1.0
-    )
+    /// The visible part: the disc, or the pill that has unfolded from it.
+    var containerView: NSView { bubbleView.pill }
+
     // MARK: - Constants
 
-    let bubbleSize: CGFloat = 44
-    let dismissDelay: TimeInterval = 1.5
     let cursorOffset: CGFloat = 15
 
     // MARK: - State
@@ -57,6 +43,19 @@ class StatusBubble: NSPanel {
     var dismissTimer: Timer?
     private(set) var currentState: State = .processing
     var mouseTrackingMonitor: Any?
+
+    /// What the next success shows beside the check mark.
+    var words = BubbleWords.nothing
+
+    /// The size of the text in the app divided by its default.
+    var textScale: CGFloat = 1
+
+    /// The styles on screen. As long as this is set, ⌥1 to ⌥4 take a style.
+    var shownOffer: StyleOffer?
+    weak var styleKeys: StyleKeysView?
+    var offerMonitors: [Any] = []
+    /// Whether the pointer is on the styles.
+    var isHeld = false
 
     /// Incremented at the start of every `show` and `hide`. A `hide` animation
     /// completion only calls `orderOut` if this value still matches the session
@@ -68,7 +67,7 @@ class StatusBubble: NSPanel {
 
     private init() {
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 44, height: 44),
+            contentRect: NSRect(origin: .zero, size: BubbleView.size),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -89,6 +88,9 @@ class StatusBubble: NSPanel {
         surfaceLifecycleGeneration += 1
         dismissTimer?.invalidate()
         dismissTimer = nil
+        endOffer()
+        words = .nothing
+        bubbleView.reset()
 
         // Position bubble near cursor
         updatePosition(to: position)
@@ -160,9 +162,7 @@ class StatusBubble: NSPanel {
         dismissTimer?.invalidate()
         dismissTimer = nil
         stopMouseTracking()
-
-        // Reset to compact size
-        resetToCompactSize()
+        endOffer()
 
         NSAnimationContext.runAnimationGroup({ context in
             context.duration = 0.15
@@ -172,6 +172,7 @@ class StatusBubble: NSPanel {
                 return
             }
             self.orderOut(nil)
+            self.bubbleView.reset()
         })
     }
 }

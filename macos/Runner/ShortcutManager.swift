@@ -8,6 +8,9 @@ class ShortcutManager {
     private var hotKeyRefContextReplace: EventHotKeyRef?
     private var hotKeyRefContextAppend: EventHotKeyRef?
 
+    /// ⌥1 to ⌥4 while the bubble shows the styles.
+    var styleKeyRefs: [EventHotKeyRef] = []
+
     private var currentCorrectionShortcut: String?
     private var currentReplaceShortcut: String?
     private var currentAppendShortcut: String?
@@ -127,7 +130,7 @@ class ShortcutManager {
 
     // MARK: - Private Methods
 
-    private func registerHotKey(_ shortcut: String, id: UInt32, ref: inout EventHotKeyRef?) {
+    func registerHotKey(_ shortcut: String, id: UInt32, ref: inout EventHotKeyRef?) {
         guard let (keyCode, modifiers) = parseShortcut(shortcut) else {
             appLog.log("Failed to parse shortcut: \(shortcut)")
             return

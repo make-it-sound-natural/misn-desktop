@@ -36,11 +36,14 @@ class TextReplacer {
     /// last thing before the caret. If the user has typed, deleted, or moved
     /// focus since, the undo would destroy their work, so the replacement is
     /// abandoned instead and the caller falls back to the clipboard.
+    /// - Parameter keepsClipboard: Puts back what was on the clipboard, as a
+    ///   first paste does. Otherwise the text stays there.
     /// - Returns: whether the replacement was performed, via [completion].
     func replaceTextInOriginalApp(
         _ text: String,
         lastActiveAppBundleId: String?,
         previouslyPastedText: String?,
+        keepsClipboard: Bool = false,
         completion: @escaping (Bool) -> Void
     ) {
         // Every exit reports on the main queue: this completion is wired to a
@@ -87,29 +90,52 @@ class TextReplacer {
                         return
                     }
 
-                    self.performReplacement(text)
+                    self.performReplacement(text, keepsClipboard: keepsClipboard)
                     finish(true, "Replacement performed")
                 }
         }
     }
 
-    private func performReplacement(_ text: String) {
+    private func performReplacement(_ text: String, keepsClipboard: Bool) {
         if let override = performReplacementImpl {
             override(text)
             return
         }
         appLog.log("Starting replacement sequence")
+        waitForOptionKey()
 
         appLog.log("Simulating Cmd+Z (Undo)")
         simulateKeyPress(keyCode: CGKeyCode(kVK_ANSI_Z), flags: .maskCommand)
 
         usleep(50000)
 
-        ClipboardService.setContent(text)
+        let prepared = keepsClipboard
+            ? ClipboardService.snapshotAndSetTransientContent(text)
+            : nil
+        if !keepsClipboard { ClipboardService.setContent(text) }
         appLog.log("Clipboard updated with new text")
 
         appLog.log("Simulating Cmd+V (Paste)")
         simulateKeyPress(keyCode: CGKeyCode(kVK_ANSI_V), flags: .maskCommand)
+
+        guard let prepared else { return }
+        let delay = VariantHandler.defaultRestoreDelay(for: prepared.snapshot)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            ClipboardService.restore(
+                prepared.snapshot,
+                expectedChangeCount: prepared.changeCount
+            )
+        }
+    }
+
+    /// The styles are taken with ⌥1 to ⌥4. While ⌥ is still down, some apps
+    /// would read our ⌘Z as ⌥⌘Z.
+    private func waitForOptionKey() {
+        for _ in 0..<25 {
+            let flags = CGEventSource.flagsState(.hidSystemState)
+            guard flags.contains(.maskAlternate) else { return }
+            usleep(20_000)
+        }
     }
 
     private func simulateKeyPress(keyCode: CGKeyCode, flags: CGEventFlags) {

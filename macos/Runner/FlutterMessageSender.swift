@@ -34,6 +34,14 @@ class FlutterMessageSender {
         }
     }
 
+    /// The user has taken another style in the bubble.
+    func sendStyleTaken(_ style: String, isReplaced: Bool) {
+        let args: [String: Any] = ["variant": style, "replaced": isReplaced]
+        DispatchQueue.main.async {
+            self.channel.invokeMethod("onStyleTaken", arguments: args)
+        }
+    }
+
     func sendSuccess() {
         DispatchQueue.main.async {
             self.channel.invokeMethod("onSuccess", arguments: nil)

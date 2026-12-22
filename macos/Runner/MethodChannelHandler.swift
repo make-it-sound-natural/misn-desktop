@@ -47,6 +47,7 @@ class MethodChannelHandler {
     var accessibilityContextMode: AccessibilityContextMode = .off
     private let keychain = KeychainService.shared
     var keyboardDiagnostics: KeyboardInputDiagnostics?
+    var bubbleTexts = BubbleTexts()
 
     // Delegate or callback to ShortcutHandler
     var onRegisterShortcut: (() -> Void)?
@@ -128,6 +129,8 @@ class MethodChannelHandler {
         "presentScreenRecordingPermissionGuide":
             handlePresentScreenRecordingPermissionGuide,
         "bringToForeground": handleBringToForeground,
+        "setAppearance": handleSetAppearance,
+        "setBubbleTexts": handleSetBubbleTexts,
         "updateShortcut": handleUpdateShortcut,
         "updateReplaceShortcut": handleUpdateReplaceShortcut,
         "updateAppendShortcut": handleUpdateAppendShortcut,
@@ -705,5 +708,8 @@ extension MethodChannelHandler {
     }
     func sendNotEditable(_ reason: String) { messageSender.sendNotEditable(reason) }
     func sendOpenSettings() { messageSender.sendOpenSettings() }
+    func sendStyleTaken(_ style: String, isReplaced: Bool) {
+        messageSender.sendStyleTaken(style, isReplaced: isReplaced)
+    }
     func sendTimingData(model: String, seconds: Double) { messageSender.sendTimingData(model: model, seconds: seconds) }
 }

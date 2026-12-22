@@ -6,16 +6,39 @@ extension StatusBubble {
     /// Updates bubble position to follow the cursor
     /// - Parameter position: The cursor position in screen coordinates
     func updatePosition(to position: NSPoint) {
-        let frame = NSRect(
-            x: position.x + cursorOffset,
-            y: position.y - bubbleSize - cursorOffset,
-            width: bubbleSize,
-            height: bubbleSize
-        )
+        let screen = NSScreen.screens.first { NSMouseInRect(position, $0.frame, false) }
+        let area = (screen ?? NSScreen.main)?.visibleFrame ?? .infinite
+        let disc = Self.discFrame(near: position, offset: cursorOffset, in: area)
+        setFrameOrigin(NSPoint(
+            x: disc.minX - BubbleView.reach,
+            y: disc.minY - BubbleView.margin
+        ))
+    }
 
-        // Ensure bubble stays on screen
-        let adjustedFrame = adjustFrameToScreen(frame)
-        setFrame(adjustedFrame, display: true)
+    /// Where the disc stands: below the pointer on the right, or on the other
+    /// side of it where there is no room. It never lies under the pointer.
+    static func discFrame(
+        near point: NSPoint,
+        offset: CGFloat,
+        in area: NSRect
+    ) -> NSRect {
+        let side = BubbleView.disc
+        var origin = NSPoint(x: point.x + offset, y: point.y - offset - side)
+        if origin.x + side > area.maxX { origin.x = point.x - offset - side }
+        if origin.y < area.minY { origin.y = point.y + offset }
+        origin.x = min(max(origin.x, area.minX), area.maxX - side)
+        origin.y = min(max(origin.y, area.minY), area.maxY - side)
+        return NSRect(origin: origin, size: NSSize(width: side, height: side))
+    }
+
+    /// Whether the pill can open to the right.
+    /// - Parameter width: The width of the words beside the disc.
+    func hasRoomOnTheRight(for width: CGFloat) -> Bool {
+        let right = frame.minX + BubbleView.reach + BubbleView.disc
+        let middle = NSPoint(x: frame.midX, y: frame.midY)
+        let screen = NSScreen.screens.first { NSMouseInRect(middle, $0.frame, false) }
+        guard let area = (screen ?? NSScreen.main)?.visibleFrame else { return true }
+        return right + width + cursorOffset <= area.maxX
     }
 
     /// Starts tracking mouse movement to follow cursor
@@ -40,40 +63,5 @@ extension StatusBubble {
             NSEvent.removeMonitor(monitor)
             mouseTrackingMonitor = nil
         }
-    }
-
-    /// Adjusts frame to keep bubble within screen bounds
-    /// - Parameters:
-    ///   - frame: The desired frame
-    ///   - width: Optional width (defaults to bubbleSize)
-    ///   - height: Optional height (defaults to bubbleSize)
-    /// - Returns: Adjusted frame that fits within screen bounds
-    func adjustFrameToScreen(
-        _ frame: NSRect,
-        width: CGFloat? = nil,
-        height: CGFloat? = nil
-    ) -> NSRect {
-        guard let screen = NSScreen.main else { return frame }
-
-        var adjusted = frame
-        let screenFrame = screen.visibleFrame
-        let bubbleWidth = width ?? bubbleSize
-        let bubbleHeight = height ?? bubbleSize
-
-        // Keep bubble within screen bounds
-        if adjusted.maxX > screenFrame.maxX {
-            adjusted.origin.x = screenFrame.maxX - bubbleWidth - 10
-        }
-        if adjusted.minX < screenFrame.minX {
-            adjusted.origin.x = screenFrame.minX + 10
-        }
-        if adjusted.minY < screenFrame.minY {
-            adjusted.origin.y = screenFrame.minY + 10
-        }
-        if adjusted.maxY > screenFrame.maxY {
-            adjusted.origin.y = screenFrame.maxY - bubbleHeight - 10
-        }
-
-        return adjusted
     }
 }

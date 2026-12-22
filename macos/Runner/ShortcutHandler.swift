@@ -3,15 +3,21 @@ import Carbon
 
 class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                        ContextCapturerDelegate, VariantHandlerDelegate {
-    private var methodChannelHandler: MethodChannelHandler?
-    private var shortcutManager: ShortcutManager?
+    private(set) var methodChannelHandler: MethodChannelHandler?
+    private(set) var shortcutManager: ShortcutManager?
     private var textReplacer: TextReplacer?
-    private var llmService: LLMService
+    private(set) var llmService: LLMService
     private var contextCapturer: ContextCapturer
     private var variantHandler: VariantHandler
     private var dispatcher = ShortcutDispatcher()
 
-    private let statusBubble: StatusBubbleControlling
+    let statusBubble: StatusBubbleControlling
+    private(set) lazy var styleSwapper = StyleSwapper(
+        replace: { [weak self] in
+            self?.replaceTextInOriginalApp($0, keepsClipboard: true, completion: $1)
+        },
+        onTaken: { [weak self] in self?.styleTaken($0, $1) }
+    )
     private let contextCollector: ContextSourceCollector
 
     private var lastActiveAppBundleId: String?
@@ -135,6 +141,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
     func replaceTextInOriginalApp(
         _ text: String,
+        keepsClipboard: Bool = false,
         completion: @escaping (Bool) -> Void
     ) {
         // The paste record is owned by the main queue, so read it there.
@@ -152,7 +159,8 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
             textReplacer.replaceTextInOriginalApp(
                 text,
                 lastActiveAppBundleId: target,
-                previouslyPastedText: pasted
+                previouslyPastedText: pasted,
+                keepsClipboard: keepsClipboard
             ) { [weak self] replaced in
                 // TextReplacer reports on the main queue.
                 if let self = self {
@@ -360,6 +368,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                 log: self.appLog.log
             )
 
+            self.offerStyles(of: fullContent, pasted: defaultVariant)
             self.variantHandler.handleProcessingResult(processingContext)
         }
     }
@@ -399,7 +408,11 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
     func shortcutManager(_ manager: ShortcutManager, didTriggerHotKeyWithID id: UInt32) {
         appLog.log("Shortcut triggered with ID: \(id)")
-        dispatcher.dispatch(shortcutID: id)
+        if let tone = StyleTone(shortcutID: id) {
+            styleSwapper.take(tone)
+        } else {
+            dispatcher.dispatch(shortcutID: id)
+        }
     }
 
     // MARK: - LLMServiceDelegate

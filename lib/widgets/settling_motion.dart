@@ -8,13 +8,18 @@ import 'package:flutter/widgets.dart';
 /// covers two thirds of the way.
 ///
 /// The target may change at any moment and the movement goes on from where it
-/// is, so nothing ever jumps.
-double approach(double value, double target, double seconds, double tau) {
+/// is, so nothing ever jumps. It arrives once it is [closeEnough] to see no
+/// difference.
+double approach(
+  double value,
+  double target,
+  double seconds,
+  double tau, {
+  double closeEnough = 0.003,
+}) {
   final next = target + (value - target) * math.exp(-seconds / tau);
-  return (next - target).abs() < _closeEnough ? target : next;
+  return (next - target).abs() < closeEnough ? target : next;
 }
-
-const double _closeEnough = 0.003;
 
 /// Runs [advance] on every frame until it reports that all is settled.
 ///

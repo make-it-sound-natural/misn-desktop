@@ -1,0 +1,176 @@
+import Cocoa
+
+/// The part of the bubble that unfolds after a rewrite: the name of the style
+/// and the keys ⌥1 to ⌥4, each in the colour of its style.
+final class StyleKeysView: NSView {
+    /// Called with the style whose key was clicked.
+    var onPick: (StyleTone) -> Void = { _ in }
+
+    private(set) var current: StyleTone
+    private let names: [StyleTone: String]
+    private let palette: BubblePalette
+    private let metrics: Metrics
+    private let isMirrored: Bool
+    private let clock = FrameClock()
+    private var keys: [StyleKeyButton] = []
+    private var hovered: StyleTone?
+    /// How visible the name of each style is.
+    private var visible: [StyleTone: Double]
+    /// Where the frame stands, in keys.
+    private var frameAt: Double
+
+    /// - Parameter isMirrored: The bubble stands at the right edge of the
+    ///   screen and unfolds to the left.
+    init(
+        current: StyleTone,
+        names: [StyleTone: String],
+        palette: BubblePalette,
+        scale: CGFloat = 1,
+        isMirrored: Bool = false
+    ) {
+        self.current = current
+        self.names = names
+        self.palette = palette
+        self.isMirrored = isMirrored
+        metrics = Metrics(names: Array(names.values), scale: scale)
+        visible = [current: 1]
+        frameAt = Double(current.digit - 1)
+        super.init(frame: NSRect(x: 0, y: 0, width: metrics.width, height: Metrics.height))
+        clock.step = { [weak self] seconds in self?.advance(seconds) ?? false }
+        for tone in StyleTone.allCases { addKey(tone) }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var isFlipped: Bool { true }
+
+    /// Marks another style; the frame slides to its key.
+    func select(_ tone: StyleTone, animated: Bool) {
+        current = tone
+        hovered = nil
+        settle(animated: animated)
+    }
+
+    private func addKey(_ tone: StyleTone) {
+        let key = StyleKeyButton(tone: tone, hue: palette.hue(tone), font: metrics.digitFont)
+        key.frame = keyFrame(at: Double(tone.digit - 1))
+        key.setAccessibilityLabel(names[tone] ?? tone.rawValue)
+        key.onPress = { [weak self] in self?.onPick(tone) }
+        key.onHover = { [weak self] isOver in self?.hover(tone, isOver) }
+        keys.append(key)
+        addSubview(key)
+    }
+
+    private func hover(_ tone: StyleTone, _ isOver: Bool) {
+        if isOver {
+            hovered = tone
+        } else if hovered == tone {
+            hovered = nil
+        }
+        settle(animated: true)
+    }
+
+    private func settle(animated: Bool) {
+        if animated {
+            clock.start()
+        } else {
+            _ = advance(.infinity)
+        }
+        needsDisplay = true
+    }
+
+    private func advance(_ seconds: Double) -> Bool {
+        let shown = hovered ?? current
+        let place = Double(current.digit - 1)
+        frameAt = MarkMotion.approach(frameAt, place, seconds, 0.05)
+        var isMoving = frameAt != place
+        for tone in StyleTone.allCases {
+            let target = tone == shown ? 1.0 : 0
+            let next = MarkMotion.approach(visible[tone] ?? 0, target, seconds, 0.04)
+            visible[tone] = next
+            if next != target { isMoving = true }
+        }
+        needsDisplay = true
+        return isMoving
+    }
+
+    // MARK: - Drawing
+
+    /// Where ⌥ stands, the keys follow it. When the bubble opens to the left the
+    /// name and the keys change places; the keys keep their order.
+    private var optionLeft: CGFloat {
+        isMirrored ? Metrics.outerPadding : metrics.keysLeft
+    }
+
+    private func keyFrame(at index: Double) -> NSRect {
+        let first = optionLeft + Metrics.optionWidth + Metrics.keyGap
+        return NSRect(
+            x: first + CGFloat(index) * (metrics.key + Metrics.keyGap),
+            y: (Metrics.height - metrics.key) / 2,
+            width: metrics.key,
+            height: metrics.key
+        )
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        for (tone, share) in visible where share > 0 {
+            let color = palette.hue(tone).ink.withAlphaComponent(CGFloat(share))
+            let text = Metrics.text(names[tone] ?? "", metrics.nameFont, color)
+            let size = text.size()
+            let edge = Metrics.innerPadding
+            let left = isMirrored ? bounds.width - edge - size.width : edge
+            text.draw(at: NSPoint(x: left, y: (Metrics.height - size.height) / 2))
+        }
+        let option = Metrics.text("⌥", metrics.nameFont, palette.dim)
+        let size = option.size()
+        option.draw(at: NSPoint(
+            x: optionLeft + (Metrics.optionWidth - size.width) / 2,
+            y: (Metrics.height - size.height) / 2
+        ))
+
+        let around = keyFrame(at: frameAt).insetBy(dx: -3, dy: -3)
+        let frame = NSBezierPath(roundedRect: around, xRadius: 11, yRadius: 11)
+        frame.lineWidth = 2
+        palette.ink.setStroke()
+        frame.stroke()
+    }
+}
+
+extension StyleKeysView {
+    /// Sizes that follow from the words and from the text size of the app.
+    struct Metrics {
+        static let height: CGFloat = 54
+        static let innerPadding: CGFloat = 5
+        static let outerPadding: CGFloat = 16
+        static let optionWidth: CGFloat = 16
+        static let keyGap: CGFloat = 8
+        static let nameGap: CGFloat = 14
+
+        let nameFont: NSFont
+        let digitFont: NSFont
+        let key: CGFloat
+        let keysLeft: CGFloat
+        let width: CGFloat
+
+        /// - Parameter scale: The size of the menu text divided by its default.
+        init(names: [String], scale: CGFloat) {
+            let grown = min(scale, 1.3)
+            let size = 13.5 * grown
+            nameFont = AppFont.of(size: size, weight: .medium)
+            digitFont = AppFont.of(size: size, weight: .semibold)
+            key = 10 + 14 * grown
+            let font = nameFont
+            // The widest name counts, so the keys never move.
+            let widest = names.map { Self.text($0, font, .black).size().width }.max() ?? 0
+            keysLeft = Self.innerPadding + widest.rounded(.up) + Self.nameGap
+            width = keysLeft + Self.optionWidth + 4 * (key + Self.keyGap) + Self.outerPadding
+        }
+
+        static func text(_ words: String, _ font: NSFont, _ color: NSColor) -> NSAttributedString {
+            NSAttributedString(string: words, attributes: [.font: font, .foregroundColor: color])
+        }
+    }
+}
