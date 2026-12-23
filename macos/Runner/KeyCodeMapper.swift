@@ -59,9 +59,17 @@ struct KeyCodeMapper {
     ]
 
     /// Returns the virtual key code for a given key string
-    /// - Parameter key: The key string (e.g., "a", "space", "enter")
+    /// - Parameters:
+    ///   - key: The key string (e.g., "a", "space", "enter")
+    ///   - layout: Tells where a letter lies. Without it, or when no key types
+    ///     the letter, its place on a US keyboard counts.
     /// - Returns: The corresponding virtual key code, or nil if not found
-    static func keyCode(for key: String) -> UInt32? {
-        keyCodeMap[key]
+    static func keyCode(
+        for key: String,
+        in layout: KeyboardLayout? = .current
+    ) -> UInt32? {
+        guard let place = keyCodeMap[key] else { return nil }
+        guard key.count == 1, let letter = key.first, letter.isLetter else { return place }
+        return layout?.keyCode(for: letter) ?? place
     }
 }

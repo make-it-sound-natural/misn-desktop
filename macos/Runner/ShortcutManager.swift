@@ -16,11 +16,15 @@ class ShortcutManager {
     private var currentAppendShortcut: String?
 
     private weak var delegate: ShortcutManagerDelegate?
+    private var layoutObserver: KeyboardLayoutObserver?
 
     private let appLog = AppLog(category: "ShortcutManager")
 
     init(delegate: ShortcutManagerDelegate) {
         self.delegate = delegate
+        layoutObserver = KeyboardLayoutObserver { [weak self] in
+            self?.followTheLetters()
+        }
     }
 
     func registerShortcut() {
@@ -104,6 +108,15 @@ class ShortcutManager {
         } else {
             updateAppendShortcut(AppDefaults.appendShortcut)
         }
+    }
+
+    /// A shortcut belongs to its letter. All of them let go first, because one
+    /// can need the place that another one has had.
+    private func followTheLetters() {
+        guard hotKeyRef != nil || hotKeyRefContextReplace != nil || hotKeyRefContextAppend != nil
+        else { return }
+        disableShortcuts()
+        enableShortcuts()
     }
 
     func validateShortcut(
@@ -271,18 +284,18 @@ class ShortcutManager {
     }
 
     private func checkCmdShortcuts(_ keyCode: UInt32) -> String? {
-        let conflicts: [UInt32: String] = [
-            UInt32(kVK_ANSI_C): "Copy",
-            UInt32(kVK_ANSI_V): "Paste",
-            UInt32(kVK_ANSI_X): "Cut",
-            UInt32(kVK_ANSI_Z): "Undo",
-            UInt32(kVK_ANSI_A): "Select All",
-            UInt32(kVK_ANSI_Q): "Quit",
-            UInt32(kVK_ANSI_W): "Close Window",
-            UInt32(kVK_Space): "Spotlight",
-            UInt32(kVK_Tab): "App Switcher"
+        let conflicts = [
+            "c": "Copy",
+            "v": "Paste",
+            "x": "Cut",
+            "z": "Undo",
+            "a": "Select All",
+            "q": "Quit",
+            "w": "Close Window",
+            "space": "Spotlight",
+            "tab": "App Switcher"
         ]
-        return conflicts[keyCode]
+        return conflicts.first { KeyCodeMapper.keyCode(for: $0.key) == keyCode }?.value
     }
 
     private func checkCmdShiftShortcuts(_ keyCode: UInt32) -> String? {

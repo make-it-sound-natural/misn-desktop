@@ -7,7 +7,7 @@ import Cocoa
 final class PasteExchange {
     private let appLog = AppLog(category: "PasteExchange")
     private let pasteboard: NSPasteboard
-    private let press: (Character) -> Void
+    private let press: (String) -> Void
     private let restoreDelay: (ClipboardSnapshot) -> TimeInterval
 
     /// - Parameters:
@@ -16,7 +16,7 @@ final class PasteExchange {
     ///   - restoreDelay: How long the other app may take to read the clipboard.
     init(
         pasteboard: NSPasteboard = .general,
-        press: @escaping (Character) -> Void = CommandKey.press,
+        press: @escaping (String) -> Void = CommandKey.press,
         restoreDelay: @escaping (ClipboardSnapshot) -> TimeInterval =
             VariantHandler.defaultRestoreDelay
     ) {
