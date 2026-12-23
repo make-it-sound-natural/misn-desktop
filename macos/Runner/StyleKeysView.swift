@@ -12,12 +12,11 @@ final class StyleKeysView: NSView {
     private let metrics: Metrics
     private let isMirrored: Bool
     private let clock = FrameClock()
+    private var motion: StyleMotion
     private var keys: [StyleKeyButton] = []
+    /// Marks the key of the current style.
+    private let marker: KeyMarkerView
     private var hovered: StyleTone?
-    /// How visible the name of each style is.
-    private var visible: [StyleTone: Double]
-    /// Where the frame stands, in keys.
-    private var frameAt: Double
 
     /// - Parameter isMirrored: The bubble stands at the right edge of the
     ///   screen and unfolds to the left.
@@ -33,11 +32,13 @@ final class StyleKeysView: NSView {
         self.palette = palette
         self.isMirrored = isMirrored
         metrics = Metrics(names: Array(names.values), scale: scale)
-        visible = [current: 1]
-        frameAt = Double(current.digit - 1)
+        motion = StyleMotion(at: current)
+        marker = KeyMarkerView(color: palette.ink)
         super.init(frame: NSRect(x: 0, y: 0, width: metrics.width, height: Metrics.height))
         clock.step = { [weak self] seconds in self?.advance(seconds) ?? false }
         for tone in StyleTone.allCases { addKey(tone) }
+        addSubview(marker)
+        placeMarker()
     }
 
     @available(*, unavailable)
@@ -76,27 +77,24 @@ final class StyleKeysView: NSView {
     }
 
     private func settle(animated: Bool) {
+        motion.go(to: current, naming: hovered ?? current)
         if animated {
             clock.start()
         } else {
             _ = advance(.infinity)
         }
-        needsDisplay = true
     }
 
     private func advance(_ seconds: Double) -> Bool {
-        let shown = hovered ?? current
-        let place = Double(current.digit - 1)
-        frameAt = MarkMotion.approach(frameAt, place, seconds, 0.05)
-        var isMoving = frameAt != place
-        for tone in StyleTone.allCases {
-            let target = tone == shown ? 1.0 : 0
-            let next = MarkMotion.approach(visible[tone] ?? 0, target, seconds, 0.04)
-            visible[tone] = next
-            if next != target { isMoving = true }
-        }
+        let isMoving = motion.advance(seconds)
+        placeMarker()
         needsDisplay = true
         return isMoving
+    }
+
+    private func placeMarker() {
+        marker.frame = keyFrame(at: motion.frame)
+            .insetBy(dx: -KeyMarkerView.distance, dy: -KeyMarkerView.distance)
     }
 
     // MARK: - Drawing
@@ -118,7 +116,7 @@ final class StyleKeysView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        for (tone, share) in visible where share > 0 {
+        for (tone, share) in motion.names where share > 0 {
             let color = palette.hue(tone).ink.withAlphaComponent(CGFloat(share))
             let text = Metrics.text(names[tone] ?? "", metrics.nameFont, color)
             let edge = Metrics.innerPadding
@@ -130,12 +128,36 @@ final class StyleKeysView: NSView {
             from: optionLeft + (Metrics.optionWidth - option.size().width) / 2,
             inMiddleOf: Metrics.height
         )
+    }
+}
 
-        let around = keyFrame(at: frameAt).insetBy(dx: -3, dy: -3)
-        let frame = NSBezierPath(roundedRect: around, xRadius: 11, yRadius: 11)
-        frame.lineWidth = 2
-        palette.ink.setStroke()
-        frame.stroke()
+/// The frame around the key of the current style. It slides over the keys and
+/// lets every click through to them.
+private final class KeyMarkerView: NSView {
+    /// From the edge of the key to the outer edge of the frame.
+    static let distance: CGFloat = 4
+
+    private let color: NSColor
+
+    init(color: NSColor) {
+        self.color = color
+        super.init(frame: .zero)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let line = NSBezierPath(
+            roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 11, yRadius: 11
+        )
+        line.lineWidth = 2
+        color.setStroke()
+        line.stroke()
     }
 }
 
