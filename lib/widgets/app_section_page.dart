@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
+import 'package:make_it_sound_natural/widgets/app_focus_group.dart';
 import 'package:make_it_sound_natural/widgets/app_overhang.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
@@ -46,19 +47,21 @@ class AppSettingsPage extends StatelessWidget {
     // The page is on the left then, below the buttons of the window.
     final isMirrored = Directionality.of(context) == TextDirection.rtl;
     const buttons = WindowDragArea.buttonsHeight;
-    final page = SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          WindowDragArea(
-            child: _PageTitle(
-              title: title,
-              note: note,
-              top: isMirrored ? _top - buttons : _top,
+    final page = AppFocusGroup(
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            WindowDragArea(
+              child: _PageTitle(
+                title: title,
+                note: note,
+                top: isMirrored ? _top - buttons : _top,
+              ),
             ),
-          ),
-          _PageColumn(bottom: 56, children: children),
-        ],
+            _PageColumn(bottom: 56, children: children),
+          ],
+        ),
       ),
     );
     return TweenAnimationBuilder<double>(
