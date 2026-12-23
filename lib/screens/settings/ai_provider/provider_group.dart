@@ -147,57 +147,48 @@ class _ProviderHeader extends StatelessWidget {
         ],
       ),
       minWordsWidth: 240 * AppTextStyles.scaleOf(context),
-      spacing: 16,
+      // Only 8 remain between the signs and the button beside them.
+      spacing: 8 + ProviderRowSigns.overhang,
       runSpacing: 10,
       trailing: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (!entry.isBuiltIn)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 4,
-                children: [
-                  IconButton(
-                    key: Key('apiProvider-editProvider-${provider.id}'),
-                    tooltip: l10n.editProvider,
-                    onPressed: () => unawaited(actions.editProvider(provider)),
-                    icon: AppIcon(
-                      AppIcons.pen,
-                      semanticLabel: '${l10n.editProvider}, ${provider.name}',
-                    ),
-                  ),
-                  IconButton(
-                    key: Key('apiProvider-deleteProvider-${provider.id}'),
-                    style: AppHueScope.buttonsOf(context).riskyRound,
-                    tooltip: l10n.deleteProvider,
-                    onPressed: () =>
-                        unawaited(actions.deleteProvider(provider)),
-                    icon: AppIcon(
-                      AppIcons.trash,
-                      semanticLabel: '${l10n.deleteProvider}, ${provider.name}',
-                    ),
-                  ),
-                ],
-              ),
-            AppHueScope(
-              hue: alarm ?? AppHueScope.of(context),
-              ground: AppGround.section,
-              child: OutlinedButton(
-                key: Key('apiProvider-keyButton-${provider.id}'),
-                onPressed: provider.keyStatus == ApiKeyStatus.locked
-                    ? null
-                    : () => unawaited(actions.editKey(provider)),
-                child: Text(
-                  provider.keyStatus == ApiKeyStatus.missing
-                      ? l10n.setApiKeyAction
-                      : l10n.changeApiKeyAction,
+        if (!entry.isBuiltIn)
+          ProviderRowSigns(
+            children: [
+              IconButton(
+                key: Key('apiProvider-editProvider-${provider.id}'),
+                tooltip: l10n.editProvider,
+                onPressed: () => unawaited(actions.editProvider(provider)),
+                icon: AppIcon(
+                  AppIcons.pen,
+                  semanticLabel: '${l10n.editProvider}, ${provider.name}',
                 ),
               ),
+              IconButton(
+                key: Key('apiProvider-deleteProvider-${provider.id}'),
+                style: AppHueScope.buttonsOf(context).riskyRound,
+                tooltip: l10n.deleteProvider,
+                onPressed: () => unawaited(actions.deleteProvider(provider)),
+                icon: AppIcon(
+                  AppIcons.trash,
+                  semanticLabel: '${l10n.deleteProvider}, ${provider.name}',
+                ),
+              ),
+            ],
+          ),
+        AppHueScope(
+          hue: alarm ?? AppHueScope.of(context),
+          ground: AppGround.section,
+          child: OutlinedButton(
+            key: Key('apiProvider-keyButton-${provider.id}'),
+            onPressed: provider.keyStatus == ApiKeyStatus.locked
+                ? null
+                : () => unawaited(actions.editKey(provider)),
+            child: Text(
+              provider.keyStatus == ApiKeyStatus.missing
+                  ? l10n.setApiKeyAction
+                  : l10n.changeApiKeyAction,
             ),
-          ],
+          ),
         ),
       ],
     );

@@ -101,43 +101,39 @@ class ProviderModelRow extends StatelessWidget {
               ),
             ),
           ),
-          _Outwards(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 4,
-              children: [
-                if (model.isCustom) ...[
-                  IconButton(
-                    key: Key('apiProvider-editModel-$id'),
-                    tooltip: l10n.editModel,
-                    onPressed: onEdit,
-                    icon: AppIcon(
-                      AppIcons.pen,
-                      semanticLabel: '${l10n.editModel}, ${model.slug}',
-                    ),
-                  ),
-                  IconButton(
-                    key: Key('apiProvider-deleteModel-$id'),
-                    style: AppHueScope.buttonsOf(context).riskyRound,
-                    tooltip: l10n.deleteModel,
-                    onPressed: onDelete,
-                    icon: AppIcon(
-                      AppIcons.trash,
-                      semanticLabel: '${l10n.deleteModel}, ${model.slug}',
-                    ),
-                  ),
-                ],
+          ProviderRowSigns(
+            children: [
+              if (model.isCustom) ...[
                 IconButton(
-                  key: Key('apiProvider-visibility-$id'),
-                  tooltip: visibility,
-                  onPressed: onToggle,
+                  key: Key('apiProvider-editModel-$id'),
+                  tooltip: l10n.editModel,
+                  onPressed: onEdit,
                   icon: AppIcon(
-                    model.isHidden ? AppIcons.eyeOff : AppIcons.eye,
-                    semanticLabel: '$visibility, ${model.slug}',
+                    AppIcons.pen,
+                    semanticLabel: '${l10n.editModel}, ${model.slug}',
+                  ),
+                ),
+                IconButton(
+                  key: Key('apiProvider-deleteModel-$id'),
+                  style: AppHueScope.buttonsOf(context).riskyRound,
+                  tooltip: l10n.deleteModel,
+                  onPressed: onDelete,
+                  icon: AppIcon(
+                    AppIcons.trash,
+                    semanticLabel: '${l10n.deleteModel}, ${model.slug}',
                   ),
                 ),
               ],
-            ),
+              IconButton(
+                key: Key('apiProvider-visibility-$id'),
+                tooltip: visibility,
+                onPressed: onToggle,
+                icon: AppIcon(
+                  model.isHidden ? AppIcons.eyeOff : AppIcons.eye,
+                  semanticLabel: '$visibility, ${model.slug}',
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -145,21 +141,30 @@ class ProviderModelRow extends StatelessWidget {
   }
 }
 
-/// Lets the last round button stand a little over the edge of the page. Its
-/// icon is then in line with the edge, not the empty room around it.
-class _Outwards extends StatelessWidget {
-  const _Outwards({required this.child});
+/// The round buttons at the end of a row about a provider or a model.
+///
+/// They stand a little over the edge of the page. The last icon is then in line
+/// with the edge, not the empty room around it.
+class ProviderRowSigns extends StatelessWidget {
+  /// Creates the end of a row.
+  const ProviderRowSigns({required this.children, super.key});
 
-  final Widget child;
+  /// The buttons, the last one at the edge.
+  final List<Widget> children;
 
-  static const double _distance = 8;
+  /// How far they stand over the edge, or over whatever comes next.
+  static const double overhang = 8;
 
   @override
   Widget build(BuildContext context) {
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     return Transform.translate(
-      offset: Offset(isRtl ? -_distance : _distance, 0),
-      child: child,
+      offset: Offset(isRtl ? -overhang : overhang, 0),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: children,
+      ),
     );
   }
 }

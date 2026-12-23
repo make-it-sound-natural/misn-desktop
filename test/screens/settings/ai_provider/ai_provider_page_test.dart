@@ -192,6 +192,33 @@ void main() {
     expect(note.top - name.bottom, 2, reason: 'like the title of a setting');
   });
 
+  testWidgets('only the wide button of a provider goes below its name', (
+    tester,
+  ) async {
+    await world.open(
+      tester,
+      window: const Size(980, 600),
+      menuFontSize: 20,
+      locale: const Locale('de'),
+    );
+
+    final name = tester.getRect(find.text('Gateway'));
+    final key = tester.getRect(part('keyButton-$gateway'));
+    expect(key.top, greaterThan(name.bottom));
+    expect(key.left, name.left);
+    for (final (sign, below) in [
+      ('editProvider-$gateway', 'deleteModel-$gateway-$llama'),
+      ('deleteProvider-$gateway', 'visibility-$gateway-$llama'),
+    ]) {
+      expect(tester.getRect(part(sign)).bottom, lessThan(key.top));
+      expect(
+        tester.getCenter(part(sign)).dx,
+        moreOrLessEquals(tester.getCenter(part(below)).dx, epsilon: 0.01),
+        reason: 'in one column with the signs of the models',
+      );
+    }
+  });
+
   testWidgets('says that the models are refreshed', (tester) async {
     await world.open(tester);
     world.respond = (_) async => modelList(['gpt-6.2-sol', 'claude-opus-5-5']);
