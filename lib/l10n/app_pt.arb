@@ -301,6 +301,10 @@
   "@appearanceResetDone": {
     "description": "Message after appearance settings reset"
   },
+  "appearanceSaveFailed": "Não foi possível salvar a aparência. Tente novamente.",
+  "@appearanceSaveFailed": {
+    "description": "Message when the appearance settings could not be saved"
+  },
   "pixelsUnit": "px",
   "@pixelsUnit": {
     "description": "Pixel unit label for font size inputs"

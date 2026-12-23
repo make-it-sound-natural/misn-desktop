@@ -20,13 +20,25 @@ class AppearanceSettingsSection extends StatelessWidget {
   /// Creates the appearance settings section.
   const AppearanceSettingsSection({super.key});
 
-  static Future<void> _reset(
+  /// Waits for a change of the settings and says when it was not saved, or
+  /// else [done].
+  static Future<void> _follow(
     BuildContext context,
-    AppearanceController controller,
-  ) async {
-    await controller.reset();
+    Future<void> change, {
+    String? done,
+  }) async {
+    final controller = AppearanceScope.controllerOf(context);
+    await change;
     if (!context.mounted) return;
-    showAppToast(context, AppLocalizations.of(context)!.appearanceResetDone);
+    if (controller.state == AppearanceControllerState.failed) {
+      showAppToast(
+        context,
+        AppLocalizations.of(context)!.appearanceSaveFailed,
+        kind: AppToastKind.error,
+      );
+    } else if (done != null) {
+      showAppToast(context, done);
+    }
   }
 
   @override
@@ -57,7 +69,8 @@ class AppearanceSettingsSection extends StatelessWidget {
                 ),
             ],
             selected: preferences.themeMode,
-            onChanged: (mode) => unawaited(controller.setThemeMode(mode)),
+            onChanged: (mode) =>
+                _follow(context, controller.setThemeMode(mode)),
           ),
         ),
         _FontSizeRow(
@@ -77,7 +90,8 @@ class AppearanceSettingsSection extends StatelessWidget {
           max: AppDefaults.menuFontSizeMax,
           // This size changes the whole page, the slider too.
           isLate: true,
-          onChanged: (size) => unawaited(controller.setMenuFontSize(size)),
+          onChanged: (size) =>
+              _follow(context, controller.setMenuFontSize(size)),
         ),
         _FontSizeRow(
           key: const Key('appearance-editorFontSizeRow'),
@@ -89,7 +103,8 @@ class AppearanceSettingsSection extends StatelessWidget {
           value: preferences.editorFontSize,
           min: AppDefaults.editorFontSizeMin,
           max: AppDefaults.editorFontSizeMax,
-          onChanged: (size) => unawaited(controller.setEditorFontSize(size)),
+          onChanged: (size) =>
+              _follow(context, controller.setEditorFontSize(size)),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 20),
@@ -97,7 +112,11 @@ class AppearanceSettingsSection extends StatelessWidget {
             alignment: AlignmentDirectional.centerStart,
             child: OutlinedButton(
               key: const Key('appearance-reset'),
-              onPressed: () => unawaited(_reset(context, controller)),
+              onPressed: () => _follow(
+                context,
+                controller.reset(),
+                done: l10n.appearanceResetDone,
+              ),
               child: AppButtonLabel(
                 icon: AppIcons.undo,
                 text: l10n.appearanceReset,

@@ -131,6 +131,28 @@ void main() {
     expect(appToastMessage.value, isNull);
   });
 
+  for (final (change, press) in [
+    ('theme', const Key('appearanceTheme-dark')),
+    ('reset', const Key('appearance-reset')),
+  ]) {
+    testWidgets('says that a $change could not be saved', (tester) async {
+      final settings = _SlowSettings();
+      final page = await _Page.pump(tester, settings: settings);
+      addTearDown(dismissAppToast);
+      final save = settings.wait();
+
+      await tester.tap(find.byKey(press));
+      save.completeError(Exception('The disk is full'));
+      await tester.pumpAndSettle();
+
+      expect(
+        appToastMessage.value,
+        'Could not save the appearance. Try again.',
+      );
+      expect(page.preferences.themeMode, isNot(AppearanceThemeMode.light));
+    });
+  }
+
   testWidgets('a size stands before its unit in Arabic, too', (tester) async {
     await _Page.pump(tester, locale: const Locale('ar'));
 
