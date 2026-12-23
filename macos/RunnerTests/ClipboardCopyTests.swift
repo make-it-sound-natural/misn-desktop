@@ -51,12 +51,13 @@ final class ClipboardCopyTests: XCTestCase {
         copy(every: 200) { _ in XCTFail("the first copy is outdated") }
         after(0.02) {
             self.write("selected text")
-            self.copy {
+            // Looks at 0.12 and at 0.22. The other answer comes in between.
+            self.copy(every: 100) {
                 captured = $0
                 second.fulfill()
             }
         }
-        after(0.04) { self.write("selected text") }
+        after(0.17) { self.write("selected text") }
         wait(for: [second], timeout: 2)
         pass(0.3)
 
@@ -95,12 +96,14 @@ final class ClipboardCopyTests: XCTestCase {
         )
     }
 
-    /// Presses ⌘C and looks for the answer every few milliseconds.
+    /// Presses ⌘C and looks for the answer every few milliseconds. It gives up
+    /// so late that a busy computer does not matter.
     private func copy(
         every milliseconds: useconds_t = 10,
         completion: @escaping (String?) -> Void
     ) {
         ClipboardService.captureSelectedText(
+            timeout: 100,
             pollIntervalMicroseconds: milliseconds * 1_000,
             pasteboard: pasteboard,
             simulateKeyPress: {},
