@@ -188,22 +188,27 @@ class _RewriteFieldState extends State<RewriteField> {
               // The first one in any case, so that it stays the same field.
               AppScrollEdges(
                 isBelowFaded: isBelowFaded,
-                child: TextFieldMargin(
-                  margin: margin,
-                  scrollbarInset: 3,
-                  child: TextField(
-                    controller: widget.controller,
-                    focusNode: _focus,
-                    scrollController: _scroll,
-                    onChanged: widget.onChanged,
-                    expands: true,
-                    maxLines: null,
-                    textAlignVertical: TextAlignVertical.top,
-                    textDirection: _directionOf(text),
-                    style: style,
-                    cursorWidth: AppCursor.width,
-                    cursorHeight: AppCursor.heightFor(fontSize),
-                    decoration: InputDecoration(contentPadding: margin),
+                child: ClipRect(
+                  child: TextFieldMargin(
+                    margin: margin,
+                    scrollbarInset: 3,
+                    child: TextField(
+                      controller: widget.controller,
+                      focusNode: _focus,
+                      scrollController: _scroll,
+                      onChanged: widget.onChanged,
+                      expands: true,
+                      maxLines: null,
+                      textAlignVertical: TextAlignVertical.top,
+                      textDirection: _directionOf(text),
+                      style: style,
+                      cursorWidth: AppCursor.width,
+                      cursorHeight: AppCursor.heightFor(fontSize),
+                      // The field would cut the lines off at its padding,
+                      // where they have not faded yet.
+                      clipBehavior: Clip.none,
+                      decoration: InputDecoration(contentPadding: margin),
+                    ),
                   ),
                 ),
               ),

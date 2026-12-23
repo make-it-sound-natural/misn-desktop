@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -209,6 +211,31 @@ void main() {
       expect(position.pixels, greaterThan(200));
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   }
+
+  testWidgets('no line is cut off before it has faded', (tester) async {
+    await pumpField(tester, text: '| ' * 600, size: const Size(420, 176));
+    // Now both edges go through the middle of a line, which is 21 px high.
+    fieldOf(tester).scrollController!.jumpTo(10);
+    await tester.pumpAndSettle();
+    final colorAt = await colorsOf(tester);
+
+    final field = tester.getRect(find.byType(TextField));
+    final lines = tester.getRect(find.byType(EditableText));
+    double darkestAt(double y) => [
+      for (var x = lines.left; x < lines.right; x += 0.5)
+        colorAt(Offset(x, y)).computeLuminance(),
+    ].reduce(math.min);
+    final fill = AppPalette.light.mute.computeLuminance();
+    expect(darkestAt(lines.top + 3 * 21), lessThan(0.1));
+    // They go on into the padding and end with it.
+    for (final (inside, end) in [
+      (lines.top - 1, field.top + 0.5),
+      (lines.bottom + 1, field.bottom - 0.5),
+    ]) {
+      expect(darkestAt(inside), lessThan(fill - 0.05), reason: 'at $inside');
+      expect(darkestAt(end), closeTo(fill, 0.05), reason: 'at $end');
+    }
+  });
 
   for (final isTailAtEnd in [false, true]) {
     testWidgets('its focus frame goes around the tail without a step, at the '

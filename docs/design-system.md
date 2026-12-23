@@ -267,7 +267,9 @@ smaller while it is pressed, as all buttons.
 - `AppAnimatedRows`: a list that gets longer and shorter. A large group at the
   end of a page is revealed, and the page scrolls to it.
 - `SlidingValue`: a number that slides to its new value.
-- `AppScrollEdges`: text fades at an edge that hides more of it.
+- `AppScrollEdges`: text fades at an edge that hides more of it. A text field
+  cuts its text off at its padding, before it has faded: give it
+  `Clip.none`.
 - `AppShake`: the answer to a check that has found nothing new.
 
 **Text**
