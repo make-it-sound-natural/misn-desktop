@@ -46,6 +46,9 @@ class _ShortcutChangeDialogState extends State<ShortcutChangeDialog> {
   /// and by then the next one may be open.
   static int _count = 0;
 
+  /// What native was told last.
+  static bool _areShortcutsOff = false;
+
   final ShortcutService _service = ShortcutService();
   final ShortcutRecording _recording = ShortcutRecording();
 
@@ -54,20 +57,36 @@ class _ShortcutChangeDialogState extends State<ShortcutChangeDialog> {
   @override
   void initState() {
     super.initState();
-    // Another app gets the release of the keys that are still held down.
-    _lifecycle = AppLifecycleListener(onInactive: _recording.abandon);
+    _lifecycle = AppLifecycleListener(
+      // Another app gets the release of the keys that are still held down.
+      onInactive: _recording.abandon,
+      onStateChange: (_) => _switchShortcuts(),
+    );
     _count++;
-    // Or the shortcuts of today would act instead of being recorded.
-    unawaited(_service.disableShortcuts());
+    _switchShortcuts();
   }
 
   @override
   void dispose() {
     _count--;
-    if (_count == 0) unawaited(_service.enableShortcuts());
+    _switchShortcuts();
     _lifecycle.dispose();
     _recording.dispose();
     super.dispose();
+  }
+
+  /// Turns the shortcuts of today off while a recorder gets the keys, or they
+  /// would act instead of being recorded. In other apps they go on working,
+  /// also when a recorder is still open in a window that is hidden.
+  void _switchShortcuts() {
+    final state = WidgetsBinding.instance.lifecycleState;
+    final isActive = state == null || state == AppLifecycleState.resumed;
+    final areOff = _count > 0 && isActive;
+    if (areOff == _areShortcutsOff) return;
+    _areShortcutsOff = areOff;
+    unawaited(
+      areOff ? _service.disableShortcuts() : _service.enableShortcuts(),
+    );
   }
 
   KeyEventResult _onKey(KeyEvent event) {

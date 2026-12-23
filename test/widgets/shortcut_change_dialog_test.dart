@@ -636,6 +636,69 @@ void main() {
       expect(dialog, findsNothing);
       expect(switches().last, MethodChannelMethods.enableShortcuts);
     });
+
+    testWidgets('work in other apps although the dialog is still open', (
+      tester,
+    ) async {
+      await open(tester);
+      // The user hides the window and brings it back later.
+      for (final (state, expected) in const [
+        (AppLifecycleState.resumed, <String>[]),
+        (AppLifecycleState.inactive, [MethodChannelMethods.enableShortcuts]),
+        (AppLifecycleState.hidden, <String>[]),
+        (AppLifecycleState.inactive, <String>[]),
+        (AppLifecycleState.resumed, [MethodChannelMethods.disableShortcuts]),
+      ]) {
+        native.calls.clear();
+        tester.binding.handleAppLifecycleStateChanged(state);
+        expect(switches(), expected, reason: '$state');
+      }
+
+      await press(tester, [cmd, keyJ]);
+      await tapKey(tester, LogicalKeyboardKey.enter);
+      expect(answers, ['cmd+j']);
+      expect(switches().last, MethodChannelMethods.enableShortcuts);
+    });
+
+    testWidgets('stay on when it opens while another app is in front', (
+      tester,
+    ) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await open(tester);
+      expect(switches(), isEmpty);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      expect(switches(), [MethodChannelMethods.disableShortcuts]);
+    });
+
+    for (final isHidden in [false, true]) {
+      testWidgets('stay on when it closes while another app is in front'
+          '${isHidden ? ' and the window is hidden' : ''}', (tester) async {
+        final answer = Completer<Object?>();
+        native.answers[MethodChannelMethods.validateShortcut] = () =>
+            answer.future;
+        await open(tester);
+        await press(tester, [cmd, keyJ]);
+        await tester.tap(save);
+        native.calls.clear();
+        [
+          AppLifecycleState.inactive,
+          if (isHidden) AppLifecycleState.hidden,
+        ].forEach(tester.binding.handleAppLifecycleStateChanged);
+        answer.complete({'isValid': true});
+        await tester.pumpAndSettle();
+        expect(answers, ['cmd+j']);
+        expect(switches(), [MethodChannelMethods.enableShortcuts]);
+
+        [
+          if (isHidden) AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ].forEach(tester.binding.handleAppLifecycleStateChanged);
+        await tester.pumpAndSettle();
+        expect(dialog, findsNothing);
+        expect(switches().last, MethodChannelMethods.enableShortcuts);
+      });
+    }
   });
 
   group('the look', () {
