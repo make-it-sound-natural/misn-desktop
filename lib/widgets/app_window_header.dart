@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
-import 'package:make_it_sound_natural/theme/app_theme.dart';
 
 /// Top-level app destinations shown in the shared window header.
 enum AppHeaderTab {
@@ -165,9 +164,7 @@ class _SegmentedTabButton extends StatelessWidget {
         border: isDark ? Border.all(color: theme.dividerColor) : null,
         boxShadow: [
           BoxShadow(
-            color: theme.brightness == Brightness.dark
-                ? AppColors.darkSegmentShadow
-                : AppColors.segmentShadow,
+            color: theme.shadowColor.withValues(alpha: 0.1),
             blurRadius: 2,
             offset: const Offset(0, 1),
           ),

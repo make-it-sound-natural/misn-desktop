@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
-import 'package:make_it_sound_natural/theme/app_theme.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
 
 const double _skeletonTitleWidthFactor = 0.34;
 const double _skeletonFirstLineWidthFactor = 0.92;
@@ -50,9 +50,7 @@ class _AppSkeletonCardState extends State<AppSkeletonCard>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final fill = theme.brightness == Brightness.dark
-        ? AppColors.darkSkeleton
-        : AppColors.skeleton;
+    final fill = AppPalette.of(context).muteStrong;
 
     return Container(
       padding: const EdgeInsets.symmetric(

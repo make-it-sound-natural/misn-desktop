@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:make_it_sound_natural/theme/app_fonts.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
 
 /// Shared layout, radius, size, and typography tokens for desktop UI.
 abstract final class AppSpacing {
@@ -160,101 +164,134 @@ abstract final class AppSizes {
   static const double toastWidth = 420;
 }
 
-/// Shared typography roles.
+/// The text roles of the app.
+///
+/// Every size follows the menu font size that the user has chosen. The text in
+/// the editors and in the variants has a size of its own, see
+/// `AppearancePreferences.editorFontSize`.
 abstract final class AppTextStyles {
-  /// Page title adjusted by current theme text size.
-  static TextStyle pageTitleOf(BuildContext context) {
-    return Theme.of(context).textTheme.headlineMedium!.copyWith(
-      fontWeight: FontWeight.w700,
-      // Display type needs more optical tightening than the smaller headers,
-      // not less; without it the sidebar title read loose against them.
-      letterSpacing: -0.4,
+  /// Menu font size at which the sizes below are what they are in the design.
+  static const double defaultMenuFontSize = 14;
+
+  static const double _bodySize = 13.5;
+
+  /// The chosen menu font size compared with the default one.
+  static double scaleOf(BuildContext context) =>
+      (Theme.of(context).textTheme.bodyMedium?.fontSize ?? _bodySize) /
+      _bodySize;
+
+  /// Ordinary text.
+  static TextStyle bodyOf(BuildContext context) =>
+      Theme.of(context).textTheme.bodyMedium!;
+
+  /// Ordinary text that stands out: names, buttons, chosen things.
+  static TextStyle strongOf(BuildContext context) =>
+      bodyOf(context).copyWith(fontWeight: FontWeight.w500);
+
+  /// Explanations beside ordinary text.
+  static TextStyle dimOf(BuildContext context) => bodyOf(context).copyWith(
+    color: Theme.of(context).colorScheme.onSurfaceVariant,
+  );
+
+  /// Small text: notes below a field, details of a row. It never gets smaller
+  /// than 11 px.
+  static TextStyle smallOf(BuildContext context) =>
+      Theme.of(context).textTheme.bodySmall!;
+
+  /// Sentences in a dialog, and what is typed there.
+  static TextStyle sayOf(BuildContext context) =>
+      Theme.of(context).textTheme.bodyLarge!;
+
+  /// Title of a page of the settings.
+  static TextStyle pageTitleOf(BuildContext context) =>
+      Theme.of(context).textTheme.headlineMedium!;
+
+  /// Title of a dialog.
+  static TextStyle dialogTitleOf(BuildContext context) =>
+      Theme.of(context).textTheme.headlineSmall!;
+
+  /// Title of rows that belong together.
+  static TextStyle groupTitleOf(BuildContext context) =>
+      Theme.of(context).textTheme.titleLarge!;
+
+  /// Name of one setting, and the name of the app in the header.
+  static TextStyle rowTitleOf(BuildContext context) =>
+      Theme.of(context).textTheme.titleMedium!;
+
+  /// Explanation below [rowTitleOf].
+  static TextStyle rowSubtitleOf(BuildContext context) => dimOf(context);
+
+  /// The roles for a page in the colours of [palette]. [scale] is the chosen
+  /// menu font size compared with the default one.
+  static TextTheme themeFor(AppPalette palette, double scale) {
+    TextStyle role(
+      double size, {
+      double height = 1.45,
+      FontWeight weight = FontWeight.w400,
+      Color? color,
+    }) => TextStyle(
+      fontFamily: AppFonts.family,
+      fontFamilyFallback: AppFonts.fallback,
+      fontSize: size,
+      fontWeight: weight,
+      height: height,
+      letterSpacing: 0,
+      // Text stands in the middle of its line, as in the design.
+      leadingDistribution: TextLeadingDistribution.even,
+      color: color ?? palette.ink,
+    );
+
+    const title = FontWeight.w600;
+    const strong = FontWeight.w500;
+    final body = _bodySize * scale;
+    final small = math.max<double>(11, 12 * scale);
+    return TextTheme(
+      displayLarge: role(36 * scale, height: 1.25, weight: title),
+      displayMedium: role(36 * scale, height: 1.25, weight: title),
+      displaySmall: role(36 * scale, height: 1.25, weight: title),
+      headlineLarge: role(
+        math.min(28 * scale, 36),
+        height: 1.25,
+        weight: title,
+      ),
+      headlineMedium: role(
+        math.min(28 * scale, 36),
+        height: 1.25,
+        weight: title,
+      ),
+      headlineSmall: role(
+        math.min(22 * scale, 28),
+        height: 1.25,
+        weight: title,
+      ),
+      titleLarge: role(18 * scale, height: 1.35, weight: title),
+      titleMedium: role(15 * scale, height: 1.4, weight: title),
+      titleSmall: role(body, weight: strong),
+      bodyLarge: role(14.5 * scale, height: 1.5),
+      bodyMedium: role(body),
+      bodySmall: role(small, color: palette.dim),
+      labelLarge: role(body, height: 1.35, weight: strong),
+      labelMedium: role(small, weight: strong),
+      labelSmall: role(small, weight: strong),
     );
   }
 
-  /// Uppercase muted eyebrow above a Rewrite panel.
-  static TextStyle eyebrowOf(BuildContext context) {
-    final base = Theme.of(context).textTheme.bodySmall!;
-    return base.copyWith(
-      fontSize: base.fontSize! - 1,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-      fontWeight: FontWeight.w700,
-      letterSpacing: 1,
-    );
-  }
+  /// Uppercase heading of the old main screen.
+  static TextStyle eyebrowOf(BuildContext context) => smallOf(context);
 
-  /// Settings section header.
-  static TextStyle settingsHeaderOf(BuildContext context) {
-    return Theme.of(context).textTheme.titleLarge!.copyWith(
-      color: Theme.of(context).colorScheme.onSurface,
-      fontWeight: FontWeight.w700,
-      letterSpacing: -0.2,
-    );
-  }
+  /// Title of a section in the old settings.
+  static TextStyle settingsHeaderOf(BuildContext context) =>
+      groupTitleOf(context);
 
-  /// Group title inside a settings section, and field labels inside a panel.
-  ///
-  /// The two ranks are deliberately identical: the mockups spell `.group-title`
-  /// and `.field-label` the same. Based on `bodyMedium` rather than `bodySmall`
-  /// so a heading is never smaller than the rows it heads — at the default
-  /// text size the old value put a 12px title over 14px row titles.
-  static TextStyle groupTitleOf(BuildContext context) {
-    final base = Theme.of(context).textTheme.bodyMedium!;
-    return base.copyWith(
-      fontSize: base.fontSize! - 1,
-      color: Theme.of(context).colorScheme.onSurface,
-      fontWeight: FontWeight.w700,
-      letterSpacing: -0.1,
-    );
-  }
+  /// Ids of models and addresses in the old settings.
+  static TextStyle monoOf(BuildContext context) => bodyOf(context);
 
-  /// Monospaced face, reserved for model ids, base URLs, and latency numbers.
-  ///
-  /// One declaration so the rule stays enforceable: the face used to be
-  /// spelled out as the literal `'Menlo'` in four places.
-  static const String monoFontFamily = 'Menlo';
+  /// Details of a model in the old settings.
+  static TextStyle monoDetailOf(BuildContext context) => smallOf(context);
 
-  /// Model ids and base URLs shown inline.
-  static TextStyle monoOf(BuildContext context) {
-    final base = Theme.of(context).textTheme.bodyMedium!;
-    return base.copyWith(
-      fontFamily: monoFontFamily,
-      fontSize: base.fontSize! - 1,
-    );
-  }
+  /// Words on a control of the old screens.
+  static TextStyle controlOf(BuildContext context) => strongOf(context);
 
-  /// Secondary monospaced detail (latency, slugs inside a row subtitle).
-  static TextStyle monoDetailOf(BuildContext context) {
-    final base = Theme.of(context).textTheme.bodySmall!;
-    return base.copyWith(
-      fontFamily: monoFontFamily,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
-  }
-
-  /// Settings row title adjusted by current theme text size.
-  ///
-  /// w700 to match the mockups and the variant card, which were already at
-  /// 700 — the same structural element used to read bolder on Rewrite than in
-  /// Settings. Weight and tracking separate this from [groupTitleOf], not an
-  /// inverted size step.
-  static TextStyle rowTitleOf(BuildContext context) {
-    return Theme.of(context).textTheme.bodyMedium!.copyWith(
-      color: Theme.of(context).colorScheme.onSurface,
-      fontWeight: FontWeight.w700,
-    );
-  }
-
-  /// Settings row subtitle adjusted by current theme text size.
-  static TextStyle rowSubtitleOf(BuildContext context) {
-    return Theme.of(context).textTheme.bodySmall!.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
-  }
-
-  /// Form and button control text.
-  ///
-  /// Identical to [rowTitleOf] by design: a control's label and the row that
-  /// holds it sit at the same rank.
-  static TextStyle controlOf(BuildContext context) => rowTitleOf(context);
+  /// Font of the ids in the old settings.
+  static const String monoFontFamily = AppFonts.family;
 }

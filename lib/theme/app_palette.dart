@@ -37,6 +37,15 @@ class AppHue {
   /// Waves and other thick lines, which need less contrast than text.
   final Color line;
 
+  /// The same hue with another [field].
+  AppHue withField(Color field) => AppHue(
+    field: field,
+    ink: ink,
+    solid: solid,
+    onSolid: onSolid,
+    line: line,
+  );
+
   @override
   bool operator ==(Object other) =>
       other is AppHue &&
@@ -55,8 +64,11 @@ class AppHue {
 class AppPalette extends ThemeExtension<AppPalette> {
   /// Creates a palette.
   const AppPalette({
+    required this.isDark,
     required this.page,
     required this.raised,
+    required this.menu,
+    required this.menuActive,
     required this.ink,
     required this.dim,
     required this.line,
@@ -64,6 +76,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.muteStrong,
     required this.grey,
     required this.bad,
+    required this.night,
+    required this.shadows,
     required this.blue,
     required this.orange,
     required this.purple,
@@ -75,8 +89,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
   /// Palette of the light theme.
   static const AppPalette light = AppPalette(
+    isDark: false,
     page: Color(0xFFFFFFFF),
     raised: Color(0xFFFFFFFF),
+    menu: Color(0xFFFFFFFF),
+    menuActive: Color(0xFFF1F3F5),
     ink: Color(0xFF1B1D20),
     dim: Color(0xFF5F6368),
     line: Color(0xFFE4E6E8),
@@ -84,6 +101,21 @@ class AppPalette extends ThemeExtension<AppPalette> {
     muteStrong: Color(0xFFE3E6EA),
     grey: Color(0xFFA5ABB2),
     bad: Color(0xFFB71C1C),
+    night: AppHue(
+      field: Color(0xFFF1F3F5),
+      ink: Color(0xFF1B1D20),
+      solid: Color(0xFF2B2E34),
+      onSolid: Color(0xFFFFFFFF),
+      line: Color(0xFF1B1D20),
+    ),
+    shadows: [
+      BoxShadow(color: Color(0x2914181E), spreadRadius: 0.5),
+      BoxShadow(
+        color: Color(0x3814181E),
+        blurRadius: 37,
+        offset: Offset(0, 14),
+      ),
+    ],
     blue: AppHue(
       field: Color(0xFFE3F1FD),
       ink: Color(0xFF0B5CA8),
@@ -138,8 +170,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
   /// Palette of the dark theme.
   static const AppPalette dark = AppPalette(
+    isDark: true,
     page: Color(0xFF17181B),
     raised: Color(0xFF22242A),
+    menu: Color(0xFF2C2F37),
+    menuActive: Color(0xFF3B3F4A),
     ink: Color(0xFFF1F2F4),
     dim: Color(0xFFA8ADB4),
     line: Color(0xFF32353C),
@@ -147,6 +182,21 @@ class AppPalette extends ThemeExtension<AppPalette> {
     muteStrong: Color(0xFF30333B),
     grey: Color(0xFF757B84),
     bad: Color(0xFFFF9D96),
+    night: AppHue(
+      field: Color(0xFF22242A),
+      ink: Color(0xFFF1F2F4),
+      solid: Color(0xFF3B3F49),
+      onSolid: Color(0xFFFFFFFF),
+      line: Color(0xFFF1F2F4),
+    ),
+    shadows: [
+      BoxShadow(color: Color(0x24FFFFFF), spreadRadius: 0.5),
+      BoxShadow(
+        color: Color(0x8C000000),
+        blurRadius: 40,
+        offset: Offset(0, 16),
+      ),
+    ],
     blue: AppHue(
       field: Color(0xFF13293D),
       ink: Color(0xFF8CC8FF),
@@ -199,11 +249,20 @@ class AppPalette extends ThemeExtension<AppPalette> {
     ],
   );
 
+  /// Whether the page is dark.
+  final bool isDark;
+
   /// Window background.
   final Color page;
 
-  /// Dialogs, menus, and messages above the page.
+  /// Dialogs above the page.
   final Color raised;
+
+  /// Menus. In the dark they are lighter than the dialogs they open over.
+  final Color menu;
+
+  /// The row of a menu under the pointer or the arrow keys.
+  final Color menuActive;
 
   /// Text and icons.
   final Color ink;
@@ -225,6 +284,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
   /// Text of an error outside a red field.
   final Color bad;
+
+  /// Messages and tooltips that belong to no style: dark in both themes.
+  final AppHue night;
+
+  /// Shadow of everything that floats above the page.
+  final List<BoxShadow> shadows;
 
   /// Balanced.
   final AppHue blue;
@@ -263,6 +328,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     line: ink,
   );
 
+  /// [hue] for a dialog. In the dark the panel is lighter than the page, so
+  /// the fields on it are too.
+  AppHue onRaised(AppHue hue) {
+    if (!isDark) return hue;
+    if (hue == neutral) return hue.withField(muteStrong);
+    final share = hue == orange ? 0.2 : 0.27;
+    return hue.withField(Color.lerp(raised, hue.solid, share)!);
+  }
+
   /// The hue of a style.
   AppHue ofTone(CorrectionVariantKind tone) => switch (tone) {
     CorrectionVariantKind.balanced => blue,
@@ -273,8 +347,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
   @override
   AppPalette copyWith({
+    bool? isDark,
     Color? page,
     Color? raised,
+    Color? menu,
+    Color? menuActive,
     Color? ink,
     Color? dim,
     Color? line,
@@ -282,6 +359,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? muteStrong,
     Color? grey,
     Color? bad,
+    AppHue? night,
+    List<BoxShadow>? shadows,
     AppHue? blue,
     AppHue? orange,
     AppHue? purple,
@@ -291,8 +370,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
     List<Color>? ring,
   }) {
     return AppPalette(
+      isDark: isDark ?? this.isDark,
       page: page ?? this.page,
       raised: raised ?? this.raised,
+      menu: menu ?? this.menu,
+      menuActive: menuActive ?? this.menuActive,
       ink: ink ?? this.ink,
       dim: dim ?? this.dim,
       line: line ?? this.line,
@@ -300,6 +382,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       muteStrong: muteStrong ?? this.muteStrong,
       grey: grey ?? this.grey,
       bad: bad ?? this.bad,
+      night: night ?? this.night,
+      shadows: shadows ?? this.shadows,
       blue: blue ?? this.blue,
       orange: orange ?? this.orange,
       purple: purple ?? this.purple,
@@ -314,8 +398,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
   AppPalette lerp(ThemeExtension<AppPalette>? other, double t) {
     if (other is! AppPalette) return this;
     return AppPalette(
+      isDark: t < 0.5 ? isDark : other.isDark,
       page: Color.lerp(page, other.page, t)!,
       raised: Color.lerp(raised, other.raised, t)!,
+      menu: Color.lerp(menu, other.menu, t)!,
+      menuActive: Color.lerp(menuActive, other.menuActive, t)!,
       ink: Color.lerp(ink, other.ink, t)!,
       dim: Color.lerp(dim, other.dim, t)!,
       line: Color.lerp(line, other.line, t)!,
@@ -323,6 +410,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       muteStrong: Color.lerp(muteStrong, other.muteStrong, t)!,
       grey: Color.lerp(grey, other.grey, t)!,
       bad: Color.lerp(bad, other.bad, t)!,
+      night: AppHue.lerp(night, other.night, t),
+      shadows: BoxShadow.lerpList(shadows, other.shadows, t)!,
       blue: AppHue.lerp(blue, other.blue, t),
       orange: AppHue.lerp(orange, other.orange, t),
       purple: AppHue.lerp(purple, other.purple, t),

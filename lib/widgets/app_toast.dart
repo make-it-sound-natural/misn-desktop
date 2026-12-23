@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 
 /// Visual kinds for the floating toast.
@@ -42,19 +43,18 @@ void showAppToast(
   AppToastKind kind = AppToastKind.neutral,
   IconData? icon,
 }) {
-  final theme = Theme.of(context);
+  final palette = AppPalette.of(context);
   final statusColors = AppStatusColors.of(context);
-  final isDark = theme.brightness == Brightness.dark;
 
   final (Color? background, Color foreground) = switch (kind) {
     AppToastKind.neutral => (
       null,
-      theme.snackBarTheme.contentTextStyle?.color ?? AppColors.background,
+      palette.night.onSolid,
     ),
     AppToastKind.warning => (statusColors.warning, statusColors.onStatus),
     AppToastKind.muted => (
-      isDark ? AppColors.darkMutedToast : AppColors.mutedToast,
-      AppColors.onMutedToast,
+      palette.night.solid,
+      palette.night.onSolid,
     ),
     AppToastKind.success => (statusColors.success, statusColors.onStatus),
     AppToastKind.error => (statusColors.error, statusColors.onStatus),
