@@ -88,7 +88,7 @@ enum MenuBarStrings {
 
 enum MainWindowGeometry {
     static let autosaveName: NSWindow.FrameAutosaveName = "MainWindowFrame"
-    static let defaultFrameSize = NSSize(width: 1_180, height: 700)
+    static let defaultFrameSize = NSSize(width: 1_180, height: 720)
     static let minimumFrameSize = NSSize(width: 980, height: 600)
     static let screenInset: CGFloat = 20
 
@@ -220,6 +220,15 @@ final class AppWindowLifecycleController: NSObject, NSWindowDelegate {
         // Keep the Flutter engine, method channel, and shortcut handlers alive.
         sender.orderOut(nil)
         return false
+    }
+
+    /// In full screen the title bar comes and goes with the menu bar. It would
+    /// lie over the header of the page as an empty strip.
+    func window(
+        _ window: NSWindow,
+        willUseFullScreenPresentationOptions proposedOptions: NSApplication.PresentationOptions
+    ) -> NSApplication.PresentationOptions {
+        proposedOptions.union(.autoHideToolbar)
     }
 
     func shouldTerminateAfterLastWindowClosed() -> Bool {

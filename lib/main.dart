@@ -1,11 +1,9 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:cupertino_http/cupertino_http.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:logging/logging.dart';
-import 'package:macos_window_utils/macos_window_utils.dart';
 import 'package:make_it_sound_natural/constants/app_metadata.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_gate.dart';
@@ -15,6 +13,7 @@ import 'package:make_it_sound_natural/services/model_catalog_migration.dart';
 import 'package:make_it_sound_natural/services/model_discovery.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
+import 'package:make_it_sound_natural/services/window_service.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/utils/input_modality.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
@@ -23,8 +22,8 @@ final Logger _log = getLogger('main');
 
 /// Application entry point.
 ///
-/// Initializes logging, migrates settings, configures macOS window styling,
-/// and sets up the shortcut service before launching the app.
+/// Initializes logging, migrates settings, and sets up the shortcut service
+/// before launching the app.
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -40,14 +39,6 @@ void main() async {
   await settingsService.migrateIfNeeded();
   await ModelCatalogMigration().run();
 
-  // Let AppWindowHeader extend into the macOS titlebar.
-  if (Platform.isMacOS) {
-    await WindowManipulator.initialize();
-    await WindowManipulator.hideTitle();
-    await WindowManipulator.makeTitlebarTransparent();
-    await WindowManipulator.enableFullSizeContentView();
-  }
-
   // Initialize shortcut service and load saved settings
   final shortcutService = ShortcutService();
   await shortcutService.initialize();
@@ -59,13 +50,23 @@ void main() async {
     _log.warning('Failed to sync settings on startup: ${e.runtimeType}', e);
   }
 
-  runApp(const MyApp());
+  // The first frame has the chosen theme already.
+  final appearance = AppearanceController();
+  await appearance.load();
+
+  runApp(MyApp(appearance: appearance));
+
+  await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
+  await WindowService.show();
 }
 
 /// Root application widget.
 class MyApp extends StatefulWidget {
   /// Creates the root application widget.
-  const MyApp({super.key});
+  const MyApp({super.key, this.appearance});
+
+  /// Loaded appearance preferences. Without them the app loads its own.
+  final AppearanceController? appearance;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -85,8 +86,8 @@ class _MyAppState extends State<MyApp> {
   void initState() {
     super.initState();
     _discovery.start();
-    _appearanceController = AppearanceController();
-    unawaited(_appearanceController.load());
+    _appearanceController = widget.appearance ?? AppearanceController();
+    if (widget.appearance == null) unawaited(_appearanceController.load());
   }
 
   @override
