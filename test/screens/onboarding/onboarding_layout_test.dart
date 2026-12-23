@@ -129,6 +129,60 @@ void main() {
     }
   });
 
+  for (final (menuFontSize, scale) in const [(14.0, 1.0), (21.0, 1.5)]) {
+    testWidgets('every step has larger letters than the rest of the app at '
+        'menu font $menuFontSize', (tester) async {
+      double sizeOf(String words) {
+        final text = find.text(words);
+        final style = tester.widget<Text>(text).style;
+        return DefaultTextStyle.of(
+          tester.element(text),
+        ).style.merge(style).fontSize!;
+      }
+
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      for (final (step, lead, words) in [
+        (
+          OnboardingStep.provider,
+          l10n.onboardingIntroDescription,
+          [l10n.onboardingProviderDescription, l10n.onboardingContinue],
+        ),
+        (
+          OnboardingStep.accessibility,
+          l10n.onboardingAccessibilityDescription,
+          [
+            l10n.onboardingAccessibilityMissing,
+            l10n.onboardingCheckAgain,
+            l10n.onboardingAccessibilityGrant,
+            l10n.onboardingAccessibilitySkip,
+          ],
+        ),
+        (
+          OnboardingStep.screenshotContext,
+          l10n.onboardingScreenshotDescription,
+          [l10n.onboardingNearbyTextDescription, l10n.onboardingSkipOptional],
+        ),
+        (
+          OnboardingStep.done,
+          l10n.onboardingDoneDescription,
+          [l10n.onboardingComplete],
+        ),
+      ]) {
+        await pumpOnboarding(
+          tester,
+          setup,
+          step: step,
+          window: const Size(1600, 1400),
+          menuFontSize: menuFontSize,
+        );
+        expect(sizeOf(lead), closeTo(17 * scale, 0.01), reason: lead);
+        for (final word in [l10n.onboardingTitle, ...words]) {
+          expect(sizeOf(word), closeTo(15 * scale, 0.01), reason: word);
+        }
+      }
+    });
+  }
+
   testWidgets('the words stay in their place when an answer comes', (
     tester,
   ) async {

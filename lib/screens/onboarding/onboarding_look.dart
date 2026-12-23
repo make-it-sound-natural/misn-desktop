@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show clampDouble;
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
@@ -30,11 +30,10 @@ class OnboardingMeasures {
   /// [AppTextStyles.scaleOf].
   const OnboardingMeasures({required this.window, required this.scale});
 
-  /// The measures for the window around [context].
-  factory OnboardingMeasures.of(BuildContext context) => OnboardingMeasures(
-    window: MediaQuery.sizeOf(context),
-    scale: AppTextStyles.scaleOf(context),
-  );
+  /// The measures of the first run around [context].
+  factory OnboardingMeasures.of(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<_OnboardingMeasuresScope>()!
+      .measures;
 
   /// Size of the window.
   final Size window;
@@ -73,6 +72,16 @@ class OnboardingMeasures {
     math.min(space, 0.48 * window.height - 286),
   );
 
+  /// How much larger ordinary text and the controls are than in the rest of
+  /// the app. A step has few words, and in small letters they look lost.
+  static const double _growth = 10 / 9;
+
+  /// Size of the first paragraph of a step.
+  double get leadSize => 17 * scale;
+
+  /// [leadSize] in a low window.
+  double get lowLeadSize => 15 * scale;
+
   /// Size of a title.
   double get titleSize => [36 * scale, 42.0, 0.034 * window.width].reduce(
     math.min,
@@ -83,4 +92,50 @@ class OnboardingMeasures {
 
   /// Room beside the words of the main button.
   double get mainButtonPadding => clampDouble(0.025 * window.width - 7, 17, 22);
+}
+
+/// The larger letters of the first run, and its [OnboardingMeasures].
+///
+/// Below it every text role and every control is larger, so
+/// [AppTextStyles.scaleOf] is not the chosen menu font there.
+class OnboardingLook extends StatelessWidget {
+  /// Creates the look for everything in [child].
+  const OnboardingLook({required this.child, super.key});
+
+  /// The window during the first run.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = AppTextStyles.scaleOf(context);
+    return _OnboardingMeasuresScope(
+      measures: OnboardingMeasures(
+        window: MediaQuery.sizeOf(context),
+        scale: scale,
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          textTheme: AppTextStyles.themeFor(
+            AppPalette.of(context),
+            scale * OnboardingMeasures._growth,
+          ),
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _OnboardingMeasuresScope extends InheritedWidget {
+  const _OnboardingMeasuresScope({
+    required this.measures,
+    required super.child,
+  });
+
+  final OnboardingMeasures measures;
+
+  @override
+  bool updateShouldNotify(_OnboardingMeasuresScope oldWidget) =>
+      oldWidget.measures.window != measures.window ||
+      oldWidget.measures.scale != measures.scale;
 }

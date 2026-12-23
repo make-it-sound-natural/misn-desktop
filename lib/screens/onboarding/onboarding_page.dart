@@ -181,7 +181,6 @@ class _Words extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final measures = OnboardingMeasures.of(context);
-    final body = AppTextStyles.bodyOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: savesRoom ? 14 : 16,
@@ -205,9 +204,9 @@ class _Words extends StatelessWidget {
             ),
             AppParagraph(
               page.description,
-              style: savesRoom
-                  ? body
-                  : body.copyWith(fontSize: 15 * measures.scale),
+              style: AppTextStyles.bodyOf(context).copyWith(
+                fontSize: savesRoom ? measures.lowLeadSize : measures.leadSize,
+              ),
             ),
           ],
         ),

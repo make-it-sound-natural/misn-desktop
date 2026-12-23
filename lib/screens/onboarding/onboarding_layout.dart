@@ -31,6 +31,23 @@ class OnboardingLayout extends StatelessWidget {
   final Widget page;
 
   @override
+  Widget build(BuildContext context) => OnboardingLook(
+    child: _Window(step: step, picture: picture, page: page),
+  );
+}
+
+class _Window extends StatelessWidget {
+  const _Window({
+    required this.step,
+    required this.picture,
+    required this.page,
+  });
+
+  final OnboardingStep step;
+  final Widget picture;
+  final Widget page;
+
+  @override
   Widget build(BuildContext context) {
     final measures = OnboardingMeasures.of(context);
     final margins = measures.margins;

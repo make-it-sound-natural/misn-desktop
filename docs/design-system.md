@@ -333,6 +333,10 @@ The bubble in other programs is drawn by AppKit in the same colors
   belongs to a single step is an `OnboardingPart`.
 - The buttons stay at the bottom. Words that need more room take the space
   above them first and scroll then.
+- The letters are larger than in the rest of the app, because a step has few
+  words: 17 px for the first paragraph and 15 px for everything else. In a low
+  window the first paragraph of step 3 has 15 px, too. `OnboardingLook` sets
+  these sizes for all steps at once.
 - The answer of macOS stands beside the control that has asked for it. A
   missing permission never keeps the user from going on.
 - In a small window the picture gives way before the words do. It is never
