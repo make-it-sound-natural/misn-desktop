@@ -181,6 +181,33 @@ void main() {
     expect(find.text('Required'), findsNothing);
   });
 
+  testWidgets('the line below can be found while something is wrong', (
+    tester,
+  ) async {
+    const key = Key('error');
+    AppFieldBox field(String? error) => AppFieldBox(
+      label: 'Name',
+      controller: text,
+      note: 'Shown in the list',
+      error: error,
+      errorKey: key,
+    );
+    await pumpField(tester, field(null));
+    await tester.tap(find.byType(TextField));
+    expect(find.byKey(key), findsNothing);
+
+    await pumpField(tester, field('A name is required.'));
+
+    expect(
+      find.descendant(
+        of: find.byKey(key),
+        matching: find.text('A name is required.'),
+      ),
+      findsOneWidget,
+    );
+    expect(inputOf(tester).focusNode.hasFocus, isTrue);
+  });
+
   testWidgets('a field that cannot be used is grey and says why', (
     tester,
   ) async {

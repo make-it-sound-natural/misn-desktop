@@ -13,6 +13,7 @@ import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
 import 'package:make_it_sound_natural/services/model_discovery.dart';
 import 'package:make_it_sound_natural/widgets/app_popup_select.dart';
+import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -185,7 +186,7 @@ void main() {
     await pumpSettings(tester);
     final picker = find.byKey(const Key('apiProvider-reasoningPicker'));
     expect(
-      tester.widget<AppPopupSelect<ReasoningEffort>>(picker).value,
+      tester.widget<AppSegmentedControl<ReasoningEffort>>(picker).selected,
       AppDefaults.reasoningEffort,
     );
     final labels = {
@@ -195,9 +196,7 @@ void main() {
       ReasoningEffort.high: 'High',
     };
     for (final entry in labels.entries) {
-      await tester.tap(picker);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(entry.value).last);
+      await tester.tap(find.text(entry.value));
       await tester.pumpAndSettle();
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('reasoning_effort'), entry.key.name);
@@ -213,7 +212,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await pumpSettings(tester);
     expect(
-      tester.widget<AppPopupSelect<ReasoningEffort>>(picker).value,
+      tester.widget<AppSegmentedControl<ReasoningEffort>>(picker).selected,
       ReasoningEffort.high,
     );
     expect(tester.takeException(), isNull);
@@ -229,9 +228,7 @@ void main() {
           const MethodChannel(MethodChannelMethods.channelName),
           (call) async => throw PlatformException(code: 'unavailable'),
         );
-    await tester.tap(find.byKey(const Key('apiProvider-reasoningPicker')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('High').last);
+    await tester.tap(find.text('High'));
     await tester.pumpAndSettle();
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('reasoning_effort'), isNull);
@@ -247,8 +244,7 @@ void main() {
 
     expect(find.byKey(const Key('apiProvider-modelPicker')), findsOneWidget);
     expect(find.byKey(const Key('apiProvider-speedPicker')), findsOneWidget);
-    expect(find.text('Providers'), findsOneWidget);
-    expect(find.text('Models'), findsOneWidget);
+    expect(find.text('Providers and models'), findsOneWidget);
     expect(find.text('OpenRouter'), findsWidgets);
     expect(find.text('OpenAI'), findsWidgets);
     // The provider dropdown is gone: the model picker selects the provider.
@@ -535,7 +531,7 @@ void main() {
           ),
         );
         expect(modelPicker(tester).value, '$provider::$active');
-        expect(find.textContaining(' · From provider'), findsNWidgets(3));
+        expect(find.textContaining('from provider'), findsNWidgets(3));
         await tapRowAction(
           tester,
           Key('apiProvider-visibility-$provider-$active'),
@@ -621,7 +617,7 @@ void main() {
   ) async {
     setupSettings(openAiKey: '');
     await pumpSettings(tester);
-    final button = tester.widget<IconButton>(
+    final button = tester.widget<OutlinedButton>(
       find.byKey(const Key('apiProvider-refreshModels')),
     );
     expect(button.onPressed, isNull);

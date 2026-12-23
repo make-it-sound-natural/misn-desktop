@@ -174,8 +174,12 @@ void main() {
     expect(_fill(tester), AppPalette.light.pink.solid);
 
     await show('a');
+    await tester.pump(const Duration(milliseconds: 60));
+    final between = _fill(tester);
     await tester.pumpAndSettle();
     expect(_fill(tester), hue.field);
+    expect(between, isNot(AppPalette.light.pink.solid));
+    expect(between, isNot(hue.field), reason: 'the colour changes smoothly');
   });
 
   testWidgets('a long name does not break it', (tester) async {

@@ -8,8 +8,7 @@ import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/screens/settings/request_speed_row.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
-import 'package:make_it_sound_natural/widgets/app_menu.dart';
-import 'package:make_it_sound_natural/widgets/app_popup_select.dart';
+import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -59,6 +58,9 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  AppSegmentedControl<RequestSpeed> pickerIn(WidgetTester tester) =>
+      tester.widget(find.byKey(pickerKey));
 
   setUp(() {
     nativeFails = false;
@@ -144,24 +146,11 @@ void main() {
                   .hint,
               subtitle,
             );
-            await tester.tap(find.byKey(pickerKey));
-            await tester.pumpAndSettle();
-            final options = scenario.name == 'unavailable'
-                ? findsNothing
-                : findsOneWidget;
+            expect(find.text(l10n.requestSpeedFastOption), findsOneWidget);
+            expect(find.text(l10n.requestSpeedUltrafastOption), findsOneWidget);
             expect(
-              find.widgetWithText(
-                AppMenuRow<RequestSpeed>,
-                l10n.requestSpeedFastOption,
-              ),
-              options,
-            );
-            expect(
-              find.widgetWithText(
-                AppMenuRow<RequestSpeed>,
-                l10n.requestSpeedUltrafastOption,
-              ),
-              options,
+              pickerIn(tester).onChanged,
+              scenario.name == 'unavailable' ? isNull : isNotNull,
             );
             expect(tester.takeException(), isNull);
             semantics.dispose();
@@ -176,9 +165,7 @@ void main() {
   ) async {
     setupSettings();
     await pumpRow(tester);
-    await tester.tap(find.byKey(pickerKey));
-    await tester.pumpAndSettle();
-    expect(find.text('Standard (default)'), findsNWidgets(2));
+    expect(find.text('Standard (default)'), findsOneWidget);
     expect(find.text('Fast · 2× price'), findsOneWidget);
     expect(find.text('Ultrafast · 6× price'), findsOneWidget);
   });
@@ -195,9 +182,7 @@ void main() {
     };
     var previous = RequestSpeed.standard;
     for (final entry in options.entries) {
-      await tester.tap(find.byKey(pickerKey));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(entry.value).last);
+      await tester.tap(find.text(entry.value));
       await tester.pumpAndSettle();
       expect(methodCalls.last.method, MethodChannelMethods.setRequestSpeed);
       expect(methodCalls.last.arguments, entry.key.name);
@@ -269,15 +254,10 @@ void main() {
         find.text('Available for OpenAI and Anthropic'),
         findsOneWidget,
       );
-      expect(
-        tester
-            .widget<AppPopupSelect<RequestSpeed>>(find.byKey(pickerKey))
-            .enabled,
-        isFalse,
-      );
-      await tester.tap(find.byKey(pickerKey));
+      expect(pickerIn(tester).onChanged, isNull);
+      await tester.tap(find.text('Fast · 2× price'));
       await tester.pumpAndSettle();
-      expect(find.text('Fast · 2× price'), findsNothing);
+      expect(pickerIn(tester).selected, RequestSpeed.standard);
       expect(methodCalls, isEmpty);
     }
   });
@@ -286,17 +266,12 @@ void main() {
     setupSettings();
     nativeFails = true;
     await pumpRow(tester);
-    await tester.tap(find.byKey(pickerKey));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Fast · 2× price'));
     await tester.pumpAndSettle();
     expect(find.text('Could not save speed. Try again.'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('request_speed'), RequestSpeed.standard.name);
-    final picker = tester.widget<AppPopupSelect<RequestSpeed>>(
-      find.byKey(pickerKey),
-    );
-    expect(picker.value, RequestSpeed.standard);
-    expect(picker.enabled, isTrue);
+    expect(pickerIn(tester).selected, RequestSpeed.standard);
+    expect(pickerIn(tester).onChanged, isNotNull);
   });
 }

@@ -7,9 +7,8 @@ import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
-import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
-import 'package:make_it_sound_natural/widgets/app_popup_select.dart';
+import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 
@@ -34,8 +33,10 @@ class RequestSpeedRow extends StatefulWidget {
 
 class _RequestSpeedRowState extends State<RequestSpeedRow> {
   final _settings = SettingsService();
-  RequestSpeed _speed = AppDefaults.requestSpeed;
-  bool _busy = true;
+
+  /// The saved speed, or null before it is known.
+  RequestSpeed? _saved;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -45,22 +46,18 @@ class _RequestSpeedRowState extends State<RequestSpeedRow> {
 
   Future<void> _load() async {
     final speed = await _settings.getRequestSpeed();
-    if (!mounted) return;
-    setState(() {
-      _speed = speed;
-      _busy = false;
-    });
+    if (mounted) setState(() => _saved = speed);
   }
 
   Future<void> _select(RequestSpeed speed) async {
-    setState(() => _busy = true);
+    setState(() => _isSaving = true);
     try {
       await ShortcutService().setRequestSpeed(
         speed,
         provider: widget.provider,
       );
       await _settings.setRequestSpeed(speed);
-      if (mounted) setState(() => _speed = speed);
+      if (mounted) setState(() => _saved = speed);
     } on Exception catch (error, stackTrace) {
       getLogger('RequestSpeedRow').warning(
         'Could not save request speed',
@@ -71,55 +68,50 @@ class _RequestSpeedRowState extends State<RequestSpeedRow> {
       showAppToast(
         context,
         AppLocalizations.of(context)!.requestSpeedSaveFailed,
+        kind: AppToastKind.error,
+        duration: const Duration(seconds: 8),
       );
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final available = ModelCatalog.offersSpeed(widget.provider);
+    final speed = _saved ?? AppDefaults.requestSpeed;
+    final isOffered = ModelCatalog.offersSpeed(widget.provider);
     final effective = ModelCatalog.effectiveSpeed(
       provider: widget.provider,
-      requested: _speed,
+      requested: speed,
     );
-    final subtitle = !available
+    final note = !isOffered
         ? l10n.requestSpeedUnavailable
-        : effective != _speed
-        ? l10n.requestSpeedRunsAt(widget.model, _levelLabel(l10n, effective))
-        : l10n.requestSpeedDescription;
+        : effective == speed
+        ? l10n.requestSpeedDescription
+        : l10n.requestSpeedRunsAt(widget.model, _levelLabel(l10n, effective));
 
     return AppSettingsRow(
-      leading: const AppSettingsRowIcon(icon: Icons.bolt_outlined),
       title: l10n.requestSpeed,
-      titleWidget: Text(
-        l10n.requestSpeed,
-        style: AppTextStyles.rowTitleOf(context),
-      ),
-      subtitleWidget: Text(
-        subtitle,
-        style: AppTextStyles.rowSubtitleOf(context),
-      ),
-      trailing: SizedBox(
-        width: AppSizes.settingsWideControlWidth,
-        child: Semantics(
-          label: l10n.requestSpeed,
-          hint: subtitle,
-          child: AppPopupSelect<RequestSpeed>(
-            key: const Key('apiProvider-speedPicker'),
-            value: _speed,
-            enabled: !_busy && available,
-            options: [
-              for (final speed in RequestSpeed.values)
-                AppPopupOption(
-                  value: speed,
-                  label: _optionLabel(l10n, speed),
-                ),
-            ],
-            onChanged: (speed) => unawaited(_select(speed)),
-          ),
+      subtitle: note,
+      isWide: true,
+      trailing: KeyedSubtree(
+        // The saved value just stands there as soon as it is read. Only what
+        // the user chooses moves.
+        key: ValueKey(_saved == null),
+        child: AppSegmentedControl<RequestSpeed>(
+          key: const Key('apiProvider-speedPicker'),
+          semanticLabel: l10n.requestSpeed,
+          semanticHint: note,
+          isExpanded: true,
+          segments: [
+            for (final speed in RequestSpeed.values)
+              AppSegment(value: speed, label: _optionLabel(l10n, speed)),
+          ],
+          selected: _saved,
+          onChanged: _saved == null || _isSaving || !isOffered
+              ? null
+              : (speed) => unawaited(_select(speed)),
         ),
       ),
     );

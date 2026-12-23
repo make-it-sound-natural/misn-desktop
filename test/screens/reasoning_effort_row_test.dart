@@ -60,9 +60,6 @@ void main() {
           find.bySemanticsLabel(RegExp(l10n.reasoningEffort)),
           findsWidgets,
         );
-        final control = find.byKey(const Key('apiProvider-reasoningPicker'));
-        await tester.tap(control);
-        await tester.pumpAndSettle();
         expect(find.text(l10n.reasoningNone), findsOneWidget);
         expect(find.text(l10n.reasoningHigh), findsOneWidget);
         expect(tester.takeException(), isNull);

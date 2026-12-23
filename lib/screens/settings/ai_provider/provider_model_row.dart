@@ -1,0 +1,150 @@
+import 'package:flutter/material.dart';
+import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/l10n/model_catalog_localizations.dart';
+import 'package:make_it_sound_natural/models/llm_model_entry.dart';
+import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
+import 'package:make_it_sound_natural/utils/reading_direction.dart';
+import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
+import 'package:make_it_sound_natural/widgets/app_icon.dart';
+
+/// A model of a provider: its name, what there is to know about it, and its
+/// buttons.
+class ProviderModelRow extends StatelessWidget {
+  /// Creates the row of [model].
+  const ProviderModelRow({
+    required this.model,
+    required this.isSelected,
+    required this.averageSeconds,
+    required this.onEdit,
+    required this.onDelete,
+    required this.onToggle,
+    super.key,
+  });
+
+  /// The model.
+  final LlmModelEntry model;
+
+  /// Whether this model rewrites.
+  final bool isSelected;
+
+  /// How long it takes on average, or null when nobody knows.
+  final double? averageSeconds;
+
+  /// Changes the name. Only a model of the user has a button for it.
+  final VoidCallback onEdit;
+
+  /// Deletes it. Only a model of the user has a button for it.
+  final VoidCallback onDelete;
+
+  /// Hides it in the menu, or shows it there again.
+  final VoidCallback onToggle;
+
+  /// A refresh can change where a model comes from. That stands last, so that
+  /// nothing else moves.
+  String _factsIn(AppLocalizations l10n) => [
+    if (isSelected) l10n.modelNoteSelected,
+    if (averageSeconds case final seconds?) l10n.averageTimeText(seconds),
+    if (model.isHidden) l10n.modelNoteHidden,
+    if (model.origin == ModelOrigin.discovered) l10n.modelNoteFromProvider,
+    if (model.isCustom) l10n.modelNoteCustom,
+  ].join(' ·\u00A0');
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final facts = _factsIn(l10n);
+    final dim = AppTextStyles.dimOf(context);
+    final id = '${model.provider}-${model.slug}';
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 40),
+      child: Row(
+        spacing: 4,
+        children: [
+          SizedBox(
+            width: 26,
+            child: isSelected
+                ? Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: AppIcon(
+                      AppIcons.check,
+                      size: 18,
+                      stroke: 2.8,
+                      color: AppHueScope.of(context).line,
+                    ),
+                  )
+                : null,
+          ),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: isolated(model.slug),
+                    style: AppTextStyles.strongOf(
+                      context,
+                    ).copyWith(color: model.isHidden ? dim.color : null),
+                  ),
+                  if (facts.isNotEmpty) ...[
+                    TextSpan(text: ' ', style: dim.copyWith(letterSpacing: 8)),
+                    TextSpan(text: facts),
+                  ],
+                ],
+              ),
+              style: dim,
+            ),
+          ),
+          _Outwards(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 4,
+              children: [
+                if (model.isCustom) ...[
+                  IconButton(
+                    key: Key('apiProvider-editModel-$id'),
+                    tooltip: l10n.editModel,
+                    onPressed: onEdit,
+                    icon: const AppIcon(AppIcons.pen),
+                  ),
+                  IconButton(
+                    key: Key('apiProvider-deleteModel-$id'),
+                    style: AppHueScope.buttonsOf(context).riskyRound,
+                    tooltip: l10n.deleteModel,
+                    onPressed: onDelete,
+                    icon: const AppIcon(AppIcons.trash),
+                  ),
+                ],
+                IconButton(
+                  key: Key('apiProvider-visibility-$id'),
+                  tooltip: model.isHidden ? l10n.showModel : l10n.hideModel,
+                  onPressed: onToggle,
+                  icon: AppIcon(
+                    model.isHidden ? AppIcons.eyeOff : AppIcons.eye,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Lets the last round button stand a little over the edge of the page. Its
+/// icon is then in line with the edge, not the empty room around it.
+class _Outwards extends StatelessWidget {
+  const _Outwards({required this.child});
+
+  final Widget child;
+
+  static const double _distance = 8;
+
+  @override
+  Widget build(BuildContext context) {
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    return Transform.translate(
+      offset: Offset(isRtl ? -_distance : _distance, 0),
+      child: child,
+    );
+  }
+}

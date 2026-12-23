@@ -144,17 +144,19 @@ class _PillLook extends StatelessWidget {
     );
     return AppOffFade(
       isOff: !isEnabled,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(end: isActive ? 0.09 : 0),
+      child: TweenAnimationBuilder<Color?>(
+        tween: ColorTween(
+          end: isChosen
+              ? Color.lerp(hue.field, hue.solid, isActive ? 0.09 : 0)
+              : hue.solid,
+        ),
         duration: AppMotion.of(context, AppMotion.fast),
         curve: Curves.ease,
-        builder: (context, strength, child) => Container(
+        builder: (context, fill, child) => Container(
           constraints: const BoxConstraints(minHeight: 44),
           padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 16, 8),
           decoration: BoxDecoration(
-            color: isChosen
-                ? Color.lerp(hue.field, hue.solid, strength)
-                : hue.solid,
+            color: fill,
             borderRadius: BorderRadius.circular(24),
           ),
           child: child,
