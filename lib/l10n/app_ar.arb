@@ -42,7 +42,7 @@
   "shortcutsResetTitle": "إعادة ضبط الاختصارات؟",
   "shortcutsResetDone": "تمت إعادة ضبط الاختصارات",
   "@shortcutsResetDone": {
-    "description": "SnackBar after shortcuts reset"
+    "description": "Message after shortcuts reset"
   },
   "ready": "جاهز",
   "active": "نشط",
@@ -299,7 +299,7 @@
   },
   "appearanceResetDone": "تمت إعادة ضبط المظهر",
   "@appearanceResetDone": {
-    "description": "SnackBar message after appearance settings reset"
+    "description": "Message after appearance settings reset"
   },
   "pixelsUnit": "px",
   "@pixelsUnit": {

@@ -178,9 +178,12 @@ runs. `AppTap` is the base of every control with a look of its own.
 
 **Settings**
 
-- `AppSettingsPage`: title, one sentence, and a column of 720 px.
-- `AppSettingsRow`: name and note on one side, the control on the other, or
-  below when there is no room. `AppSettingsGroup`: title of several rows.
+- `AppSettingsPage`: title, one sentence, and a column of 720 px. Its top moves
+  the window.
+- `AppSettingsRows`: rows with hairlines between them. `AppSettingsRow`: name
+  and note on one side, the control on the other, or below when there is no
+  room. `AppWrappingRow` is that layout for any other row. `AppSettingsGroup`:
+  title of several rows.
 - `AppNote`: something is missing (pink) or was refused (red), with the
   button that helps.
 
@@ -246,7 +249,8 @@ runs. `AppTap` is the base of every control with a look of its own.
 ## Messages
 
 - One message at a time. A new run removes the old one.
-- A success stays 2 seconds, other news 4, an error until it is closed.
+- A success stays 2 seconds, other news 4, an error 2 minutes unless it is
+  closed.
 - An error is red and has a close button, a warning is pink, a message about
   a style has its color and its wave, everything else is dark.
 - A message that knows the way has a button.

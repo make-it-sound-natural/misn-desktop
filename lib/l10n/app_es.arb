@@ -42,7 +42,7 @@
   "shortcutsResetTitle": "¿Restablecer atajos?",
   "shortcutsResetDone": "Atajos restablecidos",
   "@shortcutsResetDone": {
-    "description": "SnackBar after shortcuts reset"
+    "description": "Message after shortcuts reset"
   },
   "ready": "Listo",
   "active": "Activo",
@@ -299,7 +299,7 @@
   },
   "appearanceResetDone": "Apariencia restablecida",
   "@appearanceResetDone": {
-    "description": "SnackBar message after appearance settings reset"
+    "description": "Message after appearance settings reset"
   },
   "pixelsUnit": "px",
   "@pixelsUnit": {

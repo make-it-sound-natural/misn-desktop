@@ -272,8 +272,8 @@ business rules that belong in shared Dart unless required for OS integration.
   Swift).
 - **Naming**: Dart — `PascalCase` types, `camelCase` members, `snake_case`
   files; Swift — `PascalCase` types, `camelCase` members.
-- **Errors**: surface user-visible failures (SnackBar, native error bubble);
-  do not swallow errors silently.
+- **Errors**: surface user-visible failures (`showAppToast`, native error
+  bubble); do not swallow errors silently.
 - **Logging**: use `AppLog` at Swift log call sites. Never log directly with
   `print` or `os_log`, or wrap a log call in `#if DEBUG`. Use `getLogger` at
   Dart log call sites and never use `developer.log`, `debugPrint`, or `print`

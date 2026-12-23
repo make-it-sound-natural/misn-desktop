@@ -42,7 +42,7 @@
   "shortcutsResetTitle": "ショートカットをリセットしますか？",
   "shortcutsResetDone": "ショートカットをリセットしました",
   "@shortcutsResetDone": {
-    "description": "SnackBar after shortcuts reset"
+    "description": "Message after shortcuts reset"
   },
   "ready": "準備完了",
   "active": "アクティブ",
@@ -299,7 +299,7 @@
   },
   "appearanceResetDone": "外観をリセットしました",
   "@appearanceResetDone": {
-    "description": "SnackBar message after appearance settings reset"
+    "description": "Message after appearance settings reset"
   },
   "pixelsUnit": "px",
   "@pixelsUnit": {

@@ -42,7 +42,7 @@
   "shortcutsResetTitle": "重置快捷键？",
   "shortcutsResetDone": "快捷键已重置为默认",
   "@shortcutsResetDone": {
-    "description": "SnackBar after shortcuts reset"
+    "description": "Message after shortcuts reset"
   },
   "ready": "就绪",
   "active": "活跃",
@@ -299,7 +299,7 @@
   },
   "appearanceResetDone": "外观已重置",
   "@appearanceResetDone": {
-    "description": "SnackBar message after appearance settings reset"
+    "description": "Message after appearance settings reset"
   },
   "pixelsUnit": "px",
   "@pixelsUnit": {

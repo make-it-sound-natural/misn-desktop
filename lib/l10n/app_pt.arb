@@ -42,7 +42,7 @@
   "shortcutsResetTitle": "Redefinir atalhos?",
   "shortcutsResetDone": "Atalhos redefinidos",
   "@shortcutsResetDone": {
-    "description": "SnackBar after shortcuts reset"
+    "description": "Message after shortcuts reset"
   },
   "ready": "Pronto",
   "active": "Ativo",
@@ -299,7 +299,7 @@
   },
   "appearanceResetDone": "Aparência redefinida",
   "@appearanceResetDone": {
-    "description": "SnackBar message after appearance settings reset"
+    "description": "Message after appearance settings reset"
   },
   "pixelsUnit": "px",
   "@pixelsUnit": {

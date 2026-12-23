@@ -2,14 +2,14 @@
   "@@locale": "en",
   "contextCleared": "Context cleared",
   "@contextCleared": {
-    "description": "SnackBar message when context is cleared"
+    "description": "Message when context is cleared"
   },
   "windowChanged": "Window changed - select variant manually",
   "@windowChanged": {
     "description": "Warning when active window changes"
   },
   "@appliedLabel": {
-    "description": "SnackBar message when a variant is applied",
+    "description": "Message when a variant is applied",
     "placeholders": {
       "label": {
         "type": "String"
@@ -18,7 +18,7 @@
   },
   "copiedToClipboard": "Copied to clipboard",
   "@copiedToClipboard": {
-    "description": "SnackBar message when text is copied"
+    "description": "Message when text is copied"
   },
   "contextOptional": "Context (optional)",
   "@contextOptional": {
@@ -168,7 +168,7 @@
   },
   "shortcutsResetDone": "Shortcuts reset to default",
   "@shortcutsResetDone": {
-    "description": "SnackBar after shortcuts reset"
+    "description": "Message after shortcuts reset"
   },
   "ready": "Ready",
   "@ready": {
@@ -373,7 +373,7 @@
   },
   "shortcutSaved": "Shortcut saved successfully",
   "@shortcutSaved": {
-    "description": "Success snackbar message"
+    "description": "Success message"
   },
   "shortcutInvalid": "Invalid shortcut",
   "@shortcutInvalid": {
@@ -834,11 +834,11 @@
   },
   "targetProfileSaved": "Target profile saved",
   "@targetProfileSaved": {
-    "description": "Snackbar after target profile save"
+    "description": "Message after target profile save"
   },
   "targetProfileResetToDefault": "Target profile reset to default",
   "@targetProfileResetToDefault": {
-    "description": "Snackbar after selected custom profile deletion"
+    "description": "Message after selected custom profile deletion"
   },
   "targetProfileDeleted": "Profile deleted",
   "@targetProfileDeleted": {
@@ -1101,7 +1101,7 @@
   },
   "appearanceResetDone": "Appearance reset",
   "@appearanceResetDone": {
-    "description": "SnackBar message after appearance settings reset"
+    "description": "Message after appearance settings reset"
   },
   "pixelsUnit": "px",
   "@pixelsUnit": {

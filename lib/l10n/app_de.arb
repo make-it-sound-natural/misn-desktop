@@ -42,7 +42,7 @@
   "shortcutsResetTitle": "Tastenkürzel zurücksetzen?",
   "shortcutsResetDone": "Tastenkürzel zurückgesetzt",
   "@shortcutsResetDone": {
-    "description": "SnackBar after shortcuts reset"
+    "description": "Message after shortcuts reset"
   },
   "ready": "Bereit",
   "active": "Aktiv",
@@ -299,7 +299,7 @@
   },
   "appearanceResetDone": "Darstellung zurückgesetzt",
   "@appearanceResetDone": {
-    "description": "SnackBar message after appearance settings reset"
+    "description": "Message after appearance settings reset"
   },
   "pixelsUnit": "px",
   "@pixelsUnit": {

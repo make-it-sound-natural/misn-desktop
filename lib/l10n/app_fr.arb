@@ -42,7 +42,7 @@
   "shortcutsResetTitle": "Réinitialiser les raccourcis\u00a0?",
   "shortcutsResetDone": "Raccourcis réinitialisés",
   "@shortcutsResetDone": {
-    "description": "SnackBar after shortcuts reset"
+    "description": "Message after shortcuts reset"
   },
   "ready": "Prêt",
   "active": "Actif",
@@ -299,7 +299,7 @@
   },
   "appearanceResetDone": "Apparence réinitialisée",
   "@appearanceResetDone": {
-    "description": "SnackBar message after appearance settings reset"
+    "description": "Message after appearance settings reset"
   },
   "pixelsUnit": "px",
   "@pixelsUnit": {
