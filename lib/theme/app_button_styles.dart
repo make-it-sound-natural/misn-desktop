@@ -19,6 +19,10 @@ enum AppGround {
 
   /// The field colour of the hue itself.
   tint,
+
+  /// A field that is deeper than the field colour of the hue, for example the
+  /// card whose text stands in the other app. What lies on it is lighter.
+  deep,
 }
 
 typedef _Look = ({Color fill, Color hoverFill, Color ink, Color hoverInk});
@@ -37,6 +41,7 @@ class AppButtonStyles {
     required this.scale,
     this.ground = AppGround.page,
     this.ring,
+    this.disabledOpacity = 0.45,
   });
 
   /// Colours of the current theme.
@@ -53,6 +58,10 @@ class AppButtonStyles {
 
   /// Colour of the focus ring, by default the ink of the page.
   final Color? ring;
+
+  /// How pale a button gets that can do nothing. 1 suits buttons that wait
+  /// only for a moment, together with everything around them.
+  final double disabledOpacity;
 
   /// The main action: a [FilledButton].
   ButtonStyle get solid => _style(_solidLook);
@@ -82,12 +91,14 @@ class AppButtonStyles {
       other.hue == hue &&
       other.scale == scale &&
       other.ground == ground &&
-      other.ring == ring;
+      other.ring == ring &&
+      other.disabledOpacity == disabledOpacity;
 
   @override
-  int get hashCode => Object.hash(palette, hue, scale, ground, ring);
+  int get hashCode =>
+      Object.hash(palette, hue, scale, ground, ring, disabledOpacity);
 
-  bool get _isTint => ground == AppGround.tint;
+  bool get _isTint => ground == AppGround.tint || ground == AppGround.deep;
 
   _Look get _solidLook => (
     fill: hue.solid,
@@ -120,6 +131,12 @@ class AppButtonStyles {
       AppGround.tint => (
         fill: solid.withValues(alpha: palette.isDark ? 0.3 : 0.14),
         hoverFill: solid.withValues(alpha: palette.isDark ? 0.46 : 0.26),
+        ink: hue.ink,
+        hoverInk: hue.ink,
+      ),
+      AppGround.deep => (
+        fill: hue.field,
+        hoverFill: Color.lerp(hue.field, solid, 0.08)!,
         ink: hue.ink,
         hoverInk: hue.ink,
       ),
@@ -170,6 +187,7 @@ class AppButtonStyles {
         states: states,
         fill: look.fill,
         hover: look.hoverFill,
+        disabledOpacity: disabledOpacity,
         child: child,
       ),
       backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -224,12 +242,14 @@ class _ButtonFill extends StatelessWidget {
     required this.states,
     required this.fill,
     required this.hover,
+    required this.disabledOpacity,
     required this.child,
   });
 
   final Set<WidgetState> states;
   final Color fill;
   final Color hover;
+  final double disabledOpacity;
   final Widget? child;
 
   @override
@@ -240,7 +260,7 @@ class _ButtonFill extends StatelessWidget {
       scale: states.contains(WidgetState.pressed) ? 0.96 : 1,
       duration: duration,
       child: AnimatedOpacity(
-        opacity: isDisabled ? 0.45 : 1,
+        opacity: isDisabled ? disabledOpacity : 1,
         duration: duration,
         child: AnimatedContainer(
           duration: duration,

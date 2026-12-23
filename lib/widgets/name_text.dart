@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart' show Bidi;
+import 'package:make_it_sound_natural/utils/reading_direction.dart';
 
 /// A name at the start of its place, written in the direction it reads in.
 ///
@@ -25,9 +25,7 @@ class NameText extends StatelessWidget {
     return Text(
       name,
       style: style,
-      textDirection: Bidi.detectRtlDirectionality(name)
-          ? TextDirection.rtl
-          : TextDirection.ltr,
+      textDirection: readingDirectionOf(name),
       textAlign: isAppRtl ? TextAlign.right : TextAlign.left,
       maxLines: maxLines,
       overflow: maxLines == null ? null : TextOverflow.ellipsis,
