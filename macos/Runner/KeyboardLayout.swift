@@ -10,7 +10,8 @@ struct KeyboardLayout {
 
     /// The layout that the user types with at the moment.
     static var current: KeyboardLayout? {
-        KeyboardLayout(TISCopyCurrentKeyboardLayoutInputSource().takeRetainedValue())
+        guard let source = TISCopyCurrentKeyboardLayoutInputSource() else { return nil }
+        return KeyboardLayout(source.takeRetainedValue())
     }
 
     init?(_ source: TISInputSource) {
