@@ -318,9 +318,6 @@ class _SpeechBubblePainter extends CustomPainter {
   /// Distance of the tail from the outer side of the field.
   static const double _tailInset = 34;
 
-  /// The tail begins inside the field, so that the frame has no gap.
-  static const double _overlap = 4;
-
   final Color fill;
   final Color ink;
 
@@ -330,49 +327,48 @@ class _SpeechBubblePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final outline = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      const Radius.circular(_radius),
-    );
-    final body = Paint()..color = fill;
-    final frame = Paint()..color = ink.withValues(alpha: ink.a * focus);
-    canvas.drawRRect(outline, body);
-    if (focus > 0) {
-      canvas.drawDRRect(outline, outline.deflate(_frame), frame);
-    }
-    canvas.save();
     if (isTailOnRight) {
       canvas
         ..translate(size.width, 0)
         ..scale(-1, 1);
     }
+    final outline = _outlineOf(size);
+    canvas.drawPath(outline, Paint()..color = fill);
+    if (focus == 0) return;
+    // The outer half of the line is cut off, so the frame lies inside of the
+    // shape all the way around, along the tail as well.
     canvas
-      ..translate(_tailInset, size.height - _overlap)
+      ..clipPath(outline)
       ..drawPath(
-        _tail(0)
-          ..lineTo(45, 0)
-          ..close(),
-        body,
-      );
-    if (focus > 0) {
-      canvas.drawPath(
-        _tail(_overlap),
-        frame
+        outline,
+        Paint()
+          ..color = ink.withValues(alpha: ink.a * focus)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = _frame,
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = 2 * _frame,
       );
-    }
-    canvas.restore();
   }
 
-  /// The edge of the tail, from [top] on its outer side down to the tip and
-  /// back to the lower edge of the field.
-  static Path _tail(double top) => Path()
-    ..moveTo(3, top)
-    ..lineTo(3, 5)
-    ..cubicTo(3, 13, 2, 19, 0.8, 23.5)
-    ..cubicTo(0.2, 26, 2.4, 27.7, 4.7, 26.6)
-    ..cubicTo(17, 21, 30, 12, 45, 4);
+  /// The field and its tail, which hangs near the left side, as one shape.
+  static Path _outlineOf(Size size) {
+    final body = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(_radius),
+    );
+    final tail = Path()
+      ..moveTo(3, -4)
+      ..lineTo(3, 1)
+      ..cubicTo(3, 9, 2, 15, 0.8, 19.5)
+      ..cubicTo(0.2, 22, 2.4, 23.7, 4.7, 22.6)
+      ..cubicTo(17, 17, 30, 8, 45, 0)
+      ..lineTo(45, -4)
+      ..close();
+    return Path.combine(
+      PathOperation.union,
+      Path()..addRRect(body),
+      tail.shift(Offset(_tailInset, size.height)),
+    );
+  }
 
   @override
   bool shouldRepaint(_SpeechBubblePainter oldDelegate) =>

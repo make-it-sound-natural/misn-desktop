@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_field.dart';
 import 'package:make_it_sound_natural/theme/app_cursor.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
 
 import 'home_test_support.dart';
 
@@ -13,6 +14,7 @@ void main() {
     String text = '',
     String placeholder = 'Details',
     Size size = const Size(420, 300),
+    bool isTailAtEnd = false,
     TextDirection? textDirection,
   }) async {
     final controller = TextEditingController(text: text);
@@ -29,6 +31,7 @@ void main() {
               placeholder: placeholder,
               controller: controller,
               onClear: controller.clear,
+              isTailAtEnd: isTailAtEnd,
               note: const Text('Note'),
             ),
           ),
@@ -41,6 +44,32 @@ void main() {
 
   TextField fieldOf(WidgetTester tester) =>
       tester.widget<TextField>(find.byType(TextField));
+
+  /// The colours of the window as it is drawn now.
+  Future<Color Function(Offset point)> colorsOf(WidgetTester tester) async {
+    const scale = 2;
+    final view = tester.binding.renderViews.single;
+    final (width, pixels) = (await tester.runAsync(() async {
+      final image = await (view.debugLayer! as OffsetLayer).toImage(
+        Offset.zero & view.size,
+        pixelRatio: scale.toDouble(),
+      );
+      final data = (await image.toByteData())!;
+      final width = image.width;
+      image.dispose();
+      return (width, data);
+    }))!;
+    return (Offset point) {
+      final (x, y) = ((point.dx * scale).floor(), (point.dy * scale).floor());
+      final i = 4 * (y * width + x);
+      return Color.fromARGB(
+        pixels.getUint8(i + 3),
+        pixels.getUint8(i),
+        pixels.getUint8(i + 1),
+        pixels.getUint8(i + 2),
+      );
+    };
+  }
 
   testWidgets('can be emptied only when there is a text', (tester) async {
     final controller = await pumpField(tester);
@@ -179,6 +208,33 @@ void main() {
       await tester.pumpAndSettle();
       expect(position.pixels, greaterThan(200));
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  }
+
+  for (final isTailAtEnd in [false, true]) {
+    testWidgets('its focus frame goes around the tail without a step, at the '
+        '${isTailAtEnd ? 'end' : 'start'}', (tester) async {
+      await pumpField(tester, isTailAtEnd: isTailAtEnd);
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+      final colorAt = await colorsOf(tester);
+
+      // Both corners, from the outer side of the field and from its lower edge.
+      final field = tester.getRect(find.byType(RewriteField));
+      Color at(double x, double y) => colorAt(
+        Offset(
+          isTailAtEnd ? field.right - x : field.left + x,
+          field.bottom + y,
+        ),
+      );
+      const palette = AppPalette.light;
+      for (final (x, y) in [(38.0, -1.0), (38.2, 2.0), (77.0, -1.0)]) {
+        expect(at(x, y), palette.ink, reason: 'frame at $x, $y');
+      }
+      for (final (x, y) in [(36.0, 2.0), (80.0, 1.0)]) {
+        expect(at(x, y), palette.page, reason: 'page at $x, $y');
+      }
+      expect(at(50, -1), palette.mute);
+    });
   }
 
   testWidgets('drops the note when it is low', (tester) async {
