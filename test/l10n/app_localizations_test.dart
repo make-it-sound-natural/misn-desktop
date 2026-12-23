@@ -67,7 +67,7 @@ void main() {
     'de': {0: 'Keine Änderungen', 1: '1 Änderung', 2: '2 Änderungen'},
     'es': {0: 'Sin cambios', 1: '1 cambio', 2: '2 cambios'},
     'fr': {0: 'Aucune retouche', 1: '1 retouche', 2: '2 retouches'},
-    'pt': {0: 'Sem alterações', 1: '1 alteração', 2: '2 alterações'},
+    'pt': {0: 'Sem edições', 1: '1 edição', 2: '2 edições'},
     'ar': {
       0: 'بلا تعديلات',
       1: 'تعديل واحد',
