@@ -72,19 +72,7 @@ abstract final class AppTheme {
         hintStyle: TextStyle(color: palette.dim),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: palette.ink),
-      tooltipTheme: TooltipThemeData(
-        waitDuration: const Duration(milliseconds: 420),
-        exitDuration: Duration.zero,
-        constraints: const BoxConstraints(maxWidth: 320),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        margin: const EdgeInsets.all(8),
-        verticalOffset: 26,
-        decoration: BoxDecoration(
-          color: palette.night.solid,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        textStyle: text.bodySmall!.copyWith(color: palette.night.onSolid),
-      ),
+      tooltipTheme: _tooltipFor(palette, text.bodySmall!, scale),
       scrollbarTheme: const ScrollbarThemeData(
         thickness: WidgetStatePropertyAll(6),
         radius: Radius.circular(3),
@@ -98,6 +86,42 @@ abstract final class AppTheme {
       AppButtonStyles(palette: palette, hue: palette.neutral, scale: scale),
     );
   }
+
+  /// Dark words that name what the pointer rests on, 6 px below it.
+  ///
+  /// Flutter keeps a tooltip 10 px away from the edges of the window. That
+  /// would push it aside below the buttons in the corners. So the box is
+  /// [_tooltipRim] px smaller than it looks and paints the rest as its shadow.
+  static TooltipThemeData _tooltipFor(
+    AppPalette palette,
+    TextStyle words,
+    double scale,
+  ) {
+    const gap = 6.0;
+    // Measured from the middle of the target. Most of them are round buttons.
+    final buttonRadius = 11 + 7 * scale;
+    return TooltipThemeData(
+      waitDuration: const Duration(milliseconds: 420),
+      exitDuration: Duration.zero,
+      constraints: const BoxConstraints(maxWidth: 320 - 2 * _tooltipRim),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 12 - _tooltipRim,
+        vertical: 6 - _tooltipRim,
+      ),
+      margin: EdgeInsets.zero,
+      verticalOffset: buttonRadius + gap + _tooltipRim,
+      decoration: BoxDecoration(
+        color: palette.night.solid,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(color: palette.night.solid, spreadRadius: _tooltipRim),
+        ],
+      ),
+      textStyle: words.copyWith(color: palette.night.onSolid),
+    );
+  }
+
+  static const double _tooltipRim = 4;
 
   /// The roles of Material for the widgets of Flutter that have no theme of
   /// their own. Nothing is mixed from a seed: that would tint the greys.
