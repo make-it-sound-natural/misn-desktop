@@ -251,8 +251,9 @@ class _Legend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final palette = AppPalette.of(context);
     final hue = AppHueScope.of(context);
-    final style = AppTextStyles.smallOf(context).copyWith(color: hue.ink);
+    final style = AppTextStyles.smallOf(context);
     final em = style.fontSize ?? 12;
     const come = Duration(milliseconds: 200);
     return ExcludeSemantics(
@@ -275,8 +276,11 @@ class _Legend extends StatelessWidget {
               l10n.editsRemoved,
               softWrap: false,
               style: style.copyWith(
+                // The grey of these words in the text would be too pale for
+                // small letters on the deeper field of an applied card.
+                color: Color.lerp(palette.dim, palette.ink, 0.15),
                 decoration: TextDecoration.lineThrough,
-                decorationColor: AppPalette.of(context).ring.first,
+                decorationColor: palette.ring.first,
                 // 2 px: the line of the font has a width of 0.05 em.
                 decorationThickness: 2 / (0.05 * em),
               ),
@@ -291,6 +295,7 @@ class _Legend extends StatelessWidget {
                 l10n.editsAdded,
                 softWrap: false,
                 style: style.copyWith(
+                  color: hue.ink,
                   fontWeight: FontWeight.w500,
                   height: 1.345,
                 ),

@@ -497,6 +497,53 @@ void main() {
       expect(applied, isEmpty);
     });
 
+    testWidgets('are explained in the colours that they have', (tester) async {
+      await pumpRow(tester);
+      test.native.generate = (_) async =>
+          '---BALANCED---\nI have one apple\n'
+          '---CASUAL---\nI have one apple\n'
+          '---FORMAL---\nI have one apple\n'
+          '---CONCISE---\nI have one apple';
+      await run(tester, 'I has one apple');
+
+      for (final kind in CorrectionVariantKind.values) {
+        test.controller.openCorrections(kind.index);
+        await test.controller.apply(kind.index);
+        await tester.pumpAndSettle();
+        final marked = <String?, Color?>{};
+        tester
+            .widget<RichText>(
+              find.descendant(
+                of: find.byType(CorrectedText),
+                matching: find.byType(RichText),
+              ),
+            )
+            .text
+            .visitChildren((span) {
+              marked[(span as TextSpan).text] = span.style?.color;
+              return true;
+            });
+        Color explained(String word) =>
+            tester.widget<Text>(inCard(kind, find.text(word))).style!.color!;
+
+        final removed = explained(l10n.editsRemoved);
+        expect(removed, isSameColorAs(marked['has']!, threshold: 0.05));
+        expect(explained(l10n.editsAdded), marked['have']);
+        // The field of an applied card is the deepest one.
+        final card = tester
+            .widget<DecoratedBox>(
+              inCard(kind, find.byType(DecoratedBox)).first,
+            )
+            .decoration;
+        final light = (card as BoxDecoration).color!.computeLuminance() + 0.05;
+        expect(
+          light / (removed.computeLuminance() + 0.05),
+          greaterThan(4.5),
+          reason: kind.name,
+        );
+      }
+    });
+
     testWidgets('leave a click beside them without effect', (tester) async {
       await pumpRow(tester);
       await run(tester);
