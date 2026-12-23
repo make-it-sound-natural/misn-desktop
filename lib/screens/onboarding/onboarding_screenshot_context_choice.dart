@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/l10n/screenshot_context_localizations.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
@@ -60,26 +61,20 @@ class OnboardingScreenshotContextChoice extends StatelessWidget {
           semanticLabel: l10n.onboardingScreenshotModeLabel,
           isCompact: false,
           segments: [
-            AppSegment(
-              key: const Key('onboarding-screenshot-mode-off'),
-              value: ScreenshotContextMode.off,
-              label: l10n.screenshotContextOff,
-            ),
-            AppSegment(
-              key: const Key('onboarding-screenshot-mode-field-area'),
-              value: ScreenshotContextMode.fieldArea,
-              label: l10n.screenshotContextFieldArea,
-            ),
-            AppSegment(
-              key: const Key('onboarding-screenshot-mode-application'),
-              value: ScreenshotContextMode.activeApplication,
-              label: l10n.screenshotContextApplication,
-            ),
-            AppSegment(
-              key: const Key('onboarding-screenshot-mode-full-screen'),
-              value: ScreenshotContextMode.fullScreen,
-              label: l10n.screenshotContextFullScreen,
-            ),
+            for (final mode in ScreenshotContextMode.values)
+              AppSegment(
+                key: Key(switch (mode) {
+                  ScreenshotContextMode.off => 'onboarding-screenshot-mode-off',
+                  ScreenshotContextMode.fieldArea =>
+                    'onboarding-screenshot-mode-field-area',
+                  ScreenshotContextMode.activeApplication =>
+                    'onboarding-screenshot-mode-application',
+                  ScreenshotContextMode.fullScreen =>
+                    'onboarding-screenshot-mode-full-screen',
+                }),
+                value: mode,
+                label: l10n.screenshotContextLabel(mode),
+              ),
           ],
           selected: selectedMode,
           onChanged: onModeChanged,

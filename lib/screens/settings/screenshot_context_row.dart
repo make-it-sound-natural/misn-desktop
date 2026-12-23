@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/l10n/screenshot_context_localizations.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_status.dart';
@@ -156,15 +157,6 @@ class _ScreenshotContextSettingsRowState
     });
   }
 
-  static String _labelOf(ScreenshotContextMode mode, AppLocalizations l10n) =>
-      switch (mode) {
-        ScreenshotContextMode.off => l10n.screenshotContextOff,
-        ScreenshotContextMode.fieldArea => l10n.screenshotContextFieldArea,
-        ScreenshotContextMode.activeApplication =>
-          l10n.screenshotContextApplication,
-        ScreenshotContextMode.fullScreen => l10n.screenshotContextFullScreen,
-      };
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -186,7 +178,10 @@ class _ScreenshotContextSettingsRowState
             isExpanded: true,
             segments: [
               for (final mode in ScreenshotContextMode.values)
-                AppSegment(value: mode, label: _labelOf(mode, l10n)),
+                AppSegment(
+                  value: mode,
+                  label: l10n.screenshotContextLabel(mode),
+                ),
             ],
             selected: _mode,
             onChanged: _change,
@@ -204,7 +199,7 @@ class _ScreenshotContextSettingsRowState
                     child: AppNote(
                       hue: AppPalette.of(context).pink,
                       message: l10n.screenshotContextPendingPermission(
-                        _labelOf(waitingMode, l10n),
+                        l10n.screenshotContextLabel(waitingMode),
                       ),
                       actions: [
                         FilledButton(
