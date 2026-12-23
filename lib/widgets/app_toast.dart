@@ -32,8 +32,8 @@ enum AppToastKind {
   /// A setting is saved.
   success,
 
-  /// Something failed. It stays until it is closed, because an error of a
-  /// provider is worth reading.
+  /// Something failed. It stays for two minutes unless it is closed, because
+  /// an error of a provider is worth reading.
   error,
 }
 
