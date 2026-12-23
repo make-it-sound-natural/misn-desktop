@@ -265,7 +265,8 @@ class _Legend extends StatelessWidget {
               style: style.copyWith(
                 decoration: TextDecoration.lineThrough,
                 decorationColor: AppPalette.of(context).ring.first,
-                decorationThickness: 2,
+                // 2 px: the line of the font has a width of 0.05 em.
+                decorationThickness: 2 / (0.05 * em),
               ),
             ),
             Container(
