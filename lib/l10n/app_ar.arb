@@ -365,6 +365,7 @@
   },
   "onboardingNearbyTextTitle": "تضمين النص المجاور",
   "onboardingNearbyTextDescription": "يقرأ أيضًا النص القريب من الحقل، مثل الرسائل التي فوقه. قد يتضمن رسائل أشخاص آخرين ومحتوى حساسًا.",
+  "onboardingContextSaveFailed": "تعذّر حفظ سياق التطبيق. تحقّق منه في الإعدادات.",
   "onboardingScreenshotModeLabel": "وضع سياق لقطة الشاشة",
   "@onboardingScreenshotModeLabel": {
     "description": "Accessible label for Screenshot context mode choices in onboarding"

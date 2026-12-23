@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_look.dart';
+import 'package:make_it_sound_natural/screens/onboarding/onboarding_part.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_ring.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_ripples.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_routes.dart';
@@ -173,30 +174,22 @@ class _TextWave extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fade = isShown
-        ? const OnboardingMove(200, wait: 200)
-        : const OnboardingMove(140);
-    // Going, it stays in its place until nobody sees it any more.
-    final slide = isShown
-        ? const OnboardingMove(500, wait: 150, curve: Cubic(0.2, 0.7, 0.2, 1))
-        : const OnboardingMove(140, curve: Threshold(1));
     return Positioned.fromRect(
       rect: place,
-      child: AnimatedOpacity(
-        opacity: isShown ? 1 : 0,
-        duration: fade.durationIn(context),
-        curve: fade.curve,
-        child: AnimatedSlide(
-          offset: isShown ? Offset.zero : Offset(from / place.width, 0),
-          duration: slide.durationIn(context),
-          curve: slide.curve,
-          child: ToneWave(
-            tone: tone,
-            color: color,
-            pen: const (stroke: 28, period: 108),
-            amplitude: isFlat ? 0 : 1,
-            isRunning: isFlowing,
-          ),
+      child: OnboardingPart.moving(
+        isShown: isShown,
+        fade: (pause: 200, time: 200, curve: Curves.ease),
+        move: (pause: 150, time: 500, curve: const Cubic(0.2, 0.7, 0.2, 1)),
+        place: (context, share, child) => Transform.translate(
+          offset: Offset(from * (1 - share), 0),
+          child: child,
+        ),
+        child: ToneWave(
+          tone: tone,
+          color: color,
+          pen: const (stroke: 28, period: 108),
+          amplitude: isFlat ? 0 : 1,
+          isRunning: isFlowing,
         ),
       ),
     );

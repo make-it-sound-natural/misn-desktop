@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/correction_variant_localizations.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
-import 'package:make_it_sound_natural/screens/home/appear.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_layout.dart';
 import 'package:make_it_sound_natural/screens/home/variant_card_foot.dart';
 import 'package:make_it_sound_natural/screens/home/variant_card_head.dart';
@@ -18,6 +17,7 @@ import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/text_corrections.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_tap.dart';
+import 'package:make_it_sound_natural/widgets/appear.dart';
 import 'package:make_it_sound_natural/widgets/sliding_value.dart';
 
 /// One style on the main screen: its wave, its name, and the text that the

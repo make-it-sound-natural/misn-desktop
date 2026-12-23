@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
@@ -16,6 +17,7 @@ import 'package:make_it_sound_natural/screens/onboarding/onboarding_nearby_text_
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_picture.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_screenshot_context_choice.dart';
 import 'package:make_it_sound_natural/utils/double_click_guard.dart';
+import 'package:make_it_sound_natural/widgets/app_toast.dart';
 
 /// First-run setup flow shown before the main window.
 class OnboardingScreen extends StatefulWidget {
@@ -100,6 +102,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     select: (mode) => widget.onScreenshotContextSelected(mode),
     recheck: (mode) => widget.recheckScreenshotContext(mode),
     openSettings: (mode) => widget.openScreenRecordingSettings(mode),
+    onSaveFailed: _tellFailure,
   );
   late final AppLifecycleListener _lifecycle;
 
@@ -153,6 +156,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _onContext() => setState(() {});
+
+  /// It does not stop the user, who can choose again in the settings.
+  void _tellFailure() => showAppToast(
+    context,
+    AppLocalizations.of(context)!.onboardingContextSaveFailed,
+    kind: AppToastKind.error,
+  );
 
   void _go(OnboardingSetupState next) {
     setState(() => _state = next);

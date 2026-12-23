@@ -234,7 +234,7 @@
   "accessibilityContextField": "Feldtext",
   "accessibilityContextFieldAndNearby": "Feld- und Umgebungstext",
   "accessibilityContextNearbyEnableTitle": "Text in der Nähe senden?",
-  "accessibilityContextEnableMessage": "Text aus dem bearbeiteten Feld und Text in der Nähe im Fenster, z. B. Nachrichten anderer, werden an den gewählten KI-Anbieter gesendet und können vertrauliche Inhalte enthalten.",
+  "accessibilityContextEnableMessage": "Text aus dem bearbeiteten Feld und Text in der Nähe im Fenster, z.\u00a0B. Nachrichten anderer, werden an den gewählten KI-Anbieter gesendet und können vertrauliche Inhalte enthalten.",
   "accessibilityContextEnableConfirm": "Aktivieren",
   "screenshotSkippedUnsupported": "Kein Screenshot angehängt: Dafür ist macOS 14 oder neuer nötig",
   "screenshotSkippedPermission": "Kein Screenshot angehängt: Bildschirmaufnahme ist nicht erlaubt",
@@ -364,7 +364,8 @@
     "description": "Onboarding Screenshot context privacy explanation"
   },
   "onboardingNearbyTextTitle": "Umgebungstext einbeziehen",
-  "onboardingNearbyTextDescription": "Liest zusätzlich Text in der Nähe des Felds, z. B. die Nachrichten darüber. Kann Nachrichten anderer und vertrauliche Inhalte enthalten.",
+  "onboardingNearbyTextDescription": "Liest zusätzlich Text in der Nähe des Felds, z.\u00a0B. die Nachrichten darüber. Kann Nachrichten anderer und vertrauliche Inhalte enthalten.",
+  "onboardingContextSaveFailed": "Der App-Kontext konnte nicht gespeichert werden. Prüfe ihn in den Einstellungen.",
   "onboardingScreenshotModeLabel": "Screenshot-Kontextmodus",
   "@onboardingScreenshotModeLabel": {
     "description": "Accessible label for Screenshot context mode choices in onboarding"

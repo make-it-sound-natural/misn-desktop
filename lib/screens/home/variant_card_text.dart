@@ -1,7 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
-import 'package:make_it_sound_natural/screens/home/appear.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_layout.dart';
 import 'package:make_it_sound_natural/screens/home/variant_card_mode.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
@@ -10,6 +9,7 @@ import 'package:make_it_sound_natural/utils/reading_direction.dart';
 import 'package:make_it_sound_natural/utils/text_corrections.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
+import 'package:make_it_sound_natural/widgets/appear.dart';
 import 'package:make_it_sound_natural/widgets/corrected_text.dart';
 import 'package:make_it_sound_natural/widgets/delayed_share.dart';
 

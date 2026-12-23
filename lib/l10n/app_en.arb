@@ -1167,6 +1167,10 @@
   "@onboardingNearbyTextDescription": {
     "description": "Onboarding privacy note for the nearby text switch"
   },
+  "onboardingContextSaveFailed": "Could not save App context. Check it in Settings.",
+  "@onboardingContextSaveFailed": {
+    "description": "Message in the first run when the choice whether nearby text is sent along could not be saved. The setup goes on"
+  },
   "onboardingScreenshotModeLabel": "Screenshot context mode",
   "@onboardingScreenshotModeLabel": {
     "description": "Accessible label for Screenshot context mode choices in onboarding"

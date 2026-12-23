@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:make_it_sound_natural/screens/onboarding/onboarding_look.dart';
+import 'package:make_it_sound_natural/screens/onboarding/onboarding_part.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 
 /// The picture of the third step: ripples around the text cursor. Every kind
@@ -39,7 +39,7 @@ class OnboardingRipples extends StatelessWidget {
             ),
             child: _Ripple(
               isShown: isShown,
-              wait: 180 + 60 * i,
+              pause: 180 + 60 * i,
               color: i < reach ? color : color.withValues(alpha: 0.16),
             ),
           ),
@@ -51,40 +51,30 @@ class OnboardingRipples extends StatelessWidget {
 class _Ripple extends StatelessWidget {
   const _Ripple({
     required this.isShown,
-    required this.wait,
+    required this.pause,
     required this.color,
   });
 
   final bool isShown;
-  final int wait;
+  final int pause;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final fade = isShown
-        ? OnboardingMove(240, wait: wait)
-        : const OnboardingMove(140);
-    // Going, it keeps its size until nobody sees it any more.
-    final growth = isShown
-        ? OnboardingMove(400, wait: wait, curve: AppMotion.curve)
-        : const OnboardingMove(140, curve: Threshold(1));
-    return AnimatedOpacity(
-      opacity: isShown ? 1 : 0,
-      duration: fade.durationIn(context),
-      curve: fade.curve,
-      child: AnimatedScale(
-        scale: isShown ? 1 : 0.7,
-        duration: growth.durationIn(context),
-        curve: growth.curve,
-        child: AnimatedContainer(
-          duration: AppMotion.of(context, AppMotion.move),
-          curve: Curves.ease,
-          decoration: ShapeDecoration(
-            shape: CircleBorder(
-              side: BorderSide(
-                color: color,
-                width: OnboardingRipples._stroke,
-              ),
+    return OnboardingPart.moving(
+      isShown: isShown,
+      fade: (pause: pause, time: 240, curve: Curves.ease),
+      move: (pause: pause, time: 400, curve: AppMotion.curve),
+      place: (context, share, child) =>
+          Transform.scale(scale: 0.7 + 0.3 * share, child: child),
+      child: AnimatedContainer(
+        duration: AppMotion.of(context, AppMotion.move),
+        curve: Curves.ease,
+        decoration: ShapeDecoration(
+          shape: CircleBorder(
+            side: BorderSide(
+              color: color,
+              width: OnboardingRipples._stroke,
             ),
           ),
         ),
@@ -110,13 +100,9 @@ class OnboardingCaret extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fade = isShown
-        ? const OnboardingMove(200, wait: 300)
-        : const OnboardingMove(140);
-    return AnimatedOpacity(
-      opacity: isShown ? 1 : 0,
-      duration: fade.durationIn(context),
-      curve: fade.curve,
+    return OnboardingPart(
+      isShown: isShown,
+      fade: (pause: 300, time: 200, curve: Curves.ease),
       child: CustomPaint(size: Size.infinite, painter: _CaretPainter(color)),
     );
   }

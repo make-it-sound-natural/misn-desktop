@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
+import 'package:make_it_sound_natural/widgets/app_toast.dart';
 
 import '../../widgets/control_harness.dart';
 import 'onboarding_test_support.dart';
@@ -261,7 +262,26 @@ void main() {
     }
   });
 
+  testWidgets('says beside the controls that a choice could not be saved', (
+    tester,
+  ) async {
+    addTearDown(dismissAppToast);
+    await pumpOnboarding(tester, setup, step: OnboardingStep.screenshotContext);
+    await click(tester, 'nearby-text-switch');
+    setup.error = PlatformException(code: 'broken');
+    await click(tester, 'continue');
+
+    expect(steps(), [OnboardingStep.done], reason: 'the user is not stopped');
+    expect(appToastMessage.value, startsWith('Could not save App context.'));
+    final message = tester.getRect(find.byType(AppToast));
+    final button = tester.getRect(controlOf('complete'));
+    expect(message.right, lessThan(button.left));
+    expect(message.left, greaterThanOrEqualTo(0));
+    expect(message.bottom, lessThan(720));
+  });
+
   testWidgets('goes through all steps when nothing works', (tester) async {
+    addTearDown(dismissAppToast);
     setup.error = PlatformException(code: 'broken');
     await pumpOnboarding(tester, setup);
 

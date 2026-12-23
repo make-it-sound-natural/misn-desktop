@@ -3,13 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
-import 'package:make_it_sound_natural/screens/home/appear.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_tip.dart';
+import 'package:make_it_sound_natural/widgets/appear.dart';
 import 'package:make_it_sound_natural/widgets/delayed_share.dart';
 
 /// What the user does with a rewritten text.

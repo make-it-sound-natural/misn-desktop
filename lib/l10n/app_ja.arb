@@ -365,6 +365,7 @@
   },
   "onboardingNearbyTextTitle": "周辺のテキストを含める",
   "onboardingNearbyTextDescription": "入力欄の近くにあるテキスト（上のメッセージなど）も読み取ります。他の人のメッセージや機密情報が含まれる場合があります。",
+  "onboardingContextSaveFailed": "アプリのコンテキストを保存できませんでした。設定で確認してください。",
   "onboardingScreenshotModeLabel": "スクリーンショットコンテキストモード",
   "@onboardingScreenshotModeLabel": {
     "description": "Accessible label for Screenshot context mode choices in onboarding"

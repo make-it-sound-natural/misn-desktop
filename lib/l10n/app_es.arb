@@ -365,6 +365,7 @@
   },
   "onboardingNearbyTextTitle": "Incluir texto cercano",
   "onboardingNearbyTextDescription": "También lee el texto cercano al campo, como los mensajes de arriba. Puede incluir mensajes de otras personas y contenido sensible.",
+  "onboardingContextSaveFailed": "No se pudo guardar el contexto de la app. Revísalo en Ajustes.",
   "onboardingScreenshotModeLabel": "Modo de contexto de captura",
   "@onboardingScreenshotModeLabel": {
     "description": "Accessible label for Screenshot context mode choices in onboarding"

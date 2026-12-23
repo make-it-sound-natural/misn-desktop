@@ -4,7 +4,6 @@ import 'dart:ui' show clampDouble;
 import 'package:flutter/widgets.dart';
 import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
-import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 
 /// The colour of a step.
@@ -84,33 +83,4 @@ class OnboardingMeasures {
 
   /// Room beside the words of the main button.
   double get mainButtonPadding => clampDouble(0.025 * window.width - 7, 17, 22);
-}
-
-/// A movement in the picture. It may wait first: the parts of the picture
-/// come one after another.
-@immutable
-class OnboardingMove {
-  /// Takes [time] milliseconds after a pause of [wait] milliseconds.
-  const OnboardingMove(
-    this.time, {
-    this.wait = 0,
-    Curve curve = Curves.ease,
-  }) : _curve = curve;
-
-  /// How long it moves, in milliseconds.
-  final int time;
-
-  /// How long it stands still before that, in milliseconds.
-  final int wait;
-
-  final Curve _curve;
-
-  /// The pause and the movement together, or no time at all when macOS asks
-  /// for less motion.
-  Duration durationIn(BuildContext context) =>
-      AppMotion.of(context, Duration(milliseconds: wait + time));
-
-  /// How far it is after a share of the whole duration.
-  Curve get curve =>
-      wait == 0 ? _curve : Interval(wait / (wait + time), 1, curve: _curve);
 }

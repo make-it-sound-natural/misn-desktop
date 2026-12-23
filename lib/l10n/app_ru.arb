@@ -365,6 +365,7 @@
   },
   "onboardingNearbyTextTitle": "Включать текст рядом",
   "onboardingNearbyTextDescription": "Также читать текст рядом с полем, например сообщения выше. Может включать сообщения других людей и чувствительные данные.",
+  "onboardingContextSaveFailed": "Не удалось сохранить контекст приложения. Проверьте его в настройках.",
   "onboardingScreenshotModeLabel": "Режим контекста скриншота",
   "@onboardingScreenshotModeLabel": {
     "description": "Accessible label for Screenshot context mode choices in onboarding"

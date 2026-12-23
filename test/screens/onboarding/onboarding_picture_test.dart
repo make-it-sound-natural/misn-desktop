@@ -31,11 +31,10 @@ import 'onboarding_test_support.dart';
 
 /// How much of a part of the picture is seen.
 double opacityOf(WidgetTester tester, Finder part) => tester
-    .widget<FadeTransition>(
-      find.ancestor(of: part, matching: find.byType(FadeTransition)).first,
+    .widget<Opacity>(
+      find.ancestor(of: part, matching: find.byType(Opacity)).first,
     )
-    .opacity
-    .value;
+    .opacity;
 
 void main() {
   const palette = AppPalette.light;
@@ -182,6 +181,29 @@ void main() {
       expect(after().isRunning, isTrue);
       expect(after().amplitude, 1);
       expect(after().color, palette.blue.line);
+    });
+
+    testWidgets('are never seen when their step is over too soon', (
+      tester,
+    ) async {
+      await pumpPicture(tester);
+      await goTo(
+        tester,
+        OnboardingStep.accessibility,
+        time: const Duration(milliseconds: 180),
+      );
+      step.value = OnboardingStep.done;
+      await tester.pump();
+
+      for (var i = 0; i < 20; i++) {
+        for (final tone in [
+          CorrectionVariantKind.casual,
+          CorrectionVariantKind.balanced,
+        ]) {
+          expect(opacityOf(tester, waveOf(tone).first), 0, reason: '$i, $tone');
+        }
+        await tester.pump(const Duration(milliseconds: 10));
+      }
     });
 
     testWidgets('belong to the second step', (tester) async {

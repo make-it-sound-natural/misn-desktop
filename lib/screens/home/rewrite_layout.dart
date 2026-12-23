@@ -6,8 +6,9 @@ import 'package:flutter/widgets.dart';
 /// button below them, and the four cards.
 ///
 /// Only [unfold], [lift], [share], and [low] move. All heights are worked out
-/// from them, so everything slides by the same share at the same moment, and
-/// another window size starts no movement.
+/// from them, so everything slides by the same share at the same moment. With
+/// another window size only the [share] can slide, when the texts need another
+/// one.
 @immutable
 class RewriteLayout {
   /// Works out the sizes for the place that the page has.

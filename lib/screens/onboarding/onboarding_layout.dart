@@ -6,6 +6,7 @@ import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
+import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:make_it_sound_natural/widgets/window_drag_area.dart';
 
 /// The window during the first run: a picture at the left, the words of the
@@ -44,7 +45,11 @@ class OnboardingLayout extends StatelessWidget {
             top: 0,
             bottom: 0,
             width: measures.pictureWidth,
-            child: WindowDragArea(child: picture),
+            // Beside the picture there are controls everywhere.
+            child: AppToastTarget(
+              placement: AppToastPlacement.below,
+              child: WindowDragArea(child: picture),
+            ),
           ),
           Positioned.fill(
             left: measures.pictureWidth,

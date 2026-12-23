@@ -11,6 +11,7 @@ import 'onboarding_test_support.dart';
 
 void main() {
   late FakeSetup setup;
+  var failures = 0;
 
   OnboardingContextController create({
     AccessibilityContextMode context = AccessibilityContextMode.field,
@@ -24,9 +25,13 @@ void main() {
     select: setup.select,
     recheck: setup.recheck,
     openSettings: setup.openSettings,
+    onSaveFailed: () => failures++,
   );
 
-  setUp(() => setup = FakeSetup());
+  setUp(() {
+    setup = FakeSetup();
+    failures = 0;
+  });
 
   test('goes on without a screenshot', () async {
     final controller = create();
@@ -185,6 +190,7 @@ void main() {
       ..chooseNearbyText(isOn: true);
 
     expect(await controller.save(), isFalse);
+    expect(failures, 1);
     expect(
       controller.status,
       ScreenRecordingPermissionStatus.manualGrantRequired,

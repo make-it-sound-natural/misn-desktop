@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_logo_wave.dart';
-import 'package:make_it_sound_natural/screens/onboarding/onboarding_look.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/widgets/app_mark.dart';
 import 'package:make_it_sound_natural/widgets/settling_motion.dart';
@@ -72,13 +71,6 @@ class OnboardingRing extends StatefulWidget {
 
 class _OnboardingRingState extends State<OnboardingRing>
     with SingleTickerProviderStateMixin, SettlingMotion {
-  static const OnboardingMove _travel = OnboardingMove(
-    500,
-    curve: Cubic(0.4, 0, 0.1, 1),
-  );
-  static const OnboardingMove _recolor = OnboardingMove(300);
-  static const OnboardingMove _fade = OnboardingMove(160);
-
   late final OnboardingLogoWave _wave = OnboardingLogoWave(isShown: _hasWave);
 
   bool get _hasWave => widget.step == OnboardingStep.provider;
@@ -124,16 +116,16 @@ class _OnboardingRingState extends State<OnboardingRing>
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<_Place>(
       tween: _PlaceTween(_placeOf(widget.step)),
-      duration: _travel.durationIn(context),
-      curve: _travel.curve,
+      duration: AppMotion.of(context, const Duration(milliseconds: 500)),
+      curve: const Cubic(0.4, 0, 0.1, 1),
       builder: (context, place, _) => TweenAnimationBuilder<AppMarkColors>(
         tween: _ColorsTween(widget.colors),
-        duration: _recolor.durationIn(context),
-        curve: _recolor.curve,
+        duration: AppMotion.of(context, const Duration(milliseconds: 300)),
+        curve: Curves.ease,
         builder: (context, colors, _) => TweenAnimationBuilder<double>(
           tween: Tween(end: _hasWave ? 1 : 0),
-          duration: _fade.durationIn(context),
-          curve: _fade.curve,
+          duration: AppMotion.of(context, const Duration(milliseconds: 160)),
+          curve: Curves.ease,
           builder: (context, opacity, _) => CustomPaint(
             size: Size.infinite,
             painter: _RingPainter(

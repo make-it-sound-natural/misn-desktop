@@ -203,13 +203,11 @@ class _KeysWithButton extends StatelessWidget {
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        _LeftToRight(
-          child: AppKeyCaps(
-            keys: AppKeyCaps.keysOf(
-              ShortcutFormatter.formatShortcutDisplay(keys),
-            ),
-            isBig: true,
+        AppKeyCaps(
+          keys: AppKeyCaps.keysOf(
+            ShortcutFormatter.formatShortcutDisplay(keys),
           ),
+          isBig: true,
         ),
         button,
       ],
@@ -235,13 +233,11 @@ class _StyleKeys extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: 9,
               children: [
-                _LeftToRight(
-                  child: AppKeyCaps(
-                    keys: ['⌥${style.index + 1}'],
-                    size: AppKeyCapSize.name,
-                    color: palette.ofTone(style).field,
-                    ink: palette.ofTone(style).ink,
-                  ),
+                AppKeyCaps(
+                  keys: ['⌥${style.index + 1}'],
+                  size: AppKeyCapSize.name,
+                  color: palette.ofTone(style).field,
+                  ink: palette.ofTone(style).ink,
                 ),
                 Flexible(child: Text(l10n.correctionVariantLabel(style))),
               ],
@@ -250,15 +246,4 @@ class _StyleKeys extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Keys are written like this in every language.
-class _LeftToRight extends StatelessWidget {
-  const _LeftToRight({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) =>
-      Directionality(textDirection: TextDirection.ltr, child: child);
 }

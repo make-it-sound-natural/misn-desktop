@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/correction_variant_localizations.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
-import 'package:make_it_sound_natural/screens/home/appear.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_layout.dart';
 import 'package:make_it_sound_natural/screens/home/variant_card_mode.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
@@ -15,6 +14,7 @@ import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
 import 'package:make_it_sound_natural/widgets/app_tap.dart';
 import 'package:make_it_sound_natural/widgets/app_tip.dart';
+import 'package:make_it_sound_natural/widgets/appear.dart';
 import 'package:make_it_sound_natural/widgets/tone_wave.dart';
 
 /// The upper part of a card: the wave of the style, its name, and below it

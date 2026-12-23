@@ -365,6 +365,7 @@
   },
   "onboardingNearbyTextTitle": "包含附近文本",
   "onboardingNearbyTextDescription": "同时读取输入框附近的文本，例如上方的消息。可能包含他人的消息和敏感内容。",
+  "onboardingContextSaveFailed": "无法保存应用上下文。请在设置中检查。",
   "onboardingScreenshotModeLabel": "截图上下文模式",
   "@onboardingScreenshotModeLabel": {
     "description": "Accessible label for Screenshot context mode choices in onboarding"
