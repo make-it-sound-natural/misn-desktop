@@ -41,9 +41,6 @@ final class WindowTitleBarTests: XCTestCase {
     }
 
     func testTheButtonsStandOnTheLineOfTheHeader() throws {
-        guard #available(macOS 11.0, *) else {
-            throw XCTSkip("The buttons can only be placed on macOS 11 and later.")
-        }
         let window = makeWindow()
 
         let buttons = try buttons(of: window)

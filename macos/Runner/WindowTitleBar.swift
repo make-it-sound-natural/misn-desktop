@@ -7,7 +7,6 @@ enum WindowTitleBar {
         window.styleMask.insert(.fullSizeContentView)
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
-        guard #available(macOS 11.0, *) else { return }
         // AppKit centres the buttons in the bar, and an empty toolbar makes the
         // bar higher. Buttons that are moved by hand jump back whenever the
         // window changes its size, its theme, or fills the screen.

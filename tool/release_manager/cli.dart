@@ -22,7 +22,7 @@ abstract final class ReleaseCli {
     };
   }
 
-  static const String _minimumSystemVersion = '10.15';
+  static const String _minimumSystemVersion = '12.0';
 
   static int _validate(List<String> args) {
     final channelId = _value(args, '--channel');

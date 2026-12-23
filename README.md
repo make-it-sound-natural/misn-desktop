@@ -28,7 +28,7 @@ variants without copying text into a separate chat window.
 
 ## Requirements
 
-- macOS 10.15 Catalina or later
+- macOS 12 Monterey or later
 - OpenAI, OpenRouter, or Anthropic API key
 - Accessibility permission, granted in macOS System Settings when prompted
 - Screen Recording permission only if screenshot context is enabled
