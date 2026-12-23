@@ -7,7 +7,8 @@ final class BubbleTextsTests: XCTestCase {
 
     func testWhatIsMissingStaysEnglish() {
         let texts = BubbleTexts([
-            "styles": ["Casual": "Разговорный", "Unknown": "?"],
+            "Casual": "Разговорный",
+            "Unknown": "?",
             "copied": "Скопировано"
         ])
 
@@ -16,15 +17,6 @@ final class BubbleTextsTests: XCTestCase {
         XCTAssertEqual(texts.styles.count, StyleTone.allCases.count)
         XCTAssertEqual(texts.copied, "Скопировано")
         XCTAssertEqual(texts.contextReplaced, "Context replaced")
-    }
-
-    /// Dart sends one flat map.
-    func testTheStylesMayStandBesideTheOtherWords() {
-        let texts = BubbleTexts(["Casual": "Locker", "windowChanged": "Fenster"])
-
-        XCTAssertEqual(texts.styles[.casual], "Locker")
-        XCTAssertEqual(texts.styles[.formal], "Formal")
-        XCTAssertEqual(texts.windowChanged, "Fenster")
     }
 
     func testTheThemeOfTheApp() {

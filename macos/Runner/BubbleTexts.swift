@@ -24,13 +24,12 @@ struct BubbleTexts: Equatable {
     }
 
     /// - Parameter values: The arguments of `setBubbleTexts`, by the names
-    ///   above and by the names that the styles are saved with. The styles may
-    ///   also come in a map of their own. What is missing stays English.
+    ///   above and by the names that the styles are saved with. What is missing
+    ///   stays English.
     init(_ values: [String: Any]) {
         self.init()
-        let names = values["styles"] as? [String: Any] ?? values
         for tone in StyleTone.allCases {
-            if let name = names[tone.rawValue] as? String { styles[tone] = name }
+            if let name = values[tone.rawValue] as? String { styles[tone] = name }
         }
         func read(_ key: String, _ path: WritableKeyPath<BubbleTexts, String>) {
             if let text = values[key] as? String { self[keyPath: path] = text }
