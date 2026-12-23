@@ -153,10 +153,15 @@ class ProviderRowSigns extends StatelessWidget {
   final List<Widget> children;
 
   /// How far they stand over the edge, or over whatever comes next.
-  static const double overhang = 8;
+  ///
+  /// It is the room around the last icon, which has 1 px of its own free on
+  /// each side of its box of 18.
+  static double overhangOf(BuildContext context) =>
+      (AppHueScope.buttonsOf(context).roundSize - 18) / 2 + 1;
 
   @override
   Widget build(BuildContext context) {
+    final overhang = overhangOf(context);
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     return Transform.translate(
       offset: Offset(isRtl ? -overhang : overhang, 0),

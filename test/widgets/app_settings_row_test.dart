@@ -280,7 +280,11 @@ void main() {
       expect(target.right, row.right + 12);
       expect(target.height, greaterThanOrEqualTo(36));
       expect(tester.getTopLeft(find.text("What's new")).dx, row.left);
-      expect(tester.getTopRight(find.byKey(control)).dx, row.right);
+      expect(
+        tester.getTopRight(find.byKey(control)).dx,
+        row.right + 2,
+        reason: 'only the room around the sign stands over',
+      );
     });
   });
 

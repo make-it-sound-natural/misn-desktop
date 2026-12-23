@@ -111,16 +111,24 @@ void main() {
   });
 
   testWidgets('ends with an icon in line with the page', (tester) async {
-    for (final language in ['en', 'ar']) {
-      await pumpRow(tester, locale: Locale(language));
-      final row = tester.getRect(find.byType(ProviderModelRow));
-      final button = tester.getRect(find.byType(IconButton).last);
+    for (final (menuFontSize, room) in [(14.0, 10), (20.0, 13)]) {
+      for (final language in ['en', 'ar']) {
+        await pumpRow(
+          tester,
+          menuFontSize: menuFontSize,
+          locale: Locale(language),
+        );
+        // The letters grow slowly.
+        await tester.pumpAndSettle();
+        final row = tester.getRect(find.byType(ProviderModelRow));
+        final button = tester.getRect(find.byType(IconButton).last);
 
-      expect(
-        language == 'en' ? button.right - row.right : row.left - button.left,
-        8,
-        reason: 'only the room around the icon stands over',
-      );
+        expect(
+          language == 'en' ? button.right - row.right : row.left - button.left,
+          room,
+          reason: 'only the room around the icon stands over',
+        );
+      }
     }
   });
 

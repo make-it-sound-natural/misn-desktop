@@ -197,7 +197,11 @@ class _LinkWords extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 36),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppOverhang.reach),
+        padding: EdgeInsetsDirectional.only(
+          start: AppOverhang.reach,
+          // The sign itself ends at the edge, not the room around it.
+          end: AppOverhang.reach - (row.trailing == null ? 0 : 2),
+        ),
         child: IconTheme.merge(
           data: IconThemeData(color: color, size: 18),
           child: Row(

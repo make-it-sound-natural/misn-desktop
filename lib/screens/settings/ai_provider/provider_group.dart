@@ -148,7 +148,7 @@ class _ProviderHeader extends StatelessWidget {
       ),
       minWordsWidth: 240 * AppTextStyles.scaleOf(context),
       // Only 8 remain between the signs and the button beside them.
-      spacing: 8 + ProviderRowSigns.overhang,
+      spacing: 8 + ProviderRowSigns.overhangOf(context),
       runSpacing: 10,
       trailing: [
         if (!entry.isBuiltIn)
