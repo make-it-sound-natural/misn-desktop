@@ -401,14 +401,14 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                 from: fullContent,
                 variant: style
             ) else {
-                let failure = fullContent == nil
-                    ? task.failure ?? .unknown
-                    : .emptyRewrite
                 if let fullContent {
                     // The service finished this record without an error.
-                    record?.finish(content: fullContent, error: failure.message)
+                    record?.finish(
+                        content: fullContent,
+                        error: "The model returned an empty rewrite."
+                    )
                 }
-                self.handleRewriteFailure(failure)
+                self.handleRewriteFailure(task.failure ?? .unknown)
                 return
             }
 

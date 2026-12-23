@@ -44,12 +44,9 @@ struct RewriteFailure: Equatable {
     static let noTargetLanguage = RewriteFailure(
         reason: .setup, message: "Choose a target language before rewriting."
     )
-    static let emptyRewrite = RewriteFailure(
-        reason: .other, message: "The model returned an empty rewrite."
-    )
-    static let unknown = RewriteFailure(
-        reason: .other, message: "Request failed. Try again."
-    )
+    /// Nobody has told us why. Without a message the window says in the
+    /// language of the app that the user can try again.
+    static let unknown = RewriteFailure(reason: .other, message: "")
 }
 
 extension RewriteFailureReason {

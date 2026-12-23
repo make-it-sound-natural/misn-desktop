@@ -59,6 +59,10 @@ void main() {
 
     expect(find.text('API Key'), findsOneWidget);
     expect(
+      tester.getSemantics(find.text('API Key')),
+      containsSemantics(isHeader: true, namesRoute: true),
+    );
+    expect(
       find.text('OpenRouter · stored locally in the macOS Keychain'),
       findsOneWidget,
     );

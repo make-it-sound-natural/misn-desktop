@@ -206,7 +206,7 @@
   "@openAI": {
     "description": "Section title"
   },
-  "apiKey": "API Key",
+  "apiKey": "API key",
   "@apiKey": {
     "description": "Input label"
   },
@@ -631,7 +631,7 @@
   "@provider": {
     "description": "Label of the provider field in the dialog that adds a model"
   },
-  "openaiApiKey": "OpenAI API Key",
+  "openaiApiKey": "OpenAI API key",
   "@openaiApiKey": {
     "description": "Label for OpenAI API key input"
   },
@@ -639,7 +639,7 @@
   "@openaiApiKeyHelper": {
     "description": "Helper text for OpenAI API key"
   },
-  "openrouterApiKey": "OpenRouter API Key",
+  "openrouterApiKey": "OpenRouter API key",
   "@openrouterApiKey": {
     "description": "Label for OpenRouter API key input"
   },
@@ -1402,7 +1402,7 @@
       }
     }
   },
-  "apiKeyRemoved": "API Key removed",
+  "apiKeyRemoved": "API key removed",
   "@apiKeyRemoved": {
     "description": "AI Provider settings string"
   },

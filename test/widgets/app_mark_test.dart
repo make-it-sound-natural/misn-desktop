@@ -61,6 +61,16 @@ void main() {
     expect(colors(Colors.black).hashCode, colors(Colors.black).hashCode);
     expect(colors(Colors.black), isNot(colors(Colors.white)));
   });
+
+  testWidgets('stops when less motion is asked for later', (tester) async {
+    await tester.pumpWidget(const _Mark(AppMarkPose.running));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.hasRunningAnimations, isTrue);
+
+    await tester.pumpWidget(const _Mark(AppMarkPose.running, isStill: true));
+    await tester.pump();
+    expect(tester.hasRunningAnimations, isFalse);
+  });
 }
 
 class _Mark extends StatelessWidget {

@@ -31,6 +31,8 @@ void main() {
       onReload: () => reloads++,
     );
     addTearDown(settings.dispose);
+    // What is still being saved belongs to this test.
+    addTearDown(pumpEventQueue);
     await settings.open();
     return settings;
   }

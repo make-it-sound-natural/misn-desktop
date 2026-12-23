@@ -161,6 +161,29 @@ void main() {
     });
   });
 
+  testWidgets('a provider has its name as a heading and a button for its key', (
+    tester,
+  ) async {
+    await world.open(tester);
+    Finder wordsOn(String button, String words) =>
+        find.descendant(of: part(button), matching: find.text(words));
+
+    expect(wordsOn('keyButton-$openRouter', 'Set API key'), findsOneWidget);
+    expect(wordsOn('keyButton-$openAi', 'Change API key'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.text('Gateway')),
+      containsSemantics(label: 'Gateway', isHeader: true),
+    );
+  });
+
+  testWidgets('says that the models are refreshed', (tester) async {
+    await world.open(tester);
+    world.respond = (_) async => modelList(['gpt-6.2-sol', 'claude-opus-5-5']);
+    await press(tester, 'refreshModels');
+
+    expect(find.text('Models refreshed'), findsOneWidget);
+  });
+
   testWidgets('a failed refresh is news for a few seconds', (tester) async {
     await world.open(tester);
     world.respond = (_) async => http.Response('', 500);

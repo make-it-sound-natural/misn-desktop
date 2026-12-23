@@ -72,6 +72,14 @@ final class RewriteFailureTests: XCTestCase {
         XCTAssertNil(RewriteFailure.noAccess.arguments["provider"])
     }
 
+    /// Dart has words for it in the language of the app.
+    func testAFailureWithoutAReasonHasNoEnglishWords() {
+        XCTAssertEqual(
+            RewriteFailure.unknown.arguments,
+            ["reason": "other", "message": ""]
+        )
+    }
+
     // MARK: - What the service reports
 
     private func failure(

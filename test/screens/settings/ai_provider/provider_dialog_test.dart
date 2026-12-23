@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/models/catalog_validation_reason.dart';
 import 'package:make_it_sound_natural/screens/settings/ai_provider/provider_dialog.dart';
@@ -67,6 +68,13 @@ void main() {
 
       expect(find.text('Add Provider'), findsNWidgets(2));
       expect(find.text('You can add it later'), findsOneWidget);
+      final key = tester.widget<TextField>(
+        find.descendant(
+          of: part('providerKeyField'),
+          matching: find.byType(TextField),
+        ),
+      );
+      expect(key.obscureText, isTrue);
       expect(isTypingIn(tester, 'providerNameField'), isTrue);
     });
 

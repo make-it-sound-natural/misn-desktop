@@ -151,6 +151,7 @@ void main() {
       const _Slider(value: 14, direction: TextDirection.rtl),
     );
     final track = _trackOf(tester);
+    expect(_painted, paints..scale(x: -1, y: 1));
 
     await tester.tapAt(track.centerLeft + const Offset(20, 0));
     await tester.pumpAndSettle();
@@ -176,6 +177,7 @@ void main() {
           color: AppPalette.light.neutral.solid,
         ),
     );
+    expect(_painted, isNot(paints..scale()));
   });
 
   testWidgets('shows a ring only for the keyboard', (tester) async {

@@ -30,6 +30,13 @@ void main() {
         });
       });
 
+      test('has one spelling of the API key', () {
+        texts.forEach((key, text) {
+          expect(text, isNot(contains('API Key')), reason: key);
+          expect(text, isNot(contains('API キー')), reason: key);
+        });
+      });
+
       test('has no stray spaces', () {
         texts.forEach((key, text) {
           // This one stands between two names.

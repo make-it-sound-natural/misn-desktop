@@ -397,6 +397,7 @@ void main() {
     );
 
     test('onSuccess clears active provider auth failure', () async {
+      ShortcutService();
       SharedPreferences.setMockInitialValues({'api_provider': 'openrouter'});
       final settings = SettingsService();
       await settings.recordProviderAuthFailure(
@@ -467,6 +468,27 @@ void main() {
         }
       },
     );
+
+    test('loadAndSyncSettings sends what the user has set up', () async {
+      SharedPreferences.setMockInitialValues({
+        'user_context': 'For a client',
+        'custom_prompt': 'Be brief',
+        'default_variant': 'Formal',
+      });
+      await ShortcutService().loadAndSyncSettings();
+
+      expect(argumentOf(MethodChannelMethods.setContext), 'For a client');
+      expect(argumentOf(MethodChannelMethods.setCustomPrompt), 'Be brief');
+      expect(argumentOf(MethodChannelMethods.setDefaultVariant), 'Formal');
+      expect(
+        methodCalls.map((call) => call.method),
+        containsAll([
+          MethodChannelMethods.updateShortcut,
+          MethodChannelMethods.updateReplaceShortcut,
+          MethodChannelMethods.updateAppendShortcut,
+        ]),
+      );
+    });
 
     test('syncs no destination when the saved model is unavailable', () async {
       for (final saved in [

@@ -39,6 +39,16 @@ void main() {
         }
       });
 
+      test('keeps its ink readable on the other grounds', () {
+        for (final ground in [
+          palette.muteStrong,
+          palette.menu,
+          palette.menuActive,
+        ]) {
+          expect(_contrast(palette.ink, ground), greaterThan(4.5));
+        }
+      });
+
       test('gives every style a hue of its own', () {
         final hues = CorrectionVariantKind.values.map(palette.ofTone).toSet();
 

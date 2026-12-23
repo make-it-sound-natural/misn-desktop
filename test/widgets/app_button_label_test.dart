@@ -67,4 +67,17 @@ void main() {
 
     expect(turnOf(tester), 0);
   });
+
+  testWidgets('the icon stops when less motion is asked for later', (
+    tester,
+  ) async {
+    await pump(tester, isBusy: true);
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.hasRunningAnimations, isTrue);
+
+    await pump(tester, isBusy: true, isCalm: true);
+    // Never ends while the icon turns.
+    await tester.pumpAndSettle();
+    expect(turnOf(tester), 0);
+  });
 }

@@ -60,21 +60,22 @@ void main() {
 
   testWidgets('its fill says what it is about', (tester) async {
     for (final palette in [AppPalette.light, AppPalette.dark]) {
-      final fills = {
-        AppToastKind.neutral: palette.night.solid,
-        AppToastKind.success: palette.night.solid,
-        AppToastKind.warning: palette.pink.solid,
-        AppToastKind.error: palette.red.solid,
+      final hues = {
+        AppToastKind.neutral: palette.night,
+        AppToastKind.success: palette.night,
+        AppToastKind.warning: palette.pink,
+        AppToastKind.error: palette.red,
       };
-      for (final MapEntry(key: kind, value: fill) in fills.entries) {
+      for (final MapEntry(key: kind, value: hue) in hues.entries) {
         await pump(
           tester,
           AppToast(message: 'Message', kind: kind),
           isDark: palette.isDark,
         );
 
-        expect(fillOf(tester).color, fill, reason: kind.name);
-        expect(find.text('Message'), findsOneWidget);
+        expect(fillOf(tester).color, hue.solid, reason: kind.name);
+        final words = tester.widget<Text>(find.text('Message'));
+        expect(words.style?.color, hue.onSolid, reason: kind.name);
       }
     }
   });

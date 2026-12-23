@@ -358,10 +358,7 @@ class ShortcutService {
         // No body and no error is still a failed run. Treating it as success
         // would clear the auth-failure record the native side just wrote and
         // hand the caller an empty string to parse into blank variants.
-        throw PlatformException(
-          code: 'EMPTY_RESPONSE',
-          message: 'Request failed. Try again.',
-        );
+        throw PlatformException(code: 'EMPTY_RESPONSE');
       }
       // Only a real response proves that the stored credentials still work,
       // and only those of the provider that was asked.
@@ -370,10 +367,8 @@ class ShortcutService {
     } on PlatformException catch (e) {
       if (e.code == MethodChannelMethods.cancelledCode) rethrow;
       _log.warning('Failed to generate variants: ${e.code}');
-      final failure = await _readFailure(
-        e.details,
-        message: e.message ?? 'Request failed. Try again.',
-      );
+      // Without a message the screen has words of its own.
+      final failure = await _readFailure(e.details, message: e.message ?? '');
       _errorController.add(failure.message);
       throw PlatformException(
         code: e.code,

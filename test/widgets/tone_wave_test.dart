@@ -273,6 +273,16 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  testWidgets('stops when less motion is asked for later', (tester) async {
+    await tester.pumpWidget(const _Wave(isRunning: true));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.hasRunningAnimations, isTrue);
+
+    await tester.pumpWidget(const _Wave(isRunning: true, isStill: true));
+    await tester.pump();
+    expect(tester.hasRunningAnimations, isFalse);
+  });
 }
 
 final Finder _waveFinder = find.descendant(

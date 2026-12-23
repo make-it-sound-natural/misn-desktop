@@ -200,7 +200,7 @@ void main() {
     expect(toast.kind, AppToastKind.success);
   });
 
-  testWidgets('a failed delete warns instead of confirming', (tester) async {
+  testWidgets('a failed delete shows an error', (tester) async {
     deleteFails = true;
     await pumpRows(tester);
 

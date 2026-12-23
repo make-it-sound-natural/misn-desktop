@@ -288,6 +288,35 @@ void main() {
       expect(news.last, isA<ResultNotPasted>());
     });
 
+    test('says so also when all reports come at once', () async {
+      unawaited(report(MethodChannelMethods.onTextCaptured, 'chat'));
+      unawaited(
+        report(MethodChannelMethods.onVariantsGenerated, marked('chat')),
+      );
+      await report(MethodChannelMethods.onStatusChanged, 'window_changed');
+
+      expect(controller.state.variants.first.text, 'chat balanced');
+      expect(controller.state.selectedIndex, isNull);
+      expect(controller.state.appliedIndex, isNull);
+      expect(news.last, isA<ResultNotPasted>());
+    });
+
+    test('is there for a window that opens later', () async {
+      await runShortcut(word: 'chat');
+      final field = TextEditingController();
+      addTearDown(field.dispose);
+      final later = RewriteController(
+        settings: settings,
+        source: field,
+        onNews: (_) {},
+      )..start();
+      addTearDown(later.dispose);
+      await pumpEventQueue();
+
+      expect(field.text, 'chat');
+      expect(later.state.variants.first.text, 'chat balanced');
+    });
+
     test('ends in the window before the reason of a failure comes', () async {
       await runShortcut(word: 'old');
       await report(MethodChannelMethods.onTextCaptured, 'chat');
@@ -475,6 +504,21 @@ void main() {
       expect(controller.state.appliedIndex, 1);
       expect(controller.state.selectedIndex, 1);
       expect(news.whereType<VariantApplied>(), hasLength(1));
+    });
+
+    test('a style taken in the bubble meanwhile knows better', () async {
+      final replaced = Completer<bool>();
+      replace = () => replaced.future;
+      final done = controller.apply(1);
+      await report(MethodChannelMethods.onStyleTaken, {
+        'variant': 'Formal',
+        'replaced': true,
+      });
+      expect(controller.state.appliedIndex, 2);
+      replaced.complete(false);
+      await done;
+
+      expect(controller.state.appliedIndex, 2);
     });
 
     test('a second click on the same card changes nothing', () async {

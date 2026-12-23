@@ -55,7 +55,7 @@ void main() {
     await tester.pump();
     expect(controller.text, isEmpty);
     expect(find.text('Clear'), findsNothing);
-    expect(fieldOf(tester).focusNode!.hasFocus, isTrue);
+    expect(fieldOf(tester).focusNode!.hasPrimaryFocus, isTrue);
   });
 
   testWidgets('its name gives it the focus', (tester) async {

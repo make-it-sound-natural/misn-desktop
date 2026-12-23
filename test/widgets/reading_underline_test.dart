@@ -355,4 +355,16 @@ void main() {
     expect(tester.state(find.byType(EditableText)), same(field));
     expect(fixture.focus.hasFocus, isTrue);
   });
+
+  testWidgets('stops when less motion is asked for later', (tester) async {
+    final fixture = _Fixture(tester);
+    await fixture.pump();
+    await fixture.wait(1000);
+    expect(tester.hasRunningAnimations, isTrue);
+
+    await fixture.pump(hasLessMotion: true);
+    // The theme has a short movement of its own.
+    await fixture.wait(1000);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
 }

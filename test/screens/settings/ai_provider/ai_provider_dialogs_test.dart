@@ -150,6 +150,16 @@ void main() {
     });
   });
 
+  testWidgets('a key is removed by saving an empty one', (tester) async {
+    await world.open(tester);
+    await press(tester, 'keyButton-$gateway');
+    await tester.tap(part('saveKey'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('API key removed'), findsOneWidget);
+    expect(find.text('API key saved'), findsNothing);
+  });
+
   group('deleting', () {
     testWidgets('a provider starts with a question', (tester) async {
       await world.open(tester);
