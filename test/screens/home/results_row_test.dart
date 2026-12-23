@@ -740,6 +740,39 @@ void main() {
       expect(check.right, lessThan(word.left));
     });
 
+    testWidgets('has as much room beside the word as the check has around it', (
+      tester,
+    ) async {
+      for (final direction in TextDirection.values) {
+        await pumpRow(tester, textDirection: direction);
+        await run(tester);
+        await test.controller.apply(1);
+        await tester.pumpAndSettle();
+
+        final foot = inCard(casual, find.byType(FilledButton));
+        final button = tester.getRect(foot);
+        final word = tester.getRect(inCard(casual, find.text(l10n.applied)));
+        final check = tester.getRect(
+          find.descendant(of: foot, matching: find.byType(AppIcon)).last,
+        );
+        final (before, after) = switch (direction) {
+          TextDirection.ltr => (
+            check.left - button.left,
+            button.right - word.right,
+          ),
+          TextDirection.rtl => (
+            button.right - check.right,
+            word.left - button.left,
+          ),
+        };
+        expect(
+          after,
+          moreOrLessEquals(before + 2, epsilon: 0.01),
+          reason: '$direction',
+        );
+      }
+    });
+
     testWidgets('fades from one word to the other', (tester) async {
       await pumpRow(tester);
       await run(tester);

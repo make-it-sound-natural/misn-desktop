@@ -231,10 +231,15 @@ class _ApplyLabel extends StatelessWidget {
     );
   }
 
-  static Widget _withCheck(Widget words) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 8,
-    children: [const AppIcon(AppIcons.check, stroke: 2.6), words],
+  /// As in AppButtonLabel: the icon has room of its own around it, the words
+  /// have none.
+  static Widget _withCheck(Widget words) => Padding(
+    padding: const EdgeInsetsDirectional.only(end: 2),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [const AppIcon(AppIcons.check, stroke: 2.6), words],
+    ),
   );
 
   /// Looks like a [Text], but nothing that searches for texts finds it.
