@@ -254,6 +254,54 @@ void main() {
       expect(content, contains('<li>Fixed release flow</li>'));
     });
 
+    test('update-appcast asks for the macOS that the app is built for', () {
+      final tempDir = Directory.systemTemp.createTempSync('release_cli_');
+      addTearDown(() => tempDir.deleteSync(recursive: true));
+      final feed = File('${tempDir.path}/appcast.xml')
+        ..writeAsStringSync(
+          AppcastWriter.emptyFeed(
+            title: 'Make It Sound Natural',
+            link: 'https://example.com',
+          ),
+        );
+
+      ReleaseCli.run([
+        'update-appcast',
+        '--channel',
+        'stable',
+        '--version',
+        '1.2.3',
+        '--repo',
+        'org/repo',
+        '--dmg-size',
+        '123',
+        '--sparkle-signature',
+        'sparkle:edSignature="abc"',
+        '--feed',
+        feed.path,
+        '--pub-date',
+        'Mon, 04 May 2026 00:00:00 GMT',
+      ]);
+
+      String minimumIn(File file, String pattern) => {
+        for (final match in RegExp(pattern).allMatches(file.readAsStringSync()))
+          match.group(1)!,
+      }.single;
+      final pods = minimumIn(
+        File('macos/Podfile'),
+        "platform :osx, '([^']+)'",
+      );
+      final project = minimumIn(
+        File('macos/Runner.xcodeproj/project.pbxproj'),
+        'MACOSX_DEPLOYMENT_TARGET = ([^;]+);',
+      );
+      expect(project, pods);
+      expect(
+        minimumIn(feed, '<sparkle:minimumSystemVersion>([^<]+)<'),
+        pods,
+      );
+    });
+
     test('update-appcast can use custom update base URL', () {
       final tempDir = Directory.systemTemp.createTempSync('release_cli_');
       addTearDown(() => tempDir.deleteSync(recursive: true));
