@@ -68,11 +68,10 @@ final class StyleKeyButton: NSButton {
             .font: font ?? .systemFont(ofSize: 13.5),
             .foregroundColor: hue.onSolid
         ])
-        let size = digit.size()
-        digit.draw(at: NSPoint(
-            x: (bounds.width - size.width) / 2,
-            y: (bounds.height - size.height) / 2
-        ))
+        digit.draw(
+            from: (bounds.width - digit.size().width) / 2,
+            inMiddleOf: bounds.height
+        )
     }
 
     /// A pressed key is drawn a little smaller.

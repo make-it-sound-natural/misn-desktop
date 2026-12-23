@@ -121,17 +121,15 @@ final class StyleKeysView: NSView {
         for (tone, share) in visible where share > 0 {
             let color = palette.hue(tone).ink.withAlphaComponent(CGFloat(share))
             let text = Metrics.text(names[tone] ?? "", metrics.nameFont, color)
-            let size = text.size()
             let edge = Metrics.innerPadding
-            let left = isMirrored ? bounds.width - edge - size.width : edge
-            text.draw(at: NSPoint(x: left, y: (Metrics.height - size.height) / 2))
+            let left = isMirrored ? bounds.width - edge - text.size().width : edge
+            text.draw(from: left, inMiddleOf: Metrics.height)
         }
         let option = Metrics.text("⌥", metrics.nameFont, palette.dim)
-        let size = option.size()
-        option.draw(at: NSPoint(
-            x: optionLeft + (Metrics.optionWidth - size.width) / 2,
-            y: (Metrics.height - size.height) / 2
-        ))
+        option.draw(
+            from: optionLeft + (Metrics.optionWidth - option.size().width) / 2,
+            inMiddleOf: Metrics.height
+        )
 
         let around = keyFrame(at: frameAt).insetBy(dx: -3, dy: -3)
         let frame = NSBezierPath(roundedRect: around, xRadius: 11, yRadius: 11)

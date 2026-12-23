@@ -11,9 +11,10 @@ final class BubbleView: NSView {
     /// Room for the pill on each side of the disc.
     static let reach: CGFloat = 480
     /// Room for the shadow above and below.
-    static let margin: CGFloat = 60
+    static let margin: CGFloat = 72
     static let size = NSSize(width: disc + 2 * reach, height: disc + 2 * margin)
     private static let markInset: CGFloat = 4
+    private static let rimWidth: CGFloat = 0.5
 
     /// Clips the words while the pill opens.
     let pill = HoverView()
@@ -25,6 +26,8 @@ final class BubbleView: NSView {
     private let mark: MarkView
     private let body = NSView()
     private let shade = NSView()
+    /// Looks out from behind the pill by a hairline.
+    private let rim = NSView()
     private var words: NSView?
     private var opensLeft = false
     private var motion = PillMotion()
@@ -39,12 +42,13 @@ final class BubbleView: NSView {
             view.frame = bounds
             view.wantsLayer = true
         }
+        rim.wantsLayer = true
+        rim.layer?.cornerRadius = Self.disc / 2 + Self.rimWidth
         pill.wantsLayer = true
         pill.layer?.cornerRadius = Self.disc / 2
         pill.layer?.masksToBounds = true
         addSubview(body)
-        body.addSubview(shade)
-        body.addSubview(pill)
+        for view in [shade, rim, pill] { body.addSubview(view) }
         pill.addSubview(mark)
         clock.step = { [weak self] seconds in self?.advance(seconds) ?? false }
         layOut()
@@ -65,12 +69,12 @@ final class BubbleView: NSView {
 
     func setGround(_ palette: BubblePalette) {
         pill.layer?.backgroundColor = palette.ground.cgColor
-        pill.layer?.borderWidth = 0.5
-        pill.layer?.borderColor = palette.ink.withAlphaComponent(0.15).cgColor
-        shade.layer?.shadowColor = NSColor.black.cgColor
-        shade.layer?.shadowOpacity = 0.26
-        shade.layer?.shadowRadius = 14
-        shade.layer?.shadowOffset = CGSize(width: 0, height: -8)
+        rim.layer?.backgroundColor = palette.rim.cgColor
+        let shadow = palette.shadow
+        shade.layer?.shadowColor = shadow.color.cgColor
+        shade.layer?.shadowOpacity = shadow.opacity
+        shade.layer?.shadowRadius = shadow.radius
+        shade.layer?.shadowOffset = CGSize(width: 0, height: -shadow.drop)
     }
 
     func show(_ pose: MarkPose, colors: MarkView.Colors, animated: Bool) {
@@ -161,6 +165,7 @@ final class BubbleView: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         pill.frame = NSRect(x: left, y: Self.margin, width: width, height: Self.disc)
+        rim.frame = pill.frame.insetBy(dx: -Self.rimWidth, dy: -Self.rimWidth)
         mark.frame.origin.x = Self.markInset + (opensLeft ? width - Self.disc : 0)
         words?.frame.origin.x = opensLeft ? width - Self.disc - room : Self.disc
         words?.alphaValue = motion.words
