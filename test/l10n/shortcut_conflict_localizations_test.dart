@@ -24,7 +24,7 @@ void main() {
     final native = File('macos/Runner/ShortcutManager.swift');
     final names = [
       for (final match in RegExp(
-        r'(?:return|\):) "([^"]+)"',
+        r'(?:return|\):|":) "([^"]+)"',
       ).allMatches(native.readAsStringSync()))
         match.group(1)!,
     ];
