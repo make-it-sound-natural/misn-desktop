@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
+import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 
 /// The line below a field of a dialog. `AppFieldBox` has one already, a select
 /// needs its own.
@@ -42,7 +43,7 @@ class AppFieldNote extends StatelessWidget {
             ? null
             : Semantics(
                 liveRegion: isNews,
-                child: Text(
+                child: AppParagraph(
                   text,
                   style: color == null
                       ? style

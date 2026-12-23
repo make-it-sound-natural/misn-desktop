@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' show Bidi;
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/utils/reading_direction.dart';
 import 'package:make_it_sound_natural/widgets/app_field_frame.dart';
 import 'package:make_it_sound_natural/widgets/app_field_note.dart';
 
@@ -164,9 +164,7 @@ class _Input extends StatelessWidget {
   /// What somebody types runs the way its letters do.
   TextDirection? _directionOf(String text) {
     if (text.isEmpty) return null;
-    return Bidi.detectRtlDirectionality(text)
-        ? TextDirection.rtl
-        : TextDirection.ltr;
+    return readingDirectionOf(text);
   }
 
   @override

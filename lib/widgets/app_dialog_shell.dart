@@ -6,6 +6,7 @@ import 'package:make_it_sound_natural/widgets/app_dialog_escape_dismiss.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_panel.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_route.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
+import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
 
 /// Shared chrome for every app dialog: a title, a line below it, the content,
@@ -159,7 +160,8 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final subtitle = this.subtitle;
-    final below = subtitleWidget ?? (subtitle == null ? null : Text(subtitle));
+    final below =
+        subtitleWidget ?? (subtitle == null ? null : AppParagraph(subtitle));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 6,
@@ -167,7 +169,10 @@ class _Header extends StatelessWidget {
         Semantics(
           header: true,
           namesRoute: true,
-          child: Text(title, style: AppTextStyles.dialogTitleOf(context)),
+          child: AppParagraph(
+            title,
+            style: AppTextStyles.dialogTitleOf(context),
+          ),
         ),
         if (below != null)
           DefaultTextStyle(
@@ -307,7 +312,7 @@ Future<bool> showAppConsentDialog({
   return showAppConfirmDialog(
     context: context,
     title: title,
-    message: Text(message),
+    message: AppParagraph(message),
     confirmLabel: confirmLabel,
     cancelLabel: cancelLabel,
     hue: hue,
