@@ -6,11 +6,13 @@ import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/utils/line_geometry.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_tip.dart';
 import 'package:make_it_sound_natural/widgets/appear.dart';
 import 'package:make_it_sound_natural/widgets/delayed_share.dart';
+import 'package:make_it_sound_natural/widgets/pen_stroke.dart';
 
 /// What the user does with a rewritten text.
 class VariantCardFoot extends StatefulWidget {
@@ -269,20 +271,25 @@ class _Legend extends StatelessWidget {
             Opacity(opacity: share, child: words),
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           // A space, less the edge that the field has beside its word.
           spacing: 0.145 * em,
           children: [
-            Text(
-              l10n.editsRemoved,
-              softWrap: false,
-              style: style.copyWith(
-                // The grey of these words in the text would be too pale for
-                // small letters on the deeper field of an applied card.
-                color: Color.lerp(palette.dim, palette.ink, 0.15),
-                decoration: TextDecoration.lineThrough,
-                decorationColor: palette.ring.first,
-                // 2 px: the line of the font has a width of 0.05 em.
-                decorationThickness: 2 / (0.05 * em),
+            CustomPaint(
+              foregroundPainter: _StrikePainter(
+                l10n.editsRemoved,
+                fontSize: em,
+                color: palette.ring.first,
+              ),
+              child: Text(
+                l10n.editsRemoved,
+                softWrap: false,
+                style: style.copyWith(
+                  // The grey of these words in the text would be too pale for
+                  // small letters on the deeper field of an applied card.
+                  color: Color.lerp(palette.dim, palette.ink, 0.15),
+                ),
               ),
             ),
             Container(
@@ -306,6 +313,35 @@ class _Legend extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Strikes out the removed word with the pen that is used in the text.
+class _StrikePainter extends CustomPainter {
+  const _StrikePainter(
+    this.word, {
+    required this.fontSize,
+    required this.color,
+  });
+
+  final String word;
+  final double fontSize;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect(:top, :bottom) = lettersOfLine(Offset.zero & size, fontSize);
+    final letters = Rect.fromLTRB(-1.5, top, size.width + 1.5, bottom);
+    canvas.drawPath(
+      penStrike(letters, word, seed: 0),
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_StrikePainter oldDelegate) =>
+      oldDelegate.word != word ||
+      oldDelegate.fontSize != fontSize ||
+      oldDelegate.color != color;
 }
 
 /// Keeps the usual space of a button beside its label as long as there is room

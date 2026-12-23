@@ -201,25 +201,18 @@ class _RenderMarks extends RenderProxyBox {
     final strokes = <_Stroke>[];
     for (final piece in text.pieces) {
       if (piece.kind != MarkedKind.removed) continue;
-      // In Arabic the joins of the letters lie lower than the middle, and a
-      // line through them would hide the word.
-      final height = _arabic.hasMatch(piece.text) ? 0.52 : 0.58;
       for (final line in _wordsOf(piece)) {
         double besideAt(double end) =>
             _reachesLetter(end, piece, line) ? -_strokeInside : _strokeBeside;
-        final letters = lettersOfLine(line, fontSize);
+        final Rect(:top, :bottom) = lettersOfLine(line, fontSize);
         final left = line.left - besideAt(line.left - _strokeBeside);
         final right = line.right + besideAt(line.right + _strokeBeside);
-        final seed = strokes.length.toDouble();
-        final points = penLevel(
-          left,
-          right,
-          letters.top + letters.height * height,
-          seed: seed,
-          lean: 1.5 + penChance(seed),
-        );
         strokes.add((
-          path: penStroke(points, math.max(2, letters.height * 0.11)),
+          path: penStrike(
+            Rect.fromLTRB(left, top, right, bottom),
+            piece.text,
+            seed: strokes.length.toDouble(),
+          ),
           start: isRtl ? right : left,
         ));
       }
@@ -338,4 +331,3 @@ const double _strokeInside = 0.5;
 
 final _word = RegExp(r'\S+');
 final _letter = RegExp(r'[^\s\p{P}]', unicode: true);
-final _arabic = RegExp(r'\p{Script=Arabic}', unicode: true);

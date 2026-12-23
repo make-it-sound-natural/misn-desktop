@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 const double _turn = 2 * math.pi;
+final _arabic = RegExp(r'\p{Script=Arabic}', unicode: true);
 
 /// A number from 0 to 1 that is always the same for a [seed].
 ///
@@ -64,6 +65,24 @@ Path penStroke(List<Offset> points, double width) {
   path.lineTo(below.last.dx, below.last.dy);
   _addCurve(path, below.reversed.toList());
   return path..close();
+}
+
+/// A stroke over a removed [word], from the left to the right side of its
+/// [letters], differently for every [seed].
+Path penStrike(Rect letters, String word, {required double seed}) {
+  // In Arabic the joins of the letters lie lower than the middle, and a line
+  // through them would hide the word.
+  final height = _arabic.hasMatch(word) ? 0.52 : 0.58;
+  return penStroke(
+    penLevel(
+      letters.left,
+      letters.right,
+      letters.top + letters.height * height,
+      seed: seed,
+      lean: 1.5 + penChance(seed),
+    ),
+    math.max(2, letters.height * 0.11),
+  );
 }
 
 /// Paints a [stroke] as far as the pen has come: [share] of the way, seen from

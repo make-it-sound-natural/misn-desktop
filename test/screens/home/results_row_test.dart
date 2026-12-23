@@ -12,6 +12,7 @@ import 'package:make_it_sound_natural/screens/home/results_row.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_layout.dart';
 import 'package:make_it_sound_natural/screens/home/variant_card.dart';
 import 'package:make_it_sound_natural/screens/home/variant_card_mode.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/input_modality.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
@@ -528,6 +529,17 @@ void main() {
 
         final removed = explained(l10n.editsRemoved);
         expect(removed, isSameColorAs(marked['has']!, threshold: 0.05));
+        expect(
+          find
+              .ancestor(
+                of: inCard(kind, find.text(l10n.editsRemoved)),
+                matching: find.byType(CustomPaint),
+              )
+              .first,
+          paints
+            ..paragraph()
+            ..path(color: AppPalette.light.ring.first),
+        );
         expect(explained(l10n.editsAdded), marked['have']);
         // The field of an applied card is the deepest one.
         final card = tester
@@ -795,31 +807,41 @@ void main() {
         .ancestor(of: words, matching: find.byType(AnimatedContainer))
         .first;
 
-    testWidgets('the way back leaves no hole where its key was', (
-      tester,
-    ) async {
+    testWidgets('the key in the way back gets pale during a run, and nothing '
+        'moves', (tester) async {
       await pumpRow(tester);
       await run(tester);
       await tester.tap(editsOf(balanced));
       await tester.pumpAndSettle();
       final words = find.text(l10n.allStyles);
-      final before = tester.getRect(pillOf(words));
+      final key = find.text('Esc');
+      List<Rect> places() => [
+        tester.getRect(pillOf(words)),
+        tester.getRect(words),
+        tester.getRect(key),
+      ];
+      double opacityOfKey() => tester
+          .widget<FadeTransition>(
+            find.ancestor(of: key, matching: find.byType(FadeTransition)).first,
+          )
+          .opacity
+          .value;
+      final before = places();
+      expect(opacityOfKey(), 1);
 
       // Escape stops the run first.
       final answer = Completer<String>();
       test.native.generate = (_) => answer.future;
       unawaited(test.run('three'));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      final pill = tester.getRect(pillOf(words));
-      expect(pill, before);
-      expect(tester.getRect(find.text('Esc')).overlaps(pill), isFalse);
-      expect(
-        tester.getCenter(words).dx,
-        moreOrLessEquals(pill.center.dx, epsilon: 0.1),
-      );
+      expect(opacityOfKey(), inExclusiveRange(0.3, 0.6));
+      expect(places(), before);
       answer.complete(markedVariants('three'));
       await tester.pumpAndSettle();
+      expect(opacityOfKey(), 1);
+      expect(places(), before);
     });
 
     testWidgets('the key in the way back has the colour of its card', (

@@ -279,7 +279,7 @@ class _Note extends StatelessWidget {
               child: _CloseButton(
                 colors: colors,
                 focusNode: closeFocus,
-                showsKey: !isBusy,
+                isKeyOn: !isBusy,
                 onTap: onClose,
               ),
             ),
@@ -479,15 +479,15 @@ class _CloseButton extends StatelessWidget {
   const _CloseButton({
     required this.colors,
     required this.focusNode,
-    required this.showsKey,
+    required this.isKeyOn,
     required this.onTap,
   });
 
   final _ChipColors colors;
   final FocusNode focusNode;
 
-  /// During a run Escape stops the run first.
-  final bool showsKey;
+  /// Whether Escape does the same. During a run it stops the run first.
+  final bool isKeyOn;
   final VoidCallback onTap;
 
   @override
@@ -502,8 +502,7 @@ class _CloseButton extends StatelessWidget {
           onTap: onTap,
           padding: const EdgeInsetsDirectional.only(start: 10, end: 3),
           // Without room the key wraps into a second line, and that one is
-          // cut off. During a run it goes there, too: the button keeps its
-          // size, and the words stand in the middle.
+          // cut off.
           child: Wrap(
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -520,21 +519,25 @@ class _CloseButton extends StatelessWidget {
               ),
               // With the padding as much room as at the start.
               const SizedBox(width: 7),
-              if (!showsKey) const SizedBox(width: double.infinity),
               ExcludeSemantics(
-                child: Container(
-                  constraints: BoxConstraints(
-                    minWidth: 20 * AppTextStyles.scaleOf(context),
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  decoration: BoxDecoration(
-                    color: colors.card,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(
-                    'Esc',
-                    textAlign: TextAlign.center,
-                    style: _chipStyle(context),
+                child: AnimatedOpacity(
+                  // As pale as a button that is off.
+                  opacity: isKeyOn ? 1 : 0.45,
+                  duration: AppMotion.of(context, AppMotion.fast),
+                  child: Container(
+                    constraints: BoxConstraints(
+                      minWidth: 20 * AppTextStyles.scaleOf(context),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    decoration: BoxDecoration(
+                      color: colors.card,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      'Esc',
+                      textAlign: TextAlign.center,
+                      style: _chipStyle(context),
+                    ),
                   ),
                 ),
               ),
