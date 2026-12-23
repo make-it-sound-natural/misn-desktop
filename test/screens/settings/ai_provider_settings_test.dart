@@ -1,0 +1,615 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
+import 'package:make_it_sound_natural/models/catalog_validation_reason.dart';
+import 'package:make_it_sound_natural/models/llm_model_entry.dart';
+import 'package:make_it_sound_natural/screens/settings/ai_provider/ai_provider_settings.dart';
+import 'package:make_it_sound_natural/screens/settings/ai_provider/provider_listing.dart';
+import 'package:make_it_sound_natural/services/model_catalog_service.dart';
+import 'package:make_it_sound_natural/services/model_discovery.dart';
+import 'package:make_it_sound_natural/services/provider_catalog_service.dart';
+import 'package:make_it_sound_natural/services/speed_tracking_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../services/native_side_stub.dart';
+
+const openAi = 'openai';
+const anthropic = 'anthropic-messages';
+const gateway = 'gateway';
+const llama = 'llama-4';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  final lockedKeychain = PlatformException(code: 'KEYCHAIN_ERROR');
+  late NativeSideStub native;
+  late Future<http.Response> Function(http.Request request) respond;
+  late ModelDiscovery discovery;
+  late int reloads;
+
+  /// The settings of a user who rewrites with the model [model] of an own
+  /// provider, and whose keys of OpenAI and Anthropic are saved.
+  void usePreferences({
+    String provider = gateway,
+    String model = llama,
+    Map<String, Object> more = const {},
+  }) => SharedPreferences.setMockInitialValues({
+    'api_provider': provider,
+    'openai_model': model,
+    'llm_custom_providers': [
+      jsonEncode({
+        'id': gateway,
+        'displayName': 'Gateway',
+        'baseUrl': 'https://llm.example.com/v1',
+      }),
+    ],
+    'llm_custom_models': [
+      jsonEncode({'provider': gateway, 'slug': llama}),
+    ],
+    ...more,
+  });
+
+  String refusalOf(String provider) => jsonEncode({
+    'provider': provider,
+    'message': 'No auth',
+    'occurredAt': '2026-01-01T00:00:00Z',
+  });
+
+  Future<Object?> saved(String key) async =>
+      (await SharedPreferences.getInstance()).get(key);
+
+  Future<AiProviderSettings> open({ModelDiscovery? discovery}) async {
+    final settings = AiProviderSettings(
+      discovery: discovery,
+      onReload: () => reloads++,
+    );
+    addTearDown(settings.dispose);
+    await settings.open();
+    return settings;
+  }
+
+  ProviderListing listingOf(AiProviderSettings settings, String id) =>
+      settings.providers.singleWhere((provider) => provider.id == id);
+
+  List<String> slugsOf(AiProviderSettings settings, String id) => [
+    for (final model in listingOf(settings, id).models) model.slug,
+  ];
+
+  setUp(() async {
+    reloads = 0;
+    usePreferences();
+    await SpeedTrackingService().clearAll();
+    usePreferences();
+    native = NativeSideStub();
+    native.answers.addAll({
+      MethodChannelMethods.getStoredApiKey: () => 'openai-key',
+      MethodChannelMethods.getStoredAnthropicApiKey: () => 'anthropic-key',
+      MethodChannelMethods.getStoredOpenRouterApiKey: () => '',
+      MethodChannelMethods.getStoredCustomProviderApiKey: () => 'gateway-key',
+    });
+    respond = (_) async => http.Response('offline', 503);
+    discovery = ModelDiscovery(
+      createClient: () => MockClient((request) => respond(request)),
+    );
+    addTearDown(discovery.dispose);
+  });
+
+  http.Response listOf(List<String> ids) => http.Response(
+    jsonEncode({
+      'data': [
+        for (final id in ids) {'id': id},
+      ],
+      'has_more': false,
+    }),
+    200,
+  );
+
+  group('opening', () {
+    test('reads providers, keys, refusals, models and times', () async {
+      usePreferences(
+        more: {
+          'provider_auth_failure_openai': refusalOf(openAi),
+          'llm_hidden_models': ['openai::gpt-6-astra'],
+        },
+      );
+      await SpeedTrackingService().recordTime(llama, 1);
+      await SpeedTrackingService().recordTime(llama, 2);
+
+      final settings = await open();
+
+      expect(settings.isLoaded, isTrue);
+      expect(
+        [for (final provider in settings.providers) provider.name],
+        ['OpenRouter', 'OpenAI', 'Anthropic', 'Gateway'],
+      );
+      expect(
+        [for (final provider in settings.providers) provider.keyStatus],
+        [
+          ApiKeyStatus.missing,
+          ApiKeyStatus.saved,
+          ApiKeyStatus.saved,
+          ApiKeyStatus.saved,
+        ],
+      );
+      expect(listingOf(settings, openAi).refusal, 'No auth');
+      expect(listingOf(settings, gateway).refusal, isNull);
+      expect(listingOf(settings, openAi).models.last.isHidden, isTrue);
+      expect(settings.selection, (provider: gateway, model: llama));
+      expect(settings.selectedProvider, listingOf(settings, gateway));
+      expect(settings.averageSecondsOf(llama), 1.5);
+      expect(settings.averageSecondsOf('gpt-6-luna'), isNull);
+      expect(reloads, 1);
+    });
+
+    test('a locked Keychain is not a missing key', () async {
+      native.answers[MethodChannelMethods.getStoredApiKey] = () =>
+          throw lockedKeychain;
+
+      final settings = await open();
+
+      expect(listingOf(settings, openAi).keyStatus, ApiKeyStatus.locked);
+      expect(listingOf(settings, anthropic).keyStatus, ApiKeyStatus.saved);
+    });
+
+    test('clears a selection that is gone, also in native', () async {
+      usePreferences(provider: openAi, model: 'gpt-1');
+
+      final settings = await open();
+
+      expect(settings.selection, ModelCatalogService.noSelection);
+      expect(await saved('api_provider'), '');
+      expect(await saved('openai_model'), '');
+      expect(native.argumentsOf(MethodChannelMethods.setProvider), ['']);
+    });
+
+    test('tells native the address and the key of an own provider', () async {
+      await open();
+
+      expect(
+        native.argumentsOf(MethodChannelMethods.setCustomProviderConfig),
+        [
+          {
+            'provider': gateway,
+            'baseUrl': 'https://llm.example.com/v1',
+            'apiKey': 'gateway-key',
+          },
+        ],
+      );
+    });
+
+    test('leaves native alone when it cannot read the key', () async {
+      native.answers[MethodChannelMethods.getStoredCustomProviderApiKey] = () =>
+          throw lockedKeychain;
+
+      final settings = await open();
+
+      expect(settings.selection.provider, gateway);
+      expect(
+        native.argumentsOf(MethodChannelMethods.setCustomProviderConfig),
+        isEmpty,
+      );
+    });
+
+    test('fetches the lists of all providers with a key', () async {
+      native.answers[MethodChannelMethods.getStoredAnthropicApiKey] = () => '';
+      final hosts = <String>[];
+      respond = (request) async {
+        hosts.add(request.url.host);
+        return listOf(['gpt-6.2-sol']);
+      };
+
+      final settings = await open(discovery: discovery);
+      final hasList = Completer<void>();
+      settings.addListener(() {
+        if (slugsOf(settings, openAi).contains('gpt-6.2-sol') &&
+            !hasList.isCompleted) {
+          hasList.complete();
+        }
+      });
+      await hasList.future;
+
+      expect(hosts, ['api.openai.com']);
+      expect(
+        listingOf(settings, openAi).models.first.origin,
+        ModelOrigin.discovered,
+      );
+    });
+  });
+
+  group('the selection', () {
+    test('is shown at once and saved together with its provider', () async {
+      final settings = await open();
+      final shown = <ModelSelection>[];
+      settings.addListener(() => shown.add(settings.selection));
+
+      await settings.select((provider: openAi, model: 'gpt-6-luna'));
+
+      expect(shown.first, (provider: openAi, model: 'gpt-6-luna'));
+      expect(await saved('api_provider'), openAi);
+      expect(await saved('openai_model'), 'gpt-6-luna');
+      expect(native.argumentsOf(MethodChannelMethods.setProvider), [openAi]);
+      expect(native.argumentsOf(MethodChannelMethods.setModel), hasLength(1));
+      expect(reloads, 2);
+    });
+
+    test('survives a reload while it is being saved', () async {
+      final settings = await open();
+      final isSaving = Completer<void>();
+      final goOn = Completer<Object?>();
+      native.answers[MethodChannelMethods.setProvider] = () {
+        if (!isSaving.isCompleted) isSaving.complete();
+        return goOn.future;
+      };
+
+      final selecting = settings.select((
+        provider: openAi,
+        model: 'gpt-6-luna',
+      ));
+      await isSaving.future;
+      // The provider is saved, but the model beside it is still the old one.
+      final toggling = settings.toggleModel(
+        listingOf(settings, openAi).models.last,
+      );
+      await pumpEventQueue();
+      goOn.complete();
+      await Future.wait([selecting, toggling]);
+
+      expect(settings.selection, (provider: openAi, model: 'gpt-6-luna'));
+      expect(await saved('api_provider'), openAi);
+      expect(await saved('openai_model'), 'gpt-6-luna');
+      expect(listingOf(settings, openAi).models.last.isHidden, isTrue);
+    });
+
+    test('is cleared when its model gets hidden', () async {
+      final settings = await open();
+
+      await settings.toggleModel(listingOf(settings, gateway).models.single);
+
+      expect(settings.selection, ModelCatalogService.noSelection);
+      expect(settings.selectedProvider, isNull);
+      expect(await saved('openai_model'), '');
+    });
+
+    test('an old model is listed only as long as it is selected', () async {
+      usePreferences(
+        provider: openAi,
+        model: 'gpt-5',
+        more: {
+          'model_catalog_v1_openai': jsonEncode({
+            'ids': ['gpt-6-luna'],
+            'updated': DateTime.now().millisecondsSinceEpoch,
+            'retained': 'gpt-5',
+          }),
+        },
+      );
+      final settings = await open();
+      expect(slugsOf(settings, openAi), ['gpt-6-luna', 'gpt-5']);
+
+      await settings.select((provider: openAi, model: 'gpt-6-luna'));
+
+      expect(slugsOf(settings, openAi), ['gpt-6-luna']);
+    });
+
+    test('follows a model that gets another name', () async {
+      final settings = await open();
+
+      await settings.saveModel(
+        provider: gateway,
+        slug: 'llama-5',
+        old: llama,
+      );
+
+      expect(settings.selection, (provider: gateway, model: 'llama-5'));
+      expect(await saved('openai_model'), 'llama-5');
+    });
+  });
+
+  group('a key', () {
+    for (final (provider, method) in [
+      (openAi, MethodChannelMethods.storeApiKey),
+      (anthropic, MethodChannelMethods.storeAnthropicApiKey),
+      ('openrouter', MethodChannelMethods.storeOpenRouterApiKey),
+    ]) {
+      test('of $provider is saved and makes up for a refusal', () async {
+        usePreferences(
+          more: {'provider_auth_failure_$provider': refusalOf(provider)},
+        );
+        final settings = await open();
+        expect(listingOf(settings, provider).refusal, isNotNull);
+
+        await settings.saveKey(provider, 'new-key');
+
+        expect(native.argumentsOf(method), ['new-key']);
+        expect(listingOf(settings, provider).refusal, isNull);
+      });
+    }
+
+    test('of an own provider is saved, and deleted when empty', () async {
+      final settings = await open();
+
+      await settings.saveKey(gateway, 'new-key');
+      await settings.saveKey(gateway, '');
+
+      expect(
+        native.argumentsOf(MethodChannelMethods.storeCustomProviderApiKey),
+        [
+          {'provider': gateway, 'apiKey': 'new-key'},
+        ],
+      );
+      expect(
+        native.argumentsOf(
+          MethodChannelMethods.deleteStoredCustomProviderApiKey,
+        ),
+        [
+          {'provider': gateway},
+        ],
+      );
+    });
+
+    test('that the Keychain refuses leaves everything as it is', () async {
+      usePreferences(
+        more: {'provider_auth_failure_openai': refusalOf(openAi)},
+      );
+      final settings = await open();
+      native.answers[MethodChannelMethods.storeApiKey] = () =>
+          throw lockedKeychain;
+
+      await expectLater(
+        settings.saveKey(openAi, 'new-key'),
+        throwsA(isA<PlatformException>()),
+      );
+      expect(listingOf(settings, openAi).refusal, 'No auth');
+
+      // The next change is not held up by the error.
+      await settings.select((provider: openAi, model: 'gpt-6-luna'));
+      expect(await saved('openai_model'), 'gpt-6-luna');
+    });
+
+    test('that turns out to be wrong is marked right away', () async {
+      final settings = await open();
+
+      await native.send(MethodChannelMethods.onRewriteFailed, {
+        'provider': gateway,
+        'reason': 'auth',
+        'message': 'No auth',
+      });
+      await pumpEventQueue();
+      expect(listingOf(settings, gateway).refusal, 'No auth');
+      expect(reloads, 2);
+
+      await native.send(MethodChannelMethods.onSuccess);
+      await pumpEventQueue();
+      expect(listingOf(settings, gateway).refusal, isNull);
+    });
+  });
+
+  group('a provider', () {
+    const url = 'https://api.example.com/v1';
+
+    test('is added with its key', () async {
+      final settings = await open();
+
+      await settings.saveProvider(name: 'Mine', baseUrl: url, key: 'my-key');
+
+      expect(settings.providers.last.name, 'Mine');
+      expect(
+        native
+            .argumentsOf(MethodChannelMethods.storeCustomProviderApiKey)
+            .single,
+        {'provider': 'mine', 'apiKey': 'my-key'},
+      );
+    });
+
+    test('is added without a key', () async {
+      final settings = await open();
+
+      await settings.saveProvider(name: 'Mine', baseUrl: url, key: '');
+
+      expect(settings.providers.last.name, 'Mine');
+      expect(
+        native.argumentsOf(MethodChannelMethods.storeCustomProviderApiKey),
+        isEmpty,
+      );
+    });
+
+    test('gets new values, and native hears of the address', () async {
+      final settings = await open();
+
+      await settings.saveProvider(
+        name: 'Mine',
+        baseUrl: url,
+        key: '',
+        old: listingOf(settings, gateway).entry,
+      );
+
+      expect(listingOf(settings, gateway).name, 'Mine');
+      expect(
+        native.argumentsOf(MethodChannelMethods.setCustomProviderConfig).last,
+        {'provider': gateway, 'baseUrl': url, 'apiKey': 'gateway-key'},
+      );
+    });
+
+    test('with wrong values is refused with the reason', () async {
+      final settings = await open();
+
+      await expectLater(
+        settings.saveProvider(
+          name: 'Mine',
+          baseUrl: 'http://a.test',
+          key: '',
+        ),
+        throwsA(
+          isA<ProviderCatalogValidationException>().having(
+            (error) => error.reason,
+            'reason',
+            CatalogValidationReason.providerUrlInvalid,
+          ),
+        ),
+      );
+    });
+
+    test('is not saved without the key that belongs to it', () async {
+      final settings = await open();
+      native.answers[MethodChannelMethods.storeCustomProviderApiKey] = () =>
+          throw lockedKeychain;
+
+      await expectLater(
+        settings.saveProvider(name: 'Mine', baseUrl: url, key: 'my-key'),
+        throwsA(isA<PlatformException>()),
+      );
+      await expectLater(
+        settings.saveProvider(
+          name: 'Mine',
+          baseUrl: url,
+          key: 'my-key',
+          old: listingOf(settings, gateway).entry,
+        ),
+        throwsA(isA<PlatformException>()),
+      );
+
+      final own = await ProviderCatalogService().customProviders();
+      expect(own.single.displayName, 'Gateway');
+      expect(own.single.baseUrl, 'https://llm.example.com/v1');
+    });
+
+    test('is deleted with its models and its key', () async {
+      final settings = await open();
+
+      await settings.deleteProvider(gateway);
+
+      expect(settings.providers, hasLength(3));
+      expect(settings.selection, ModelCatalogService.noSelection);
+      expect(await saved('llm_custom_models'), isEmpty);
+      expect(
+        native.argumentsOf(
+          MethodChannelMethods.deleteStoredCustomProviderApiKey,
+        ),
+        hasLength(1),
+      );
+    });
+
+    test('stays when the Keychain does not delete its key', () async {
+      final settings = await open();
+      native.answers[MethodChannelMethods.deleteStoredCustomProviderApiKey] =
+          () => throw lockedKeychain;
+
+      await expectLater(
+        settings.deleteProvider(gateway),
+        throwsA(isA<PlatformException>()),
+      );
+
+      expect(await saved('llm_custom_providers'), hasLength(1));
+      expect(await saved('llm_custom_models'), hasLength(1));
+    });
+  });
+
+  group('models', () {
+    test('are added and deleted', () async {
+      final settings = await open();
+
+      await settings.saveModel(provider: gateway, slug: 'mixtral');
+      expect(slugsOf(settings, gateway), [llama, 'mixtral']);
+
+      await settings.deleteModel(listingOf(settings, gateway).models.last);
+      expect(slugsOf(settings, gateway), [llama]);
+    });
+
+    test('cannot have the same name twice', () async {
+      final settings = await open();
+
+      await expectLater(
+        settings.saveModel(provider: gateway, slug: llama),
+        throwsA(isA<ModelCatalogValidationException>()),
+      );
+    });
+
+    test('that are hidden twice in a row are both hidden', () async {
+      final settings = await open();
+      final models = listingOf(settings, openAi).models;
+
+      await Future.wait([
+        settings.toggleModel(models[0]),
+        settings.toggleModel(models[1]),
+      ]);
+
+      expect(
+        [
+          for (final model in listingOf(settings, openAi).models)
+            model.isHidden,
+        ],
+        [true, true, false, false],
+      );
+    });
+  });
+
+  group('a refresh', () {
+    test('says who has not answered', () async {
+      final settings = await open(discovery: discovery);
+      await pumpEventQueue();
+      respond = (request) async => request.url.host == 'api.openai.com'
+          ? listOf(['gpt-6.2-sol'])
+          : http.Response('no', 500);
+      final busy = <bool>[];
+      settings.addListener(() => busy.add(settings.isRefreshing));
+
+      final result = await settings.refreshModels();
+      await pumpEventQueue();
+
+      expect(result!.hasNews, isTrue);
+      expect(result.failed, ['Anthropic']);
+      expect(busy.first, isTrue);
+      expect(busy.last, isFalse);
+      expect(slugsOf(settings, openAi), ['gpt-6.2-sol']);
+    });
+
+    test('is not started twice', () async {
+      final settings = await open(discovery: discovery);
+      await pumpEventQueue();
+      respond = (_) async => listOf(['gpt-6.2-sol', 'claude-opus-5-5']);
+
+      final first = settings.refreshModels();
+
+      expect(settings.isRefreshing, isTrue);
+      expect(await settings.refreshModels(), isNull);
+      expect((await first)!.failed, isEmpty);
+    });
+
+    test('needs a provider with a key', () async {
+      native.answers[MethodChannelMethods.getStoredApiKey] = () => '';
+      native.answers[MethodChannelMethods.getStoredAnthropicApiKey] = () =>
+          throw lockedKeychain;
+
+      expect((await open(discovery: discovery)).canRefresh, isFalse);
+      expect((await open()).canRefresh, isFalse);
+    });
+
+    test('for a new key asks only a provider that can answer', () async {
+      final settings = await open(discovery: discovery);
+      await pumpEventQueue();
+      respond = (_) async => listOf(['gpt-6.2-sol']);
+
+      expect(await settings.refreshForNewKey(gateway), isNull);
+      expect(await settings.refreshForNewKey(openAi), ModelRefresh.updated);
+    });
+  });
+
+  test('saves to the end what was begun before the page was left', () async {
+    final settings = AiProviderSettings();
+    await settings.open();
+    var isTold = false;
+    settings.addListener(() => isTold = true);
+
+    final selecting = settings.select((provider: openAi, model: 'gpt-6-luna'));
+    settings.dispose();
+    await selecting;
+
+    expect(isTold, isFalse);
+    expect(await saved('api_provider'), openAi);
+    expect(await saved('openai_model'), 'gpt-6-luna');
+  });
+}
