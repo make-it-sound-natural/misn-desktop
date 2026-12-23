@@ -275,7 +275,7 @@
   "@appearanceEditorFontSize": {
     "description": "Appearance setting title for editor and context text font size"
   },
-  "appearanceEditorFontSizeHelper": "يستخدم لنص إعادة الكتابة وإدخال السياق",
+  "appearanceEditorFontSizeHelper": "يستخدم لنص إعادة الصياغة وإدخال السياق",
   "@appearanceEditorFontSizeHelper": {
     "description": "Helper text for editor and context text font size"
   },
@@ -321,11 +321,11 @@
   "@onboardingAccessibilityGranted": {
     "description": "Onboarding status when Accessibility is granted"
   },
-  "onboardingAccessibilityMissing": "تسهيلات الاستخدام مطلوبة لإعادة الكتابة عبر الاختصار.",
+  "onboardingAccessibilityMissing": "تسهيلات الاستخدام مطلوبة لإعادة الصياغة عبر الاختصار.",
   "@onboardingAccessibilityMissing": {
     "description": "Onboarding status when Accessibility is missing"
   },
-  "onboardingAccessibilitySkipped": "لن تعمل إعادة الكتابة عبر الاختصار حتى يتم منح إذن تسهيلات الاستخدام.",
+  "onboardingAccessibilitySkipped": "لن تعمل إعادة الصياغة عبر الاختصار حتى يتم منح إذن تسهيلات الاستخدام.",
   "@onboardingAccessibilitySkipped": {
     "description": "Onboarding warning when Accessibility was skipped"
   },
