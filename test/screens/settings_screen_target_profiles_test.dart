@@ -174,7 +174,7 @@ void main() {
 
     final titleFinder = find.descendant(
       of: find.byType(Dialog),
-      matching: find.text('Edit'),
+      matching: find.text('Edit profile'),
     );
     final title = tester.widget<Text>(titleFinder);
 
