@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 /// words beside them are bolder.
 enum AppIcons {
   /// Back to the main screen.
-  arrowLeft(_arrowLeft),
+  arrowLeft(_arrowLeft, hasDirection: true),
 
   /// Something is chosen or done.
   check(_check),
@@ -15,7 +15,7 @@ enum AppIcons {
   chevronDown(_chevronDown),
 
   /// Opens and closes the edits of a variant.
-  chevronRight(_chevronRight),
+  chevronRight(_chevronRight, hasDirection: true),
 
   /// AI Provider.
   cloud(_cloud),
@@ -27,7 +27,7 @@ enum AppIcons {
   copy(_copy),
 
   /// Opens a page in the browser.
-  external(_external),
+  external(_external, hasDirection: true),
 
   /// A model that is shown.
   eye(_eye),
@@ -69,14 +69,18 @@ enum AppIcons {
   trash(_trash),
 
   /// Back to the default.
-  undo(_undo),
+  undo(_undo, hasDirection: true),
 
   /// Closes.
   x(_x);
 
-  const AppIcons(this._draw);
+  const AppIcons(this._draw, {this.hasDirection = false});
 
   final Path Function() _draw;
+
+  /// Whether it points somewhere, and the other way in a right-to-left
+  /// language.
+  final bool hasDirection;
 }
 
 /// One of [AppIcons] in the colour and the size of the icons around it.
@@ -110,6 +114,7 @@ class AppIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = IconTheme.of(context);
+    final isRtl = Directionality.maybeOf(context) == TextDirection.rtl;
     return Semantics(
       label: semanticLabel,
       child: ExcludeSemantics(
@@ -117,6 +122,7 @@ class AppIcon extends StatelessWidget {
           size: Size.square(size ?? theme.size ?? 18),
           painter: _IconPainter(
             icon,
+            isMirrored: icon.hasDirection && isRtl,
             color: color ?? theme.color ?? const Color(0xFF000000),
             stroke: stroke,
           ),
@@ -127,9 +133,15 @@ class AppIcon extends StatelessWidget {
 }
 
 class _IconPainter extends CustomPainter {
-  const _IconPainter(this.icon, {required this.color, required this.stroke});
+  const _IconPainter(
+    this.icon, {
+    required this.isMirrored,
+    required this.color,
+    required this.stroke,
+  });
 
   final AppIcons icon;
+  final bool isMirrored;
   final Color color;
   final double stroke;
 
@@ -139,7 +151,13 @@ class _IconPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas
       ..save()
-      ..scale(size.shortestSide / 24)
+      ..scale(size.shortestSide / 24);
+    if (isMirrored) {
+      canvas
+        ..translate(24, 0)
+        ..scale(-1, 1);
+    }
+    canvas
       ..drawPath(
         _paths.putIfAbsent(icon, icon._draw),
         Paint()
@@ -155,6 +173,7 @@ class _IconPainter extends CustomPainter {
   @override
   bool shouldRepaint(_IconPainter oldDelegate) =>
       oldDelegate.icon != icon ||
+      oldDelegate.isMirrored != isMirrored ||
       oldDelegate.color != color ||
       oldDelegate.stroke != stroke;
 }

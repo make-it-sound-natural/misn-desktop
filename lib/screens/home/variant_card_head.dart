@@ -359,7 +359,6 @@ class _EditsButton extends StatelessWidget {
     final fast = AppMotion.of(context, AppMotion.fast);
     final isSlim = mode == VariantCardMode.slim;
     final isOpen = mode == VariantCardMode.open;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
     return AppTip(
       message: mode == VariantCardMode.four ? l10n.showEdits : null,
       childHeight: _chipHeight(context),
@@ -402,14 +401,11 @@ class _EditsButton extends StatelessWidget {
                       turns: isOpen ? 0.5 : 0,
                       duration: AppMotion.of(context, AppMotion.move),
                       curve: AppMotion.curve,
-                      child: Transform.flip(
-                        flipX: isRtl,
-                        child: AppIcon(
-                          AppIcons.chevronRight,
-                          size: 14,
-                          stroke: 2.6,
-                          color: AppHueScope.of(context).ink,
-                        ),
+                      child: AppIcon(
+                        AppIcons.chevronRight,
+                        size: 14,
+                        stroke: 2.6,
+                        color: AppHueScope.of(context).ink,
                       ),
                     ),
                   ),
