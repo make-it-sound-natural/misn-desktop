@@ -33,6 +33,10 @@ class _UpdatesSettingsSectionState extends State<UpdatesSettingsSection> {
   UpdateCheckState _state = UpdateCheckState.idle;
   Timer? _backToIdle;
 
+  /// Counts the checks. The answer of a check that is not the last one any
+  /// more is thrown away.
+  int _checks = 0;
+
   /// Why the last check has failed, in the words of the updater. Empty when
   /// its server did not respond, or when it knows no reason.
   String _reason = '';
@@ -88,9 +92,10 @@ class _UpdatesSettingsSectionState extends State<UpdatesSettingsSection> {
 
   Future<void> _check() async {
     if (_state == UpdateCheckState.checking) return;
+    final check = ++_checks;
     _show(UpdateCheckState.checking, _patience);
     final result = await _updateService.checkForUpdates();
-    if (!mounted) return;
+    if (!mounted || check != _checks) return;
     if (result.success) _rememberCheck(DateTime.now());
     switch (result.outcome) {
       case UpdateCheckOutcome.upToDate:

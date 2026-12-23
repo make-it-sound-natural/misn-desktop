@@ -202,6 +202,39 @@ void main() {
     expect(find.text('Check for Updates'), findsOneWidget);
   });
 
+  for (final (name, late) in [
+    // What the updater answers as soon as a new check begins.
+    ('stopped', {'outcome': 'stopped', 'success': false, 'error': null}),
+    ('up to date', _success),
+    ('failed', {'success': false, 'error': 'The feed is broken.'}),
+  ]) {
+    testWidgets('the late answer "$name" of an older check changes nothing', (
+      tester,
+    ) async {
+      final page = harnessOf(tester);
+      final answers = [Completer<Object?>(), Completer<Object?>()];
+      page.native.answers['checkForUpdates'] = () =>
+          answers[checksOf(page) - 1].future;
+      await page.pump();
+      await tester.tap(_checkButton);
+      await tester.pump(const Duration(seconds: 70));
+      await tester.tap(_checkButton);
+      await tester.pump();
+      expect(checksOf(page), 2);
+
+      answers.first.complete(late);
+      await tester.pump();
+      expect(find.text('Checking…'), findsOneWidget);
+      expect(find.text('Last checked: Never'), findsOneWidget);
+      expect(pose(tester), AppMarkPose.running);
+
+      answers.last.complete(_success);
+      await tester.pump();
+      expect(find.text('Up to date'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+    });
+  }
+
   for (final method in ['getAutomaticUpdateChecks', 'getLastUpdateCheck']) {
     testWidgets(
       'can be left before the answer to $method',
