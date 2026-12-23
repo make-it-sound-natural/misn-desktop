@@ -257,8 +257,6 @@ class _EditsButton extends StatelessWidget {
   final FocusNode focusNode;
   final VoidCallback onTap;
 
-  static const double _arrowSize = 14;
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -284,7 +282,6 @@ class _EditsButton extends StatelessWidget {
                 : const EdgeInsetsDirectional.only(start: 9, end: 6),
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              spacing: isSlim ? 0 : 3,
               children: [
                 Text(
                   corrections.isNewText
@@ -293,23 +290,27 @@ class _EditsButton extends StatelessWidget {
                   softWrap: false,
                   style: _chipStyle(context),
                 ),
-                SizedBox(
-                  width: isSlim ? 0 : _arrowSize,
-                  child: OverflowBox(
-                    maxWidth: _arrowSize,
+                // Its room closes together with the fill around it.
+                ClipRect(
+                  child: AnimatedAlign(
+                    duration: AppMotion.of(context, AppMotion.fast),
                     alignment: AlignmentDirectional.centerStart,
+                    widthFactor: isSlim ? 0 : 1,
                     child: AnimatedOpacity(
                       opacity: isSlim ? 0 : 1,
                       duration: AppMotion.of(context, AppMotion.fast),
-                      child: AnimatedRotation(
-                        turns: isOpen ? 0.5 : 0,
-                        duration: AppMotion.of(context, AppMotion.move),
-                        curve: AppMotion.curve,
-                        child: AppIcon(
-                          AppIcons.chevronRight,
-                          size: _arrowSize,
-                          stroke: 2.6,
-                          color: AppHueScope.of(context).ink,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 3),
+                        child: AnimatedRotation(
+                          turns: isOpen ? 0.5 : 0,
+                          duration: AppMotion.of(context, AppMotion.move),
+                          curve: AppMotion.curve,
+                          child: AppIcon(
+                            AppIcons.chevronRight,
+                            size: 14,
+                            stroke: 2.6,
+                            color: AppHueScope.of(context).ink,
+                          ),
                         ),
                       ),
                     ),

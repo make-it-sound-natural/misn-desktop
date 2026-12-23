@@ -978,6 +978,27 @@ void main() {
       }
     });
 
+    testWidgets('get smaller evenly while another card opens, and hold their '
+        'arrow', (tester) async {
+      await pumpRow(tester);
+      await run(tester);
+      double widthOf(Finder what) => tester.getSize(what).width;
+      final pill = pillOf(editsOf(casual));
+      final words = widthOf(editsOf(casual));
+      var last = widthOf(pill);
+
+      await tester.tap(editsOf(balanced));
+      await tester.pump();
+      expect(widthOf(pill), last);
+      for (var i = 0; i < 9; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final now = widthOf(pill);
+        expect(last - now, inInclusiveRange(0, 5));
+        last = now;
+      }
+      expect(last, words);
+    });
+
     testWidgets('the words of a slim card stand as near to the key as a '
         'button', (tester) async {
       await pumpRow(tester);
