@@ -2,59 +2,39 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
-import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
-import 'package:make_it_sound_natural/theme/app_theme.dart';
-import 'package:make_it_sound_natural/utils/logger.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/shortcut_formatter.dart';
+import 'package:make_it_sound_natural/widgets/app_button_label.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
+import 'package:make_it_sound_natural/widgets/app_icon.dart';
+import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
+import 'package:make_it_sound_natural/widgets/shortcut_recorder_stage.dart';
+import 'package:make_it_sound_natural/widgets/shortcut_recording.dart';
 
-const double _recorderVerticalPadding = 26;
-const double _recorderGlowAlpha = 0.2;
-const double _feedbackRowHeight = 16;
-
-/// States for the keyboard shortcut recording process.
-enum ShortcutRecordingState {
-  /// No recording is in progress.
-  idle,
-
-  /// Keys are currently being pressed and recorded.
-  recording,
-
-  /// A valid shortcut combination has been recorded.
-  valid,
-
-  /// The recorded shortcut is invalid (e.g., missing modifier keys).
-  invalid,
-
-  /// The shortcut is being validated for system conflicts.
-  validating,
-
-  /// The recorded shortcut conflicts with an existing system shortcut.
-  conflict,
-
-  /// The shortcut is being saved to the system.
-  saving,
-}
-
-/// A dialog for recording and changing keyboard shortcuts.
+/// Records a new shortcut.
 ///
-/// Allows users to record a new keyboard shortcut by pressing key
-/// combinations. Validates the shortcut structure and checks for conflicts
-/// with system shortcuts before saving.
+/// It closes with the shortcut, for example `cmd+shift+k`, after native has
+/// said that it is free, or with null.
+///
+/// Every key belongs to the recorder and goes no further, neither to the menus
+/// of the app nor to macOS. Only Tab leads to the buttons as usual, Enter and
+/// Space press the one that has the focus, and Escape closes the dialog. Open
+/// it with a barrier that cannot be clicked, or a click beside it throws the
+/// recorded keys away.
 class ShortcutChangeDialog extends StatefulWidget {
-  /// Creates a dialog for changing a keyboard shortcut.
-  ///
-  /// [currentShortcut] is the currently assigned shortcut string that will be
-  /// displayed to the user.
+  /// Creates a dialog that changes the shortcut called [name].
   const ShortcutChangeDialog({
+    required this.name,
     required this.currentShortcut,
     super.key,
   });
 
-  /// The currently assigned shortcut string.
+  /// What the shortcut does.
+  final String name;
+
+  /// The shortcut of today, as it is saved.
   final String currentShortcut;
 
   @override
@@ -62,339 +42,180 @@ class ShortcutChangeDialog extends StatefulWidget {
 }
 
 class _ShortcutChangeDialogState extends State<ShortcutChangeDialog> {
-  final Logger _log = getLogger('ShortcutChangeDialog');
-  ShortcutRecordingState _state = ShortcutRecordingState.idle;
-  final Set<LogicalKeyboardKey> _pressedKeys = {};
-  String _recordedShortcut = '';
-  String? _conflictName;
-  final FocusNode _focusNode = FocusNode();
-  final ShortcutService _shortcutService = ShortcutService();
+  /// The recorders on the screen. A closed one is there for a moment longer,
+  /// and by then the next one may be open.
+  static int _count = 0;
+
+  final ShortcutService _service = ShortcutService();
+  final ShortcutRecording _recording = ShortcutRecording();
+
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
-    _focusNode.requestFocus();
-    unawaited(_disableSystemShortcuts());
+    // Another app gets the release of the keys that are still held down.
+    _lifecycle = AppLifecycleListener(onInactive: _recording.abandon);
+    _count++;
+    // Or the shortcuts of today would act instead of being recorded.
+    unawaited(_service.disableShortcuts());
   }
 
   @override
   void dispose() {
-    _focusNode.dispose();
-    unawaited(_enableSystemShortcuts());
+    _count--;
+    if (_count == 0) unawaited(_service.enableShortcuts());
+    _lifecycle.dispose();
+    _recording.dispose();
     super.dispose();
   }
 
-  Future<void> _disableSystemShortcuts() async {
-    await _shortcutService.disableShortcuts();
-  }
-
-  Future<void> _enableSystemShortcuts() async {
-    await _shortcutService.enableShortcuts();
-  }
-
-  void _transitionTo(ShortcutRecordingState newState) {
-    _log.info('Transitioning from $_state to $newState');
-    setState(() => _state = newState);
-    unawaited(_onStateEnter(newState));
-  }
-
-  Future<void> _onStateEnter(ShortcutRecordingState state) async {
-    switch (state) {
-      case ShortcutRecordingState.validating:
-        _log.info('Starting validation for $_recordedShortcut');
-        await _validateWithSystem();
-      case ShortcutRecordingState.saving:
-        _log.info('Saving shortcut $_recordedShortcut');
-        // Return the new shortcut to the caller
-        if (mounted) {
-          Navigator.of(context).pop(_recordedShortcut);
-        }
-      case ShortcutRecordingState.idle:
-      case ShortcutRecordingState.recording:
-      case ShortcutRecordingState.valid:
-      case ShortcutRecordingState.invalid:
-      case ShortcutRecordingState.conflict:
-        break;
+  KeyEventResult _onKey(KeyEvent event) {
+    final keyboard = HardwareKeyboard.instance;
+    final isPlain =
+        !keyboard.isMetaPressed &&
+        !keyboard.isControlPressed &&
+        !keyboard.isAltPressed;
+    if (isPlain && _isForButtons(event)) {
+      if (_recording.state != ShortcutRecordingState.recording) {
+        return KeyEventResult.ignored;
+      }
+      if (event is KeyDownEvent) {
+        // ⇧ looked like the start of a shortcut until Tab followed. This
+        // brings back buttons that Tab can only find after the next frame.
+        _recording.abandon();
+        WidgetsBinding.instance.addPostFrameCallback((_) => _moveFocus());
+        return KeyEventResult.handled;
+      }
     }
-  }
-
-  Future<void> _validateWithSystem() async {
-    _log.info('Calling validateShortcut with $_recordedShortcut');
-    final result = await _shortcutService.validateShortcut(_recordedShortcut);
-    _log.info('Validation result: $result');
-    if (!mounted) return;
-
-    if (result['isValid'] == true) {
-      _transitionTo(ShortcutRecordingState.saving);
+    if (event is KeyDownEvent) _leaveButtons();
+    if (isPlain &&
+        _isEnter(event) &&
+        _recording.state == ShortcutRecordingState.valid) {
+      if (event is KeyDownEvent) unawaited(_save());
     } else {
-      setState(() {
-        _conflictName = result['conflictName'] as String?;
-      });
-      _transitionTo(ShortcutRecordingState.conflict);
+      _recording.onKey(event);
+    }
+    return KeyEventResult.handled;
+  }
+
+  /// Whether a key moves between the buttons or presses one.
+  static bool _isForButtons(KeyEvent event) => switch (event.logicalKey) {
+    LogicalKeyboardKey.tab => true,
+    LogicalKeyboardKey.space => _isOnButton,
+    LogicalKeyboardKey.shiftLeft ||
+    LogicalKeyboardKey.shiftRight => _isOnButton && event is KeyDownEvent,
+    _ => _isOnButton && _isEnter(event),
+  };
+
+  static bool _isEnter(KeyEvent event) =>
+      event.logicalKey == LogicalKeyboardKey.enter ||
+      event.logicalKey == LogicalKeyboardKey.numpadEnter;
+
+  static bool get _isOnButton {
+    final focus = FocusManager.instance.primaryFocus;
+    return focus != null && !focus.skipTraversal;
+  }
+
+  static void _moveFocus() {
+    final focus = FocusManager.instance.primaryFocus;
+    if (HardwareKeyboard.instance.isShiftPressed) {
+      focus?.previousFocus();
+    } else {
+      focus?.nextFocus();
     }
   }
 
-  void _cancel() => Navigator.of(context).pop();
+  /// Gives the focus back to the dialog, so that the next Enter does not press
+  /// a button.
+  void _leaveButtons() {
+    if (_isOnButton) FocusManager.instance.primaryFocus?.unfocus();
+  }
 
-  void _handleKeyEvent(KeyEvent event) {
-    if (_state == ShortcutRecordingState.validating ||
-        _state == ShortcutRecordingState.saving) {
-      return;
-    }
-
-    if (event is KeyDownEvent) {
-      if (event.logicalKey == LogicalKeyboardKey.escape) {
-        _cancel();
+  Future<void> _save() async {
+    if (_recording.state != ShortcutRecordingState.valid) return;
+    final shortcut = _recording.shortcut;
+    _leaveButtons();
+    // Native would say that the shortcut of today is taken: by itself.
+    if (shortcut != widget.currentShortcut) {
+      _recording.validate();
+      final (:isValid, :takenBy) = await _service.validateShortcut(shortcut);
+      // A dialog that was closed meanwhile stays mounted for a moment.
+      if (!mounted || ModalRoute.of(context)?.isActive != true) return;
+      if (!isValid) {
+        _recording.refuse(takenBy: takenBy);
         return;
       }
-
-      _log.info('KeyDown ${event.logicalKey}');
-      setState(() {
-        _pressedKeys.add(event.logicalKey);
-      });
-      _transitionTo(ShortcutRecordingState.recording);
-
-      // Update recorded shortcut string from current keys only on KeyDown
-      // This captures the "peak" complexity of the shortcut
-      if (_pressedKeys.isNotEmpty) {
-        final newShortcut = ShortcutFormatter.shortcutToString(_pressedKeys);
-        _log.info('Keys pressed: $_pressedKeys, Recorded: $newShortcut');
-        setState(() {
-          _recordedShortcut = newShortcut;
-        });
-      }
-    } else if (event is KeyUpEvent) {
-      _log.info('KeyUp ${event.logicalKey}');
-      setState(() {
-        _pressedKeys.remove(event.logicalKey);
-      });
-
-      if (_pressedKeys.isEmpty && _state == ShortcutRecordingState.recording) {
-        // User released all keys.
-        if (ShortcutFormatter.validateShortcutStructure(_recordedShortcut)) {
-          _log.info('Valid combination detected: $_recordedShortcut');
-          _transitionTo(ShortcutRecordingState.valid);
-        } else {
-          _log.info('Invalid combination detected: $_recordedShortcut');
-          _transitionTo(ShortcutRecordingState.invalid);
-        }
-      }
     }
+    Navigator.of(context).pop(shortcut);
   }
 
   void _clear() {
-    setState(() {
-      _pressedKeys.clear();
-      _recordedShortcut = '';
-      _conflictName = null;
-    });
-    _transitionTo(ShortcutRecordingState.idle);
-    _focusNode.requestFocus();
+    _leaveButtons();
+    _recording.clear();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return AppDialogShell(
-      title: l10n.changeShortcutTitle,
-      // Escape cancels recording rather than being captured as the new
-      // shortcut; the caller blocks barrier taps instead.
-      content: SizedBox(
-        width: double.infinity,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '${l10n.currentShortcut}: ',
-                    style: AppTextStyles.groupTitleOf(context),
-                  ),
-                  TextSpan(
-                    text: ShortcutFormatter.formatShortcutDisplay(
-                      widget.currentShortcut,
-                    ),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurface,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              l10n.newShortcut,
-              style: AppTextStyles.groupTitleOf(context),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Focus(
-              focusNode: _focusNode,
-              onKeyEvent: (node, event) {
-                _handleKeyEvent(event);
-                return KeyEventResult.handled;
-              },
-              child: GestureDetector(
-                onTap: _focusNode.requestFocus,
-                child: AnimatedContainer(
-                  duration: MediaQuery.of(context).disableAnimations
-                      ? Duration.zero
-                      : const Duration(milliseconds: 150),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: _recorderVerticalPadding,
-                  ),
-                  width: double.infinity,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(color: _getBorderColor(), width: 2),
-                    boxShadow: _state == ShortcutRecordingState.recording
-                        ? [
-                            BoxShadow(
-                              color: colorScheme.primary.withValues(
-                                alpha: _recorderGlowAlpha,
-                              ),
-                              blurRadius: 8,
-                              spreadRadius: 2,
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Text(
-                    _recordedShortcut.isEmpty
-                        ? l10n.pressKeyCombination
-                        : ShortcutFormatter.formatShortcutDisplay(
-                            _recordedShortcut,
-                          ),
-                    style: _recordedShortcut.isEmpty
-                        ? theme.textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          )
-                        : theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.4,
-                          ),
+    final palette = AppPalette.of(context);
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      onKeyEvent: (_, event) => _onKey(event),
+      child: ListenableBuilder(
+        listenable: _recording,
+        builder: (context, _) => AppDialogShell(
+          title: l10n.changeShortcutTitle,
+          subtitleWidget: AppKeySentence(
+            parts: [
+              AppKeySentencePart.name(widget.name),
+              AppKeySentencePart.words(l10n.changeShortcutNow),
+              AppKeySentencePart.keys(
+                AppKeyCaps.keysOf(
+                  ShortcutFormatter.formatShortcutDisplay(
+                    widget.currentShortcut,
                   ),
                 ),
               ),
+            ],
+            capColor: palette.isDark ? palette.muteStrong : null,
+          ),
+          content: ShortcutRecorderStage(
+            state: _recording.state,
+            shortcut: _recording.shortcut,
+            takenBy: _recording.takenBy,
+          ),
+          leadingAction: _canClear
+              ? TextButton(
+                  onPressed: _clear,
+                  child: AppButtonLabel(icon: AppIcons.undo, text: l10n.clear),
+                )
+              : null,
+          actions: [
+            OutlinedButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.cancel),
             ),
-            const SizedBox(height: AppSpacing.xs),
-            _buildFeedbackMessage(l10n),
+            FilledButton(
+              onPressed: _recording.state == ShortcutRecordingState.valid
+                  ? _save
+                  : null,
+              child: Text(l10n.save),
+            ),
           ],
         ),
       ),
-      actions: [
-        TextButton(onPressed: _clear, child: Text(l10n.clear)),
-        OutlinedButton(onPressed: _cancel, child: Text(l10n.cancel)),
-        FilledButton(
-          onPressed: _state == ShortcutRecordingState.valid
-              ? () => _transitionTo(ShortcutRecordingState.validating)
-              : null,
-          child:
-              _state == ShortcutRecordingState.validating ||
-                  _state == ShortcutRecordingState.saving
-              ? SizedBox(
-                  width: AppSizes.iconLg,
-                  height: AppSizes.iconLg,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: colorScheme.onPrimary,
-                  ),
-                )
-              : Text(l10n.save),
-        ),
-      ],
     );
   }
 
-  Color _getBorderColor() {
-    final statusColors = AppStatusColors.of(context);
-    switch (_state) {
-      case ShortcutRecordingState.recording:
-        return Theme.of(context).colorScheme.primary;
-      case ShortcutRecordingState.valid:
-      case ShortcutRecordingState.saving:
-      case ShortcutRecordingState.validating:
-        return Theme.of(context).colorScheme.primary;
-      case ShortcutRecordingState.invalid:
-      case ShortcutRecordingState.conflict:
-        return statusColors.error;
-      case ShortcutRecordingState.idle:
-        return Theme.of(context).dividerColor;
-    }
-  }
-
-  Widget _buildFeedbackMessage(AppLocalizations l10n) {
-    final statusColors = AppStatusColors.of(context);
-    switch (_state) {
-      case ShortcutRecordingState.invalid:
-        return Row(
-          children: [
-            Icon(
-              Icons.warning_amber_rounded,
-              color: statusColors.error,
-              size: 16,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              l10n.shortcutMustIncludeModifier,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: statusColors.error),
-            ),
-          ],
-        );
-      case ShortcutRecordingState.conflict:
-        return Row(
-          children: [
-            Icon(
-              Icons.error_outline_rounded,
-              color: statusColors.error,
-              size: 16,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                l10n.shortcutConflictsWith(_conflictName ?? 'System'),
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: statusColors.error),
-              ),
-            ),
-          ],
-        );
-      case ShortcutRecordingState.validating:
-        return Row(
-          children: [
-            const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              l10n.validatingShortcut,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        );
-      case ShortcutRecordingState.valid:
-        return const SizedBox(
-          height: _feedbackRowHeight,
-        ); // Or a success message
-      case ShortcutRecordingState.idle:
-      case ShortcutRecordingState.recording:
-      case ShortcutRecordingState.saving:
-        return const SizedBox(height: _feedbackRowHeight); // Placeholder
-    }
-  }
+  bool get _canClear => switch (_recording.state) {
+    ShortcutRecordingState.valid ||
+    ShortcutRecordingState.invalid ||
+    ShortcutRecordingState.refused => true,
+    ShortcutRecordingState.idle ||
+    ShortcutRecordingState.recording ||
+    ShortcutRecordingState.validating => false,
+  };
 }

@@ -52,10 +52,16 @@ class _ShortcutsSettingsSectionState extends State<ShortcutsSettingsSection> {
   }
 
   Future<void> _changeShortcut(String type, String currentKey) async {
+    final l10n = AppLocalizations.of(context)!;
     final newShortcut = await showDialog<String>(
       context: context,
       barrierDismissible: false,
       builder: (context) => ShortcutChangeDialog(
+        name: switch (type) {
+          'replace' => l10n.shortcutReplaceContext,
+          'append' => l10n.shortcutAppendContext,
+          _ => l10n.shortcutCorrection,
+        },
         currentShortcut: currentKey,
       ),
     );

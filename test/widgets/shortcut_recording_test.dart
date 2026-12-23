@@ -1,0 +1,191 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/widgets/shortcut_recording.dart';
+
+void main() {
+  const cmd = LogicalKeyboardKey.metaLeft;
+  const shift = LogicalKeyboardKey.shiftLeft;
+  const keyJ = LogicalKeyboardKey.keyJ;
+  const keyK = LogicalKeyboardKey.keyK;
+
+  late ShortcutRecording recording;
+
+  /// Every key that the test presses goes to the recording.
+  void start() {
+    recording = ShortcutRecording();
+    bool take(KeyEvent event) {
+      recording.onKey(event);
+      return true;
+    }
+
+    HardwareKeyboard.instance.addHandler(take);
+    addTearDown(() {
+      HardwareKeyboard.instance.removeHandler(take);
+      recording.dispose();
+    });
+  }
+
+  Future<void> hold(WidgetTester tester, LogicalKeyboardKey key) =>
+      tester.sendKeyDownEvent(key, platform: 'macos');
+
+  Future<void> release(WidgetTester tester, LogicalKeyboardKey key) =>
+      tester.sendKeyUpEvent(key, platform: 'macos');
+
+  Future<void> press(
+    WidgetTester tester,
+    List<LogicalKeyboardKey> keys,
+  ) async {
+    for (final key in keys) {
+      await hold(tester, key);
+    }
+    for (final key in keys.reversed) {
+      await release(tester, key);
+    }
+  }
+
+  testWidgets('grows with every key and ends with the last release', (
+    tester,
+  ) async {
+    start();
+    expect(recording.state, ShortcutRecordingState.idle);
+    expect(recording.shortcut, isEmpty);
+
+    await hold(tester, cmd);
+    expect(recording.state, ShortcutRecordingState.recording);
+    expect(recording.shortcut, 'cmd');
+    await hold(tester, shift);
+    expect(recording.shortcut, 'cmd+shift');
+    await hold(tester, keyJ);
+    expect(recording.shortcut, 'cmd+shift+j');
+
+    await release(tester, cmd);
+    await release(tester, keyJ);
+    expect(recording.state, ShortcutRecordingState.recording);
+    expect(recording.shortcut, 'cmd+shift+j');
+    await release(tester, shift);
+    expect(recording.state, ShortcutRecordingState.valid);
+    expect(recording.shortcut, 'cmd+shift+j');
+  });
+
+  testWidgets('modifiers come first, however the keys were pressed', (
+    tester,
+  ) async {
+    start();
+    await press(tester, [
+      keyJ,
+      shift,
+      LogicalKeyboardKey.altLeft,
+      LogicalKeyboardKey.controlLeft,
+      cmd,
+    ]);
+
+    expect(recording.shortcut, 'cmd+ctrl+alt+shift+j');
+    expect(recording.state, ShortcutRecordingState.valid);
+  });
+
+  testWidgets('a modifier counts once, also with both of its keys', (
+    tester,
+  ) async {
+    start();
+    await press(tester, [cmd, LogicalKeyboardKey.metaRight, keyJ]);
+
+    expect(recording.shortcut, 'cmd+j');
+  });
+
+  testWidgets('a second letter takes the place of the first one', (
+    tester,
+  ) async {
+    start();
+    await press(tester, [cmd, keyJ, keyK]);
+
+    expect(recording.shortcut, 'cmd+k');
+  });
+
+  testWidgets('keys without ⌘ or ⌃, or without another key, are invalid', (
+    tester,
+  ) async {
+    start();
+    await press(tester, [shift, keyJ]);
+    expect(recording.state, ShortcutRecordingState.invalid);
+    expect(recording.shortcut, 'shift+j');
+
+    await press(tester, [cmd, shift]);
+    expect(recording.state, ShortcutRecordingState.invalid);
+    expect(recording.shortcut, 'cmd+shift');
+  });
+
+  testWidgets('new keys replace what was recorded before', (tester) async {
+    start();
+    await press(tester, [cmd, keyJ]);
+    recording.refuse(takenBy: 'Paste');
+    expect(recording.state, ShortcutRecordingState.refused);
+    expect(recording.takenBy, 'Paste');
+    expect(recording.shortcut, 'cmd+j');
+
+    await hold(tester, cmd);
+    expect(recording.state, ShortcutRecordingState.recording);
+    expect(recording.shortcut, 'cmd');
+    expect(recording.takenBy, isNull);
+    await hold(tester, keyK);
+    await release(tester, keyK);
+    await release(tester, cmd);
+    expect(recording.shortcut, 'cmd+k');
+    expect(recording.state, ShortcutRecordingState.valid);
+  });
+
+  testWidgets('an abandoned recording goes back to the one before', (
+    tester,
+  ) async {
+    start();
+    await press(tester, [cmd, keyJ]);
+    recording.refuse(takenBy: 'Paste');
+
+    await hold(tester, shift);
+    recording.abandon();
+    expect(recording.state, ShortcutRecordingState.refused);
+    expect(recording.shortcut, 'cmd+j');
+    expect(recording.takenBy, 'Paste');
+
+    // The key comes up later, and that means nothing any more.
+    await release(tester, shift);
+    expect(recording.state, ShortcutRecordingState.refused);
+  });
+
+  testWidgets('a release that never came does not block the next keys', (
+    tester,
+  ) async {
+    start();
+    await hold(tester, cmd);
+    await hold(tester, keyJ);
+    recording.abandon();
+    expect(recording.state, ShortcutRecordingState.idle);
+    await release(tester, keyJ);
+    await release(tester, cmd);
+
+    await press(tester, [cmd, keyK]);
+    expect(recording.shortcut, 'cmd+k');
+    expect(recording.state, ShortcutRecordingState.valid);
+  });
+
+  testWidgets('nothing changes the keys while they are checked', (
+    tester,
+  ) async {
+    start();
+    await press(tester, [cmd, keyJ]);
+    recording.validate();
+
+    await press(tester, [cmd, keyK]);
+    recording.abandon();
+    expect(recording.state, ShortcutRecordingState.validating);
+    expect(recording.shortcut, 'cmd+j');
+  });
+
+  testWidgets('clear forgets the keys', (tester) async {
+    start();
+    await press(tester, [cmd, keyJ]);
+    recording.clear();
+
+    expect(recording.state, ShortcutRecordingState.idle);
+    expect(recording.shortcut, isEmpty);
+  });
+}

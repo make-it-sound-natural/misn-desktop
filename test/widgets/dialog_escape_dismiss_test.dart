@@ -98,7 +98,10 @@ void main() {
   ) async {
     await pumpDialog(
       tester,
-      const ShortcutChangeDialog(currentShortcut: 'cmd+shift+k'),
+      const ShortcutChangeDialog(
+        name: 'Correction',
+        currentShortcut: 'cmd+shift+k',
+      ),
     );
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
