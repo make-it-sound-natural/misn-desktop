@@ -319,6 +319,17 @@ void main() {
       expect(button.hasPrimaryFocus, isTrue);
     });
 
+    testWidgets('leaves a key that is held down to the field', (tester) async {
+      await openShell(tester, form());
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+      expect(
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.space),
+        isFalse,
+      );
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+    });
+
     // Without a click beside it only the dialog itself hears Escape.
     testWidgets('does not leave the dialog with a click on nothing', (
       tester,
@@ -636,6 +647,29 @@ void main() {
       );
 
       await press(tester, LogicalKeyboardKey.enter);
+      expect(result, isTrue);
+    });
+
+    testWidgets('the press that has opened it does not answer it', (
+      tester,
+    ) async {
+      await ask(tester, isDestructive: false);
+      await press(tester, LogicalKeyboardKey.escape);
+      await press(tester, LogicalKeyboardKey.tab);
+      result = null;
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 3; i++) {
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+      }
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+      expect(find.text('Sure?'), findsOneWidget);
+      expect(result, isNull);
+
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(find.text('Sure?'), findsNothing);
       expect(result, isTrue);
     });
 
