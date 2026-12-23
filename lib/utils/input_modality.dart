@@ -8,9 +8,13 @@ import 'package:flutter/services.dart';
 abstract final class InputModality {
   static bool _isKeyboard = false;
   static bool _followsPointer = false;
+  static PointerDownEvent? _lastPress;
 
   /// Whether the last input came from the keyboard.
   static bool get isKeyboard => _isKeyboard;
+
+  /// The last press of a mouse button, wherever it was.
+  static PointerDownEvent? get lastPress => _lastPress;
 
   /// Starts to follow the input. Calling it again does no harm.
   static void ensureListening() {
@@ -28,6 +32,8 @@ abstract final class InputModality {
   }
 
   static void _onPointer(PointerEvent event) {
-    if (event is PointerDownEvent) _isKeyboard = false;
+    if (event is! PointerDownEvent) return;
+    _isKeyboard = false;
+    _lastPress = event;
   }
 }

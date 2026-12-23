@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
+import 'package:make_it_sound_natural/utils/input_modality.dart';
 
 /// Shows [child] in a window of the app, as wide and as high as [window].
 Future<void> pumpControl(
@@ -41,4 +42,29 @@ Future<TestGesture> addMouse(WidgetTester tester) async {
   await mouse.addPointer(location: Offset.zero);
   addTearDown(mouse.removePointer);
   return mouse;
+}
+
+/// Clicks several [times] at [position], as people do who double-click
+/// everything. There is a [gap] between the presses.
+Future<void> clickQuickly(
+  WidgetTester tester,
+  Offset position, {
+  int times = 2,
+  Duration gap = const Duration(milliseconds: 180),
+}) async {
+  InputModality.ensureListening();
+  Duration now() => Duration(
+    microseconds: tester.binding.clock.now().microsecondsSinceEpoch,
+  );
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: position);
+  for (var click = 0; click < times; click++) {
+    await mouse.down(position, timeStamp: now());
+    await mouse.up(timeStamp: now());
+    // Several frames, so that a dialog can come in the meantime.
+    for (var frame = 0; frame < 10; frame++) {
+      await tester.pump(gap ~/ 10);
+    }
+  }
+  await mouse.removePointer();
 }
