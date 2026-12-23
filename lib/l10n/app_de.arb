@@ -224,7 +224,6 @@
   "screenshotContextHelper": "Sendet bei Umschreibungen per Tastenkürzel einen Screenshot. Umschreibungen dauern dann etwas länger. Screenshots können sichtbare vertrauliche Inhalte enthalten.",
   "screenshotContextPendingPermission": "Der Modus „{mode}“ wird aktiviert, nachdem Bildschirmaufnahme erlaubt wurde. Starte die App neu, falls macOS danach fragt.",
   "screenshotWaitsForPermission": "Screenshot wartet auf eine Berechtigung",
-  "screenshotNotAttached": "Kein Screenshot angehängt: Bildschirmaufnahme ist nicht erlaubt",
   "screenshotContextOff": "Aus",
   "screenshotContextFieldArea": "Um das Feld",
   "screenshotContextApplication": "App",

@@ -224,7 +224,6 @@
   "screenshotContextHelper": "Когда текст исправляется по сочетанию клавиш, отправлять и скриншот. Исправление займёт чуть больше времени. На скриншот могут попасть личные данные.",
   "screenshotContextPendingPermission": "Режим «{mode}» включится после выдачи разрешения на запись экрана. Перезапустите приложение, если macOS попросит.",
   "screenshotWaitsForPermission": "Скриншот ждёт разрешения",
-  "screenshotNotAttached": "Скриншот не приложен: нет разрешения на запись экрана",
   "screenshotContextOff": "Выкл.",
   "screenshotContextFieldArea": "Вокруг поля",
   "screenshotContextApplication": "Приложение",

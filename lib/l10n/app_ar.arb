@@ -224,7 +224,6 @@
   "screenshotContextHelper": "إرسال لقطة شاشة مع إعادة الصياغة عبر الاختصار. تستغرق إعادة الصياغة وقتًا أطول قليلًا. قد تحتوي اللقطات على محتوى حساس ظاهر.",
   "screenshotContextPendingPermission": "سيتم تفعيل وضع «{mode}» بعد منح إذن تسجيل الشاشة. أعد تشغيل التطبيق إذا طلب macOS ذلك.",
   "screenshotWaitsForPermission": "لقطة الشاشة بانتظار الإذن",
-  "screenshotNotAttached": "لم تُرفق لقطة الشاشة: إذن تسجيل الشاشة غير ممنوح",
   "screenshotContextOff": "إيقاف",
   "screenshotContextFieldArea": "حول الحقل",
   "screenshotContextApplication": "التطبيق",

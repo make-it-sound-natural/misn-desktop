@@ -224,7 +224,6 @@
   "screenshotContextHelper": "Envoie une capture avec les réécritures par raccourci. Les réécritures prennent un peu plus de temps. Les captures peuvent inclure du contenu visible sensible.",
   "screenshotContextPendingPermission": "Le mode «\u00a0{mode}\u00a0» s’activera une fois l’autorisation Enregistrement de l’écran accordée. Redémarrez l’app si macOS le demande.",
   "screenshotWaitsForPermission": "La capture attend une autorisation",
-  "screenshotNotAttached": "Aucune capture jointe\u00a0: l’enregistrement de l’écran n’est pas autorisé",
   "screenshotContextOff": "Désactivé",
   "screenshotContextFieldArea": "Autour du champ",
   "screenshotContextApplication": "Appli",
