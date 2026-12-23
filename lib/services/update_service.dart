@@ -26,6 +26,7 @@ enum UpdateCheckOutcome {
   found,
 
   /// The user has closed the window of the updater before there was an answer.
+  /// Or nobody was asked, because the updater still shows what it has found.
   stopped,
 
   /// The updater could not find out.
