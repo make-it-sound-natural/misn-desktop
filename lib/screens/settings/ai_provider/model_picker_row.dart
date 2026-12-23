@@ -5,7 +5,7 @@ import 'package:make_it_sound_natural/screens/settings/ai_provider/ai_provider_s
 import 'package:make_it_sound_natural/screens/settings/ai_provider/provider_listing.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/widgets/app_popup_select.dart';
-import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
+import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
 
 /// Chooses the model that rewrites, among the models of all providers.
 class ModelPickerRow extends StatelessWidget {

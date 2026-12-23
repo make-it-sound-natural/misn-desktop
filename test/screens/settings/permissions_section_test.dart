@@ -11,7 +11,7 @@ import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart'
 import 'package:make_it_sound_natural/screens/settings/settings_status.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
 import 'package:make_it_sound_natural/widgets/app_mark.dart';
-import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
+import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
 import 'package:make_it_sound_natural/widgets/app_state_sign.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';

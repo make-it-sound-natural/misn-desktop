@@ -75,7 +75,7 @@ class AppDialogShell extends StatelessWidget {
     final isLow = MediaQuery.sizeOf(context).height <= _lowWindow;
     final dialog = PopScope(
       canPop: dismissible,
-      child: AppDialogEscapeDismiss<void>(
+      child: AppDialogEscapeDismiss(
         enabled: dismissible,
         child: Dialog(
           backgroundColor: Colors.transparent,

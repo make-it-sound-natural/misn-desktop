@@ -3,7 +3,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
-import 'package:make_it_sound_natural/widgets/app_kbd_chip.dart';
 import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
 
 void main() {
@@ -130,15 +129,6 @@ void main() {
       expect(
         tester.getSize(capOf('Backspace')).width,
         tester.getSize(find.text('Backspace')).width + 10,
-      );
-    });
-
-    testWidgets('AppKbdChip shows the caps of a shortcut', (tester) async {
-      await pump(tester, const AppKbdChip('⌘⇧J'));
-
-      expect(
-        tester.widget<AppKeyCaps>(find.byType(AppKeyCaps)).keys,
-        ['⌘', '⇧', 'J'],
       );
     });
   });

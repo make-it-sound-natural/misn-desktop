@@ -7,7 +7,7 @@ import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
 import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
-import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
+import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
 
 /// Settings row for the App context mode: text read from the active app
 /// through Accessibility and sent with shortcut rewrites.

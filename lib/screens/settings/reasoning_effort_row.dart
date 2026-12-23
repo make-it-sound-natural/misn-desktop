@@ -11,7 +11,7 @@ import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
-import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
+import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 
 /// Shared reasoning preference and the selected model's effective level.

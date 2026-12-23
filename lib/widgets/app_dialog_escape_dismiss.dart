@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Adds a consistent Escape-to-cancel behavior to app dialogs.
-class AppDialogEscapeDismiss<T> extends StatelessWidget {
+class AppDialogEscapeDismiss extends StatelessWidget {
   /// Creates an Escape dismissal wrapper.
   const AppDialogEscapeDismiss({
     required this.child,
     this.enabled = true,
-    this.result,
-    this.onDismiss,
     super.key,
   });
 
@@ -18,22 +16,11 @@ class AppDialogEscapeDismiss<T> extends StatelessWidget {
   /// Whether Escape should dismiss the dialog.
   final bool enabled;
 
-  /// Optional result passed to Navigator.pop when Escape dismisses the dialog.
-  final T? result;
-
-  /// Optional custom dismiss callback.
-  final VoidCallback? onDismiss;
-
   bool _dismiss(BuildContext context) {
     if (!enabled) return false;
-    final dismiss = onDismiss;
-    if (dismiss != null) {
-      dismiss();
-      return true;
-    }
     final navigator = Navigator.of(context);
     if (!navigator.canPop()) return false;
-    navigator.pop<T>(result);
+    navigator.pop();
     return true;
   }
 

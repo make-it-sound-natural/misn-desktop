@@ -583,10 +583,6 @@
       }
     }
   },
-  "appInformation": "App information",
-  "@appInformation": {
-    "description": "Section title for app version and build information"
-  },
   "buildAndChannelLabel": "Build {build} • {channel}",
   "@buildAndChannelLabel": {
     "description": "Subtitle showing app build number and release channel",
@@ -780,10 +776,6 @@
   "@targetLanguageHelper": {
     "description": "Helper text for target language setting"
   },
-  "chooseTarget": "Choose",
-  "@chooseTarget": {
-    "description": "Button to choose a target profile"
-  },
   "chooseTargetLanguage": "Choose Target Language",
   "@chooseTargetLanguage": {
     "description": "Dialog title for target language picker"
@@ -823,10 +815,6 @@
   "targetProfileSaved": "Target profile saved",
   "@targetProfileSaved": {
     "description": "Message after target profile save"
-  },
-  "targetProfileResetToDefault": "Target profile reset to default",
-  "@targetProfileResetToDefault": {
-    "description": "Message after selected custom profile deletion"
   },
   "targetProfileDeleted": "Profile deleted",
   "@targetProfileDeleted": {
@@ -1260,10 +1248,6 @@
   "@notEditableGeneric": {
     "description": "Toast when the target field cannot be edited"
   },
-  "variantsEmptyStateError": "Fix the key, then run Process to see the text in four styles.",
-  "@variantsEmptyStateError": {
-    "description": "Variants column empty state after an auth failure"
-  },
   "authFailureBannerTitle": "The provider rejected your API key.",
   "@authFailureBannerTitle": {
     "description": "Title line of the Rewrite auth-failure banner"
@@ -1300,22 +1284,6 @@
   "escCancelHint": "cancel",
   "@escCancelHint": {
     "description": "Label after the Esc chip while processing"
-  },
-  "hintProcess": "process",
-  "@hintProcess": {
-    "description": "Label after the process shortcut chip"
-  },
-  "generatingVariants": "Generating four rewrite variants…",
-  "@generatingVariants": {
-    "description": "Screen-reader status while variants are generated"
-  },
-  "sourceEyebrow": "Source",
-  "@sourceEyebrow": {
-    "description": "Eyebrow above the Rewrite source panel"
-  },
-  "variantsEyebrow": "Variants",
-  "@variantsEyebrow": {
-    "description": "Eyebrow above the Rewrite variants panel"
   },
   "aiProviderSectionDescription": "Add providers, give each its API key and models, then pick the rewrite model from one list.",
   "@aiProviderSectionDescription": {

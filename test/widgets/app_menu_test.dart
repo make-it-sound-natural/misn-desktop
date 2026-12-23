@@ -659,7 +659,7 @@ class _DialogOpener extends StatelessWidget {
     onPressed: () => showDialog<void>(
       context: context,
       builder: (_) => const Dialog(
-        child: AppDialogEscapeDismiss<void>(child: _Opener()),
+        child: AppDialogEscapeDismiss(child: _Opener()),
       ),
     ),
     child: const Text('Dialog'),

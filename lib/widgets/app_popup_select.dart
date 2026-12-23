@@ -29,7 +29,6 @@ class AppPopupSelect<T> extends StatelessWidget {
     required this.options,
     required this.onChanged,
     super.key,
-    this.monospaceLabels = false,
     this.placeholder,
     this.shrinkWrap = false,
     this.enabled = true,
@@ -45,9 +44,6 @@ class AppPopupSelect<T> extends StatelessWidget {
 
   /// Called with the chosen value.
   final ValueChanged<T> onChanged;
-
-  /// Has no effect: the app has one font. Some callers still set it.
-  final bool monospaceLabels;
 
   /// Shown when nothing is selected.
   final String? placeholder;

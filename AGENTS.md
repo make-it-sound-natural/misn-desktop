@@ -55,13 +55,17 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
 ├── assets/fonts/             # Rubik, the font of the app, and its license
 ├── lib/                      # Flutter/Dart UI and logic
 │   ├── main.dart             # App entry
-│   ├── screens/              # Home, onboarding, settings sections
-│   ├── widgets/              # Shared UI
+│   ├── screens/              # One folder of parts for every screen
+│   │   ├── home/             # Rewrite: fields, run button, cards, keys
+│   │   ├── onboarding/       # First run: picture, steps, their controllers
+│   │   └── settings/         # Sidebar and sections; ai_provider/ is the
+│   │                         # page of providers, models, and keys
+│   ├── widgets/              # Shared UI, see docs/design-system.md
 │   ├── services/             # OpenAI, settings, shortcuts, updates, etc.
 │   ├── models/               # Data types (e.g. correction variants)
 │   ├── constants/            # Method channel method names, defaults, status
-│   ├── theme/                # Theming
-│   ├── utils/                # Logging, formatters
+│   ├── theme/                # Colors, text roles, motion, button styles
+│   ├── utils/                # Logging, formatters, word diff
 │   └── l10n/                 # ARB sources + ignored generated localizations
 ├── tool/                     # Release automation and localization tooling
 │   ├── nightly_version.py    # Nightly numbering and artifact validation

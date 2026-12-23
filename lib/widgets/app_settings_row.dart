@@ -8,42 +8,6 @@ import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_tap.dart';
 import 'package:make_it_sound_natural/widgets/app_wrapping_row.dart';
 
-/// Rows that belong together, below their title.
-class AppSettingsSection extends StatelessWidget {
-  /// Creates a settings section.
-  const AppSettingsSection({
-    required this.title,
-    required this.children,
-    super.key,
-    this.subtitle,
-  });
-
-  /// Section title.
-  final String title;
-
-  /// Optional section helper text.
-  final String? subtitle;
-
-  /// Rows shown inside the section.
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppParagraph(title, style: AppTextStyles.groupTitleOf(context)),
-        if (subtitle case final subtitle?) ...[
-          const SizedBox(height: 4),
-          AppSettingsNote(child: AppParagraph(subtitle)),
-        ],
-        ...children,
-      ],
-    );
-  }
-}
-
 /// The quiet words below a title. Their lines never get so long that the eye
 /// loses its way back to the next one.
 class AppSettingsNote extends StatelessWidget {
@@ -255,25 +219,4 @@ class AppSettingsDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Divider(height: 1, thickness: 1, color: AppPalette.of(context).line);
-}
-
-/// Single-tone glyph for a settings row.
-class AppSettingsRowIcon extends StatelessWidget {
-  /// Creates a settings row icon.
-  const AppSettingsRowIcon({required this.icon, super.key, this.color});
-
-  /// Glyph.
-  final IconData icon;
-
-  /// Overrides the muted default, used for truthful status glyphs.
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Icon(
-      icon,
-      size: AppSizes.rowIconSize,
-      color: color ?? AppPalette.of(context).dim,
-    );
-  }
 }

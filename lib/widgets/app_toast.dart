@@ -58,14 +58,12 @@ class AppToastAction {
 /// that opens later covers it. Without a target it stands at the bottom of the
 /// window, above everything else.
 ///
-/// It takes the colour and the wave of a [tone]. The [icon] is not shown any
-/// more, a success has a check mark. The [duration] depends on the [kind]
-/// unless it is given.
+/// It takes the colour and the wave of a [tone]. The [duration] depends on the
+/// [kind] unless it is given.
 void showAppToast(
   BuildContext context,
   String message, {
   AppToastKind kind = AppToastKind.neutral,
-  IconData? icon,
   AppToastAction? action,
   CorrectionVariantKind? tone,
   Duration? duration,

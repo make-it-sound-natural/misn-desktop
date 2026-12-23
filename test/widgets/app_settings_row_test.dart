@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
-import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
+import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
 
 void main() {
   const palette = AppPalette.light;
@@ -273,36 +273,6 @@ void main() {
       await pump(tester, AppSettingsRow(title: 'License', onTap: () {}));
 
       expect(tester.getSize(find.byType(AppSettingsRow)).height, 52);
-    });
-  });
-
-  group('AppSettingsSection', () {
-    testWidgets('stands on the page without a frame', (tester) async {
-      await pump(
-        tester,
-        const AppSettingsSection(
-          title: 'Links',
-          subtitle: 'They open in the browser',
-          children: [
-            AppSettingsRow(title: 'One'),
-            AppSettingsDivider(),
-            AppSettingsRow(title: 'Two'),
-          ],
-        ),
-      );
-
-      for (final text in ['Links', 'They open in the browser', 'One', 'Two']) {
-        expect(tester.getTopLeft(find.text(text)).dx, 0, reason: text);
-      }
-      expect(tester.getSize(find.byType(AppSettingsDivider)).height, 1);
-      expect(tester.getSize(find.byType(AppSettingsDivider)).width, 720);
-      expect(
-        find.descendant(
-          of: find.byType(AppSettingsSection),
-          matching: find.byType(DecoratedBox),
-        ),
-        findsOneWidget, // the line itself
-      );
     });
   });
 

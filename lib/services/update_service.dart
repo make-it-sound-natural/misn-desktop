@@ -202,11 +202,6 @@ class UpdateService {
   /// Returns the cached settings snapshot if it has already loaded.
   UpdateSettingsSnapshot? get cachedSettingsSnapshot => _settingsSnapshot;
 
-  /// Starts loading update settings so later UI can render without flicker.
-  Future<void> preloadSettingsSnapshot() async {
-    await loadSettingsSnapshot();
-  }
-
   /// Loads and caches the update settings snapshot.
   Future<UpdateSettingsSnapshot> loadSettingsSnapshot() {
     final cached = _settingsSnapshot;

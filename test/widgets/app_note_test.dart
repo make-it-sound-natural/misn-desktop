@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
-import 'package:make_it_sound_natural/widgets/app_inline_banner.dart';
 import 'package:make_it_sound_natural/widgets/app_mark.dart';
 import 'package:make_it_sound_natural/widgets/app_note.dart';
 import 'package:make_it_sound_natural/widgets/app_state_sign.dart';
@@ -152,35 +151,6 @@ void main() {
       );
 
       expect(tester.takeException(), isNull, reason: 'in $width');
-    }
-  });
-
-  testWidgets('an AppInlineBanner is a note in the colour of its kind', (
-    tester,
-  ) async {
-    Future<AppNote> pumpBanner(AppInlineBannerKind kind) async {
-      await pump(
-        tester,
-        AppInlineBanner(
-          icon: Icons.key,
-          kind: kind,
-          title: 'Title',
-          message: 'Message',
-          actions: [button('Help')],
-        ),
-      );
-      return tester.widget(find.byType(AppNote));
-    }
-
-    final missing = await pumpBanner(AppInlineBannerKind.warning);
-    expect(missing.hue, palette.pink);
-    expect(missing.sign, isNull);
-
-    final refused = await pumpBanner(AppInlineBannerKind.error);
-    expect(refused.hue, palette.red);
-    expect(refused.sign, AppMarkPose.error);
-    for (final text in ['Title', 'Message', 'Help']) {
-      expect(find.text(text), findsOneWidget);
     }
   });
 }
