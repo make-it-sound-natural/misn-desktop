@@ -76,12 +76,21 @@ class OnboardingContextController extends ChangeNotifier {
   }
 
   /// Saves the choices. Returns whether the user may go on.
+  ///
+  /// At first a missing permission keeps the user here, who may not know about
+  /// it. After that it is all right to go on: the choice waits for the
+  /// permission.
   Future<bool> save() => _alone(() async {
     await _saveNearbyText();
     if (_isDisposed) return false;
     final isOff = _mode == ScreenshotContextMode.off;
-    final status = await _ask(_select);
-    if (isOff) return true;
+    final knowsRefusal = switch (_status) {
+      ScreenRecordingPermissionStatus.manualGrantRequired ||
+      ScreenRecordingPermissionStatus.unsupported => true,
+      _ => false,
+    };
+    final status = await _ask(knowsRefusal ? _recheck : _select);
+    if (isOff || knowsRefusal) return true;
     _show(status);
     return status == ScreenRecordingPermissionStatus.granted;
   });

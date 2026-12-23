@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
@@ -44,6 +45,40 @@ void main() {
     expect(await controller.save(), isTrue);
     expect(setup.calls, ['save fieldAndNearby', 'request fullScreen']);
     expect(controller.status, ScreenRecordingPermissionStatus.granted);
+  });
+
+  for (final refusal in [
+    ScreenRecordingPermissionStatus.manualGrantRequired,
+    ScreenRecordingPermissionStatus.unsupported,
+  ]) {
+    test('tells about ${refusal.name} once and goes on then', () async {
+      setup.recording = refusal;
+      final controller = create()..chooseMode(ScreenshotContextMode.fieldArea);
+
+      expect(await controller.save(), isFalse);
+      expect(controller.status, refusal);
+
+      expect(await controller.save(), isTrue);
+      expect(setup.calls, [
+        'request fieldArea',
+        'check fieldArea',
+      ], reason: 'it looks again, but it does not ask macOS again');
+    });
+  }
+
+  test('asks again as long as macOS may show its question', () async {
+    setup.recording = ScreenRecordingPermissionStatus.promptMayBeVisible;
+    final controller = create()..chooseMode(ScreenshotContextMode.fullScreen);
+
+    expect(await controller.save(), isFalse);
+    setup.recording = ScreenRecordingPermissionStatus.manualGrantRequired;
+    expect(await controller.save(), isFalse);
+    expect(await controller.save(), isTrue);
+    expect(setup.calls, [
+      'request fullScreen',
+      'request fullScreen',
+      'check fullScreen',
+    ]);
   });
 
   test('another choice has to be asked for first', () async {
@@ -141,6 +176,31 @@ void main() {
     expect(setup.calls, ['request fullScreen']);
     controller.chooseMode(ScreenshotContextMode.off);
     expect(controller.mode, ScreenshotContextMode.off);
+  });
+
+  test('nothing that goes wrong keeps the user here for good', () async {
+    setup.error = PlatformException(code: 'broken');
+    final controller = create()
+      ..chooseMode(ScreenshotContextMode.fullScreen)
+      ..chooseNearbyText(isOn: true);
+
+    expect(await controller.save(), isFalse);
+    expect(
+      controller.status,
+      ScreenRecordingPermissionStatus.manualGrantRequired,
+    );
+    expect(await controller.save(), isTrue);
+    expect(
+      setup.calls,
+      [
+        'save fieldAndNearby',
+        'request fullScreen',
+        'save fieldAndNearby',
+        'check fullScreen',
+      ],
+      reason: 'what has not been saved is saved the next time',
+    );
+    expect(await controller.skip(), isTrue);
   });
 
   test('stops when the first run is gone', () async {

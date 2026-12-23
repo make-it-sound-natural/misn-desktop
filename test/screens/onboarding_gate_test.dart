@@ -626,4 +626,42 @@ void main() {
 
     expect(find.byType(HomeScreen), findsOneWidget);
   });
+
+  testWidgets('Continue goes on without Screen Recording, the mode waits', (
+    tester,
+  ) async {
+    setScreenshotOnboardingState();
+    final requests = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          switch (call.method) {
+            case MethodChannelMethods.requestScreenRecordingPermission:
+            case MethodChannelMethods.checkScreenRecordingPermission:
+              requests.add(call.method);
+              return {'status': 'manualGrantRequired'};
+          }
+          return null;
+        });
+    await pumpGate(tester);
+    await chooseScreenshotModeAndContinue(tester, 'Full Screen');
+    expect(find.byKey(const Key('onboarding-complete')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('onboarding-continue')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('onboarding-complete')), findsOneWidget);
+    expect(requests, [
+      MethodChannelMethods.requestScreenRecordingPermission,
+      MethodChannelMethods.checkScreenRecordingPermission,
+    ]);
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getString('screenshot_context_mode'),
+      ScreenshotContextMode.off.value,
+    );
+    expect(
+      prefs.getString('pending_screenshot_context_mode'),
+      ScreenshotContextMode.fullScreen.value,
+    );
+  });
 }

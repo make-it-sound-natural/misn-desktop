@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
+import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 
 import '../../widgets/control_harness.dart';
@@ -235,5 +236,68 @@ void main() {
       expect(tester.takeException(), isNull, reason: button);
       expect(setup.progress, isEmpty, reason: button);
     }
+  });
+
+  testWidgets('goes through all steps when nothing works', (tester) async {
+    setup.error = PlatformException(code: 'broken');
+    await pumpOnboarding(tester, setup);
+
+    await click(tester, 'continue');
+    await click(tester, 'accessibility-grant');
+    await click(tester, 'accessibility-check-again');
+    expect(
+      find.textContaining('Accessibility is still missing.'),
+      findsOneWidget,
+    );
+    await click(tester, 'accessibility-skip');
+
+    await click(tester, 'nearby-text-switch');
+    await click(tester, 'screenshot-mode-application');
+    await click(tester, 'continue');
+    await click(tester, 'screenshot-check-again');
+    await click(tester, 'screenshot-open-settings');
+    await click(tester, 'continue');
+    await click(tester, 'complete');
+
+    expect(steps(), [
+      OnboardingStep.accessibility,
+      OnboardingStep.screenshotContext,
+      OnboardingStep.done,
+    ]);
+    expect(setup.endings, 1);
+  });
+
+  testWidgets('a choice waits when macOS does not allow the screenshot', (
+    tester,
+  ) async {
+    await pumpOnboarding(tester, setup, step: OnboardingStep.screenshotContext);
+    await click(tester, 'screenshot-mode-full-screen');
+    await click(tester, 'continue');
+
+    expect(setup.progress, isEmpty, reason: 'the user has to know about it');
+    expect(controlOf('screenshot-open-settings'), findsOneWidget);
+
+    await click(tester, 'continue');
+
+    expect(steps(), [OnboardingStep.done]);
+    expect(setup.progress.single.screenshotContextSkipped, isFalse);
+    expect(setup.calls.last, 'check fullScreen');
+  });
+
+  testWidgets('goes on without screenshots on an old macOS', (tester) async {
+    setup.recording = ScreenRecordingPermissionStatus.unsupported;
+    await pumpOnboarding(tester, setup, step: OnboardingStep.screenshotContext);
+    await click(tester, 'screenshot-mode-application');
+    await click(tester, 'continue');
+
+    expect(
+      find.text('Screenshot context requires macOS 14 or later.'),
+      findsOneWidget,
+    );
+    expect(controlOf('screenshot-check-again'), findsNothing);
+
+    await click(tester, 'continue');
+
+    expect(steps(), [OnboardingStep.done]);
   });
 }
