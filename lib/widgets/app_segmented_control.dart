@@ -41,6 +41,7 @@ class AppSegmentedControl<T> extends StatefulWidget {
     this.semanticLabel,
     this.isCompact = true,
     this.isExpanded = false,
+    this.semanticHint,
   });
 
   /// The choices in the order in which they stand.
@@ -60,6 +61,10 @@ class AppSegmentedControl<T> extends StatefulWidget {
 
   /// Whether the choices share the whole width.
   final bool isExpanded;
+
+  /// What a choice leads to, for a screen reader. It is said after the
+  /// [semanticLabel].
+  final String? semanticHint;
 
   @override
   State<AppSegmentedControl<T>> createState() => _AppSegmentedControlState<T>();
@@ -145,6 +150,7 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>>
       container: true,
       explicitChildNodes: true,
       label: widget.semanticLabel,
+      hint: widget.semanticHint,
       child: Focus(
         canRequestFocus: false,
         skipTraversal: true,

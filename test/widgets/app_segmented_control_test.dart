@@ -327,6 +327,26 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('tells a screen reader what a choice leads to', (tester) async {
+    final semantics = tester.ensureSemantics();
+    const hint = 'Higher levels take longer.';
+    await pumpControl(
+      tester,
+      AppSegmentedControl<int>(
+        semanticLabel: 'Level',
+        semanticHint: hint,
+        segments: const [AppSegment(value: 1, label: 'Low')],
+        selected: 1,
+        onChanged: (_) {},
+      ),
+    );
+
+    final control = tester.getSemantics(find.byType(AppSegmentedControl<int>));
+    expect(control.getSemanticsData().label, 'Level');
+    expect(control.getSemanticsData().hint, hint);
+    semantics.dispose();
+  });
+
   testWidgets('takes the colours of its scope', (tester) async {
     final hue = AppPalette.light.orange;
     await pumpControl(
