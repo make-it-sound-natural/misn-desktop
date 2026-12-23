@@ -170,8 +170,6 @@ class _RewriteFieldState extends State<RewriteField> {
     final margin = _textPadding.subtract(
       const EdgeInsets.only(right: AppCursor.room),
     );
-    // The line that is being typed is never faded.
-    final isBelowFaded = !_focus.hasFocus;
     return ReadingUnderline(
       isRunning: widget.isReading,
       text: widget.controller,
@@ -187,7 +185,8 @@ class _RewriteFieldState extends State<RewriteField> {
             children: [
               // The first one in any case, so that it stays the same field.
               AppScrollEdges(
-                isBelowFaded: isBelowFaded,
+                // The line that somebody types stands above it.
+                belowWhileTyping: _textPadding.bottom,
                 child: ClipRect(
                   child: TextFieldMargin(
                     margin: margin,
@@ -215,7 +214,7 @@ class _RewriteFieldState extends State<RewriteField> {
               if (text.isEmpty)
                 IgnorePointer(
                   child: AppScrollEdges(
-                    isBelowFaded: isBelowFaded,
+                    isBelowFaded: !_focus.hasFocus,
                     child: _Placeholder(widget.placeholder, style: style),
                   ),
                 ),

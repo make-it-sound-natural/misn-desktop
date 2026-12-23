@@ -21,6 +21,7 @@ class AppScrollEdges extends StatefulWidget {
     super.key,
     this.showsLines = false,
     this.isBelowFaded = true,
+    this.belowWhileTyping = 0,
     this.onMoreBelow,
   });
 
@@ -33,6 +34,10 @@ class AppScrollEdges extends StatefulWidget {
   /// Whether the lower edge may fade. It never does while somebody types in a
   /// text field inside: there the new line stands at the lower edge.
   final bool isBelowFaded;
+
+  /// How far the lower edge fades while somebody types in a text field inside:
+  /// no further than its padding, which the new line never reaches.
+  final double belowWhileTyping;
 
   /// Is told whether there is more below, first when [child] has its size and
   /// then whenever that changes.
@@ -123,7 +128,11 @@ class _AppScrollEdgesState extends State<AppScrollEdges> {
                 onFocusChange: (value) => setState(() => _hasFocus = value),
                 child: _FadedEdges(
                   isAbove: _hidesAbove,
-                  isBelow: _hidesBelow && widget.isBelowFaded && !isTyping,
+                  below: !_hidesBelow || !widget.isBelowFaded
+                      ? 0
+                      : isTyping
+                      ? widget.belowWhileTyping
+                      : AppScrollEdges.below,
                   child: widget.child,
                 ),
               ),
@@ -162,39 +171,43 @@ class _LinedEdges extends StatelessWidget {
 class _FadedEdges extends SingleChildRenderObjectWidget {
   const _FadedEdges({
     required this.isAbove,
-    required this.isBelow,
+    required this.below,
     required Widget super.child,
   });
 
   final bool isAbove;
-  final bool isBelow;
+
+  /// How far the lower edge fades, 0 when it does not.
+  final double below;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderFadedEdges(isAbove: isAbove, isBelow: isBelow);
+      _RenderFadedEdges(isAbove: isAbove, below: below);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
     (renderObject as _RenderFadedEdges).fade(
       isAbove: isAbove,
-      isBelow: isBelow,
+      below: below,
     );
   }
 }
 
 /// Paints its child as it is as long as no edge fades, without a layer.
 class _RenderFadedEdges extends RenderProxyBox {
-  _RenderFadedEdges({required bool isAbove, required bool isBelow})
+  _RenderFadedEdges({required bool isAbove, required double below})
     : _isAbove = isAbove,
-      _isBelow = isBelow;
+      _below = below;
 
   bool _isAbove;
-  bool _isBelow;
+  double _below;
 
-  void fade({required bool isAbove, required bool isBelow}) {
-    if (isAbove == _isAbove && isBelow == _isBelow) return;
+  bool get _isBelow => _below > 0;
+
+  void fade({required bool isAbove, required double below}) {
+    if (isAbove == _isAbove && below == _below) return;
     _isAbove = isAbove;
-    _isBelow = isBelow;
+    _below = below;
     markNeedsCompositingBitsUpdate();
     markNeedsPaint();
   }
@@ -226,7 +239,7 @@ class _RenderFadedEdges extends RenderProxyBox {
         [
           0,
           math.min(AppScrollEdges.above, height * 0.3) / height,
-          1 - math.min(AppScrollEdges.below, height * 0.45) / height,
+          1 - math.min(_below, height * 0.45) / height,
           1,
         ],
       )

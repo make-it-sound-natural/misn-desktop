@@ -237,6 +237,34 @@ void main() {
     }
   });
 
+  testWidgets('while somebody types, a line below fades in the padding only', (
+    tester,
+  ) async {
+    await pumpField(tester, text: '| ' * 600, size: const Size(420, 176));
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    final field = tester.getRect(find.byType(TextField));
+    final lines = tester.getRect(find.byType(EditableText));
+    final fill = AppPalette.light.mute.computeLuminance();
+
+    // Every part of a line, which is 21 px high, comes to the lower edge once.
+    var darkestInside = 1.0;
+    for (var offset = 0.0; offset < 21; offset += 3) {
+      fieldOf(tester).scrollController!.jumpTo(offset);
+      await tester.pumpAndSettle();
+      final colorAt = await colorsOf(tester);
+      double darkestAt(double y) => [
+        for (var x = lines.left; x < lines.right; x += 0.5)
+          colorAt(Offset(x, y)).computeLuminance(),
+      ].reduce(math.min);
+      final end = darkestAt(field.bottom - 0.5);
+      expect(end, greaterThan(fill - 0.15), reason: 'scrolled by $offset');
+      darkestInside = math.min(darkestInside, darkestAt(lines.bottom - 1));
+    }
+    // The new line stands there.
+    expect(darkestInside, lessThan(0.1));
+  });
+
   for (final isTailAtEnd in [false, true]) {
     testWidgets('its focus frame goes around the tail without a step, at the '
         '${isTailAtEnd ? 'end' : 'start'}', (tester) async {
