@@ -7,7 +7,9 @@ import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/target_profile.dart';
 import 'package:make_it_sound_natural/services/target_profile_service.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
+import 'package:make_it_sound_natural/widgets/name_text.dart';
 import 'package:make_it_sound_natural/widgets/target_profile_picker_dialog.dart';
 import 'package:make_it_sound_natural/widgets/target_profile_row.dart';
 
@@ -265,6 +267,32 @@ void main() {
       );
       semantics.dispose();
     });
+  });
+
+  testWidgets('the words of the search stand above the names', (tester) async {
+    await openPicker(tester);
+
+    final names = find.descendant(
+      of: find.byType(TargetProfileRow),
+      matching: find.byType(NameText),
+    );
+    expect(
+      tester.getTopLeft(find.text('Search languages and dialects…')).dx,
+      tester.getTopLeft(names.first).dx,
+    );
+  });
+
+  testWidgets('the list shows that there is more of it', (tester) async {
+    saveTargetProfiles(many);
+    await openPicker(tester);
+
+    expect(
+      find.ancestor(
+        of: find.byType(TargetProfileRow).first,
+        matching: find.byType(AppScrollEdges),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('it opens with the profile in use in the middle', (tester) async {

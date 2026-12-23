@@ -13,10 +13,10 @@ import 'package:make_it_sound_natural/utils/reading_direction.dart';
 import 'package:make_it_sound_natural/widgets/app_button_label.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
 import 'package:make_it_sound_natural/widgets/app_field_frame.dart';
-import 'package:make_it_sound_natural/widgets/app_focus_group.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_live_region.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:make_it_sound_natural/widgets/target_profile_delete_dialog.dart';
 import 'package:make_it_sound_natural/widgets/target_profile_editor_dialog.dart';
@@ -257,8 +257,9 @@ class _SearchField extends StatelessWidget {
                 decoration: InputDecoration(
                   hintText: hint,
                   hintStyle: AppTextStyles.dimOf(context),
+                  // The words begin where the names in the list begin.
                   contentPadding: EdgeInsetsDirectional.fromSTEB(
-                    46,
+                    54,
                     above,
                     20,
                     above,
@@ -304,7 +305,7 @@ class _ListBox extends StatelessWidget {
         borderRadius: corners,
       ),
       // Hidden rows lie beside the buttons of the dialog.
-      child: AppFocusGroup(
+      child: AppScrollEdges(
         child: SingleChildScrollView(
           controller: controller,
           padding: const EdgeInsets.all(6),
