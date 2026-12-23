@@ -42,6 +42,31 @@ class FlutterMessageSender {
         }
     }
 
+    /// A shortcut has brought no text.
+    func sendRewriteFailed(_ failure: RewriteFailure) {
+        DispatchQueue.main.async {
+            self.channel.invokeMethod(
+                "onRewriteFailed", arguments: failure.arguments
+            )
+        }
+    }
+
+    /// The window has stopped a run of the shortcut.
+    func sendRewriteCancelled() {
+        DispatchQueue.main.async {
+            self.channel.invokeMethod("onRewriteCancelled", arguments: nil)
+        }
+    }
+
+    /// The model got no screenshot, but the rewrite has worked without it.
+    func sendScreenshotSkipped(_ warning: ScreenshotCaptureWarning) {
+        DispatchQueue.main.async {
+            self.channel.invokeMethod(
+                "onScreenshotSkipped", arguments: warning.rawValue
+            )
+        }
+    }
+
     func sendSuccess() {
         DispatchQueue.main.async {
             self.channel.invokeMethod("onSuccess", arguments: nil)
@@ -67,11 +92,14 @@ class FlutterMessageSender {
         }
     }
 
-    func sendOpenSettings() {
+    /// - Parameter place: `nil` opens the settings where they were left.
+    func sendOpenSettings(at place: SettingsPlace?) {
         appLog.log("sendOpenSettings() called")
         DispatchQueue.main.async {
             self.appLog.log("invoking 'openSettings' on channel")
-            self.channel.invokeMethod("openSettings", arguments: nil)
+            self.channel.invokeMethod(
+                "openSettings", arguments: place?.rawValue
+            )
             self.appLog.log("'openSettings' invoked")
         }
     }

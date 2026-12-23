@@ -1,8 +1,8 @@
 import Foundation
 
 /// Why a rewrite that the window has started brings no text.
-enum RewriteFailure: Error, Equatable {
-    case failed(String)
+enum RewriteEnd: Error, Equatable {
+    case failed(RewriteFailure)
     /// Stopped by the user or replaced by a newer one.
     case cancelled
 }
@@ -12,13 +12,23 @@ enum RewriteFailure: Error, Equatable {
 /// It ends once: with a result or by being cancelled. After that nobody hears
 /// of it any more. The main queue and `URLSession` both use it.
 final class RewriteTask {
+    /// Whether the global shortcut has started it, not the window.
+    let isFromShortcut: Bool
+    /// The app in which the shortcut was pressed. The result belongs there.
+    var appBundleId: String?
+    /// Why the model gets no screenshot although the user wants to send one.
+    var screenshotWarning: ScreenshotCaptureWarning?
+    /// What went wrong. The service sets it before it reports the end.
+    var failure: RewriteFailure?
+
     private let lock = NSLock()
     private let onCancel: () -> Void
     private var request: URLSessionTask?
     private var isOver = false
 
     /// - Parameter onCancel: Called if the rewrite ends without a result.
-    init(onCancel: @escaping () -> Void = {}) {
+    init(isFromShortcut: Bool = false, onCancel: @escaping () -> Void = {}) {
+        self.isFromShortcut = isFromShortcut
         self.onCancel = onCancel
     }
 
@@ -41,6 +51,7 @@ final class RewriteTask {
     }
 
     /// Whether the result still counts. True only for the first end.
+    @discardableResult
     func finish() -> Bool {
         lock.lock()
         defer {
@@ -50,10 +61,13 @@ final class RewriteTask {
         return !isOver
     }
 
-    func cancel() {
-        guard finish() else { return }
+    /// Returns false when the rewrite was over already.
+    @discardableResult
+    func cancel() -> Bool {
+        guard finish() else { return false }
         request?.cancel()
         onCancel()
+        return true
     }
 }
 
@@ -63,13 +77,29 @@ final class RewriteSlot {
     private let lock = NSLock()
     private var current: RewriteTask?
 
-    func start(onCancel: @escaping () -> Void = {}) -> RewriteTask {
-        let task = RewriteTask(onCancel: onCancel)
+    func start(
+        isFromShortcut: Bool = false,
+        onCancel: @escaping () -> Void = {}
+    ) -> RewriteTask {
+        let task = RewriteTask(
+            isFromShortcut: isFromShortcut, onCancel: onCancel
+        )
         replace(with: task)
         return task
     }
 
     func cancel() { replace(with: nil) }
+
+    /// Stops the rewrite if the shortcut has started it, and says whether one
+    /// was running.
+    @discardableResult
+    func cancelShortcutRun() -> Bool {
+        lock.lock()
+        let task = current
+        lock.unlock()
+        guard let task, task.isFromShortcut else { return false }
+        return task.cancel()
+    }
 
     private func replace(with task: RewriteTask?) {
         lock.lock()

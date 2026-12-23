@@ -19,6 +19,12 @@ enum AppDefaults {
     /// Provider id for Anthropic's native Messages API.
     static let anthropicProvider = "anthropic-messages"
 
+    /// The providers whose address comes with the app. The user has typed the
+    /// addresses of all others.
+    static let builtInProviders: Set<String> = [
+        openAiProvider, openRouterProvider, anthropicProvider
+    ]
+
     /// `anthropic-version` header sent with every Messages API request.
     static let anthropicApiVersion = "2026-10-21"
 

@@ -138,7 +138,7 @@ final class ContextSourceCollector {
         )
 
         if let warning = result.warning {
-            appLog.log("Screenshot context warning: \(warning)")
+            appLog.log("Screenshot context warning: \(warning.message)")
         }
         return result
     }
