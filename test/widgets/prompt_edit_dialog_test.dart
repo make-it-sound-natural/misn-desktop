@@ -215,21 +215,6 @@ void main() {
       expect(results, [null]);
     });
 
-    testWidgets('not with the second click of the one that opened it', (
-      tester,
-    ) async {
-      await open(tester);
-
-      await tester.tapAt(beside);
-      await tester.pumpAndSettle();
-      expect(isOpen, findsOneWidget);
-
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.tapAt(beside);
-      await tester.pumpAndSettle();
-      expect(isOpen, findsNothing);
-    });
-
     testWidgets('not with a click on its title', (tester) async {
       await open(tester);
       await tester.pump(const Duration(seconds: 1));

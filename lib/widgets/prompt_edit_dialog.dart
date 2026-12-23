@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
@@ -46,10 +44,6 @@ class _PromptEditDialogState extends State<PromptEditDialog> {
   );
   final _focus = FocusNode(debugLabel: 'Prompt');
 
-  /// Runs while a press beside the dialog may still belong to the double click
-  /// that has opened it.
-  final _doubleClick = Timer(const Duration(milliseconds: 500), () {});
-
   late _Facts _facts = _read();
 
   @override
@@ -61,7 +55,6 @@ class _PromptEditDialogState extends State<PromptEditDialog> {
 
   @override
   void dispose() {
-    _doubleClick.cancel();
     _focus.dispose();
     _text.dispose();
     super.dispose();
@@ -103,7 +96,7 @@ class _PromptEditDialogState extends State<PromptEditDialog> {
 
   /// A click beside the dialog closes it, but it never loses a changed text.
   void _onPop(bool isClosed, Object? _) {
-    if (isClosed || _facts.isChanged || _doubleClick.isActive) return;
+    if (isClosed || _facts.isChanged) return;
     Navigator.of(context).pop();
   }
 

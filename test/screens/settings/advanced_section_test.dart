@@ -93,11 +93,7 @@ void main() {
     testWidgets('has one editor after several quick clicks', (tester) async {
       await harnessOf(tester).pump();
 
-      final button = tester.getCenter(_edit);
-      await tester.tapAt(button);
-      await tester.tapAt(button);
-      await tester.pump(const Duration(milliseconds: 120));
-      await tester.tapAt(button);
+      await clickQuickly(tester, tester.getCenter(_edit), times: 3);
       await tester.pumpAndSettle();
       expect(_editor, findsOneWidget);
 

@@ -104,14 +104,20 @@ class _Buttons extends StatelessWidget {
           ),
           onPressed: onEdit,
           tooltip: l10n.editPrompt,
-          icon: const AppIcon(AppIcons.pen),
+          icon: AppIcon(
+            AppIcons.pen,
+            semanticLabel: '${l10n.editPrompt}, ${profile.name}',
+          ),
         ),
         IconButton(
           key: Key('deleteTargetProfile-${profile.id}'),
           onPressed: onDelete,
           style: AppHueScope.buttonsOf(context).riskyRound,
           tooltip: l10n.deleteTargetProfile,
-          icon: const AppIcon(AppIcons.trash),
+          icon: AppIcon(
+            AppIcons.trash,
+            semanticLabel: '${l10n.deleteTargetProfile}, ${profile.name}',
+          ),
         ),
       ],
     );
@@ -150,8 +156,8 @@ class _Choice extends StatelessWidget {
     final details = _Details(profile: profile);
     return MergeSemantics(
       child: Semantics(
-        button: true,
-        selected: isChosen,
+        inMutuallyExclusiveGroup: true,
+        checked: isChosen,
         child: AppTap(
           onTap: onTap,
           radius: _radius,

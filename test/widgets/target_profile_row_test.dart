@@ -169,7 +169,7 @@ void main() {
     expect(log, ['choose own', 'edit own', 'delete own']);
   });
 
-  testWidgets('a screen reader hears one button with name and explanation', (
+  testWidgets('a screen reader hears one choice with name and explanation', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
@@ -179,8 +179,9 @@ void main() {
       tester.getSemantics(find.text('Support voice')),
       containsSemantics(
         label: 'Support voice\nWarm and short.',
-        isButton: true,
-        isSelected: true,
+        isInMutuallyExclusiveGroup: true,
+        hasCheckedState: true,
+        isChecked: true,
         hasTapAction: true,
         isFocusable: true,
       ),
