@@ -1,0 +1,182 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/models/correction_variant.dart';
+import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
+import 'package:make_it_sound_natural/screens/settings/settings_sidebar.dart';
+import 'package:make_it_sound_natural/screens/settings/settings_status.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/theme/app_theme.dart';
+import 'package:make_it_sound_natural/utils/input_modality.dart';
+
+void main() {
+  late SettingsStatus status;
+
+  setUp(() => status = SettingsStatus());
+  tearDown(() => status.dispose());
+
+  Future<List<Object>> pumpSidebar(
+    WidgetTester tester, {
+    SettingsSectionId selected = SettingsSectionId.aiProvider,
+    double menuFontSize = 14,
+    Locale locale = const Locale('en'),
+  }) async {
+    final calls = <Object>[];
+    await tester.binding.setSurfaceSize(const Size(980, 600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(menuFontSize: menuFontSize),
+        locale: locale,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Align(
+          alignment: Alignment.topLeft,
+          child: SettingsStatusScope(
+            status: status,
+            child: SettingsSidebar(
+              selected: selected,
+              onSelected: calls.add,
+              onClose: () => calls.add('closed'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return calls;
+  }
+
+  Finder entry(String name) => find.byKey(Key('settingsNav-$name'));
+
+  /// The part of the list that the coloured pill covers.
+  Rect pill(WidgetTester tester) {
+    final clip = find.byType(ClipRRect);
+    final widget = tester.widget<ClipRRect>(clip);
+    final box = tester.renderObject<RenderBox>(clip);
+    return widget.clipper!
+        .getClip(box.size)
+        .outerRect
+        .shift(box.localToGlobal(Offset.zero));
+  }
+
+  testWidgets('every section stands there once', (tester) async {
+    await pumpSidebar(tester);
+
+    for (final section in SettingsSectionId.values) {
+      expect(entry(section.name), findsOneWidget);
+    }
+    expect(find.text('Permissions'), findsOneWidget);
+  });
+
+  testWidgets('opens a section and goes back', (tester) async {
+    final calls = await pumpSidebar(tester);
+
+    await tester.tap(entry('updates'));
+    await tester.tap(find.text('Rewrite'));
+
+    expect(calls, [SettingsSectionId.updates, 'closed']);
+  });
+
+  testWidgets('the pill slides to the open section', (tester) async {
+    await pumpSidebar(tester);
+    expect(pill(tester), tester.getRect(entry('aiProvider')));
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpSidebar(tester, selected: SettingsSectionId.language);
+    expect(pill(tester), tester.getRect(entry('language')));
+  });
+
+  testWidgets('screen readers hear what is wrong in a section', (tester) async {
+    final semantics = tester.ensureSemantics();
+    status
+      ..aiProviderProblem = AiProviderProblem.keyMissing
+      ..hasAccess = false;
+    await pumpSidebar(tester);
+
+    expect(
+      tester.getSemantics(entry('aiProvider')),
+      containsSemantics(
+        label: 'AI Provider\nNo API key',
+        isButton: true,
+        isSelected: true,
+        hasTapAction: true,
+      ),
+    );
+    expect(
+      tester.getSemantics(entry('permissions')),
+      containsSemantics(
+        label: 'Permissions\nAccessibility Required',
+        isButton: true,
+        isSelected: false,
+      ),
+    );
+    expect(
+      tester.getSemantics(entry('writing')),
+      containsSemantics(label: 'Writing'),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('no answer about Accessibility is not a missing permission', (
+    tester,
+  ) async {
+    await pumpSidebar(tester);
+
+    expect(find.byType(Tooltip), findsNothing);
+  });
+
+  testWidgets('writing has the colour of the default style', (tester) async {
+    status.defaultVariant = CorrectionVariantKind.concise;
+    await pumpSidebar(tester, selected: SettingsSectionId.writing);
+
+    final fills = tester
+        .widgetList<ColoredBox>(
+          find.descendant(
+            of: find.byType(ClipRRect),
+            matching: find.byType(ColoredBox),
+          ),
+        )
+        .toList();
+    expect(
+      fills[SettingsSectionId.writing.index].color,
+      AppPalette.light.green.solid,
+    );
+  });
+
+  testWidgets('the keyboard goes on from the open section', (tester) async {
+    InputModality.ensureListening();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    final calls = await pumpSidebar(
+      tester,
+      selected: SettingsSectionId.shortcuts,
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+
+    expect(calls, [SettingsSectionId.permissions]);
+  });
+
+  for (final locale in const [Locale('de'), Locale('ar')]) {
+    testWidgets('long names in a large font fit in $locale', (tester) async {
+      status.aiProviderProblem = AiProviderProblem.keyMissing;
+      await pumpSidebar(tester, menuFontSize: 20, locale: locale);
+
+      expect(tester.takeException(), isNull);
+      final list = tester.getRect(find.byType(SettingsSidebar));
+      for (final text in tester.widgetList<Text>(find.byType(Text))) {
+        final rect = tester.getRect(find.byWidget(text));
+        expect(list.contains(rect.topLeft), isTrue);
+        expect(list.contains(rect.bottomRight), isTrue);
+      }
+    });
+  }
+}

@@ -10,17 +10,17 @@ import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:make_it_sound_natural/widgets/target_profile_editor_dialog.dart';
 import 'package:make_it_sound_natural/widgets/target_profile_picker_dialog.dart';
 
-/// Settings control for target language or dialect selection.
-class TargetProfileSettingsRow extends StatefulWidget {
-  /// Creates the target profile settings row.
-  const TargetProfileSettingsRow({super.key});
+/// Settings section for the target language or dialect.
+class LanguageSettingsSection extends StatefulWidget {
+  /// Creates the language settings section widget.
+  const LanguageSettingsSection({super.key});
 
   @override
-  State<TargetProfileSettingsRow> createState() =>
-      _TargetProfileSettingsRowState();
+  State<LanguageSettingsSection> createState() =>
+      _LanguageSettingsSectionState();
 }
 
-class _TargetProfileSettingsRowState extends State<TargetProfileSettingsRow> {
+class _LanguageSettingsSectionState extends State<LanguageSettingsSection> {
   final _targetProfileService = TargetProfileService();
   final _shortcutService = ShortcutService();
 
