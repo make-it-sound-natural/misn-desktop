@@ -175,6 +175,7 @@ class AiProviderSettings extends ChangeNotifier {
   /// Throws a [PlatformException] when the Keychain does not delete the key.
   /// Then nothing is deleted.
   Future<void> deleteProvider(String provider) => _change(() async {
+    if (!_isListed(provider)) return;
     await _settings.deleteCustomProviderApiKey(provider);
     await _modelCatalog.deleteProviderModels(provider);
     await _providerCatalog.deleteCustomProvider(provider);
@@ -219,11 +220,20 @@ class AiProviderSettings extends ChangeNotifier {
   /// Deletes a model of the user.
   ///
   /// Throws a [ModelCatalogValidationException] when it is not one.
-  Future<void> deleteModel(LlmModelEntry model) => _change(
-    () => _modelCatalog.deleteCustomModel(
+  Future<void> deleteModel(LlmModelEntry model) => _change(() async {
+    if (!_isListed(model.provider, model.slug)) return;
+    await _modelCatalog.deleteCustomModel(
       provider: model.provider,
       slug: model.slug,
-    ),
+    );
+  });
+
+  /// Whether [provider], and its model [slug], is still there. While the
+  /// Keychain is slow, the user can ask twice to delete the same thing.
+  bool _isListed(String provider, [String? slug]) => providers.any(
+    (listed) =>
+        listed.id == provider &&
+        (slug == null || listed.models.any((model) => model.slug == slug)),
   );
 
   /// Offers [model] in the menu, or hides it there.

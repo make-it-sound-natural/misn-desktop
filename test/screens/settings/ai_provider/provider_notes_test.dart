@@ -1,25 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:make_it_sound_natural/models/llm_provider_entry.dart';
 import 'package:make_it_sound_natural/screens/settings/ai_provider/provider_listing.dart';
 import 'package:make_it_sound_natural/screens/settings/ai_provider/provider_notes.dart';
 
 import '../../../widgets/control_harness.dart';
+import 'provider_test_support.dart';
 
 void main() {
-  ProviderListing openAi({ApiKeyStatus keyStatus = ApiKeyStatus.saved}) =>
-      ProviderListing(
-        entry: const LlmProviderEntry(
-          id: 'openai',
-          displayName: 'OpenAI',
-          baseUrl: '',
-          isBuiltIn: true,
-        ),
-        keyStatus: keyStatus,
-        refusal: null,
-        models: const [],
-      );
-
   group('a refused key', () {
     Future<List<String>> pumpNote(
       WidgetTester tester, {
@@ -30,7 +17,7 @@ void main() {
       await pumpControl(
         tester,
         RefusedKeyNote(
-          provider: openAi(keyStatus: keyStatus),
+          provider: listing(openAi, 'OpenAI', keyStatus: keyStatus),
           reason: reason,
           onChangeKey: () => asked.add('key'),
         ),
@@ -108,7 +95,11 @@ void main() {
       final asked = await pumpNote(
         tester,
         MissingSetup.key,
-        provider: openAi(keyStatus: ApiKeyStatus.missing),
+        provider: listing(
+          openAi,
+          'OpenAI',
+          keyStatus: ApiKeyStatus.missing,
+        ),
       );
 
       expect(find.text('OpenAI'), findsOneWidget);
@@ -123,7 +114,11 @@ void main() {
       await pumpNote(
         tester,
         MissingSetup.keychain,
-        provider: openAi(keyStatus: ApiKeyStatus.locked),
+        provider: listing(
+          openAi,
+          'OpenAI',
+          keyStatus: ApiKeyStatus.locked,
+        ),
       );
 
       expect(find.text('Keychain unavailable'), findsOneWidget);

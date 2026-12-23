@@ -61,7 +61,7 @@ class ProviderGroup extends StatelessWidget {
                 settings.selection ==
                 (provider: provider.id, model: model.slug),
             averageSeconds: settings.averageSecondsOf(model.slug),
-            onEdit: () => unawaited(actions.editModel(model)),
+            onEdit: () => unawaited(actions.editModel(provider, model)),
             onDelete: () => unawaited(actions.deleteModel(model)),
             onToggle: () => unawaited(actions.toggleModel(model)),
           ),

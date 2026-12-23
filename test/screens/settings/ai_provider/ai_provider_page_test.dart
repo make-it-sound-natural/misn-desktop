@@ -218,24 +218,7 @@ void main() {
     (tester) async {
       await world.open(tester);
 
-      /// Presses Tab until the focus is in [target].
-      Future<void> tabTo(Finder target) async {
-        for (var i = 0; i < 60; i++) {
-          final focus = FocusManager.instance.primaryFocus?.context;
-          if (focus != null &&
-              find
-                  .descendant(of: target, matching: find.byWidget(focus.widget))
-                  .evaluate()
-                  .isNotEmpty) {
-            return;
-          }
-          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-          await tester.pumpAndSettle();
-        }
-        fail('Tab does not get to $target');
-      }
-
-      await tabTo(part('modelPicker'));
+      await tabTo(tester, part('modelPicker'));
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.home);
@@ -243,17 +226,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(await saved('api_provider'), openAi);
 
-      await tabTo(part('reasoningPicker'));
+      await tabTo(tester, part('reasoningPicker'));
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
       expect(await saved('reasoning_effort'), 'medium');
 
-      await tabTo(part('speedPicker'));
+      await tabTo(tester, part('speedPicker'));
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
       expect(await saved('request_speed'), 'fast');
 
-      await tabTo(part('visibility-$gateway-$llama'));
+      await tabTo(tester, part('visibility-$gateway-$llama'));
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
       await tester.pumpAndSettle();
       expect(await saved('llm_hidden_models'), ['$gateway::$llama']);

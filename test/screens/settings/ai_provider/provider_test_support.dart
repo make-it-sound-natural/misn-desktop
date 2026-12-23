@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
+import 'package:make_it_sound_natural/models/llm_provider_entry.dart';
+import 'package:make_it_sound_natural/screens/settings/ai_provider/provider_listing.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
 import 'package:make_it_sound_natural/services/model_discovery.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
@@ -13,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../services/native_side_stub.dart';
 import '../../../widgets/control_harness.dart';
+import '../../../widgets/dialog_harness.dart';
 
 const openRouter = 'openrouter';
 const openAi = 'openai';
@@ -123,8 +126,53 @@ class ProviderWorld {
   }
 }
 
+/// A provider as the page shows it. Only the [gateway] was added by the user.
+ProviderListing listing(
+  String id,
+  String name, {
+  ApiKeyStatus keyStatus = ApiKeyStatus.saved,
+}) => ProviderListing(
+  entry: LlmProviderEntry(
+    id: id,
+    displayName: name,
+    baseUrl: 'https://llm.example.com/v1',
+    isBuiltIn: id != gateway,
+  ),
+  keyStatus: keyStatus,
+  refusal: null,
+  models: const [],
+);
+
+/// Opens a dialog with [show]. The list gets what the dialog gives back when
+/// it closes.
+Future<List<T?>> openDialog<T>(
+  WidgetTester tester,
+  Future<T?> Function(BuildContext context) show,
+) async {
+  final results = <T?>[];
+  await pumpDialogPage(
+    tester,
+    onOpen: (context) async => results.add(await show(context)),
+  );
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+  return results;
+}
+
 /// The part of the page AI provider with the key `apiProvider-[name]`.
 Finder part(String name) => find.byKey(Key('apiProvider-$name'));
+
+/// The text in the field [name].
+String textIn(WidgetTester tester, String name) =>
+    _inputOf(tester, name).controller.text;
+
+/// Whether the user types into the field [name].
+bool isTypingIn(WidgetTester tester, String name) =>
+    _inputOf(tester, name).focusNode.hasPrimaryFocus;
+
+EditableText _inputOf(WidgetTester tester, String name) => tester.widget(
+  find.descendant(of: part(name), matching: find.byType(EditableText)),
+);
 
 /// Scrolls to the button [name] and clicks it.
 Future<void> press(WidgetTester tester, String name) async {
@@ -132,4 +180,28 @@ Future<void> press(WidgetTester tester, String name) async {
   await tester.pumpAndSettle();
   await tester.tap(part(name));
   await tester.pumpAndSettle();
+}
+
+/// Whether [target] has the keyboard focus, or a part of it.
+bool hasFocus(Finder target) {
+  final focus = FocusManager.instance.primaryFocus?.context;
+  return focus != null &&
+      find
+          .descendant(
+            of: target,
+            matching: find.byWidget(focus.widget),
+            matchRoot: true,
+          )
+          .evaluate()
+          .isNotEmpty;
+}
+
+/// Presses Tab until the focus is in [target].
+Future<void> tabTo(WidgetTester tester, Finder target) async {
+  for (var i = 0; i < 80; i++) {
+    if (hasFocus(target)) return;
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+  }
+  fail('Tab does not get to $target');
 }

@@ -6,14 +6,17 @@ import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/l10n/model_catalog_localizations.dart';
 import 'package:make_it_sound_natural/models/llm_model_entry.dart';
 import 'package:make_it_sound_natural/screens/settings/ai_provider/ai_provider_settings.dart';
+import 'package:make_it_sound_natural/screens/settings/ai_provider/provider_dialog.dart';
+import 'package:make_it_sound_natural/screens/settings/ai_provider/provider_key_dialog.dart';
 import 'package:make_it_sound_natural/screens/settings/ai_provider/provider_listing.dart';
-import 'package:make_it_sound_natural/screens/settings/api_provider_dialogs.dart';
+import 'package:make_it_sound_natural/screens/settings/ai_provider/provider_model_dialog.dart';
 import 'package:make_it_sound_natural/services/model_catalog_service.dart';
 import 'package:make_it_sound_natural/services/model_discovery.dart';
-import 'package:make_it_sound_natural/services/provider_catalog_service.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
+import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
+import 'package:make_it_sound_natural/widgets/name_text.dart';
 
 /// What the buttons of the page AI provider do: they ask, save, and say what
 /// has happened.
@@ -63,46 +66,31 @@ class AiProviderActions {
   }
 
   /// Asks for a new provider.
-  Future<void> addProvider() => _saveProvider(null);
+  Future<void> addProvider() async {
+    final saved = await showProviderDialog(
+      _context,
+      save: (values) => _settings.saveProvider(
+        name: values.name,
+        baseUrl: values.baseUrl,
+        key: values.key,
+      ),
+    );
+    if (saved != null) _tell((l10n) => l10n.providerAdded);
+  }
 
   /// Asks for other values of [provider].
-  Future<void> editProvider(ProviderListing provider) =>
-      _saveProvider(provider);
-
-  Future<void> _saveProvider(ProviderListing? old) async {
-    ProviderDialogResult? typed;
-    String? problem;
-    while (true) {
-      if (!_context.mounted) return;
-      typed = await showProviderDialog(
-        _context,
-        entry: old?.entry,
-        errorText: problem,
-        initial: typed,
-      );
-      if (typed == null) return;
-      try {
-        await _settings.saveProvider(
-          name: typed.name,
-          baseUrl: typed.baseUrl,
-          key: typed.apiKey,
-          old: old?.entry,
-        );
-        _tell(
-          (l10n) => old == null ? l10n.providerAdded : l10n.providerUpdated,
-        );
-        return;
-      } on ProviderCatalogValidationException catch (error) {
-        if (!_context.mounted) return;
-        problem = _l10n.catalogProblemText(
-          error.reason,
-          fallback: error.message,
-        );
-      } on PlatformException {
-        if (!_context.mounted) return;
-        problem = _l10n.keychainUnavailable;
-      }
-    }
+  Future<void> editProvider(ProviderListing provider) async {
+    final saved = await showProviderDialog(
+      _context,
+      old: provider,
+      save: (values) => _settings.saveProvider(
+        name: values.name,
+        baseUrl: values.baseUrl,
+        key: values.key,
+        old: provider.entry,
+      ),
+    );
+    if (saved != null) _tell((l10n) => l10n.providerUpdated);
   }
 
   /// Asks before [provider] is deleted.
@@ -111,29 +99,25 @@ class AiProviderActions {
     final isSure = await showAppConfirmDialog(
       context: _context,
       title: l10n.deleteProviderTitle,
-      message: Text(l10n.deleteProviderMessage(provider.name)),
+      message: AppParagraph(l10n.deleteProviderMessage(provider.name)),
       confirmLabel: l10n.deleteAction,
       cancelLabel: l10n.cancel,
     );
     if (!isSure) return;
-    try {
-      await _settings.deleteProvider(provider.id);
-      _tell((l10n) => l10n.providerDeleted);
-    } on PlatformException {
-      _tell((l10n) => l10n.keychainUnavailable, isError: true);
-    }
+    await _change(
+      () => _settings.deleteProvider(provider.id),
+      (l10n) => l10n.providerDeleted,
+    );
   }
 
-  /// Asks for the key of [provider].
+  /// Asks for the key of [provider], and fetches its models with a new one.
   Future<void> editKey(ProviderListing provider) async {
-    final key = await showProviderKeyDialog(_context, provider: provider.entry);
+    final key = await showProviderKeyDialog(
+      _context,
+      provider: provider,
+      save: (key) => _settings.saveKey(provider.id, key),
+    );
     if (key == null) return;
-    try {
-      await _settings.saveKey(provider.id, key);
-    } on PlatformException {
-      _tell((l10n) => l10n.keychainUnavailable, isError: true);
-      return;
-    }
     final result = await _settings.refreshForNewKey(provider.id);
     if (result == ModelRefresh.failed) {
       _tell(
@@ -148,50 +132,35 @@ class AiProviderActions {
     }
   }
 
-  /// Asks for a new model of [provider], or of the one that is chosen in the
-  /// dialog.
-  Future<void> addModel([ProviderListing? provider]) =>
-      _saveModel(provider: provider?.id ?? _settings.selection.provider);
+  /// Asks for a new model of [provider]. Without one the dialog begins with
+  /// the provider of the selected model.
+  Future<void> addModel([ProviderListing? provider]) async {
+    final saved = await showProviderModelDialog(
+      _context,
+      provider: provider ?? _settings.selectedProvider,
+      providers: _settings.providers,
+      save: (values) => _settings.saveModel(
+        provider: values.provider.id,
+        slug: values.slug,
+      ),
+    );
+    if (saved == null) return;
+    _tell((l10n) => l10n.modelAddedTo(saved.provider.name));
+  }
 
-  /// Asks for another name of [model].
-  Future<void> editModel(LlmModelEntry model) =>
-      _saveModel(provider: model.provider, old: model.slug);
-
-  Future<void> _saveModel({required String provider, String? old}) async {
-    ModelDialogResult? typed;
-    String? problem;
-    while (true) {
-      if (!_context.mounted) return;
-      typed = await showModelDialog(
-        _context,
-        providers: [for (final listing in _settings.providers) listing.entry],
-        initialProviderId: typed?.providerId ?? provider,
-        initialSlug: typed?.slug ?? old,
-        errorText: problem,
-      );
-      if (typed == null) return;
-      final owner = typed.providerId;
-      try {
-        await _settings.saveModel(
-          provider: old == null ? owner : provider,
-          slug: typed.slug,
-          old: old,
-        );
-        final name = _settings.providers
-            .firstWhere((listing) => listing.id == owner)
-            .name;
-        _tell(
-          (l10n) => old == null ? l10n.modelAddedTo(name) : l10n.modelUpdated,
-        );
-        return;
-      } on ModelCatalogValidationException catch (error) {
-        if (!_context.mounted) return;
-        problem = _l10n.catalogProblemText(
-          error.reason,
-          fallback: error.message,
-        );
-      }
-    }
+  /// Asks for another name of the [model] of [provider].
+  Future<void> editModel(ProviderListing provider, LlmModelEntry model) async {
+    final saved = await showProviderModelDialog(
+      _context,
+      provider: provider,
+      oldSlug: model.slug,
+      save: (values) => _settings.saveModel(
+        provider: provider.id,
+        slug: values.slug,
+        old: model.slug,
+      ),
+    );
+    if (saved != null) _tell((l10n) => l10n.modelUpdated);
   }
 
   /// Asks before [model] is deleted.
@@ -200,7 +169,7 @@ class AiProviderActions {
     final isSure = await showAppConfirmDialog(
       context: _context,
       title: l10n.deleteModelTitle,
-      message: Text(
+      message: NameText(
         model.slug,
         style: AppTextStyles.sayOf(
           _context,
@@ -223,6 +192,7 @@ class AiProviderActions {
         model.isHidden ? l10n.modelShownInPicker : l10n.modelHiddenFromPicker,
   );
 
+  /// Saves a change and says [done], or why it is not saved.
   Future<void> _change(
     Future<void> Function() save,
     String Function(AppLocalizations l10n) done,
@@ -230,8 +200,14 @@ class AiProviderActions {
     try {
       await save();
       _tell(done);
+    } on PlatformException {
+      _tell((l10n) => l10n.keychainUnavailable, isError: true);
     } on ModelCatalogValidationException catch (error) {
-      _tell((_) => error.message, isError: true);
+      _tell(
+        (l10n) =>
+            l10n.catalogProblemText(error.reason, fallback: error.message),
+        isError: true,
+      );
     }
   }
 }

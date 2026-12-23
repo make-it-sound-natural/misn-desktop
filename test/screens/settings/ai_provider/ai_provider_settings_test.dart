@@ -297,7 +297,7 @@ void main() {
     for (final (provider, method) in [
       (openAi, MethodChannelMethods.storeApiKey),
       (anthropic, MethodChannelMethods.storeAnthropicApiKey),
-      ('openrouter', MethodChannelMethods.storeOpenRouterApiKey),
+      (openRouter, MethodChannelMethods.storeOpenRouterApiKey),
     ]) {
       test('of $provider is saved and makes up for a refusal', () async {
         usePreferences(
