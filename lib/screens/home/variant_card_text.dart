@@ -249,13 +249,14 @@ class _PlainTextState extends State<_PlainText> {
         onPointerDown: _onPointerDown,
         onPointerUp: _onPointerUp,
         child: SelectionArea(
+          // What was selected in the last text means nothing in this one.
+          key: ObjectKey(widget.result),
           focusNode: _focus,
           onSelectionChanged: (selected) =>
               widget.onSelected(selected?.plainText.isNotEmpty ?? false),
           child: AppScrollEdges(
             onMoreBelow: widget.onMoreBelow,
             child: SingleChildScrollView(
-              key: ObjectKey(widget.result),
               controller: widget.scroll,
               padding: widget.padding,
               child: Appear(
