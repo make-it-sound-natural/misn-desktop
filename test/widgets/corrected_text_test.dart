@@ -318,6 +318,36 @@ void main() {
   });
 
   testWidgets(
+    'keeps the selection for "Copy" in its menu and drops it elsewhere',
+    (tester) async {
+      // While another app is in front, a selection stays as it is.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await _pump(tester);
+      await dragOver(tester);
+
+      await tester.tapAt(
+        _placeOf(tester, 'asked').center,
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy'), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(_copied, _rewrite);
+
+      await dragOver(tester);
+      expect(_painted(tester).selected, isNotEmpty);
+      await tester.tapAt(
+        const Offset(750, 550),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      expect(_painted(tester).selected, isEmpty);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
+  testWidgets(
     'shows a note that is not copied with the text',
     (tester) async {
       const rewrite = 'Your changes are done.';

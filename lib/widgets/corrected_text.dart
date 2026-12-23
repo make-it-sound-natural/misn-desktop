@@ -109,37 +109,42 @@ class _CorrectedTextState extends State<CorrectedText>
 
   @override
   Widget build(BuildContext context) {
-    return SelectionArea(
-      focusNode: _focus,
-      child: SingleChildScrollView(
-        controller: widget.controller,
-        padding: widget.padding,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (widget.note case final note?)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: SelectionContainer.disabled(
-                  child: Text(
-                    note,
-                    style: AppTextStyles.smallOf(
-                      context,
-                    ).copyWith(height: 1.4, color: widget.hue.ink),
+    // The selection goes when the user clicks somewhere else. The menu with
+    // "Copy" belongs to the same region.
+    return TextFieldTapRegion(
+      onTapOutside: (_) => _focus.unfocus(),
+      child: SelectionArea(
+        focusNode: _focus,
+        child: SingleChildScrollView(
+          controller: widget.controller,
+          padding: widget.padding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (widget.note case final note?)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: SelectionContainer.disabled(
+                    child: Text(
+                      note,
+                      style: AppTextStyles.smallOf(
+                        context,
+                      ).copyWith(height: 1.4, color: widget.hue.ink),
+                    ),
                   ),
                 ),
+              SelectionContainer(
+                delegate: _selection,
+                child: _MarkedParagraph(
+                  text: _text,
+                  style: widget.style,
+                  hue: widget.hue,
+                  drawing: _drawing,
+                  selection: _selection,
+                ),
               ),
-            SelectionContainer(
-              delegate: _selection,
-              child: _MarkedParagraph(
-                text: _text,
-                style: widget.style,
-                hue: widget.hue,
-                drawing: _drawing,
-                selection: _selection,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
