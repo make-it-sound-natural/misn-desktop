@@ -5,13 +5,12 @@ import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/l10n/correction_variant_localizations.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
+import 'package:make_it_sound_natural/screens/settings/settings_reset_row.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/shortcut_formatter.dart';
-import 'package:make_it_sound_natural/widgets/app_button_label.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
-import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
@@ -154,19 +153,10 @@ class _ShortcutsSettingsSectionState extends State<ShortcutsSettingsSection> {
                   ),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: OutlinedButton(
-                  key: const Key('shortcuts-reset'),
-                  onPressed: _reset,
-                  child: AppButtonLabel(
-                    icon: AppIcons.undo,
-                    text: l10n.shortcutsReset,
-                  ),
-                ),
-              ),
+            SettingsResetRow(
+              id: 'shortcuts',
+              label: l10n.shortcutsReset,
+              onReset: _reset,
             ),
           ],
         ),

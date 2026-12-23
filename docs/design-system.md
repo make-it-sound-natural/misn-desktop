@@ -218,13 +218,14 @@ runs. `AppTap` is the base of every control with a look of its own.
   room. `AppWrappingRow` is that layout for any other row. `AppSettingsGroup`:
   title of several rows.
 - `SettingsSwitchRow`: a row with a switch. The place of the switch stays empty
-  until its state is known.
+  until its state is known. `SettingsResetRow`: the button below some rows that
+  puts all of them back to what they were at first.
 - `AppNote`: something is missing (pink) or was refused (red), with the
   button that helps.
 - `AppOverhang`: a row with a fill of its own reaches over both sides of the
   column, so that its words stand in line with the others.
 - A choice is saved at once, without a button. What cannot be saved goes back,
-  and a red message says so.
+  and a red message says so. `SavedChoice` does that for one of a few values.
 
 **Dialogs and messages**
 

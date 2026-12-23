@@ -5,10 +5,9 @@ import 'package:intl/intl.dart' show Bidi;
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/appearance_preferences.dart';
+import 'package:make_it_sound_natural/screens/settings/settings_reset_row.dart';
 import 'package:make_it_sound_natural/services/appearance_controller.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
-import 'package:make_it_sound_natural/widgets/app_button_label.dart';
-import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_rows.dart';
@@ -106,22 +105,13 @@ class AppearanceSettingsSection extends StatelessWidget {
           onChanged: (size) =>
               _follow(context, controller.setEditorFontSize(size)),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 20),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: OutlinedButton(
-              key: const Key('appearance-reset'),
-              onPressed: () => _follow(
-                context,
-                controller.reset(),
-                done: l10n.appearanceResetDone,
-              ),
-              child: AppButtonLabel(
-                icon: AppIcons.undo,
-                text: l10n.appearanceReset,
-              ),
-            ),
+        SettingsResetRow(
+          id: 'appearance',
+          label: l10n.appearanceReset,
+          onReset: () => _follow(
+            context,
+            controller.reset(),
+            done: l10n.appearanceResetDone,
           ),
         ),
       ],
