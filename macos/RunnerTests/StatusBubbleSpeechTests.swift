@@ -14,6 +14,7 @@ final class StatusBubbleSpeechTests: XCTestCase {
         // The bubble of the last test may still be opening.
         bubble.bubbleView.reset()
         isOwnWindowInFront = bubble.isOwnWindowInFront
+        keepOffScreen(bubble)
         bubble.announce = { [weak self] in self?.spoken.append($0) }
         bubble.texts = BubbleTexts(["Formal": "Formell", "auth": "Falscher Schlüssel"])
     }
@@ -53,6 +54,12 @@ final class StatusBubbleSpeechTests: XCTestCase {
         show(.processing)
         XCTAssertEqual(label, "Copying")
         XCTAssertTrue(spoken.isEmpty)
+    }
+
+    /// VoiceOver passes over a view that is no element of its own.
+    func testTheBubbleItselfHasTheName() {
+        XCTAssertTrue(bubble.bubbleView.isAccessibilityElement())
+        XCTAssertEqual(bubble.bubbleView.accessibilityRole(), .group)
     }
 
     func testTheEndIsAnnounced() {

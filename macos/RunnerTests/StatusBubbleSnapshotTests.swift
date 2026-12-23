@@ -26,6 +26,7 @@ final class StatusBubbleSnapshotTests: XCTestCase {
 
     func testRendersEveryState() throws {
         let bubble = StatusBubble.shared
+        keepOffScreen(bubble)
         bubble.setupUI()
 
         let writeFiles = Self.shouldWriteFiles

@@ -4,9 +4,13 @@ import XCTest
 /// Checks that bubble diagnostics record state without exposing error text.
 final class StatusBubbleLogTests: XCTestCase {
     private let appLog = TemporaryAppLog()
+    private var present: (() -> Void)!
 
     override func setUpWithError() throws {
         try super.setUpWithError()
+        // The panel stays off the screen here.
+        present = StatusBubble.shared.present
+        StatusBubble.shared.present = {}
         try appLog.install()
     }
 
@@ -17,6 +21,7 @@ final class StatusBubbleLogTests: XCTestCase {
         bubble.updateState(.success)
         RunLoop.current.run(until: Date().addingTimeInterval(0.1))
         bubble.hide()
+        bubble.present = present
         super.tearDown()
     }
 

@@ -37,7 +37,7 @@ extension StatusBubble {
         appLog.log("showError(), message length: \(message.count)")
         appLog.debugOnly("showError() with message: \(message)")
         draw(.error, result: palette.failed)
-        orderFrontRegardless()
+        present()
     }
 
     func draw(_ pose: MarkPose, result: NSColor) {
@@ -45,16 +45,18 @@ extension StatusBubble {
         bubbleView.show(pose, colors: colors, animated: !isCalm)
     }
 
-    /// Opens the pill on the side where it has room.
+    /// Opens the pill on the side where it has room. An open pill gets the new
+    /// words on the same side as long as they fit there.
     /// - Parameter make: Gets the colours and whether it opens to the left.
     @discardableResult
     func unfold<Words: NSView>(_ make: (BubblePalette, Bool) -> Words) -> Words {
-        var toLeft = false
+        var toLeft = opensLeft ?? false
         var view = make(palette, toLeft)
-        if !hasRoomOnTheRight(for: view.frame.width) {
-            toLeft = true
+        if !hasRoom(for: view.frame.width, onTheLeft: toLeft) {
+            toLeft.toggle()
             view = make(palette, toLeft)
         }
+        opensLeft = toLeft
         bubbleView.unfold(view, toLeft: toLeft, animated: !isCalm)
         return view
     }

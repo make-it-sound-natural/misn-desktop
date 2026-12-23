@@ -13,6 +13,8 @@ extension StatusBubble {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         isMovableByWindowBackground = false
         hidesOnDeactivate = false
+        // Otherwise the bubble would bring back the main window after ⌘H.
+        canHide = false
 
         // Clicks go through to the app below. Only while the pointer is on the
         // styles does the bubble take them, see `StatusBubble+Offer`.

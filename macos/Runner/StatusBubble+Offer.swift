@@ -57,6 +57,30 @@ extension StatusBubble {
         }
         offerMonitors = [moves, goesOn].compactMap { $0 }
         bubbleView.onLeave = { [weak self] in self?.hold(false) }
+        watchTheAppInFront()
+    }
+
+    /// The text stands in the app that is in front now. In every other one
+    /// ⌥1 to ⌥4 are characters again.
+    private func watchTheAppInFront() {
+        let workspace = NSWorkspace.shared
+        let front = workspace.frontmostApplication?.processIdentifier
+        let center = workspace.notificationCenter
+        let anotherApp = center.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] in
+            let app = $0.userInfo?[NSWorkspace.applicationUserInfoKey]
+            let number = (app as? NSRunningApplication)?.processIdentifier
+            if number != front { self?.hide() }
+        }
+        let anotherSpace = center.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in self?.hide() }
+        offerObservers = [anotherApp, anotherSpace]
     }
 
     func endOffer() {
@@ -64,6 +88,8 @@ extension StatusBubble {
         shownOffer = nil
         offerMonitors.forEach(NSEvent.removeMonitor)
         offerMonitors = []
+        offerObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
+        offerObservers = []
         bubbleView.onLeave = {}
         styleKeys = nil
         isHeld = false

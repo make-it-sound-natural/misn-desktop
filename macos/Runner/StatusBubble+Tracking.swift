@@ -31,14 +31,16 @@ extension StatusBubble {
         return NSRect(origin: origin, size: NSSize(width: side, height: side))
     }
 
-    /// Whether the pill can open to the right.
+    /// Whether the pill can open to this side.
     /// - Parameter width: The width of the words beside the disc.
-    func hasRoomOnTheRight(for width: CGFloat) -> Bool {
-        let right = frame.minX + BubbleView.reach + BubbleView.disc
+    func hasRoom(for width: CGFloat, onTheLeft isLeft: Bool) -> Bool {
+        let left = frame.minX + BubbleView.reach
         let middle = NSPoint(x: frame.midX, y: frame.midY)
         let screen = NSScreen.screens.first { NSMouseInRect(middle, $0.frame, false) }
         guard let area = (screen ?? NSScreen.main)?.visibleFrame else { return true }
-        return right + width + cursorOffset <= area.maxX
+        return isLeft
+            ? left - width - cursorOffset >= area.minX
+            : left + BubbleView.disc + width + cursorOffset <= area.maxX
     }
 
     /// Starts tracking mouse movement to follow cursor

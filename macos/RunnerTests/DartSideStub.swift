@@ -73,6 +73,17 @@ extension MethodChannelHandler {
 }
 
 extension XCTestCase {
+    /// Lets the bubble think that it is on the screen. Whoever uses this Mac
+    /// does not see it.
+    func keepOffScreen(
+        _ bubble: StatusBubble,
+        onPresent: @escaping () -> Void = {}
+    ) {
+        let present = bubble.present
+        bubble.present = onPresent
+        addTeardownBlock { bubble.present = present }
+    }
+
     /// Runs everything that waits on the main queue, also what is put there
     /// meanwhile.
     func drainMainQueue() {

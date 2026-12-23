@@ -51,6 +51,9 @@ final class BubbleView: NSView {
         for view in [shade, rim, pill] { body.addSubview(view) }
         pill.addSubview(mark)
         clock.step = { [weak self] seconds in self?.advance(seconds) ?? false }
+        // Its name says what the signs show.
+        setAccessibilityElement(true)
+        setAccessibilityRole(.group)
         layOut()
     }
 

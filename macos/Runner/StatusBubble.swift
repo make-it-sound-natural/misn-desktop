@@ -68,8 +68,19 @@ class StatusBubble: NSPanel {
     var shownOffer: StyleOffer?
     weak var styleKeys: StyleKeysView?
     var offerMonitors: [Any] = []
+    var offerObservers: [NSObjectProtocol] = []
     /// Whether the pointer is on the styles.
     var isHeld = false
+
+    /// Puts the panel in front of the windows of all apps.
+    lazy var present: () -> Void = { [weak self] in self?.orderFrontRegardless() }
+
+    /// Whether the bubble is on screen and not on its way out.
+    private(set) var isShown = false
+
+    /// The side to which the pill has opened. It stays there while the words
+    /// change.
+    var opensLeft: Bool?
 
     /// Incremented at the start of every `show` and `hide`. A `hide` animation
     /// completion only calls `orderOut` if this value still matches the session
@@ -105,32 +116,35 @@ class StatusBubble: NSPanel {
     ///   - state: The initial state to display
     func show(at position: NSPoint, state: State = .processing) {
         appLog.log("show() called with state: \(state.caseName)")
-        surfaceLifecycleGeneration += 1
         dismissTimer?.invalidate()
         dismissTimer = nil
         endOffer()
         words = .nothing
         reason = .other
         isCopying = false
-        bubbleView.reset()
 
-        // Position bubble near cursor
-        updatePosition(to: position)
-
+        appear(at: position)
         updateState(state)
-
-        // Show with fade-in animation
-        alphaValue = 0
-        orderFrontRegardless()
-
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.15
-            self.animator().alphaValue = 1
-        }
 
         // Start following mouse if processing
         if state == .processing {
             startMouseTracking()
+        }
+    }
+
+    /// Lets the disc of a new run fade in near the cursor.
+    private func appear(at position: NSPoint) {
+        surfaceLifecycleGeneration += 1
+        isShown = true
+        opensLeft = nil
+        bubbleView.reset()
+        updatePosition(to: position)
+
+        alphaValue = 0
+        present()
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.15
+            self.animator().alphaValue = 1
         }
     }
 
@@ -143,6 +157,11 @@ class StatusBubble: NSPanel {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
 
+            // The bubble may have gone while the run went on, because it has
+            // shown a copied context meanwhile. The result brings it back.
+            if state != .processing, !self.isShown {
+                self.appear(at: NSEvent.mouseLocation)
+            }
             self.updateBackgroundColor()
 
             switch state {
@@ -180,6 +199,7 @@ class StatusBubble: NSPanel {
     /// Hides the bubble immediately.
     func hide() {
         appLog.log("hide() called, currentState: \(currentState.caseName)")
+        isShown = false
         surfaceLifecycleGeneration += 1
         let hideSessionGeneration = surfaceLifecycleGeneration
         dismissTimer?.invalidate()
