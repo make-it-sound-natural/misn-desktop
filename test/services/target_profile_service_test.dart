@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/services/target_profile_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -184,6 +186,33 @@ void main() {
         expect(selected?.instruction, 'Rewrite in natural American English.');
       },
     );
+
+    test('broken saved profiles do not hide the others', () async {
+      const good = {
+        'id': 'custom_1',
+        'name': 'Team English',
+        'instruction': 'Rewrite for this team.',
+        'source': 'custom',
+      };
+      SharedPreferences.setMockInitialValues({
+        'target_profile_custom_profiles': jsonEncode([
+          {...good, 'id': 7},
+          {...good, 'name': null},
+          {...good, 'instruction': '  '},
+          {
+            ...good,
+            'source': ['custom'],
+          },
+          'custom',
+          {...good, 'description': 7},
+        ]),
+      });
+
+      final profiles = await TargetProfileService().getCustomProfiles();
+
+      expect(profiles.single.name, 'Team English');
+      expect(profiles.single.description, isNull);
+    });
 
     test('invalid stored selected profile recovers to default', () async {
       SharedPreferences.setMockInitialValues({
