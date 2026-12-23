@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:make_it_sound_natural/screens/settings/ai_provider/steady_fold.dart';
+import 'package:make_it_sound_natural/widgets/app_fold.dart';
 
-import '../../../widgets/control_harness.dart';
+import 'control_harness.dart';
 
 void main() {
   const window = Size(400, 300);
@@ -26,7 +26,7 @@ void main() {
           children: [
             ListenableBuilder(
               listenable: open,
-              builder: (context, _) => SteadyFold(
+              builder: (context, _) => AppFold(
                 child: open.value ? const SizedBox(height: 120) : null,
               ),
             ),
@@ -134,7 +134,7 @@ void main() {
   });
 
   testWidgets('works on a page that does not scroll', (tester) async {
-    Widget fold({required bool isOpen}) => SteadyFold(
+    Widget fold({required bool isOpen}) => AppFold(
       child: isOpen ? const SizedBox(width: 50, height: 50) : null,
     );
     await pumpControl(tester, fold(isOpen: true));
@@ -142,6 +142,6 @@ void main() {
     await pumpControl(tester, fold(isOpen: false));
     await tester.pumpAndSettle();
 
-    expect(tester.getSize(find.byType(SteadyFold)).height, 0);
+    expect(tester.getSize(find.byType(AppFold)).height, 0);
   });
 }

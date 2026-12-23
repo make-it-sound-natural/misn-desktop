@@ -8,7 +8,6 @@ import 'package:make_it_sound_natural/screens/settings/ai_provider/model_picker_
 import 'package:make_it_sound_natural/screens/settings/ai_provider/provider_group.dart';
 import 'package:make_it_sound_natural/screens/settings/ai_provider/provider_listing.dart';
 import 'package:make_it_sound_natural/screens/settings/ai_provider/provider_notes.dart';
-import 'package:make_it_sound_natural/screens/settings/ai_provider/steady_fold.dart';
 import 'package:make_it_sound_natural/screens/settings/reasoning_effort_row.dart';
 import 'package:make_it_sound_natural/screens/settings/request_speed_row.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_status.dart';
@@ -16,6 +15,7 @@ import 'package:make_it_sound_natural/services/model_discovery.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/widgets/app_animated_rows.dart';
 import 'package:make_it_sound_natural/widgets/app_button_label.dart';
+import 'package:make_it_sound_natural/widgets/app_fold.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_rows.dart';
@@ -79,7 +79,7 @@ class _Page extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SteadyFold(
+        AppFold(
           child: selected == null || refusal == null
               ? null
               : Padding(
@@ -92,7 +92,7 @@ class _Page extends StatelessWidget {
                 ),
         ),
         ModelPickerRow(settings: settings, onSelected: actions.select),
-        SteadyFold(
+        AppFold(
           child: missing == null
               ? null
               : Padding(
@@ -106,7 +106,7 @@ class _Page extends StatelessWidget {
                   ),
                 ),
         ),
-        SteadyFold(
+        AppFold(
           child: model.isEmpty
               ? null
               : Column(

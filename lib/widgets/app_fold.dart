@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/widgets/app_fold_transition.dart';
@@ -9,6 +10,11 @@ import 'package:make_it_sound_natural/widgets/app_fold_transition.dart';
 /// When [child] appears or becomes null, what stands below it moves smoothly.
 /// A child that is there from the start just stands there. Space around the
 /// child belongs into it, otherwise that space comes and goes with a jump.
+///
+/// It never moves what the user looks at. While it opens or closes above the
+/// part of a page that is in view, the page scrolls along with it. Otherwise a
+/// click far down the page that takes something away at its top would pull the
+/// clicked row from below the pointer.
 class AppFold extends StatefulWidget {
   /// Creates a place for [child].
   const AppFold({required this.child, super.key});
@@ -65,11 +71,52 @@ class _AppFoldState extends State<AppFold> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final shown = _shown;
-    if (shown == null) return const SizedBox.shrink();
-    return AppFoldTransition(
-      open: _open,
-      isLeaving: widget.child == null,
-      child: shown,
+    return _ScrollsAlong(
+      position: Scrollable.maybeOf(context)?.position,
+      child: shown == null
+          ? const SizedBox.shrink()
+          : AppFoldTransition(
+              open: _open,
+              isLeaving: widget.child == null,
+              child: shown,
+            ),
     );
+  }
+}
+
+class _ScrollsAlong extends SingleChildRenderObjectWidget {
+  const _ScrollsAlong({required this.position, required Widget super.child});
+
+  final ScrollPosition? position;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderScrollsAlong(position);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderScrollsAlong).position = position;
+  }
+}
+
+class _RenderScrollsAlong extends RenderProxyBox {
+  _RenderScrollsAlong(this.position);
+
+  /// Where the page is scrolled to.
+  ScrollPosition? position;
+
+  /// Whether this box began above the view when it was last painted. Its new
+  /// place is known only after the layout.
+  bool get _isAboveView {
+    final view = RenderAbstractViewport.maybeOf(this);
+    return view != null && localToGlobal(Offset.zero, ancestor: view).dy < 0;
+  }
+
+  @override
+  void performLayout() {
+    final before = hasSize ? size.height : null;
+    super.performLayout();
+    if (before == null || before == size.height) return;
+    if (_isAboveView) position?.correctBy(size.height - before);
   }
 }
