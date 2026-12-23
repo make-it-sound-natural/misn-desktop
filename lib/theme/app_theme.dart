@@ -144,6 +144,10 @@ class AppStatusColors {
       errorContainer = palette.red.field,
       onStatus = palette.page;
 
+  /// The colours of the current theme.
+  factory AppStatusColors.of(BuildContext context) =>
+      AppStatusColors(AppPalette.of(context));
+
   /// Something is done.
   final Color success;
 
@@ -164,8 +168,4 @@ class AppStatusColors {
 
   /// Words on [success], [warning], and [error].
   final Color onStatus;
-
-  /// The colours of the current theme.
-  static AppStatusColors of(BuildContext context) =>
-      AppStatusColors(AppPalette.of(context));
 }

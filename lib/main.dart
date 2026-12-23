@@ -16,6 +16,7 @@ import 'package:make_it_sound_natural/services/model_discovery.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
+import 'package:make_it_sound_natural/utils/input_modality.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
 
 final Logger _log = getLogger('main');
@@ -32,6 +33,7 @@ void main() async {
 
   // Lives as long as the app: typing can stop working at any point.
   KeyboardInputWatchdog().start();
+  InputModality.ensureListening();
 
   // Migrate settings schema if needed
   final settingsService = SettingsService();
