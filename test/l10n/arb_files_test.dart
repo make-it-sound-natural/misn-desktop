@@ -37,6 +37,21 @@ void main() {
         });
       });
 
+      if (file.path.endsWith('_ar.arb')) {
+        test('shows the keys of a shortcut from left to right', () {
+          final keys = RegExp('(.?)[⌘⌥⌃⇧][⌘⌥⌃⇧↵⌫A-Z0-9]+(.?)');
+          var count = 0;
+          texts.forEach((key, text) {
+            for (final shortcut in keys.allMatches(text)) {
+              count++;
+              expect(shortcut[1], '\u200E', reason: key);
+              expect(shortcut[2], '\u200E', reason: key);
+            }
+          });
+          expect(count, isPositive);
+        });
+      }
+
       test('has no stray spaces', () {
         texts.forEach((key, text) {
           // This one stands between two names.
