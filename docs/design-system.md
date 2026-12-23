@@ -138,6 +138,8 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
   no movement.
 - What takes the place of something else fades over it. Give every
   `AnimatedSwitcher` the transition `AppMotion.fade`.
+- A new theme and a new text size are there at once in every part.
+  `AppInstantLook` around the app sees to it.
 - Every movement asks `AppMotion.of(context, …)`. When macOS asks for less
   motion, everything is in its final state at once.
 
@@ -169,7 +171,8 @@ runs. `AppTap` is the base of every control with a look of its own.
 **Choices**
 
 - `AppSegmentedControl`: two to four choices side by side. Prefer it to a
-  menu when the choices fit.
+  menu when the choices fit. `onChosenAgain` hears of a click on the choice
+  that is chosen already.
 - `AppPopupSelect`: longer lists. `AppMenuButton` and `showAppMenu` for a
   button with another look. A shortcut with ⌘ still works while a menu is
   open: the menu closes and the page gets the key.

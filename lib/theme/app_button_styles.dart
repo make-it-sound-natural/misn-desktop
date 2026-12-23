@@ -42,6 +42,7 @@ class AppButtonStyles {
     this.ground = AppGround.page,
     this.ring,
     this.disabledOpacity = 0.45,
+    this.duration = AppMotion.fast,
   });
 
   /// Colours of the current theme.
@@ -62,6 +63,9 @@ class AppButtonStyles {
   /// How pale a button gets that can do nothing. 1 suits buttons that wait
   /// only for a moment, together with everything around them.
   final double disabledOpacity;
+
+  /// How long the words take to change their look.
+  final Duration duration;
 
   /// The main action: a [FilledButton].
   ButtonStyle get solid => _style(_solidLook);
@@ -92,11 +96,12 @@ class AppButtonStyles {
       other.scale == scale &&
       other.ground == ground &&
       other.ring == ring &&
-      other.disabledOpacity == disabledOpacity;
+      other.disabledOpacity == disabledOpacity &&
+      other.duration == duration;
 
   @override
   int get hashCode =>
-      Object.hash(palette, hue, scale, ground, ring, disabledOpacity);
+      Object.hash(palette, hue, scale, ground, ring, disabledOpacity, duration);
 
   bool get _isTint => ground == AppGround.tint || ground == AppGround.deep;
 
@@ -182,7 +187,7 @@ class AppButtonStyles {
       (states) => _isActive(states) ? look.hoverInk : look.ink,
     );
     return ButtonStyle(
-      animationDuration: AppMotion.fast,
+      animationDuration: duration,
       backgroundBuilder: (context, states, child) => _ButtonFill(
         states: states,
         fill: look.fill,

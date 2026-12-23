@@ -129,6 +129,20 @@ void main() {
     expect(find.text('Reset Appearance'), findsWidgets);
   });
 
+  testWidgets('a new theme is there at once', (tester) async {
+    await pumpAppearance(tester);
+    await tester.tap(find.byKey(const Key('appearanceTheme-light')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('appearanceTheme-dark')));
+    await tester.pump();
+
+    final label = tester.renderObject<RenderParagraph>(
+      find.text('Reset Appearance'),
+    );
+    expect(label.text.style?.color, AppPalette.dark.orange.ink);
+  });
+
   testWidgets('persists theme and font sizes', (tester) async {
     await pumpAppearance(tester);
 

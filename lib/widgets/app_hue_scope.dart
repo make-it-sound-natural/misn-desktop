@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
+import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 
@@ -63,6 +64,7 @@ class AppHueScope extends StatelessWidget {
       ground: ground,
       ring: ring,
       disabledOpacity: disabledOpacity,
+      duration: AppMotion.of(context, AppMotion.fast),
     );
     return _HueScope(
       styles: styles,

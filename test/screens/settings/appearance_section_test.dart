@@ -11,7 +11,6 @@ import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart'
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
 import 'package:make_it_sound_natural/services/appearance_controller.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
-import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_section_page.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
@@ -28,27 +27,6 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     NativeSideStub();
-  });
-
-  testWidgets('a new theme is there at once', (tester) async {
-    await _Page.pump(tester);
-    Color? fill() => tester
-        .widgetList<DecoratedBox>(
-          find.descendant(
-            of: find.byKey(const Key('appearance-reset')),
-            matching: find.byType(DecoratedBox),
-          ),
-        )
-        .map((box) => box.decoration)
-        .whereType<ShapeDecoration>()
-        .last
-        .color;
-    expect(fill(), AppPalette.light.orange.field);
-
-    await tester.tap(find.byKey(const Key('appearanceTheme-dark')));
-    await tester.pump();
-
-    expect(fill(), AppPalette.dark.orange.field);
   });
 
   testWidgets('the page gets a new size when the slider is let go', (

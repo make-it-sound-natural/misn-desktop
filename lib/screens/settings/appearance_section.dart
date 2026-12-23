@@ -9,7 +9,6 @@ import 'package:make_it_sound_natural/services/appearance_controller.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/widgets/app_button_label.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
-import 'package:make_it_sound_natural/widgets/app_instant_look.dart';
 import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_rows.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
@@ -37,78 +36,76 @@ class AppearanceSettingsSection extends StatelessWidget {
     final preferences = controller.preferences;
     final body = AppTextStyles.bodyOf(context);
 
-    return AppInstantLook(
-      child: AppSettingsRows(
-        children: [
-          AppSettingsRow(
-            title: l10n.appearanceTheme,
-            subtitle: l10n.appearanceThemeHelper,
-            trailing: AppSegmentedControl<AppearanceThemeMode>(
-              key: const Key('appearanceThemeSelector'),
-              semanticLabel: l10n.appearanceTheme,
-              segments: [
-                for (final mode in AppearanceThemeMode.values)
-                  AppSegment(
-                    key: Key('appearanceTheme-${mode.value}'),
-                    value: mode,
-                    label: switch (mode) {
-                      AppearanceThemeMode.system => l10n.appearanceThemeSystem,
-                      AppearanceThemeMode.light => l10n.appearanceThemeLight,
-                      AppearanceThemeMode.dark => l10n.appearanceThemeDark,
-                    },
-                  ),
-              ],
-              selected: preferences.themeMode,
-              onChanged: (mode) => unawaited(controller.setThemeMode(mode)),
-            ),
-          ),
-          _FontSizeRow(
-            key: const Key('appearance-menuFontSizeRow'),
-            sliderKey: const Key('appearance-menuFontSize'),
-            title: l10n.appearanceMenuFontSize,
-            subtitle: l10n.appearanceMenuFontSizeHelper,
-            sample: l10n.appearanceMenuFontSample,
-            // What ordinary text of the menus gets at the size that is shown.
-            sampleSizeOf: (size) =>
-                body.fontSize! /
-                AppTextStyles.scaleOf(context) *
-                size /
-                AppTextStyles.defaultMenuFontSize,
-            value: preferences.menuFontSize,
-            min: AppDefaults.menuFontSizeMin,
-            max: AppDefaults.menuFontSizeMax,
-            // This size changes the whole page, the slider too.
-            isLate: true,
-            onChanged: (size) => unawaited(controller.setMenuFontSize(size)),
-          ),
-          _FontSizeRow(
-            key: const Key('appearance-editorFontSizeRow'),
-            sliderKey: const Key('appearance-editorFontSize'),
-            title: l10n.appearanceEditorFontSize,
-            subtitle: l10n.appearanceEditorFontSizeHelper,
-            sample: l10n.appearanceEditorFontSample,
-            sampleSizeOf: (size) => size,
-            value: preferences.editorFontSize,
-            min: AppDefaults.editorFontSizeMin,
-            max: AppDefaults.editorFontSizeMax,
-            onChanged: (size) => unawaited(controller.setEditorFontSize(size)),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: OutlinedButton(
-                key: const Key('appearance-reset'),
-                onPressed: () => unawaited(_reset(context, controller)),
-                child: AppButtonLabel(
-                  icon: AppIcons.undo,
-                  text: l10n.appearanceReset,
+    return AppSettingsRows(
+      children: [
+        AppSettingsRow(
+          title: l10n.appearanceTheme,
+          subtitle: l10n.appearanceThemeHelper,
+          trailing: AppSegmentedControl<AppearanceThemeMode>(
+            key: const Key('appearanceThemeSelector'),
+            semanticLabel: l10n.appearanceTheme,
+            segments: [
+              for (final mode in AppearanceThemeMode.values)
+                AppSegment(
+                  key: Key('appearanceTheme-${mode.value}'),
+                  value: mode,
+                  label: switch (mode) {
+                    AppearanceThemeMode.system => l10n.appearanceThemeSystem,
+                    AppearanceThemeMode.light => l10n.appearanceThemeLight,
+                    AppearanceThemeMode.dark => l10n.appearanceThemeDark,
+                  },
                 ),
+            ],
+            selected: preferences.themeMode,
+            onChanged: (mode) => unawaited(controller.setThemeMode(mode)),
+          ),
+        ),
+        _FontSizeRow(
+          key: const Key('appearance-menuFontSizeRow'),
+          sliderKey: const Key('appearance-menuFontSize'),
+          title: l10n.appearanceMenuFontSize,
+          subtitle: l10n.appearanceMenuFontSizeHelper,
+          sample: l10n.appearanceMenuFontSample,
+          // What ordinary text of the menus gets at the size that is shown.
+          sampleSizeOf: (size) =>
+              body.fontSize! /
+              AppTextStyles.scaleOf(context) *
+              size /
+              AppTextStyles.defaultMenuFontSize,
+          value: preferences.menuFontSize,
+          min: AppDefaults.menuFontSizeMin,
+          max: AppDefaults.menuFontSizeMax,
+          // This size changes the whole page, the slider too.
+          isLate: true,
+          onChanged: (size) => unawaited(controller.setMenuFontSize(size)),
+        ),
+        _FontSizeRow(
+          key: const Key('appearance-editorFontSizeRow'),
+          sliderKey: const Key('appearance-editorFontSize'),
+          title: l10n.appearanceEditorFontSize,
+          subtitle: l10n.appearanceEditorFontSizeHelper,
+          sample: l10n.appearanceEditorFontSample,
+          sampleSizeOf: (size) => size,
+          value: preferences.editorFontSize,
+          min: AppDefaults.editorFontSizeMin,
+          max: AppDefaults.editorFontSizeMax,
+          onChanged: (size) => unawaited(controller.setEditorFontSize(size)),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton(
+              key: const Key('appearance-reset'),
+              onPressed: () => unawaited(_reset(context, controller)),
+              child: AppButtonLabel(
+                icon: AppIcons.undo,
+                text: l10n.appearanceReset,
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
