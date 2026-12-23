@@ -15,6 +15,7 @@ import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
 import 'package:make_it_sound_natural/widgets/app_shake.dart';
 import 'package:make_it_sound_natural/widgets/app_state_sign.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
+import 'package:make_it_sound_natural/widgets/out_of_reach.dart';
 import 'package:make_it_sound_natural/widgets/passing_part.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -240,33 +241,30 @@ class _Buttons extends StatelessWidget {
     // Or one more Enter on "Check again" would open a section in the list.
     return PassingPart(
       isShown: isShown,
-      child: ExcludeSemantics(
-        excluding: !isShown,
-        child: IgnorePointer(
-          ignoring: !isShown,
-          child: AnimatedOpacity(
-            opacity: isShown ? 1 : 0,
-            duration: AppMotion.of(context, _fade),
-            curve: Curves.ease,
-            child: AppHueScope(
-              hue: AppPalette.of(context).pink,
-              ground: AppGround.section,
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton(
-                    key: const Key('permissions-check'),
-                    onPressed: onCheck,
-                    child: Text(l10n.checkAgain),
-                  ),
-                  FilledButton(
-                    key: const Key('permissions-grant'),
-                    onPressed: onGrant,
-                    child: Text(l10n.grant),
-                  ),
-                ],
-              ),
+      child: OutOfReach(
+        isOut: !isShown,
+        child: AnimatedOpacity(
+          opacity: isShown ? 1 : 0,
+          duration: AppMotion.of(context, _fade),
+          curve: Curves.ease,
+          child: AppHueScope(
+            hue: AppPalette.of(context).pink,
+            ground: AppGround.section,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton(
+                  key: const Key('permissions-check'),
+                  onPressed: onCheck,
+                  child: Text(l10n.checkAgain),
+                ),
+                FilledButton(
+                  key: const Key('permissions-grant'),
+                  onPressed: onGrant,
+                  child: Text(l10n.grant),
+                ),
+              ],
             ),
           ),
         ),

@@ -8,6 +8,7 @@ import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
+import 'package:make_it_sound_natural/widgets/out_of_reach.dart';
 
 /// A button at the bottom of an [OnboardingPage].
 @immutable
@@ -268,8 +269,7 @@ class _Buttons extends StatelessWidget {
   }
 }
 
-/// Fades buttons out that have nothing more to do. They keep their room, but
-/// neither the pointer nor the keyboard nor a screen reader finds them.
+/// Fades buttons out that have nothing more to do. They keep their room.
 class OnboardingFarewell extends StatelessWidget {
   /// Creates a place for the buttons in [child].
   const OnboardingFarewell({
@@ -286,19 +286,13 @@ class OnboardingFarewell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
-      ignoring: isGone,
-      child: ExcludeFocus(
-        excluding: isGone,
-        child: ExcludeSemantics(
-          excluding: isGone,
-          child: AnimatedOpacity(
-            opacity: isGone ? 0 : 1,
-            duration: AppMotion.of(context, const Duration(milliseconds: 160)),
-            curve: Curves.ease,
-            child: child,
-          ),
-        ),
+    return OutOfReach(
+      isOut: isGone,
+      child: AnimatedOpacity(
+        opacity: isGone ? 0 : 1,
+        duration: AppMotion.of(context, const Duration(milliseconds: 160)),
+        curve: Curves.ease,
+        child: child,
       ),
     );
   }

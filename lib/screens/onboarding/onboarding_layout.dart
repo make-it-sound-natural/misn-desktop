@@ -7,6 +7,7 @@ import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
+import 'package:make_it_sound_natural/widgets/out_of_reach.dart';
 import 'package:make_it_sound_natural/widgets/window_drag_area.dart';
 
 /// The window during the first run: a picture at the left, the words of the
@@ -116,7 +117,12 @@ class _Pages extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           for (final child in [...previous, ?current])
-            _Page(key: child.key, isLeaving: child != current, child: child),
+            // Nobody can use a page any more while it leaves.
+            OutOfReach(
+              key: child.key,
+              isOut: child != current,
+              child: child,
+            ),
         ],
       ),
       child: AppHueScope(
@@ -124,25 +130,6 @@ class _Pages extends StatelessWidget {
         hue: step.hueIn(AppPalette.of(context)),
         ground: AppGround.tint,
         child: page,
-      ),
-    );
-  }
-}
-
-/// Nobody can use a page any more while it leaves.
-class _Page extends StatelessWidget {
-  const _Page({required this.isLeaving, required this.child, super.key});
-
-  final bool isLeaving;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      ignoring: isLeaving,
-      child: ExcludeFocus(
-        excluding: isLeaving,
-        child: ExcludeSemantics(excluding: isLeaving, child: child),
       ),
     );
   }

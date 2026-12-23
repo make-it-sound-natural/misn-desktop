@@ -12,6 +12,7 @@ import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
 import 'package:make_it_sound_natural/widgets/appear.dart';
 import 'package:make_it_sound_natural/widgets/corrected_text.dart';
 import 'package:make_it_sound_natural/widgets/delayed_share.dart';
+import 'package:make_it_sound_natural/widgets/out_of_reach.dart';
 
 /// The text of a card, or its corrections while the card is open.
 ///
@@ -161,15 +162,9 @@ class _Layer extends StatelessWidget {
       builder: (context, opacity, child) =>
           opacity == 0 && !isShown && !staysAlive
           ? const SizedBox.shrink()
-          : IgnorePointer(
-              ignoring: !isShown,
-              child: ExcludeSemantics(
-                excluding: !isShown,
-                child: ExcludeFocus(
-                  excluding: !isShown,
-                  child: Opacity(opacity: opacity, child: child),
-                ),
-              ),
+          : OutOfReach(
+              isOut: !isShown,
+              child: Opacity(opacity: opacity, child: child),
             ),
       child: child,
     );

@@ -175,6 +175,8 @@ runs. `AppTap` is the base of every control with a look of its own.
 - A button that goes off while it has the focus stands in a
   `KeepsFocusWhileOff`, a part of the page that can go away with the focus in
   a `PassingPart`. Otherwise the next key would press another control.
+- What fades out and keeps its place is `OutOfReach` as soon as it begins to
+  go: the pointer, the keyboard, and screen readers do not find it any more.
 
 **Signs**
 
