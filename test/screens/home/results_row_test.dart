@@ -352,6 +352,41 @@ void main() {
       expect(applied, [formal.index]);
     });
 
+    testWidgets(
+      'starts a new selection in a newer text',
+      (tester) async {
+        await pumpRow(tester);
+        await run(tester);
+        final start = tester.getRect(find.text('one two casual')).centerLeft;
+        const mouse = PointerDeviceKind.mouse;
+        await tester.tapAt(start + const Offset(56, -9), kind: mouse);
+        await tester.pump();
+        // Beside the text, where a menu opens without a selected word.
+        await tester.tapAt(
+          start + const Offset(112, -22),
+          kind: mouse,
+          buttons: kSecondaryButton,
+        );
+        await tester.pump();
+        await test.run('one two');
+        await tester.pump();
+
+        final drag = await tester.startGesture(
+          start + const Offset(54, 23),
+          kind: mouse,
+        );
+        await tester.pump();
+        await drag.moveTo(start + const Offset(94, 12));
+        await tester.pump();
+        await drag.moveTo(start + const Offset(134, 1));
+        await tester.pump();
+        await drag.up();
+
+        expect(tester.takeException(), isNull);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+
     testWidgets('applies also after a refused key has taken a selected text', (
       tester,
     ) async {
