@@ -165,15 +165,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _say(l10n.notEditableGeneric, kind: AppToastKind.muted);
       case VariantCopied():
         _say(l10n.copiedToClipboard);
-      case VariantApplied(:final variant, isReplaced: true):
+      case VariantApplied(:final variant, :final isReplaced):
         final label = l10n.correctionVariantDisplayLabel(variant);
         showAppToast(
           context,
-          l10n.appliedCopiedToClipboard(label),
+          isReplaced
+              ? l10n.appliedCopiedToClipboard(label)
+              : l10n.copiedToClipboard,
           tone: variant.kind,
         );
-      case VariantApplied():
-        _say(l10n.copiedToClipboard);
     }
   }
 

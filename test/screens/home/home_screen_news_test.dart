@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/constants/shortcut_status.dart';
+import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/screens/home_screen.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
 import 'package:make_it_sound_natural/widgets/app_section_page.dart';
@@ -247,6 +248,34 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(appToastMessage.value, startsWith('Error: '));
+    });
+
+    testWidgets('about an applied style has the colour of the style', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+      await tester.enterText(find.byKey(const Key('rewrite-source')), 'one');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('rewrite-process')));
+      await tester.pumpAndSettle();
+
+      AppToast message() => tester.widget(find.byType(AppToast));
+      await tester.tap(find.byTooltip('Copy').last);
+      await tester.pumpAndSettle();
+      expect(message().message, 'Copied to clipboard');
+      expect(message().tone, isNull);
+
+      for (final (isReplaced, words) in [
+        (false, 'Copied to clipboard'),
+        (true, 'Concise applied — copied to clipboard'),
+      ]) {
+        native.answers[MethodChannelMethods.replaceTextInOriginalApp] =
+            isReplaced;
+        await tester.tap(find.text('Apply').last);
+        await tester.pumpAndSettle();
+        expect(message().message, words);
+        expect(message().tone, CorrectionVariantKind.concise);
+      }
     });
 
     testWidgets('goes when the next run begins', (tester) async {
