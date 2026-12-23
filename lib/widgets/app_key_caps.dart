@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_balanced.dart';
@@ -96,6 +97,8 @@ class AppKeyCaps extends StatelessWidget {
               ),
               child: Text(
                 key,
+                // ⌥1 is written like this in every language.
+                textDirection: TextDirection.ltr,
                 textAlign: TextAlign.center,
                 style: look.style.copyWith(color: ink ?? palette.ink),
                 // The symbols come from another font than the letters. All
@@ -317,7 +320,7 @@ class AppKeySentence extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final words = Text.rich(
+    final words = _TextWithCaps(
       TextSpan(
         children: [
           for (var i = 0; i < parts.length; i++) ..._spansOf(context, i),
@@ -340,5 +343,66 @@ class AppKeySentence extends StatelessWidget {
             : words,
       ),
     );
+  }
+}
+
+/// The words of a sentence with the caps between them.
+class _TextWithCaps extends StatelessWidget {
+  const _TextWithCaps(this.words, {required this.textAlign});
+
+  final TextSpan words;
+  final TextAlign? textAlign;
+
+  @override
+  Widget build(BuildContext context) {
+    if (Directionality.of(context) == TextDirection.ltr) {
+      return Text.rich(words, textAlign: textAlign);
+    }
+    final around = DefaultTextStyle.of(context);
+    return _RightToLeftText(
+      text: TextSpan(style: around.style, children: [words]),
+      textAlign: textAlign ?? around.textAlign ?? TextAlign.start,
+      textScaler: MediaQuery.textScalerOf(context),
+    );
+  }
+}
+
+/// Flutter gives the places in a line to the widgets in the text from left to
+/// right, whatever the direction of the text. The keys would stand in each
+/// other's place.
+class _RightToLeftText extends RichText {
+  _RightToLeftText({
+    required super.text,
+    required super.textAlign,
+    required super.textScaler,
+  });
+
+  @override
+  RenderParagraph createRenderObject(BuildContext context) =>
+      _RenderRightToLeftText(
+        text,
+        textAlign: textAlign,
+        textScaler: textScaler,
+        locale: Localizations.maybeLocaleOf(context),
+      );
+}
+
+class _RenderRightToLeftText extends RenderParagraph {
+  _RenderRightToLeftText(
+    super.text, {
+    required super.textAlign,
+    required super.textScaler,
+    required super.locale,
+  }) : super(textDirection: TextDirection.rtl);
+
+  @override
+  void positionInlineChildren(List<TextBox> boxes) =>
+      super.positionInlineChildren([...boxes]..sort(_compare));
+
+  /// From the first line to the last one, and in a line from right to left.
+  static int _compare(TextBox a, TextBox b) {
+    if (a.bottom <= b.top) return -1;
+    if (b.bottom <= a.top) return 1;
+    return b.left.compareTo(a.left);
   }
 }

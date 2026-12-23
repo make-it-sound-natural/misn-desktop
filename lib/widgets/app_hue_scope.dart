@@ -68,10 +68,7 @@ class AppHueScope extends StatelessWidget {
     );
     return _HueScope(
       styles: styles,
-      child: Theme(
-        data: AppTheme.withButtons(Theme.of(context), styles),
-        child: child,
-      ),
+      child: _ButtonTheme(styles: styles, child: child),
     );
   }
 }
@@ -83,4 +80,42 @@ class _HueScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_HueScope oldWidget) => oldWidget.styles != styles;
+}
+
+/// The theme with the buttons in [styles].
+///
+/// It stays the same one as long as it can. Another theme, even one that looks
+/// the same, builds everything below it again and gives every scroll view there
+/// a new position.
+class _ButtonTheme extends StatefulWidget {
+  const _ButtonTheme({required this.styles, required this.child});
+
+  final AppButtonStyles styles;
+  final Widget child;
+
+  @override
+  State<_ButtonTheme> createState() => _ButtonThemeState();
+}
+
+class _ButtonThemeState extends State<_ButtonTheme> {
+  late ThemeData _theme;
+
+  void _makeTheme() =>
+      _theme = AppTheme.withButtons(Theme.of(context), widget.styles);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _makeTheme();
+  }
+
+  @override
+  void didUpdateWidget(_ButtonTheme oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.styles != oldWidget.styles) _makeTheme();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Theme(data: _theme, child: widget.child);
 }

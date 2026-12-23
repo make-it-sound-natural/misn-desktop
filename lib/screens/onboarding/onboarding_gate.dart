@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
@@ -12,6 +13,7 @@ import 'package:make_it_sound_natural/services/onboarding_service.dart';
 import 'package:make_it_sound_natural/services/screen_recording_permission_guide.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
+import 'package:make_it_sound_natural/utils/logger.dart';
 
 /// Decides whether to show first-run onboarding or the main app.
 class OnboardingGate extends StatefulWidget {
@@ -40,55 +42,61 @@ class _OnboardingGateState extends State<OnboardingGate> {
       widget._shortcutService ?? ShortcutService();
   late final SettingsService _settingsService =
       widget._settingsService ?? SettingsService();
-  OnboardingSetupState? _state;
+  final Logger _log = getLogger('OnboardingGate');
+  OnboardingSetupState _state = const OnboardingSetupState.initial();
   AccessibilityContextMode _accessibilityContextMode =
       AccessibilityContextMode.field;
   ScreenshotContextMode _screenshotContextMode = ScreenshotContextMode.off;
   ScreenRecordingPermissionStatus? _screenshotPermissionStatus;
-  var _showOnboarding = false;
-  var _loaded = false;
+  bool _showOnboarding = false;
+  bool _loaded = false;
 
   @override
   void initState() {
     super.initState();
+    // The window comes up with the first real page, not with an empty one.
+    WidgetsBinding.instance.deferFirstFrame();
     unawaited(_load());
   }
 
+  /// What cannot be read keeps its first value.
   Future<void> _load() async {
-    final showOnboarding = await _service.shouldShowOnboarding();
-    final state = showOnboarding
-        ? await _service.loadState()
-        : const OnboardingSetupState.completed();
-    final accessibilityContextMode = showOnboarding
-        ? await _settingsService.getAccessibilityContextMode()
-        : AccessibilityContextMode.field;
-    // A resumed step shows the saved choice with its current permission.
-    final screenshotContext = showOnboarding
-        ? await _shortcutService.restoreScreenshotContextMode(_settingsService)
-        : null;
-    if (!mounted) return;
-    setState(() {
-      _showOnboarding = showOnboarding;
-      _state = state;
-      _accessibilityContextMode = accessibilityContextMode;
-      _screenshotContextMode =
-          screenshotContext?.mode ?? ScreenshotContextMode.off;
-      _screenshotPermissionStatus = screenshotContext?.status;
-      _loaded = true;
-    });
+    try {
+      _showOnboarding = await _service.shouldShowOnboarding();
+      if (_showOnboarding) await _loadProgress();
+    } on Exception catch (error) {
+      _log.warning('Setup progress could not be read', error);
+    } finally {
+      if (mounted) setState(() => _loaded = true);
+      WidgetsBinding.instance.allowFirstFrame();
+    }
   }
 
-  Future<void> _saveState(OnboardingSetupState state) async {
-    await _service.saveState(state);
+  Future<void> _loadProgress() async {
+    _state = await _service.loadState();
+    _accessibilityContextMode = await _settingsService
+        .getAccessibilityContextMode();
+    // A resumed step shows the saved choice with its current permission.
+    final screenshotContext = await _shortcutService
+        .restoreScreenshotContextMode(_settingsService);
+    if (screenshotContext == null) return;
+    _screenshotContextMode = screenshotContext.mode;
+    _screenshotPermissionStatus = screenshotContext.status;
+  }
+
+  /// Progress that cannot be stored does not stop the user. The next launch
+  /// goes on from an earlier step then.
+  Future<void> _store(Future<void> progress) async {
+    try {
+      await progress;
+    } on Exception catch (error) {
+      _log.warning('Setup progress could not be stored', error);
+    }
   }
 
   Future<void> _complete() async {
-    await _service.markCompleted();
-    if (!mounted) return;
-    setState(() {
-      _showOnboarding = false;
-      _state = const OnboardingSetupState.completed();
-    });
+    await _store(_service.markCompleted());
+    if (mounted) setState(() => _showOnboarding = false);
   }
 
   Future<ScreenRecordingPermissionStatus> _chooseScreenshotContextMode(
@@ -151,20 +159,15 @@ class _OnboardingGateState extends State<OnboardingGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_loaded) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
-
+    if (!_loaded) return const Scaffold();
     if (!_showOnboarding) return const HomeScreen();
 
     return OnboardingScreen(
-      initialState: _state ?? const OnboardingSetupState.initial(),
+      initialState: _state,
       initialAccessibilityContextMode: _accessibilityContextMode,
       initialScreenshotContextMode: _screenshotContextMode,
       initialScreenshotPermissionStatus: _screenshotPermissionStatus,
-      onStateChanged: (state) => unawaited(_saveState(state)),
+      onStateChanged: (state) => unawaited(_store(_service.saveState(state))),
       onCompleted: () => unawaited(_complete()),
       checkAccessibility: _shortcutService.checkAccessibilityPermissions,
       requestAccessibility: _shortcutService.requestAccessibilityPermission,

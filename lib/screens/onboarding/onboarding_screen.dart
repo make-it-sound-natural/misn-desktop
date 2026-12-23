@@ -1,20 +1,22 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:flutter/services.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
+import 'package:make_it_sound_natural/screens/onboarding/onboarding_access_controller.dart';
+import 'package:make_it_sound_natural/screens/onboarding/onboarding_access_page.dart';
+import 'package:make_it_sound_natural/screens/onboarding/onboarding_context_controller.dart';
+import 'package:make_it_sound_natural/screens/onboarding/onboarding_context_page.dart';
+import 'package:make_it_sound_natural/screens/onboarding/onboarding_done_page.dart';
+import 'package:make_it_sound_natural/screens/onboarding/onboarding_intro_page.dart';
+import 'package:make_it_sound_natural/screens/onboarding/onboarding_layout.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_nearby_text_option.dart';
+import 'package:make_it_sound_natural/screens/onboarding/onboarding_picture.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_screenshot_context_choice.dart';
-import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
-import 'package:make_it_sound_natural/widgets/app_panel.dart';
-import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
-
-const double _stepDotSize = 6;
-const double _stepDotGap = 6;
-const double _onboardingMaxWidth = 640;
 
 /// First-run setup flow shown before the main window.
 class OnboardingScreen extends StatefulWidget {
@@ -81,445 +83,184 @@ class OnboardingScreen extends StatefulWidget {
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-enum _AccessibilityOnboardingStatus {
-  unknown,
-  missing,
-  requesting,
-  granted,
-  skipped,
-  stillMissing,
-}
-
 class _OnboardingScreenState extends State<OnboardingScreen> {
+  /// How long the user sees that the permission is there before the next step
+  /// comes by itself.
+  static const Duration _successTime = Duration(milliseconds: 700);
+
   late OnboardingSetupState _state = widget.initialState;
-  _AccessibilityOnboardingStatus _accessibilityStatus =
-      _AccessibilityOnboardingStatus.unknown;
-  late ScreenshotContextMode _selectedScreenshotContextMode =
-      widget.initialScreenshotContextMode;
-  late ScreenRecordingPermissionStatus? _screenshotPermissionStatus =
-      widget.initialScreenshotPermissionStatus;
-  late AccessibilityContextMode _savedAccessibilityContextMode =
-      widget.initialAccessibilityContextMode;
-  late var _includeNearbyText =
-      _savedAccessibilityContextMode == AccessibilityContextMode.fieldAndNearby;
+  late final OnboardingAccessController _access = OnboardingAccessController(
+    check: () => widget.checkAccessibility(),
+    request: () => widget.requestAccessibility(),
+  );
+  late final OnboardingContextController _context = OnboardingContextController(
+    savedContext: widget.initialAccessibilityContextMode,
+    mode: widget.initialScreenshotContextMode,
+    status: widget.initialScreenshotPermissionStatus,
+    saveContext: (mode) => widget.onAccessibilityContextSelected(mode),
+    select: (mode) => widget.onScreenshotContextSelected(mode),
+    recheck: (mode) => widget.recheckScreenshotContext(mode),
+    openSettings: (mode) => widget.openScreenRecordingSettings(mode),
+  );
+  late final AppLifecycleListener _lifecycle;
+
+  /// The focus of the main button of every step.
+  final List<FocusNode> _mainFocus = [
+    for (final step in OnboardingStep.values)
+      FocusNode(debugLabel: 'Onboarding ${step.value}'),
+  ];
+
+  /// Whether the user has worked with the page. Then the focus goes along to
+  /// the next step.
+  bool _hasStarted = false;
+
+  /// Runs while the second click of a double click may still come. It is not
+  /// meant for the step that has just come.
+  Timer? _arrival;
+
+  /// Leads to the next step once the permission is there.
+  Timer? _success;
+
+  bool get _isAccessStep => _state.lastStep == OnboardingStep.accessibility;
 
   @override
   void initState() {
     super.initState();
-    if (_state.lastStep == OnboardingStep.accessibility) {
-      unawaited(_refreshAccessibilityStatus());
+    _access.addListener(_onAccess);
+    _context.addListener(_onContext);
+    _lifecycle = AppLifecycleListener(onResume: _onResume);
+    if (_isAccessStep) unawaited(_access.look());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _arrival?.cancel();
+    _success?.cancel();
+    _access.dispose();
+    _context.dispose();
+    for (final node in _mainFocus) {
+      node.dispose();
     }
+    super.dispose();
   }
 
-  Future<void> _continue() async {
-    if (_state.lastStep == OnboardingStep.screenshotContext) {
-      await _continueScreenshotContext();
-      return;
-    }
-
-    final next = _state.continueFromCurrentStep();
-    _setState(next);
-    if (next.lastStep == OnboardingStep.accessibility) {
-      unawaited(_refreshAccessibilityStatus());
-    }
+  void _onResume() {
+    if (_isAccessStep) unawaited(_access.welcomeBack());
   }
 
-  Future<void> _continueScreenshotContext() async {
-    await _saveNearbyText(include: _includeNearbyText);
-    if (!mounted) return;
-
-    final mode = _selectedScreenshotContextMode;
-    final status = await widget.onScreenshotContextSelected(mode);
-    if (!mounted) return;
-    if (mode == ScreenshotContextMode.off) {
-      _setState(_state.skipOptionalScreenshotContext());
-      return;
-    }
-    setState(() => _screenshotPermissionStatus = status);
-    if (status == ScreenRecordingPermissionStatus.granted) {
-      _setState(_state.continueFromCurrentStep());
-    }
+  void _onAccess() {
+    setState(() {});
+    if (!_isAccessStep || _access.access != OnboardingAccess.granted) return;
+    _success = Timer(
+      _successTime,
+      () => _go(_state.continueFromCurrentStep()),
+    );
   }
 
-  /// Continue can save the opt-ins and still keep the step open while Screen
-  /// Recording is pending, so Skip takes both back.
-  Future<void> _skipOptional() async {
-    await _saveNearbyText(include: false);
-    if (!mounted) return;
-    await widget.onScreenshotContextSelected(ScreenshotContextMode.off);
-    if (!mounted) return;
-    _setState(_state.skipOptionalScreenshotContext());
-  }
+  void _onContext() => setState(() {});
 
-  /// Shows the new status but does not advance: Continue still saves the
-  /// rest of the step, such as the nearby text switch.
-  Future<void> _refreshScreenshotPermission(
-    ScreenshotContextPermissionAction check,
-  ) async {
-    final mode = _selectedScreenshotContextMode;
-    final status = await check(mode);
-    if (!mounted || mode != _selectedScreenshotContextMode) return;
-    setState(() => _screenshotPermissionStatus = status);
-  }
-
-  Future<void> _saveNearbyText({required bool include}) async {
-    final mode = include
-        ? AccessibilityContextMode.fieldAndNearby
-        : _savedAccessibilityContextMode ==
-              AccessibilityContextMode.fieldAndNearby
-        ? AccessibilityContextMode.field
-        : _savedAccessibilityContextMode;
-    if (mode == _savedAccessibilityContextMode) return;
-    await widget.onAccessibilityContextSelected(mode);
-    _savedAccessibilityContextMode = mode;
-  }
-
-  void _skipAccessibility() {
-    _setState(_state.skipAccessibilityPermission());
-    setState(() {
-      _accessibilityStatus = _AccessibilityOnboardingStatus.skipped;
+  void _go(OnboardingSetupState next) {
+    setState(() => _state = next);
+    widget.onStateChanged(next);
+    if (_isAccessStep) unawaited(_access.look());
+    _arrival?.cancel();
+    _arrival = Timer(kDoubleTapTimeout, () {});
+    if (!_hasStarted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _mainFocus[next.lastStep.index].requestFocus();
     });
   }
 
-  Future<void> _refreshAccessibilityStatus() async {
-    final granted = await widget.checkAccessibility();
-    if (!mounted || _state.lastStep != OnboardingStep.accessibility) return;
-    if (granted) {
-      setState(() {
-        _accessibilityStatus = _AccessibilityOnboardingStatus.granted;
-      });
-      _setState(
-        _state.copyWith(requiredSetupCompleted: true).continueFromCurrentStep(),
-      );
-      return;
-    }
-    setState(() {
-      _accessibilityStatus = _state.accessibilitySkipped
-          ? _AccessibilityOnboardingStatus.skipped
-          : _AccessibilityOnboardingStatus.missing;
-    });
+  /// What a button does. Nothing right after the step has come.
+  VoidCallback _press(VoidCallback action) => () {
+    if (_arrival?.isActive ?? false) return;
+    _hasStarted = true;
+    action();
+  };
+
+  Future<void> _leaveContext(Future<bool> saved) async {
+    if (!await saved || !mounted) return;
+    _go(
+      _context.mode == ScreenshotContextMode.off
+          ? _state.skipOptionalScreenshotContext()
+          : _state.continueFromCurrentStep(),
+    );
   }
 
-  Future<void> _requestAccessibility() async {
-    setState(() {
-      _accessibilityStatus = _AccessibilityOnboardingStatus.requesting;
-    });
-    final granted = await widget.requestAccessibility();
-    if (!mounted) return;
-    if (granted) {
-      setState(() {
-        _accessibilityStatus = _AccessibilityOnboardingStatus.granted;
-      });
-      _setState(
-        _state.copyWith(requiredSetupCompleted: true).continueFromCurrentStep(),
-      );
-      return;
-    }
-    setState(() {
-      _accessibilityStatus = _AccessibilityOnboardingStatus.stillMissing;
-    });
-  }
-
-  void _complete() {
-    widget.onCompleted();
-  }
-
-  void _setState(OnboardingSetupState state) {
-    setState(() => _state = state);
-    widget.onStateChanged(state);
+  /// A key that is held down must not run through the steps.
+  static KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    final isPress = switch (event.logicalKey) {
+      LogicalKeyboardKey.enter ||
+      LogicalKeyboardKey.numpadEnter ||
+      LogicalKeyboardKey.space => true,
+      _ => false,
+    };
+    return isPress && event is KeyRepeatEvent
+        ? KeyEventResult.handled
+        : KeyEventResult.ignored;
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final step = _currentStep(l10n);
-
-    return Scaffold(
-      key: const Key('onboarding-screen'),
-      // Center against the window. Let taller steps scroll within it.
-      body: Center(
-        child: SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _onboardingMaxWidth),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.xxl),
-              child: AppPanel(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.onboardingTitle,
-                      style: AppTextStyles.pageTitleOf(context),
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AppSettingsRowIcon(icon: step.icon),
-                        const SizedBox(width: AppSpacing.smPlus),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                step.title,
-                                style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(fontWeight: FontWeight.w700),
-                              ),
-                              const SizedBox(height: AppSpacing.sm),
-                              Text(
-                                step.description,
-                                style: Theme.of(context).textTheme.bodyMedium,
-                              ),
-                              if (_state.lastStep ==
-                                  OnboardingStep.screenshotContext)
-                                _buildContextChoices(l10n),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-                    if (_state.lastStep == OnboardingStep.accessibility) ...[
-                      _AccessibilityStatusRow(
-                        status: _accessibilityStatus,
-                        l10n: l10n,
-                      ),
-                      const SizedBox(height: AppSpacing.xl),
-                    ] else if (_state.accessibilitySkipped &&
-                        _state.lastStep != OnboardingStep.done) ...[
-                      _WarningText(l10n.onboardingAccessibilitySkipped),
-                      const SizedBox(height: AppSpacing.xl),
-                    ],
-                    _StepDots(current: _state.lastStep.index, total: 4),
-                    const SizedBox(height: AppSpacing.xl),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Wrap(
-                        spacing: AppSpacing.sm,
-                        children: [
-                          if (_state.lastStep ==
-                              OnboardingStep.accessibility) ...[
-                            TextButton(
-                              key: const Key(
-                                'onboarding-accessibility-check-again',
-                              ),
-                              onPressed: _refreshAccessibilityStatus,
-                              child: Text(l10n.onboardingCheckAgain),
-                            ),
-                            TextButton(
-                              key: const Key('onboarding-accessibility-skip'),
-                              onPressed: _skipAccessibility,
-                              child: Text(l10n.onboardingAccessibilitySkip),
-                            ),
-                            FilledButton(
-                              key: const Key('onboarding-accessibility-grant'),
-                              onPressed:
-                                  _accessibilityStatus ==
-                                      _AccessibilityOnboardingStatus.requesting
-                                  ? null
-                                  : _requestAccessibility,
-                              child: Text(l10n.onboardingAccessibilityGrant),
-                            ),
-                          ] else if (_state.lastStep ==
-                              OnboardingStep.screenshotContext) ...[
-                            TextButton(
-                              key: const Key('onboarding-skip-optional'),
-                              onPressed: () => unawaited(_skipOptional()),
-                              child: Text(l10n.onboardingSkipOptional),
-                            ),
-                          ],
-                          if (_state.lastStep == OnboardingStep.done)
-                            FilledButton(
-                              key: const Key('onboarding-complete'),
-                              onPressed: _complete,
-                              child: Text(l10n.onboardingComplete),
-                            )
-                          else if (_state.lastStep !=
-                              OnboardingStep.accessibility)
-                            FilledButton(
-                              key: const Key('onboarding-continue'),
-                              onPressed: () => unawaited(_continue()),
-                              child: Text(l10n.onboardingContinue),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+    final step = _state.lastStep;
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      onFocusChange: (hasFocus) => _hasStarted |= hasFocus,
+      onKeyEvent: _onKey,
+      child: OnboardingLayout(
+        step: step,
+        picture: OnboardingPicture(
+          step: step,
+          isOpen: _access.access == OnboardingAccess.granted,
+          // One ripple for the text near the field, and one more for every
+          // larger kind of screenshot.
+          reach: (_context.hasNearbyText ? 1 : 0) + _context.mode.index,
         ),
+        page: _buildPage(step),
       ),
     );
   }
 
-  _OnboardingStepContent _currentStep(AppLocalizations l10n) {
-    return switch (_state.lastStep) {
-      OnboardingStep.provider => _OnboardingStepContent(
-        icon: Icons.auto_awesome_rounded,
-        title: l10n.onboardingProviderTitle,
-        description: l10n.onboardingProviderDescription,
+  Widget _buildPage(OnboardingStep step) {
+    final mainFocus = _mainFocus[step.index];
+    return switch (step) {
+      OnboardingStep.provider => OnboardingIntroPage(
+        mainFocus: mainFocus,
+        onContinue: _press(() => _go(_state.continueFromCurrentStep())),
       ),
-      OnboardingStep.accessibility => _OnboardingStepContent(
-        icon: Icons.lock_open_rounded,
-        title: l10n.onboardingAccessibilityTitle,
-        description: l10n.onboardingAccessibilityDescription,
+      OnboardingStep.accessibility => OnboardingAccessPage(
+        access: _access.access,
+        misses: _access.misses,
+        mainFocus: mainFocus,
+        onRequest: _press(() => unawaited(_access.request())),
+        onCheckAgain: _press(() => unawaited(_access.checkAgain())),
+        onSkip: _press(() => _go(_state.skipAccessibilityPermission())),
       ),
-      OnboardingStep.screenshotContext => _OnboardingStepContent(
-        icon: Icons.screenshot_monitor_rounded,
-        title: l10n.onboardingScreenshotTitle,
-        description: l10n.onboardingScreenshotDescription,
+      OnboardingStep.screenshotContext => OnboardingContextPage(
+        isAccessSkipped: _state.accessibilitySkipped,
+        nearbyText: OnboardingNearbyTextOption(
+          value: _context.hasNearbyText,
+          onChanged: (isOn) => _context.chooseNearbyText(isOn: isOn),
+        ),
+        screenshot: OnboardingScreenshotContextChoice(
+          selectedMode: _context.mode,
+          status: _context.status,
+          misses: _context.misses,
+          onModeChanged: _context.chooseMode,
+          onCheckAgain: _press(() => unawaited(_context.checkAgain())),
+          onOpenSettings: _press(() => unawaited(_context.openSettings())),
+        ),
+        mainFocus: mainFocus,
+        onContinue: _press(() => unawaited(_leaveContext(_context.save()))),
+        onSkip: _press(() => unawaited(_leaveContext(_context.skip()))),
       ),
-      OnboardingStep.done => _OnboardingStepContent(
-        icon: Icons.check_circle_rounded,
-        title: l10n.onboardingDoneTitle,
-        description: l10n.onboardingDoneDescription,
+      OnboardingStep.done => OnboardingDonePage(
+        mainFocus: mainFocus,
+        onFinish: _press(widget.onCompleted),
       ),
     };
   }
-
-  Widget _buildContextChoices(AppLocalizations l10n) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: AppSpacing.md),
-        OnboardingNearbyTextOption(
-          title: l10n.onboardingNearbyTextTitle,
-          description: l10n.onboardingNearbyTextDescription,
-          value: _includeNearbyText,
-          onChanged: (value) => setState(() => _includeNearbyText = value),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        OnboardingScreenshotContextChoice(
-          selectedMode: _selectedScreenshotContextMode,
-          status: _screenshotPermissionStatus,
-          onModeChanged: (mode) => setState(() {
-            _selectedScreenshotContextMode = mode;
-            _screenshotPermissionStatus = null;
-          }),
-          onCheckAgain: () => unawaited(
-            _refreshScreenshotPermission(widget.recheckScreenshotContext),
-          ),
-          onOpenSettings: () => unawaited(
-            _refreshScreenshotPermission(widget.openScreenRecordingSettings),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Progress dots for the four setup steps.
-class _StepDots extends StatelessWidget {
-  const _StepDots({required this.current, required this.total});
-
-  final int current;
-  final int total;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Row(
-      children: [
-        for (var i = 0; i < total; i++) ...[
-          if (i > 0) const SizedBox(width: _stepDotGap),
-          Container(
-            width: _stepDotSize,
-            height: _stepDotSize,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: i == current
-                  ? colorScheme.primary
-                  : i < current
-                  ? colorScheme.onSurfaceVariant
-                  : Theme.of(context).dividerColor,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _AccessibilityStatusRow extends StatelessWidget {
-  const _AccessibilityStatusRow({
-    required this.status,
-    required this.l10n,
-  });
-
-  final _AccessibilityOnboardingStatus status;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    final (icon, text) = switch (status) {
-      _AccessibilityOnboardingStatus.unknown => (
-        Icons.hourglass_empty_rounded,
-        l10n.onboardingAccessibilityMissing,
-      ),
-      _AccessibilityOnboardingStatus.missing => (
-        Icons.warning_amber_rounded,
-        l10n.onboardingAccessibilityMissing,
-      ),
-      _AccessibilityOnboardingStatus.requesting => (
-        Icons.open_in_new_rounded,
-        l10n.onboardingAccessibilityGrant,
-      ),
-      _AccessibilityOnboardingStatus.granted => (
-        Icons.check_circle_rounded,
-        l10n.onboardingAccessibilityGranted,
-      ),
-      _AccessibilityOnboardingStatus.skipped => (
-        Icons.info_outline_rounded,
-        l10n.onboardingAccessibilitySkipped,
-      ),
-      _AccessibilityOnboardingStatus.stillMissing => (
-        Icons.error_outline_rounded,
-        l10n.onboardingAccessibilityStillMissing,
-      ),
-    };
-
-    return Semantics(
-      key: const Key('onboarding-accessibility-status'),
-      liveRegion: true,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 20),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(child: _WarningText(text)),
-        ],
-      ),
-    );
-  }
-}
-
-class _WarningText extends StatelessWidget {
-  const _WarningText(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: Theme.of(context).textTheme.bodyMedium,
-    );
-  }
-}
-
-class _OnboardingStepContent {
-  const _OnboardingStepContent({
-    required this.icon,
-    required this.title,
-    required this.description,
-  });
-
-  final IconData icon;
-  final String title;
-  final String description;
 }
