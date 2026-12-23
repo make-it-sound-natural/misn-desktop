@@ -406,7 +406,7 @@
   "retry": "Tentar novamente",
   "escCancelHint": "cancelar",
   "hintProcess": "processar",
-  "generatingVariants": "A gerar quatro variantes…",
+  "generatingVariants": "Gerando quatro variantes…",
   "sourceEyebrow": "Origem",
   "variantsEyebrow": "Variantes",
   "aiProviderSectionDescription": "Adicione provedores, dê a cada um a sua chave e modelos e escolha o modelo de reescrita numa única lista.",
