@@ -1,197 +1,175 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:intl/intl.dart' show Bidi;
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/appearance_preferences.dart';
 import 'package:make_it_sound_natural/services/appearance_controller.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
+import 'package:make_it_sound_natural/widgets/app_button_label.dart';
+import 'package:make_it_sound_natural/widgets/app_icon.dart';
+import 'package:make_it_sound_natural/widgets/app_instant_look.dart';
+import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
+import 'package:make_it_sound_natural/widgets/app_settings_rows.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
+import 'package:make_it_sound_natural/widgets/app_wave_slider.dart';
 
-/// Settings section for app appearance preferences.
+/// Settings section for the theme and the sizes of the text.
 class AppearanceSettingsSection extends StatelessWidget {
   /// Creates the appearance settings section.
   const AppearanceSettingsSection({super.key});
+
+  static Future<void> _reset(
+    BuildContext context,
+    AppearanceController controller,
+  ) async {
+    await controller.reset();
+    if (!context.mounted) return;
+    showAppToast(context, AppLocalizations.of(context)!.appearanceResetDone);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final controller = AppearanceScope.controllerOf(context);
     final preferences = controller.preferences;
+    final body = AppTextStyles.bodyOf(context);
 
-    return AppSettingsSection(
-      title: l10n.appearance,
-      subtitle: l10n.appearanceSectionDescription,
-      children: [
-        AppSettingsRow(
-          leading: const AppSettingsRowIcon(icon: Icons.palette_rounded),
-          title: l10n.appearanceTheme,
-          subtitle: l10n.appearanceThemeHelper,
-          trailing: SegmentedButton<AppearanceThemeMode>(
-            key: const Key('appearanceThemeSelector'),
-            segments: [
-              ButtonSegment(
-                value: AppearanceThemeMode.system,
-                label: Text(
-                  l10n.appearanceThemeSystem,
-                  key: const Key('appearanceTheme-system'),
-                ),
-              ),
-              ButtonSegment(
-                value: AppearanceThemeMode.light,
-                label: Text(
-                  l10n.appearanceThemeLight,
-                  key: const Key('appearanceTheme-light'),
-                ),
-              ),
-              ButtonSegment(
-                value: AppearanceThemeMode.dark,
-                label: Text(
-                  l10n.appearanceThemeDark,
-                  key: const Key('appearanceTheme-dark'),
-                ),
-              ),
-            ],
-            selected: {preferences.themeMode},
-            onSelectionChanged: (selection) {
-              unawaited(controller.setThemeMode(selection.single));
-            },
+    return AppInstantLook(
+      child: AppSettingsRows(
+        children: [
+          AppSettingsRow(
+            title: l10n.appearanceTheme,
+            subtitle: l10n.appearanceThemeHelper,
+            trailing: AppSegmentedControl<AppearanceThemeMode>(
+              key: const Key('appearanceThemeSelector'),
+              semanticLabel: l10n.appearanceTheme,
+              segments: [
+                for (final mode in AppearanceThemeMode.values)
+                  AppSegment(
+                    key: Key('appearanceTheme-${mode.value}'),
+                    value: mode,
+                    label: switch (mode) {
+                      AppearanceThemeMode.system => l10n.appearanceThemeSystem,
+                      AppearanceThemeMode.light => l10n.appearanceThemeLight,
+                      AppearanceThemeMode.dark => l10n.appearanceThemeDark,
+                    },
+                  ),
+              ],
+              selected: preferences.themeMode,
+              onChanged: (mode) => unawaited(controller.setThemeMode(mode)),
+            ),
           ),
-        ),
-        const AppSettingsDivider(),
-        _FontSizeRow(
-          key: const Key('appearance-menuFontSizeRow'),
-          fieldKey: const Key('appearance-menuFontSize'),
-          title: l10n.appearanceMenuFontSize,
-          subtitle: l10n.appearanceMenuFontSizeHelper,
-          value: preferences.menuFontSize,
-          min: AppDefaults.menuFontSizeMin,
-          max: AppDefaults.menuFontSizeMax,
-          onChanged: (value) {
-            unawaited(controller.setMenuFontSize(value));
-          },
-        ),
-        const AppSettingsDivider(),
-        _FontSizeRow(
-          key: const Key('appearance-editorFontSizeRow'),
-          fieldKey: const Key('appearance-editorFontSize'),
-          title: l10n.appearanceEditorFontSize,
-          subtitle: l10n.appearanceEditorFontSizeHelper,
-          value: preferences.editorFontSize,
-          min: AppDefaults.editorFontSizeMin,
-          max: AppDefaults.editorFontSizeMax,
-          onChanged: (value) {
-            unawaited(controller.setEditorFontSize(value));
-          },
-        ),
-        const AppSettingsDivider(),
-        AppSettingsRow(
-          leading: const AppSettingsRowIcon(icon: Icons.restart_alt_rounded),
-          title: l10n.appearanceReset,
-          trailing: OutlinedButton(
-            key: const Key('appearance-reset'),
-            onPressed: () async {
-              await controller.reset();
-              if (!context.mounted) return;
-              showAppToast(context, l10n.appearanceResetDone);
-            },
-            child: Text(l10n.appearanceReset),
+          _FontSizeRow(
+            key: const Key('appearance-menuFontSizeRow'),
+            sliderKey: const Key('appearance-menuFontSize'),
+            title: l10n.appearanceMenuFontSize,
+            subtitle: l10n.appearanceMenuFontSizeHelper,
+            sample: l10n.appearanceMenuFontSample,
+            // What ordinary text of the menus gets at the size that is shown.
+            sampleSizeOf: (size) =>
+                body.fontSize! /
+                AppTextStyles.scaleOf(context) *
+                size /
+                AppTextStyles.defaultMenuFontSize,
+            value: preferences.menuFontSize,
+            min: AppDefaults.menuFontSizeMin,
+            max: AppDefaults.menuFontSizeMax,
+            // This size changes the whole page, the slider too.
+            isLate: true,
+            onChanged: (size) => unawaited(controller.setMenuFontSize(size)),
           ),
-        ),
-      ],
+          _FontSizeRow(
+            key: const Key('appearance-editorFontSizeRow'),
+            sliderKey: const Key('appearance-editorFontSize'),
+            title: l10n.appearanceEditorFontSize,
+            subtitle: l10n.appearanceEditorFontSizeHelper,
+            sample: l10n.appearanceEditorFontSample,
+            sampleSizeOf: (size) => size,
+            value: preferences.editorFontSize,
+            min: AppDefaults.editorFontSizeMin,
+            max: AppDefaults.editorFontSizeMax,
+            onChanged: (size) => unawaited(controller.setEditorFontSize(size)),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton(
+                key: const Key('appearance-reset'),
+                onPressed: () => unawaited(_reset(context, controller)),
+                child: AppButtonLabel(
+                  icon: AppIcons.undo,
+                  text: l10n.appearanceReset,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _FontSizeRow extends StatefulWidget {
+/// A text size with its slider and a line of text in that size.
+class _FontSizeRow extends StatelessWidget {
   const _FontSizeRow({
-    required this.fieldKey,
+    required this.sliderKey,
     required this.title,
     required this.subtitle,
+    required this.sample,
+    required this.sampleSizeOf,
     required this.value,
     required this.min,
     required this.max,
     required this.onChanged,
     super.key,
+    this.isLate = false,
   });
 
-  final Key fieldKey;
+  final Key sliderKey;
   final String title;
   final String subtitle;
+  final String sample;
+
+  /// Font size of the sample for a value of the slider.
+  final double Function(double value) sampleSizeOf;
   final double value;
   final double min;
   final double max;
   final ValueChanged<double> onChanged;
-
-  @override
-  State<_FontSizeRow> createState() => _FontSizeRowState();
-}
-
-class _FontSizeRowState extends State<_FontSizeRow> {
-  late final TextEditingController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(text: widget.value.toStringAsFixed(0));
-  }
-
-  @override
-  void didUpdateWidget(_FontSizeRow oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final text = widget.value.toStringAsFixed(0);
-    if (_controller.text != text) {
-      _controller.text = text;
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  final bool isLate;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final unit = AppLocalizations.of(context)!.pixelsUnit;
+    final isMirrored = Directionality.of(context) == TextDirection.rtl;
     return AppSettingsRow(
-      leading: const AppSettingsRowIcon(icon: Icons.format_size_rounded),
-      title: widget.title,
-      subtitle: widget.subtitle,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 76,
-            child: TextField(
-              key: widget.fieldKey,
-              controller: _controller,
-              textAlign: TextAlign.center,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              onSubmitted: _submit,
-              decoration: const InputDecoration(isDense: true),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.xs),
-          Text(l10n.pixelsUnit),
-        ],
+      title: title,
+      subtitle: subtitle,
+      isWide: true,
+      trailing: AppWaveSlider(
+        key: sliderKey,
+        value: value,
+        min: min,
+        max: max,
+        isLate: isLate,
+        semanticLabel: title,
+        format: (size) {
+          final text = '${size.toStringAsFixed(0)} $unit';
+          // The number stands before its unit in Arabic, too.
+          return isMirrored ? Bidi.enforceLtrInText(text) : text;
+        },
+        sampleBuilder: (context, shown) => Text(
+          sample,
+          style: AppTextStyles.bodyOf(
+            context,
+          ).copyWith(fontSize: sampleSizeOf(shown)),
+        ),
+        onChanged: onChanged,
       ),
     );
-  }
-
-  void _submit(String rawValue) {
-    final parsed = double.tryParse(rawValue) ?? widget.value;
-    if (parsed < widget.min) {
-      widget.onChanged(widget.min);
-      return;
-    }
-    if (parsed > widget.max) {
-      widget.onChanged(widget.max);
-      return;
-    }
-    widget.onChanged(parsed);
   }
 }
