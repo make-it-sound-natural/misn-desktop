@@ -37,6 +37,9 @@ void main() {
           expect(text, text.trim(), reason: key);
           expect(text, isNot(contains('  ')), reason: key);
           expect(text, isNot(matches(r' [,،、，。](\s|$)')), reason: key);
+          // French and German put a no-break space here, or the mark could
+          // stand alone on the next line.
+          expect(text, isNot(matches(' [:;?!»…]|« ')), reason: key);
         });
       });
     });

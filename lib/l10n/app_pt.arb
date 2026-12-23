@@ -73,7 +73,7 @@
   "shortcutReleaseKeys": "Solte as teclas quando terminar",
   "shortcutRecorded": "Registrado",
   "shortcutMustIncludeModifier": "Deve incluir ⌘ Cmd ou ⌃ Control",
-  "shortcutConflictsWith": "Conflito com {name}",
+  "shortcutConflictsWith": "Conflito com “{name}”",
   "systemShortcutCopy": "Copiar",
   "systemShortcutPaste": "Colar",
   "systemShortcutCut": "Cortar",
