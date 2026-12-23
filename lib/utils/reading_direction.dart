@@ -9,3 +9,9 @@ import 'package:intl/intl.dart' show Bidi;
 /// on the way from one to the other.
 TextDirection readingDirectionOf(String text) =>
     Bidi.detectRtlDirectionality(text) ? TextDirection.rtl : TextDirection.ltr;
+
+/// The [text] with invisible marks around it, for a line in another language.
+///
+/// Without them a sign at the start or the end of a Latin name, such as the @
+/// of `@cf/llama`, stands at the wrong end in a right-to-left line.
+String isolated(String text) => '\u2068$text\u2069';
