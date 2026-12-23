@@ -11,7 +11,7 @@ import 'package:make_it_sound_natural/services/update_service.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
-import 'package:make_it_sound_natural/widgets/app_section_page.dart';
+import 'package:make_it_sound_natural/widgets/app_settings_page.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

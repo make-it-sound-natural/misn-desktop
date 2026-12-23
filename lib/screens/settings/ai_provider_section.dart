@@ -24,15 +24,16 @@ import 'package:make_it_sound_natural/widgets/app_settings_rows.dart';
 /// providers with their keys and models.
 ///
 /// The user selects only a model. Its provider comes with it.
-class ApiProviderSection extends StatefulWidget {
-  /// Creates the AI provider settings section.
-  const ApiProviderSection({super.key});
+class AiProviderSettingsSection extends StatefulWidget {
+  /// Creates the page.
+  const AiProviderSettingsSection({super.key});
 
   @override
-  State<ApiProviderSection> createState() => _ApiProviderSectionState();
+  State<AiProviderSettingsSection> createState() =>
+      _AiProviderSettingsSectionState();
 }
 
-class _ApiProviderSectionState extends State<ApiProviderSection> {
+class _AiProviderSettingsSectionState extends State<AiProviderSettingsSection> {
   late final AiProviderSettings _settings;
   late final _actions = AiProviderActions(context, _settings);
 

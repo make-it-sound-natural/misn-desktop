@@ -4,22 +4,22 @@ import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/settings/about_section.dart';
 import 'package:make_it_sound_natural/screens/settings/advanced_section.dart';
-import 'package:make_it_sound_natural/screens/settings/api_provider_section.dart';
+import 'package:make_it_sound_natural/screens/settings/ai_provider_section.dart';
 import 'package:make_it_sound_natural/screens/settings/appearance_section.dart';
 import 'package:make_it_sound_natural/screens/settings/language_section.dart';
 import 'package:make_it_sound_natural/screens/settings/permissions_section.dart';
-import 'package:make_it_sound_natural/screens/settings/preferences_section.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_section_look.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_sidebar.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_status.dart';
 import 'package:make_it_sound_natural/screens/settings/shortcuts_section.dart';
 import 'package:make_it_sound_natural/screens/settings/updates_section.dart';
+import 'package:make_it_sound_natural/screens/settings/writing_section.dart';
 import 'package:make_it_sound_natural/services/update_service.dart';
 import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
-import 'package:make_it_sound_natural/widgets/app_section_page.dart';
+import 'package:make_it_sound_natural/widgets/app_settings_page.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 
 /// The settings: the list of sections on the left, one scrolling page on the
@@ -111,9 +111,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   static Widget _contentOf(SettingsSectionId section) => switch (section) {
-    SettingsSectionId.aiProvider => const ApiProviderSection(),
+    SettingsSectionId.aiProvider => const AiProviderSettingsSection(),
     SettingsSectionId.appearance => const AppearanceSettingsSection(),
-    SettingsSectionId.writing => const PreferencesSettingsSection(),
+    SettingsSectionId.writing => const WritingSettingsSection(),
     SettingsSectionId.language => const LanguageSettingsSection(),
     SettingsSectionId.shortcuts => const ShortcutsSettingsSection(),
     SettingsSectionId.permissions => const PermissionsSettingsSection(),

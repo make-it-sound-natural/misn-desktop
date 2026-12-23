@@ -5,8 +5,8 @@ import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
-import 'package:make_it_sound_natural/screens/settings/preferences_section.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
+import 'package:make_it_sound_natural/screens/settings/writing_section.dart';
 import 'package:make_it_sound_natural/widgets/app_note.dart';
 import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
 import 'package:make_it_sound_natural/widgets/app_tone_picker.dart';
@@ -199,7 +199,7 @@ void main() {
 
       await pumpControl(
         tester,
-        const SingleChildScrollView(child: PreferencesSettingsSection()),
+        const SingleChildScrollView(child: WritingSettingsSection()),
       );
       await tester.pump();
 

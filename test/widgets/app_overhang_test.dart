@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/widgets/app_overhang.dart';
-import 'package:make_it_sound_natural/widgets/app_section_page.dart';
+import 'package:make_it_sound_natural/widgets/app_settings_page.dart';
 
 import 'control_harness.dart';
 

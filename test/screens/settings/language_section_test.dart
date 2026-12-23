@@ -8,7 +8,7 @@ import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
 import 'package:make_it_sound_natural/services/target_profile_service.dart';
-import 'package:make_it_sound_natural/widgets/app_section_page.dart';
+import 'package:make_it_sound_natural/widgets/app_settings_page.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:make_it_sound_natural/widgets/target_profile_row.dart';
 
