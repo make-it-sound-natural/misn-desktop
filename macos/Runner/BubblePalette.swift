@@ -15,16 +15,30 @@ struct BubblePalette {
         let line: NSColor
     }
 
+    /// The soft shadow that lifts the bubble off the other app.
+    struct Shadow {
+        let color: NSColor
+        let opacity: Float
+        /// The softness of its edge.
+        let radius: CGFloat
+        /// How far it lies below the bubble.
+        let drop: CGFloat
+    }
+
     let ground: NSColor
     let ink: NSColor
     let dim: NSColor
     /// The mark of a stopped run.
     let stopped: NSColor
-    /// The mark of a failed run.
-    let failed: NSColor
     /// The six arcs of the ring, clockwise from the right.
     let ring: [NSColor]
+    /// The hairline around the bubble.
+    let rim: NSColor
+    let shadow: Shadow
     private let hues: [StyleTone: Hue]
+
+    /// The mark of a failed run is red like the ring.
+    var failed: NSColor { ring[0] }
 
     func hue(_ tone: StyleTone) -> Hue {
         hues[tone] ?? Hue(ink: ink, solid: ink, onSolid: ground, line: ink)
@@ -39,8 +53,9 @@ struct BubblePalette {
         ink: .hex(0x1B1D20),
         dim: .hex(0x5F6368),
         stopped: .hex(0x878C92),
-        failed: .hex(0xD32F2F),
         ring: [0xE53935, 0xFB8C00, 0x43A047, 0x1E88E5, 0x8E24AA, 0xD81B60].map(NSColor.hex),
+        rim: .hex(0x14181E).withAlphaComponent(0.16),
+        shadow: Shadow(color: .hex(0x14181E), opacity: 0.22, radius: 22, drop: 14),
         hues: [
             .balanced: Hue(0x0B5CA8, solid: 0x1565C0, onSolid: 0xFFFFFF, line: 0x1565C0),
             .casual: Hue(0x8A4600, solid: 0xFB8C00, onSolid: 0x2B1600, line: 0xFB8C00),
@@ -54,8 +69,9 @@ struct BubblePalette {
         ink: .hex(0xF1F2F4),
         dim: .hex(0xA8ADB4),
         stopped: .hex(0x90959D),
-        failed: .hex(0xEF5350),
         ring: [0xEF5350, 0xFFA726, 0x66BB6A, 0x42A5F5, 0xBA68C8, 0xEC407A].map(NSColor.hex),
+        rim: .hex(0xFFFFFF).withAlphaComponent(0.14),
+        shadow: Shadow(color: .hex(0x000000), opacity: 0.55, radius: 24, drop: 16),
         hues: [
             .balanced: Hue(0x8CC8FF, solid: 0x1E6FC4, onSolid: 0xFFFFFF, line: 0x42A5F5),
             .casual: Hue(0xFFC27A, solid: 0xD97706, onSolid: 0x1C0E00, line: 0xFFA726),

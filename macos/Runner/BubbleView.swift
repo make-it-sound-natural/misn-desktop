@@ -11,9 +11,10 @@ final class BubbleView: NSView {
     /// Room for the pill on each side of the disc.
     static let reach: CGFloat = 480
     /// Room for the shadow above and below.
-    static let margin: CGFloat = 60
+    static let margin: CGFloat = 72
     static let size = NSSize(width: disc + 2 * reach, height: disc + 2 * margin)
     private static let markInset: CGFloat = 4
+    private static let rimWidth: CGFloat = 0.5
 
     /// Clips the words while the pill opens.
     let pill = HoverView()
@@ -25,6 +26,8 @@ final class BubbleView: NSView {
     private let mark: MarkView
     private let body = NSView()
     private let shade = NSView()
+    /// Looks out from behind the pill by a hairline.
+    private let rim = NSView()
     private var words: NSView?
     private var opensLeft = false
     private var motion = PillMotion()
@@ -39,12 +42,13 @@ final class BubbleView: NSView {
             view.frame = bounds
             view.wantsLayer = true
         }
+        rim.wantsLayer = true
+        rim.layer?.cornerRadius = Self.disc / 2 + Self.rimWidth
         pill.wantsLayer = true
         pill.layer?.cornerRadius = Self.disc / 2
         pill.layer?.masksToBounds = true
         addSubview(body)
-        body.addSubview(shade)
-        body.addSubview(pill)
+        for view in [shade, rim, pill] { body.addSubview(view) }
         pill.addSubview(mark)
         clock.step = { [weak self] seconds in self?.advance(seconds) ?? false }
         layOut()
@@ -65,16 +69,24 @@ final class BubbleView: NSView {
 
     func setGround(_ palette: BubblePalette) {
         pill.layer?.backgroundColor = palette.ground.cgColor
-        pill.layer?.borderWidth = 0.5
-        pill.layer?.borderColor = palette.ink.withAlphaComponent(0.15).cgColor
-        shade.layer?.shadowColor = NSColor.black.cgColor
-        shade.layer?.shadowOpacity = 0.26
-        shade.layer?.shadowRadius = 14
-        shade.layer?.shadowOffset = CGSize(width: 0, height: -8)
+        rim.layer?.backgroundColor = palette.rim.cgColor
+        let shadow = palette.shadow
+        shade.layer?.shadowColor = shadow.color.cgColor
+        shade.layer?.shadowOpacity = shadow.opacity
+        shade.layer?.shadowRadius = shadow.radius
+        shade.layer?.shadowOffset = CGSize(width: 0, height: -shadow.drop)
     }
 
     func show(_ pose: MarkPose, colors: MarkView.Colors, animated: Bool) {
+        let wasSuccess = mark.pose == .success
         mark.show(pose, colors: colors, animated: animated)
+        guard animated else { return }
+        switch pose {
+        case .success where wasSuccess: nudgeMark()
+        case .success: bump()
+        case .error: shake()
+        case .running, .cancelled: break
+        }
     }
 
     /// Unfolds with some words beside the mark.
@@ -98,35 +110,36 @@ final class BubbleView: NSView {
         layOut()
     }
 
-    /// The bubble grows a little for a moment: something has arrived.
-    func bump() {
-        let grown = CATransform3DMakeScale(1.08, 1.08, 1)
-        animate([CATransform3DIdentity, aroundDisc(grown), CATransform3DIdentity])
+    // MARK: - Short movements
+
+    /// The bubble grows for a moment: the text has arrived.
+    private func bump() {
+        let animation = Self.keyframes([1, 1.14, 1].map { body.scaled($0) })
+        animation.keyTimes = [0, 0.4, 1]
+        let slows = CAMediaTimingFunction(name: .easeOut)
+        animation.timingFunctions = [slows, slows]
+        body.play(animation, after: 0.1)
+    }
+
+    /// The mark alone grows for a moment: another style has taken the place.
+    private func nudgeMark() {
+        let animation = Self.keyframes([1, 1.1, 1].map { mark.scaled($0) })
+        animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        mark.play(animation)
     }
 
     /// The bubble shakes its head: something has failed.
-    func shake() {
-        animate([0, -5, 4, -2, 0].map { CATransform3DMakeTranslation($0, 0, 0) })
+    private func shake() {
+        body.play(Self.keyframes([0, -4, 4, -4, 4, 0].map {
+            CATransform3DMakeTranslation($0, 0, 0)
+        }), after: 0.04)
     }
 
-    private func animate(_ steps: [CATransform3D]) {
+    private static func keyframes(_ steps: [CATransform3D]) -> CAKeyframeAnimation {
         let animation = CAKeyframeAnimation(keyPath: "transform")
         animation.values = steps.map { NSValue(caTransform3D: $0) }
         animation.duration = 0.24
-        animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        body.layer?.add(animation, forKey: "body")
-    }
-
-    /// The same transform with its centre in the middle of the disc.
-    private func aroundDisc(_ transform: CATransform3D) -> CATransform3D {
-        let anchor = body.layer?.anchorPoint ?? .zero
-        let left = bounds.midX - anchor.x * bounds.width
-        let low = bounds.midY - anchor.y * bounds.height
-        let back = CATransform3DConcat(
-            CATransform3DMakeTranslation(-left, -low, 0),
-            transform
-        )
-        return CATransform3DConcat(back, CATransform3DMakeTranslation(left, low, 0))
+        return animation
     }
 
     // MARK: - Unfolding
@@ -152,6 +165,7 @@ final class BubbleView: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         pill.frame = NSRect(x: left, y: Self.margin, width: width, height: Self.disc)
+        rim.frame = pill.frame.insetBy(dx: -Self.rimWidth, dy: -Self.rimWidth)
         mark.frame.origin.x = Self.markInset + (opensLeft ? width - Self.disc : 0)
         words?.frame.origin.x = opensLeft ? width - Self.disc - room : Self.disc
         words?.alphaValue = motion.words
@@ -162,6 +176,24 @@ final class BubbleView: NSView {
             transform: nil
         )
         CATransaction.commit()
+    }
+}
+
+private extension NSView {
+    /// Grown around its middle. AppKit puts the anchor of a layer into a corner.
+    func scaled(_ scale: CGFloat) -> CATransform3D {
+        let anchor = layer?.anchorPoint ?? .zero
+        let left = (0.5 - anchor.x) * bounds.width
+        let low = (0.5 - anchor.y) * bounds.height
+        let back = CATransform3DMakeTranslation(-left, -low, 0)
+        let grown = CATransform3DConcat(back, CATransform3DMakeScale(scale, scale, 1))
+        return CATransform3DConcat(grown, CATransform3DMakeTranslation(left, low, 0))
+    }
+
+    func play(_ animation: CAAnimation, after delay: TimeInterval = 0) {
+        guard let layer else { return }
+        animation.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil) + delay
+        layer.add(animation, forKey: "movement")
     }
 }
 

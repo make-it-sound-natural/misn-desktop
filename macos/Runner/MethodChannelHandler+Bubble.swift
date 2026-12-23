@@ -14,6 +14,7 @@ extension MethodChannelHandler {
             return
         }
         bubbleTexts = BubbleTexts(values)
+        StatusBubble.shared.texts = bubbleTexts
         result(nil)
     }
 

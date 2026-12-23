@@ -38,7 +38,5 @@ extension StatusBubble {
     }
 
     /// Whether the user has asked macOS for less movement.
-    var isCalm: Bool {
-        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-    }
+    var isCalm: Bool { ReduceMotionObserver.isReduced }
 }

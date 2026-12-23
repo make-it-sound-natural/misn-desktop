@@ -42,6 +42,32 @@ class FlutterMessageSender {
         }
     }
 
+    /// A shortcut has brought no text.
+    func sendRewriteFailed(_ failure: RewriteFailure) {
+        DispatchQueue.main.async {
+            self.channel.invokeMethod(
+                "onRewriteFailed", arguments: failure.arguments
+            )
+        }
+    }
+
+    /// A run of the shortcut is over and has brought no text. The reason of a
+    /// failure follows when the window comes to the front.
+    func sendRewriteStopped() {
+        DispatchQueue.main.async {
+            self.channel.invokeMethod("onRewriteStopped", arguments: nil)
+        }
+    }
+
+    /// The model got no screenshot, but the rewrite has worked without it.
+    func sendScreenshotSkipped(_ warning: ScreenshotCaptureWarning) {
+        DispatchQueue.main.async {
+            self.channel.invokeMethod(
+                "onScreenshotSkipped", arguments: warning.rawValue
+            )
+        }
+    }
+
     func sendSuccess() {
         DispatchQueue.main.async {
             self.channel.invokeMethod("onSuccess", arguments: nil)
@@ -81,6 +107,15 @@ class FlutterMessageSender {
         let args: [String: Any] = ["model": model, "seconds": seconds]
         DispatchQueue.main.async {
             self.channel.invokeMethod("onTimingData", arguments: args)
+        }
+    }
+
+    /// The user has turned "Reduce motion" of macOS on or off.
+    func sendReduceMotion(_ isReduced: Bool) {
+        DispatchQueue.main.async {
+            self.channel.invokeMethod(
+                "onReduceMotionChanged", arguments: isReduced
+            )
         }
     }
 }

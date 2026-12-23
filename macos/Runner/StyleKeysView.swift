@@ -51,13 +51,15 @@ final class StyleKeysView: NSView {
     func select(_ tone: StyleTone, animated: Bool) {
         current = tone
         hovered = nil
+        for key in keys { key.isCurrent = key.tone == tone }
         settle(animated: animated)
     }
 
     private func addKey(_ tone: StyleTone) {
-        let key = StyleKeyButton(tone: tone, hue: palette.hue(tone), font: metrics.digitFont)
+        let key = StyleKeyButton(tone: tone, palette: palette, font: metrics.digitFont)
         key.frame = keyFrame(at: Double(tone.digit - 1))
         key.setAccessibilityLabel(names[tone] ?? tone.rawValue)
+        key.isCurrent = tone == current
         key.onPress = { [weak self] in self?.onPick(tone) }
         key.onHover = { [weak self] isOver in self?.hover(tone, isOver) }
         keys.append(key)
@@ -70,7 +72,7 @@ final class StyleKeysView: NSView {
         } else if hovered == tone {
             hovered = nil
         }
-        settle(animated: true)
+        settle(animated: !ReduceMotionObserver.isReduced)
     }
 
     private func settle(animated: Bool) {
@@ -119,17 +121,15 @@ final class StyleKeysView: NSView {
         for (tone, share) in visible where share > 0 {
             let color = palette.hue(tone).ink.withAlphaComponent(CGFloat(share))
             let text = Metrics.text(names[tone] ?? "", metrics.nameFont, color)
-            let size = text.size()
             let edge = Metrics.innerPadding
-            let left = isMirrored ? bounds.width - edge - size.width : edge
-            text.draw(at: NSPoint(x: left, y: (Metrics.height - size.height) / 2))
+            let left = isMirrored ? bounds.width - edge - text.size().width : edge
+            text.draw(from: left, inMiddleOf: Metrics.height)
         }
         let option = Metrics.text("⌥", metrics.nameFont, palette.dim)
-        let size = option.size()
-        option.draw(at: NSPoint(
-            x: optionLeft + (Metrics.optionWidth - size.width) / 2,
-            y: (Metrics.height - size.height) / 2
-        ))
+        option.draw(
+            from: optionLeft + (Metrics.optionWidth - option.size().width) / 2,
+            inMiddleOf: Metrics.height
+        )
 
         let around = keyFrame(at: frameAt).insetBy(dx: -3, dy: -3)
         let frame = NSBezierPath(roundedRect: around, xRadius: 11, yRadius: 11)

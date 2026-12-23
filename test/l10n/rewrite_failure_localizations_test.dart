@@ -1,0 +1,60 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/l10n/rewrite_failure_localizations.dart';
+import 'package:make_it_sound_natural/models/rewrite_failure.dart';
+import 'package:make_it_sound_natural/models/screenshot_skip_reason.dart';
+
+void main() {
+  final russian = lookupAppLocalizations(const Locale('ru'));
+
+  test('a known reason is told in the language of the app', () {
+    const failure = RewriteFailure(
+      reason: RewriteFailureReason.offline,
+      message: 'NSURLErrorDomain -1009',
+    );
+
+    expect(
+      russian.errorLabel(russian.rewriteFailureText(failure)),
+      'Ошибка: нет подключения к интернету',
+    );
+  });
+
+  test('a provider speaks for itself when only it knows the reason', () {
+    const told = RewriteFailure(
+      reason: RewriteFailureReason.other,
+      message: 'This model is retired.',
+    );
+    const silent = RewriteFailure(
+      reason: RewriteFailureReason.other,
+      message: ' ',
+    );
+
+    expect(russian.rewriteFailureText(told), 'This model is retired.');
+    expect(
+      russian.rewriteFailureText(silent),
+      'запрос не удался, попробуйте ещё раз',
+    );
+  });
+
+  test('no two reasons sound the same, in any language', () {
+    for (final locale in AppLocalizations.supportedLocales) {
+      final l10n = lookupAppLocalizations(locale);
+      final texts = {
+        for (final reason in RewriteFailureReason.values)
+          l10n.rewriteFailureText(RewriteFailure(reason: reason)),
+        for (final reason in ScreenshotSkipReason.values)
+          l10n.screenshotSkippedText(reason),
+      };
+
+      expect(
+        texts,
+        hasLength(
+          RewriteFailureReason.values.length +
+              ScreenshotSkipReason.values.length,
+        ),
+        reason: '$locale',
+      );
+    }
+  });
+}
