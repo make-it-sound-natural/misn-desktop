@@ -25,6 +25,7 @@ void main() {
     select: setup.select,
     recheck: setup.recheck,
     openSettings: setup.openSettings,
+    onSaved: () {},
     onSaveFailed: () => failures++,
   );
 

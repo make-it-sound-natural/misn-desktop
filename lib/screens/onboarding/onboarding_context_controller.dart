@@ -25,6 +25,7 @@ class OnboardingContextController extends ChangeNotifier {
     required ScreenshotContextPermissionAction select,
     required ScreenshotContextPermissionAction recheck,
     required ScreenshotContextPermissionAction openSettings,
+    required VoidCallback onSaved,
     required VoidCallback onSaveFailed,
   }) : _savedContext = savedContext,
        _hasNearbyText = savedContext == AccessibilityContextMode.fieldAndNearby,
@@ -34,12 +35,14 @@ class OnboardingContextController extends ChangeNotifier {
        _select = select,
        _recheck = recheck,
        _openSettings = openSettings,
+       _onSaved = onSaved,
        _onSaveFailed = onSaveFailed;
 
   final Future<void> Function(AccessibilityContextMode mode) _saveContext;
   final ScreenshotContextPermissionAction _select;
   final ScreenshotContextPermissionAction _recheck;
   final ScreenshotContextPermissionAction _openSettings;
+  final VoidCallback _onSaved;
   final VoidCallback _onSaveFailed;
   final Logger _log = getLogger('OnboardingScreen');
 
@@ -140,10 +143,10 @@ class OnboardingContextController extends ChangeNotifier {
         : _savedContext == AccessibilityContextMode.fieldAndNearby
         ? AccessibilityContextMode.field
         : _savedContext;
-    if (mode == _savedContext) return;
     try {
-      await _saveContext(mode);
+      if (mode != _savedContext) await _saveContext(mode);
       _savedContext = mode;
+      if (!_isDisposed) _onSaved();
     } on Exception catch (error) {
       _log.warning('App context could not be saved', error);
       if (!_isDisposed) _onSaveFailed();

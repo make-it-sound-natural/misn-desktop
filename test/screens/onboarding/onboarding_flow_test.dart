@@ -329,6 +329,33 @@ void main() {
     expect(message.bottom, lessThan(720));
   });
 
+  for (final (what, isTakenBack) in [
+    ('the next try is saved', false),
+    ('the choice is taken back', true),
+  ]) {
+    testWidgets('takes that message back when $what', (tester) async {
+      addTearDown(dismissAppToast);
+      await pumpOnboarding(
+        tester,
+        setup,
+        step: OnboardingStep.screenshotContext,
+      );
+      await click(tester, 'nearby-text-switch');
+      await click(tester, 'screenshot-mode-application');
+      setup.error = PlatformException(code: 'broken');
+      await click(tester, 'continue');
+      expect(steps(), isEmpty, reason: 'Screen Recording is missing');
+      expect(appToastMessage.value, startsWith('Could not save App context.'));
+
+      setup.error = null;
+      if (isTakenBack) await click(tester, 'nearby-text-switch');
+      await click(tester, 'continue');
+
+      expect(steps(), [OnboardingStep.done]);
+      expect(appToastMessage.value, isNull);
+    });
+  }
+
   testWidgets('goes through all steps when nothing works', (tester) async {
     addTearDown(dismissAppToast);
     setup.error = PlatformException(code: 'broken');
