@@ -4,6 +4,7 @@ import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/l10n/target_profile_localizations.dart';
 import 'package:make_it_sound_natural/models/target_profile.dart';
 import 'package:make_it_sound_natural/services/target_profile_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   const builtInProfiles = TargetProfileService.builtInProfiles;
@@ -42,6 +43,26 @@ void main() {
       };
       expect(names, hasLength(builtInProfiles.length), reason: '$locale');
       expect(names, isNot(contains(null)), reason: '$locale');
+    }
+  });
+
+  test('every language finds a profile by either name', () async {
+    SharedPreferences.setMockInitialValues({});
+    final service = TargetProfileService();
+    for (final locale in AppLocalizations.supportedLocales) {
+      final l10n = lookupAppLocalizations(locale);
+      for (final profile in builtInProfiles) {
+        for (final name in [
+          profile.name,
+          ?l10n.targetProfileLocalName(profile),
+        ]) {
+          final found = await service.searchProfiles(
+            name.toUpperCase(),
+            localNameOf: l10n.targetProfileLocalName,
+          );
+          expect(found, contains(profile), reason: '$locale: $name');
+        }
+      }
     }
   });
 

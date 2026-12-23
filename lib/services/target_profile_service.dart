@@ -8,7 +8,8 @@ class TargetProfileValidationException implements Exception {
   /// Creates a target profile validation exception.
   const TargetProfileValidationException(this.message);
 
-  /// User-readable validation message.
+  /// What is wrong, in English and for developers. The editor of the profile
+  /// checks the same before and says it in the language of the app.
   final String message;
 
   @override
@@ -208,14 +209,27 @@ class TargetProfileService {
   }
 
   /// Searches profiles by visible name.
-  Future<List<TargetProfile>> searchProfiles(String query) async {
+  ///
+  /// [localNameOf] gives another name under which a profile is found: what the
+  /// language of the app calls it.
+  Future<List<TargetProfile>> searchProfiles(
+    String query, {
+    String? Function(TargetProfile profile)? localNameOf,
+  }) async {
     final normalized = query.trim().toLowerCase();
-    final profiles = await getAllProfiles();
-    if (normalized.isEmpty) return profiles;
-    return profiles
-        .where((profile) => profile.name.toLowerCase().contains(normalized))
-        .toList();
+    bool matches(String? name) =>
+        name != null && name.toLowerCase().contains(normalized);
+    return [
+      for (final profile in await getAllProfiles())
+        if (matches(profile.name) || matches(localNameOf?.call(profile)))
+          profile,
+    ];
   }
+
+  /// Whether two names are the same for the user. No two profiles may have the
+  /// same one.
+  static bool isSameName(String one, String other) =>
+      one.trim().toLowerCase() == other.trim().toLowerCase();
 
   /// Selects a profile and marks initial selection complete.
   Future<TargetProfile> selectProfile(String id) async {
@@ -341,9 +355,7 @@ class TargetProfileService {
 
     final profiles = await getAllProfiles();
     final duplicate = profiles.any(
-      (profile) =>
-          profile.id != currentId &&
-          profile.name.trim().toLowerCase() == name.toLowerCase(),
+      (profile) => profile.id != currentId && isSameName(profile.name, name),
     );
     if (duplicate) {
       throw const TargetProfileValidationException(
