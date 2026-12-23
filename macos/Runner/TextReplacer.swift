@@ -20,28 +20,47 @@ class TextReplacer {
     /// application on screen: a wrong `true` here destroys the user's text.
     typealias PasteVerifier = (String, NSRunningApplication) -> Bool
 
+    /// Tells what has become of our paste while the app is still behind our
+    /// window.
+    typealias PasteLook = (String, NSRunningApplication) -> PasteState
+
+    /// Brings the app to the front.
+    typealias Activator = (NSRunningApplication) -> Void
+
     /// Performs the undo-and-paste keystrokes.
     typealias Replacer = (String) -> Void
 
     private let verifyPaste: PasteVerifier
     private let performReplacementImpl: Replacer?
+    private let lookAtPaste: PasteLook
+    private let activate: Activator
     private let exchange = PasteExchange()
 
-    /// Counts the replacements. Only the newest one may send keys. Owned by the
-    /// main queue.
+    /// Counts the replacements. Only the newest one may bring an app to the
+    /// front and send keys. Owned by the main queue.
     private var newest = 0
 
     /// - Parameters:
     ///   - verifyPaste: defaults to the real Accessibility check.
     ///   - performReplacement: defaults to the real keystroke simulation.
+    ///   - lookAtPaste: defaults to a short Accessibility check.
+    ///   - activate: defaults to the real switch to the other app.
     init(
         verifyPaste: @escaping PasteVerifier = {
             AccessibilityHelper.focusedTextEndsWith($0, for: $1)
         },
-        performReplacement: Replacer? = nil
+        performReplacement: Replacer? = nil,
+        lookAtPaste: @escaping PasteLook = {
+            AccessibilityHelper.pasteState(of: $0, inAppBehind: $1)
+        },
+        activate: @escaping Activator = {
+            $0.activate(options: .activateIgnoringOtherApps)
+        }
     ) {
         self.verifyPaste = verifyPaste
         self.performReplacementImpl = performReplacement
+        self.lookAtPaste = lookAtPaste
+        self.activate = activate
     }
 
     /// Replaces this app's own previous paste in the app it came from. Call it
@@ -50,7 +69,8 @@ class TextReplacer {
     /// The undo keystroke is only safe while the text we pasted is still the
     /// last thing before the caret. If the user has typed, deleted, or moved
     /// focus since, the undo would destroy their work, so the replacement is
-    /// abandoned instead and the caller falls back to the clipboard.
+    /// abandoned instead and the caller falls back to the clipboard. When that
+    /// can be seen while the app is still behind our window, it stays there.
     /// - Returns: whether the replacement was performed, via [completion].
     func replaceTextInOriginalApp(
         _ text: String,
@@ -87,17 +107,20 @@ class TextReplacer {
                 return
             }
 
-            if source == .window {
-                self.appLog.log("Activating app: \(bundleId)")
-                app.activate(options: .activateIgnoringOtherApps)
-            }
-
             // The verification makes blocking AX calls into another process,
             // which can stall for as long as that process is busy. Keep it
             // off the main thread — that is the same thread servicing the
             // method channel this call is replying to.
             DispatchQueue.global(qos: .userInitiated).async {
-                if source == .window { self.waitUntilInFront(app) }
+                guard source == .bubble
+                    || self.bringToFront(app, with: pasted, number) else {
+                    finish(
+                        false,
+                        "Skipped: \(bundleId) stays behind, our paste has been "
+                            + "changed or a new run has begun"
+                    )
+                    return
+                }
                 self.waitForOptionKey()
                 guard self.verifyPaste(pasted, app) else {
                     finish(
@@ -138,12 +161,26 @@ class TextReplacer {
 
     /// An app needs a moment until it is in front and has given the focus to
     /// its text field. macOS can also refuse to bring it forward.
-    private func waitUntilInFront(_ app: NSRunningApplication) {
+    /// - Returns: false when we have left the app behind: our paste has been
+    ///   changed there, or a new run works with what is in front now.
+    private func bringToFront(
+        _ app: NSRunningApplication,
+        with pasted: String,
+        _ number: Int
+    ) -> Bool {
+        guard lookAtPaste(pasted, app) != .changed else { return false }
+        let isNewest = DispatchQueue.main.sync {
+            if number == newest { activate(app) }
+            return number == newest
+        }
+        guard isNewest else { return false }
+        appLog.log("Activating app: \(app.bundleIdentifier ?? "unknown")")
         for _ in 0..<50 {
             if DispatchQueue.main.sync(execute: { Self.isInFront(app) }) { break }
             usleep(20_000)
         }
         usleep(100_000)
+        return true
     }
 
     /// Whether the keys that we send go to this app.

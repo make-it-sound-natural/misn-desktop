@@ -1,5 +1,15 @@
 import Cocoa
 
+/// What the focused field of an app tells about our paste.
+enum PasteState {
+    /// Our text still stands right before the caret.
+    case intact
+    /// Something else stands there now.
+    case changed
+    /// The app does not tell what stands there. Some do that only in front.
+    case unknown
+}
+
 /// Verifies that a paste this app performed is still intact.
 extension AccessibilityHelper {
     private static let pasteVerificationLog = AppLog(
@@ -17,57 +27,68 @@ extension AccessibilityHelper {
         _ text: String,
         for app: NSRunningApplication
     ) -> Bool {
-        guard !text.isEmpty else { return false }
-        guard let element = focusedElement(for: app) else {
-            pasteVerificationLog.log("Cannot verify paste: no focused element")
-            return false
+        pasteState(
+            of: text,
+            in: app.processIdentifier,
+            reader: LiveAXElementReader()
+        ) == .intact
+    }
+
+    /// Looks at our paste while the app is still behind our window. An app that
+    /// hangs must not hold up a click of the user for the ~6 s that macOS
+    /// allows for every answer.
+    static func pasteState(
+        of text: String,
+        inAppBehind app: NSRunningApplication
+    ) -> PasteState {
+        pasteState(
+            of: text,
+            in: app.processIdentifier,
+            reader: LiveAXElementReader(),
+            timeout: 0.5
+        )
+    }
+
+    /// Asks the app for its focused field and compares what stands before the
+    /// caret with [text]. Blocks until the app has answered.
+    /// - Parameter timeout: how many seconds the app has for every answer. Nil
+    ///   leaves that to macOS.
+    static func pasteState<Reader: AXElementReading>(
+        of text: String,
+        in processID: pid_t,
+        reader: Reader,
+        timeout: Float? = nil
+    ) -> PasteState {
+        func unknown(_ reason: String) -> PasteState {
+            pasteVerificationLog.log("Cannot verify paste: \(reason)")
+            return .unknown
         }
 
-        var valueRef: CFTypeRef?
-        guard
-            AXUIElementCopyAttributeValue(
-                element,
-                kAXValueAttribute as CFString,
-                &valueRef
-            ) == .success,
-            let value = valueRef as? String
-        else {
-            pasteVerificationLog.log("Cannot verify paste: focused element has no readable value")
-            return false
+        let app = reader.applicationElement(processID: processID)
+        if let timeout { reader.setMessagingTimeout(timeout, for: app) }
+        let focused = reader.element(kAXFocusedUIElementAttribute, of: app)
+        guard let field = try? focused.get() else {
+            return unknown("no focused element")
         }
-
-        var rangeRef: CFTypeRef?
-        guard
-            AXUIElementCopyAttributeValue(
-                element,
-                kAXSelectedTextRangeAttribute as CFString,
-                &rangeRef
-            ) == .success,
-            let rangeValue = rangeRef,
-            CFGetTypeID(rangeValue) == AXValueGetTypeID()
+        if let timeout { reader.setMessagingTimeout(timeout, for: field) }
+        guard let value = try? reader.string(kAXValueAttribute, of: field).get()
         else {
-            pasteVerificationLog.log("Cannot verify paste: no selection range")
-            return false
+            return unknown("focused element has no readable value")
         }
-
-        var range = CFRange(location: 0, length: 0)
-        guard
-            AXValueGetValue(
-                unsafeBitCast(rangeValue, to: AXValue.self),
-                .cfRange,
-                &range
-            )
-        else {
-            pasteVerificationLog.log("Cannot verify paste: unreadable selection range")
-            return false
+        let selection = reader.range(kAXSelectedTextRangeAttribute, of: field)
+        guard let range = try? selection.get() else {
+            return unknown("no selection range")
         }
 
         let caret = range.location + range.length
-        guard Self.suffixMatches(text, in: value, atCaret: caret) else {
-            pasteVerificationLog.log("Cannot verify paste: our text is not at the caret")
-            return false
+        guard caret >= 0, caret <= (value as NSString).length else {
+            return unknown("the caret is outside of the text")
         }
-        return true
+        guard suffixMatches(text, in: value, atCaret: caret) else {
+            pasteVerificationLog.log("Cannot verify paste: our text is not at the caret")
+            return .changed
+        }
+        return .intact
     }
 
     /// Returns whether [pasted] occupies the positions ending at [caret]
@@ -98,23 +119,5 @@ extension AccessibilityHelper {
 
         let range = NSRange(location: caret - length, length: length)
         return haystack.substring(with: range) == pasted
-    }
-
-    private static func focusedElement(
-        for app: NSRunningApplication
-    ) -> AXUIElement? {
-        let appElement = AXUIElementCreateApplication(app.processIdentifier)
-        var focused: CFTypeRef?
-        guard
-            AXUIElementCopyAttributeValue(
-                appElement,
-                kAXFocusedUIElementAttribute as CFString,
-                &focused
-            ) == .success,
-            let element = focused
-        else {
-            return nil
-        }
-        return unsafeBitCast(element, to: AXUIElement.self)
     }
 }

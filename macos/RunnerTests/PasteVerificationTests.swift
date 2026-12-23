@@ -1,3 +1,4 @@
+import ApplicationServices
 import XCTest
 
 @testable import Make_It_Sound_Natural
@@ -65,5 +66,57 @@ final class PasteVerificationTests: XCTestCase {
     func testPastedEmojiIsComparedWhole() {
         XCTAssertTrue(matches("🎉", in: "ok 🎉", atCaret: 5))
         XCTAssertFalse(matches("🎉", in: "ok 🎉!", atCaret: 6))
+    }
+
+    // MARK: - What the focused field tells
+
+    private let reader = FakeAXReader()
+
+    /// Looks for the paste "world" in `field`, which has the focus.
+    private func state(in field: FakeAXNode?, timeout: Float? = nil) -> PasteState {
+        reader.app.elements[kAXFocusedUIElementAttribute] = field
+        return AccessibilityHelper.pasteState(
+            of: "world",
+            in: 1,
+            reader: reader,
+            timeout: timeout
+        )
+    }
+
+    private func field(_ value: String, caret: Int) -> FakeAXNode {
+        .textArea(value, selection: NSRange(location: caret, length: 0))
+    }
+
+    func testAPasteRightBeforeTheCaretIsIntact() {
+        XCTAssertEqual(state(in: field("hello world", caret: 11)), .intact)
+    }
+
+    func testAnotherTextBeforeTheCaretIsAChange() {
+        XCTAssertEqual(state(in: field("hello world!", caret: 12)), .changed)
+        XCTAssertEqual(state(in: field("hello world", caret: 3)), .changed)
+        // The message has been sent.
+        XCTAssertEqual(state(in: field("", caret: 0)), .changed)
+    }
+
+    /// Nobody may take that for a change: in front the app may tell more.
+    func testAFieldThatCannotBeReadIsUnknown() {
+        XCTAssertEqual(state(in: nil), .unknown)
+        for attribute in [kAXValueAttribute, kAXSelectedTextRangeAttribute] {
+            let mute = field("hello world", caret: 11)
+            mute.errors[attribute] = .unavailable
+            XCTAssertEqual(state(in: mute), .unknown, attribute)
+        }
+        for caret in [NSNotFound, -1, 12] {
+            let field = field("hello world", caret: caret)
+            XCTAssertEqual(state(in: field), .unknown, "\(caret)")
+        }
+    }
+
+    func testOnlyTheLookFromBehindIsShort() {
+        _ = state(in: field("hello world", caret: 11))
+        XCTAssertEqual(reader.timeouts, [:])
+
+        _ = state(in: field("hello world", caret: 11), timeout: 0.5)
+        XCTAssertEqual(reader.timeouts, ["app": 0.5, "field": 0.5])
     }
 }

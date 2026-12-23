@@ -166,4 +166,88 @@ final class TextReplacerTests: XCTestCase {
         XCTAssertEqual(outcome.first, false)
         XCTAssertEqual(outcome.sent.filter { $0 == "first" }, [])
     }
+
+    // MARK: - Our window is in front
+
+    /// Takes a style and writes down what happens one after the other.
+    /// - Parameters:
+    ///   - state: what the other app tells of our paste while it is behind.
+    ///   - isIntactInFront: what the full check says then.
+    ///   - isCancelled: whether a new run begins while we look at the app.
+    private func apply(
+        _ state: PasteState,
+        isIntactInFront: Bool = true,
+        isCancelled: Bool = false,
+        source: TextReplacer.Source = .window
+    ) -> (steps: [String], isReplaced: Bool?) {
+        var steps: [String] = []
+        var replacer: TextReplacer?
+        let made = TextReplacer(
+            verifyPaste: { _, _ in
+                steps.append("check")
+                return isIntactInFront
+            },
+            performReplacement: { _ in steps.append("replace") },
+            lookAtPaste: { _, _ in
+                XCTAssertFalse(Thread.isMainThread, "The other app may hang")
+                steps.append("look")
+                if isCancelled { DispatchQueue.main.sync { replacer?.cancel() } }
+                return state
+            },
+            activate: { _ in steps.append("activate") }
+        )
+        replacer = made
+        var isReplaced: Bool?
+        let done = expectation(description: "completion")
+        made.replaceTextInOriginalApp(
+            "replacement",
+            lastActiveAppBundleId: ownBundleId,
+            previouslyPastedText: "hello",
+            source: source
+        ) {
+            isReplaced = $0
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 5)
+        return (steps, isReplaced)
+    }
+
+    func testAChangedPasteLeavesOurWindowInFront() {
+        let outcome = apply(.changed)
+
+        XCTAssertEqual(outcome.steps, ["look"])
+        XCTAssertEqual(outcome.isReplaced, false)
+    }
+
+    /// Only the check in front allows Cmd+Z, whatever the app has told before.
+    func testTheCheckInFrontHasTheLastWord() {
+        for state in [PasteState.intact, .unknown] {
+            for isIntact in [true, false] {
+                let outcome = apply(state, isIntactInFront: isIntact)
+
+                XCTAssertEqual(
+                    outcome.steps,
+                    ["look", "activate", "check"] + (isIntact ? ["replace"] : []),
+                    "\(state)"
+                )
+                XCTAssertEqual(outcome.isReplaced, isIntact, "\(state)")
+            }
+        }
+    }
+
+    /// The new run copies the text of the app that is in front now.
+    func testANewRunKeepsTheOtherAppBehind() {
+        let outcome = apply(.intact, isCancelled: true)
+
+        XCTAssertEqual(outcome.steps, ["look"])
+        XCTAssertEqual(outcome.isReplaced, false)
+    }
+
+    /// The other app is in front then.
+    func testAStyleFromTheBubbleNeedsNoLookFromBehind() {
+        let outcome = apply(.changed, source: .bubble)
+
+        XCTAssertEqual(outcome.steps, ["check", "replace"])
+        XCTAssertEqual(outcome.isReplaced, true)
+    }
 }
