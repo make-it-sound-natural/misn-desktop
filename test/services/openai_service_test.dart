@@ -1,12 +1,95 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
+import 'package:make_it_sound_natural/models/rewrite_failure.dart';
 import 'package:make_it_sound_natural/services/openai_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'native_side_stub.dart';
 
 void main() {
   late OpenAIService service;
 
   setUp(() {
     service = OpenAIService();
+  });
+
+  group('generateVariants', () {
+    late NativeSideStub native;
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      native = NativeSideStub();
+    });
+
+    /// What the service throws when native answers with an error.
+    Future<Object?> errorFor(PlatformException answer) async {
+      native.answers[MethodChannelMethods.generateVariants] = () =>
+          throw answer;
+      try {
+        await service.generateVariants('Text');
+      } on Exception catch (error) {
+        return error;
+      }
+      return null;
+    }
+
+    test('says why a rewrite has failed', () async {
+      final error = await errorFor(
+        PlatformException(
+          code: 'API_ERROR',
+          message: 'Too many requests',
+          details: const {'reason': 'limit', 'message': 'Too many requests'},
+        ),
+      );
+
+      expect(error, isNot(isA<RewriteCancelledException>()));
+      expect(
+        error,
+        isA<RewriteException>()
+            .having(
+              (e) => e.failure.reason,
+              'reason',
+              RewriteFailureReason.limit,
+            )
+            .having((e) => e.failure.message, 'message', 'Too many requests'),
+      );
+    });
+
+    test('tells a stopped rewrite from a failed one', () async {
+      final error = await errorFor(
+        PlatformException(code: MethodChannelMethods.cancelledCode),
+      );
+
+      expect(error, isA<RewriteCancelledException>());
+    });
+
+    test('throws nothing else when native does not answer', () async {
+      final error = await errorFor(
+        PlatformException(code: 'API_ERROR', message: 'Odd'),
+      );
+      expect(
+        error,
+        isA<RewriteException>()
+            .having(
+              (e) => e.failure.reason,
+              'reason',
+              RewriteFailureReason.other,
+            )
+            .having((e) => e.failure.message, 'message', 'Odd'),
+      );
+
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel(MethodChannelMethods.channelName),
+            null,
+          );
+      await expectLater(
+        service.generateVariants('Text'),
+        throwsA(isA<RewriteException>()),
+      );
+    });
   });
 
   group('parseVariants', () {

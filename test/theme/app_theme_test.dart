@@ -58,6 +58,24 @@ void main() {
     });
   });
 
+  test('dialogs open behind a veil in the colour of the place', () {
+    for (final (theme, palette, veil) in [
+      (AppTheme.light(menuFontSize: 14), AppPalette.light, 0xD6E2F3E3),
+      (AppTheme.dark(menuFontSize: 14), AppPalette.dark, 0xCC0E1B11),
+    ]) {
+      final green = AppButtonStyles(
+        palette: palette,
+        hue: palette.green,
+        scale: 1,
+      );
+
+      expect(
+        AppTheme.withButtons(theme, green).dialogTheme.barrierColor,
+        isSameColorAs(Color(veil)),
+      );
+    }
+  });
+
   for (final (name, theme, palette) in [
     ('light', AppTheme.light(menuFontSize: 14), AppPalette.light),
     ('dark', AppTheme.dark(menuFontSize: 14), AppPalette.dark),
@@ -86,7 +104,8 @@ void main() {
         test('buttons stay readable on ${ground.name}', () {
           for (final hue in [
             // A tint is always the field of a colour.
-            if (ground != AppGround.tint) palette.neutral,
+            if (ground != AppGround.tint && ground != AppGround.deep)
+              palette.neutral,
             palette.blue,
             palette.orange,
             palette.purple,
@@ -98,6 +117,7 @@ void main() {
               AppGround.page || AppGround.section => palette.page,
               AppGround.raised => palette.raised,
               AppGround.tint => hue.field,
+              AppGround.deep => Color.lerp(hue.field, hue.solid, 0.15)!,
             };
             final styles = AppButtonStyles(
               palette: palette,
@@ -106,6 +126,10 @@ void main() {
               ground: ground,
             );
             for (final (kind, fill, words) in styles.debugPairs) {
+              // Nothing is deleted on a card with a text.
+              if (ground == AppGround.deep && kind.startsWith('risky')) {
+                continue;
+              }
               // The fill under the pointer shows only while the pointer is
               // on the button, so it may be a little closer to the words.
               final isPassing = kind.endsWith('under the pointer');

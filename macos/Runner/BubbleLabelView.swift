@@ -22,7 +22,25 @@ final class BubbleLabelView: NSView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    override var isFlipped: Bool { true }
+
     override func draw(_ dirtyRect: NSRect) {
-        text.draw(at: NSPoint(x: left, y: (bounds.height - text.size().height) / 2))
+        text.draw(from: left, inMiddleOf: bounds.height)
+    }
+}
+
+extension NSAttributedString {
+    /// Draws one line of a view that counts from its top. The letters stand in
+    /// the middle of the height, not the uneven room that a font keeps around
+    /// them.
+    func draw(from left: CGFloat, inMiddleOf height: CGFloat) {
+        guard length > 0,
+              let font = attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+        else { return }
+        // Between the middle of the capitals and that of the small letters.
+        let baseline = height / 2 + (font.capHeight + font.xHeight) / 4
+        // Smoothed letters would be bolder than those in the window.
+        NSGraphicsContext.current?.cgContext.setShouldSmoothFonts(false)
+        draw(with: NSRect(x: left, y: baseline, width: 0, height: 0))
     }
 }

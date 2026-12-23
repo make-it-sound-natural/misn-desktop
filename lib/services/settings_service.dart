@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -36,7 +37,7 @@ class SettingsService {
   static const String _shortcutAppendKey = 'app_shortcut_append';
   static const String _defaultVariantKey = 'default_variant';
   static const String _screenshotContextModeKey = 'screenshot_context_mode';
-  static const String _sourceEditorShareKey = 'rewrite_source_editor_share';
+  static const String _sourceFieldShareKey = 'rewrite_source_field_share';
   static const String _pendingScreenshotContextModeKey =
       'pending_screenshot_context_mode';
   static const String _accessibilityContextModeKey =
@@ -48,6 +49,13 @@ class SettingsService {
   static const MethodChannel _channel = MethodChannel(
     MethodChannelMethods.channelName,
   );
+
+  static final StreamController<void> _authFailureChanges =
+      StreamController.broadcast();
+
+  /// Emits when a provider has refused its key, and when that is over. It
+  /// happens at the end of a rewrite, whatever screen is open.
+  static Stream<void> get authFailureChanges => _authFailureChanges.stream;
 
   /// Migrates settings schema if needed.
   /// Call this on app startup before accessing settings.
@@ -341,6 +349,7 @@ class SettingsService {
       _providerAuthFailureKey(provider),
       jsonEncode(failure.toJson()),
     );
+    _authFailureChanges.add(null);
   }
 
   /// Gets recorded auth-failure metadata for [provider], if any.
@@ -363,7 +372,10 @@ class SettingsService {
   /// Clears recorded auth-failure metadata for [provider].
   Future<void> clearProviderAuthFailure(String provider) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_providerAuthFailureKey(provider));
+    final key = _providerAuthFailureKey(provider);
+    if (!prefs.containsKey(key)) return;
+    await prefs.remove(key);
+    _authFailureChanges.add(null);
   }
 
   /// Clears recorded auth-failure metadata for the active provider.
@@ -389,20 +401,24 @@ class SettingsService {
     return prefs.getString(_contextKey) ?? '';
   }
 
-  /// Share of the source panel's two-field region the editor takes.
+  /// Part of the width that the text field takes beside the context field.
   ///
-  /// A ratio rather than a pixel height, so the split the user dragged holds
-  /// its proportions when the window is resized. Null until they first move
-  /// the divider; the panel clamps whatever it reads.
-  Future<double?> getSourceEditorShare() async {
+  /// A share and not a width, so what the user has set keeps its proportions
+  /// when the window gets another size.
+  Future<double> getSourceFieldShare() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getDouble(_sourceEditorShareKey);
+    final share = prefs.getDouble(_sourceFieldShareKey);
+    if (share == null || !share.isFinite) return AppDefaults.sourceFieldShare;
+    return share.clamp(
+      AppDefaults.sourceFieldShareMin,
+      AppDefaults.sourceFieldShareMax,
+    );
   }
 
-  /// Persists the dragged split.
-  Future<void> setSourceEditorShare(double share) async {
+  /// Saves the share that the user has set by moving the border.
+  Future<void> setSourceFieldShare(double share) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble(_sourceEditorShareKey, share);
+    await prefs.setDouble(_sourceFieldShareKey, share);
   }
 
   /// Saves the user context.

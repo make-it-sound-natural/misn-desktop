@@ -9,6 +9,19 @@ abstract class MethodChannelMethods {
   /// The name of the method channel for Flutter-Swift communication.
   static const String channelName = 'com.makeitsoundnatural/shortcut';
 
+  /// The name of the method channel for the window around the page.
+  static const String windowChannelName = 'com.makeitsoundnatural/window';
+
+  // Methods of the window channel (Flutter → Swift)
+  /// Shows the window, which stays invisible until the page is drawn.
+  static const String showWindow = 'showWindow';
+
+  /// Moves the window with the pointer until the mouse button is up.
+  static const String startWindowDrag = 'startWindowDrag';
+
+  /// Reports a click on a part of the page that serves as the title bar.
+  static const String clickTitleBar = 'clickTitleBar';
+
   // Outgoing methods (Flutter → Swift)
   /// Registers the global keyboard shortcut with the system.
   static const String registerShortcut = 'registerShortcut';
@@ -26,6 +39,9 @@ abstract class MethodChannelMethods {
 
   /// Generates text variants using the LLM service.
   static const String generateVariants = 'generateVariants';
+
+  /// Stops the rewrite that goes on, whoever has started it.
+  static const String cancelRewrite = 'cancelRewrite';
 
   /// Sets the OpenAI API key.
   static const String setApiKey = 'setApiKey';
@@ -123,6 +139,9 @@ abstract class MethodChannelMethods {
   /// Opens the local diagnostics folder in Finder.
   static const String showDiagnosticsFolder = 'showDiagnosticsFolder';
 
+  /// Asks whether there are diagnostic logs or rewrite request records.
+  static const String hasDiagnostics = 'hasDiagnostics';
+
   /// Deletes the local diagnostic logs and rewrite request records.
   static const String deleteDiagnostics = 'deleteDiagnostics';
 
@@ -150,6 +169,15 @@ abstract class MethodChannelMethods {
   /// Brings the app window to foreground.
   static const String bringToForeground = 'bringToForeground';
 
+  /// Gives the parts that macOS draws the theme and text size of the app.
+  static const String setAppearance = 'setAppearance';
+
+  /// Gives the bubble beside the pointer its words.
+  static const String setBubbleTexts = 'setBubbleTexts';
+
+  /// Asks whether the user has turned on "Reduce motion" in macOS.
+  static const String getReduceMotion = 'getReduceMotion';
+
   /// Tells native that Flutter received the key presses sent so far.
   static const String acknowledgeKeyEvents = 'acknowledgeKeyEvents';
 
@@ -169,6 +197,19 @@ abstract class MethodChannelMethods {
   /// Notifies Flutter when variants are generated.
   static const String onVariantsGenerated = 'onVariantsGenerated';
 
+  /// Notifies Flutter that a run of the shortcut is over without a text.
+  static const String onRewriteStopped = 'onRewriteStopped';
+
+  /// Tells Flutter why a shortcut has failed.
+  static const String onRewriteFailed = 'onRewriteFailed';
+
+  /// Notifies Flutter that the user has taken another style outside of the
+  /// window.
+  static const String onStyleTaken = 'onStyleTaken';
+
+  /// Tells Flutter why a rewrite went without a screenshot.
+  static const String onScreenshotSkipped = 'onScreenshotSkipped';
+
   /// Notifies Flutter of a successful operation.
   static const String onSuccess = 'onSuccess';
 
@@ -186,4 +227,11 @@ abstract class MethodChannelMethods {
 
   /// Sends timing data for API calls.
   static const String onTimingData = 'onTimingData';
+
+  /// Notifies Flutter that "Reduce motion" was turned on or off in macOS.
+  static const String onReduceMotionChanged = 'onReduceMotionChanged';
+
+  // Error codes (Swift → Flutter)
+  /// The code of a rewrite that was stopped or replaced by a newer one.
+  static const String cancelledCode = 'CANCELLED';
 }

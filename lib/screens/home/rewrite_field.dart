@@ -1,0 +1,336 @@
+import 'package:flutter/material.dart';
+import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/services/appearance_controller.dart';
+import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
+import 'package:make_it_sound_natural/theme/app_motion.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/utils/reading_direction.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
+import 'package:make_it_sound_natural/widgets/reading_underline.dart';
+
+/// One of the two text fields of the main screen. It has the shape of a speech
+/// bubble whose tail points away from the middle.
+class RewriteField extends StatefulWidget {
+  /// Creates a field.
+  const RewriteField({
+    required this.label,
+    required this.placeholder,
+    required this.controller,
+    required this.onClear,
+    super.key,
+    this.labelWithText,
+    this.onChanged,
+    this.isReading = false,
+    this.isCovered = false,
+    this.isTailAtEnd = false,
+    this.note,
+  });
+
+  /// Name of the field.
+  final String label;
+
+  /// Name of the field while there is a text in it, by default [label].
+  final String? labelWithText;
+
+  /// Shown while it is empty.
+  final String placeholder;
+
+  /// The text.
+  final TextEditingController controller;
+
+  /// Empties the field.
+  final VoidCallback onClear;
+
+  /// Hears what the user types.
+  final ValueChanged<String>? onChanged;
+
+  /// Whether the model reads the text right now.
+  final bool isReading;
+
+  /// Whether the ring button covers a bit of the lower edge. The text keeps
+  /// off it.
+  final bool isCovered;
+
+  /// Whether the tail hangs near the end of the field.
+  final bool isTailAtEnd;
+
+  /// Explains the field, below the text. A low field drops it.
+  final Widget? note;
+
+  @override
+  State<RewriteField> createState() => _RewriteFieldState();
+}
+
+class _RewriteFieldState extends State<RewriteField> {
+  /// A text field keeps this much free on the right of its lines, so that the
+  /// cursor has room there. It counts as a part of the padding. In a
+  /// right-to-left app this is where the lines start, so there is room for it
+  /// at both ends.
+  static const double _cursorRoom = 3;
+
+  static const EdgeInsetsDirectional _textPadding =
+      EdgeInsetsDirectional.fromSTEB(_cursorRoom, 4, 12, 6);
+
+  final _focus = FocusNode();
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_onFocusChanged);
+  }
+
+  void _onFocusChanged() => setState(() {});
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _clear() {
+    widget.onClear();
+    _focus.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: _focus.hasFocus ? 1 : 0),
+      duration: AppMotion.of(context, AppMotion.fast),
+      builder: (context, focus, child) => CustomPaint(
+        painter: _SpeechBubblePainter(
+          fill: palette.mute,
+          ink: palette.ink,
+          focus: focus,
+          isTailOnRight:
+              widget.isTailAtEnd ==
+              (Directionality.of(context) == TextDirection.ltr),
+        ),
+        child: child,
+      ),
+      child: Padding(
+        padding: EdgeInsetsDirectional.fromSTEB(
+          22 - _cursorRoom,
+          16,
+          10,
+          widget.isCovered ? 28 : 14,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Eleven lines of the menu font.
+            final hasRoomForNote =
+                constraints.maxHeight > 148.5 * AppTextStyles.scaleOf(context);
+            final note = hasRoomForNote ? widget.note : null;
+            const inset = EdgeInsetsDirectional.only(start: _cursorRoom);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(padding: inset, child: _buildTop()),
+                Expanded(child: _buildText(context)),
+                if (note != null) Padding(padding: inset, child: note),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTop() => ListenableBuilder(
+    listenable: widget.controller,
+    builder: (context, _) {
+      final hasText = widget.controller.text.isNotEmpty;
+      final label = widget.label;
+      return _FieldTop(
+        label: hasText ? widget.labelWithText ?? label : label,
+        onLabelTap: _focus.requestFocus,
+        onClear: hasText ? _clear : null,
+      );
+    },
+  );
+
+  Widget _buildText(BuildContext context) {
+    final style = AppTextStyles.bodyOf(context).copyWith(
+      fontSize: AppearanceScope.maybePreferencesOf(context).editorFontSize,
+      height: 1.5,
+    );
+    return ReadingUnderline(
+      isRunning: widget.isReading,
+      text: widget.controller,
+      scroll: _scroll,
+      style: style,
+      padding: _textPadding,
+      child: AppScrollEdges(
+        // The line that is being typed is never faded.
+        isBelowFaded: !_focus.hasFocus,
+        child: ListenableBuilder(
+          listenable: widget.controller,
+          builder: (context, _) => TextField(
+            controller: widget.controller,
+            focusNode: _focus,
+            scrollController: _scroll,
+            onChanged: widget.onChanged,
+            expands: true,
+            maxLines: null,
+            textAlignVertical: TextAlignVertical.top,
+            textDirection: _directionOf(widget.controller.text),
+            style: style,
+            decoration: InputDecoration(
+              isCollapsed: true,
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              contentPadding: _textPadding.subtract(
+                const EdgeInsets.only(right: _cursorRoom),
+              ),
+              hintText: widget.placeholder,
+              hintStyle: style.copyWith(color: AppPalette.of(context).dim),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Without a text the placeholder follows the language of the app.
+  static TextDirection? _directionOf(String text) =>
+      text.trim().isEmpty ? null : readingDirectionOf(text);
+}
+
+/// The name of the field, and the way to empty it.
+class _FieldTop extends StatelessWidget {
+  const _FieldTop({
+    required this.label,
+    required this.onLabelTap,
+    required this.onClear,
+  });
+
+  static const double _height = 28;
+
+  final String label;
+  final VoidCallback onLabelTap;
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: _height,
+      child: Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onLabelTap,
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.strongOf(
+                  context,
+                ).copyWith(color: AppPalette.of(context).dim),
+              ),
+            ),
+          ),
+          if (onClear != null)
+            TextButton(
+              onPressed: onClear,
+              style: const ButtonStyle(
+                minimumSize: WidgetStatePropertyAll(Size(0, _height)),
+                maximumSize: WidgetStatePropertyAll(
+                  Size(double.infinity, _height),
+                ),
+                padding: WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 12),
+                ),
+              ),
+              child: Text(AppLocalizations.of(context)!.clear),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Fill, focus frame, and tail of a field, in one shape.
+class _SpeechBubblePainter extends CustomPainter {
+  const _SpeechBubblePainter({
+    required this.fill,
+    required this.ink,
+    required this.focus,
+    required this.isTailOnRight,
+  });
+
+  static const double _radius = 28;
+  static const double _frame = 2.5;
+
+  /// Distance of the tail from the outer side of the field.
+  static const double _tailInset = 34;
+
+  /// The tail begins inside the field, so that the frame has no gap.
+  static const double _overlap = 4;
+
+  final Color fill;
+  final Color ink;
+
+  /// How visible the focus frame is.
+  final double focus;
+  final bool isTailOnRight;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final outline = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(_radius),
+    );
+    final body = Paint()..color = fill;
+    final frame = Paint()..color = ink.withValues(alpha: ink.a * focus);
+    canvas.drawRRect(outline, body);
+    if (focus > 0) {
+      canvas.drawDRRect(outline, outline.deflate(_frame), frame);
+    }
+    canvas.save();
+    if (isTailOnRight) {
+      canvas
+        ..translate(size.width, 0)
+        ..scale(-1, 1);
+    }
+    canvas
+      ..translate(_tailInset, size.height - _overlap)
+      ..drawPath(
+        _tail(0)
+          ..lineTo(45, 0)
+          ..close(),
+        body,
+      );
+    if (focus > 0) {
+      canvas.drawPath(
+        _tail(_overlap),
+        frame
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = _frame,
+      );
+    }
+    canvas.restore();
+  }
+
+  /// The edge of the tail, from [top] on its outer side down to the tip and
+  /// back to the lower edge of the field.
+  static Path _tail(double top) => Path()
+    ..moveTo(3, top)
+    ..lineTo(3, 5)
+    ..cubicTo(3, 13, 2, 19, 0.8, 23.5)
+    ..cubicTo(0.2, 26, 2.4, 27.7, 4.7, 26.6)
+    ..cubicTo(17, 21, 30, 12, 45, 4);
+
+  @override
+  bool shouldRepaint(_SpeechBubblePainter oldDelegate) =>
+      oldDelegate.fill != fill ||
+      oldDelegate.ink != ink ||
+      oldDelegate.focus != focus ||
+      oldDelegate.isTailOnRight != isTailOnRight;
+}

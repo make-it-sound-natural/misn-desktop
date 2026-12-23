@@ -1,7 +1,8 @@
 import Cocoa
 import Carbon
 
-/// Handles capturing text for context storage
+/// Handles capturing text for context storage. The caller has checked that macOS
+/// lets this app read and write in other apps.
 class ContextCapturer {
     private let appLog = AppLog(category: "ContextCapturer")
 
@@ -9,11 +10,6 @@ class ContextCapturer {
 
     func captureAndStoreContext(replace: Bool) {
         appLog.log("captureAndStoreContext triggered (replace: \(replace))")
-
-        guard AccessibilityHelper.checkPermissions() else {
-            delegate?.contextCapturer(self, didFailWithError: "Accessibility permissions missing")
-            return
-        }
 
         let editabilityResult = AccessibilityHelper.checkFocusedElementIsEditable()
         guard editabilityResult.isEditable else {
@@ -36,6 +32,7 @@ class ContextCapturer {
         DispatchQueue.main.async {
             let cursorPosition = NSEvent.mouseLocation
             StatusBubble.shared.show(at: cursorPosition, state: .processing)
+            StatusBubble.shared.isCopying = true
         }
     }
 
@@ -48,8 +45,11 @@ class ContextCapturer {
                 guard let self = self else { return }
 
                 guard let selectedText = capturedText, !selectedText.isEmpty else {
-                    self.delegate?.contextCapturer(self, didFailWithError: "No text selected or copy failed")
                     StatusBubble.shared.hide()
+                    self.delegate?.contextCapturer(
+                        self,
+                        didFailWithError: RewriteFailure.noSelection.message
+                    )
                     return
                 }
 

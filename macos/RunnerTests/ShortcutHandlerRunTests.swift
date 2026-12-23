@@ -1,0 +1,301 @@
+import FlutterMacOS
+import XCTest
+@testable import Make_It_Sound_Natural
+
+/// What the window and the bubble hear of a run. No key is pressed here and no
+/// provider is asked: the requests never get an answer, or a scripted one.
+final class ShortcutHandlerRunTests: XCTestCase {
+    private let dart = DartSideStub()
+    private let bubble = MockStatusBubble()
+    private var bridge: MethodChannelHandler!
+    private var hasAccess = false
+    private var waiting: [(delay: TimeInterval, action: () -> Void)] = []
+    private var session = URLSession(configuration: .silent)
+
+    override func setUp() {
+        super.setUp()
+        bridge = .forTests(dart: dart)
+        choose(language: true, key: "test-key")
+    }
+
+    override func tearDown() {
+        session.invalidateAndCancel()
+        ScriptedURLProtocol.handler = nil
+        super.tearDown()
+    }
+
+    /// What the settings of the app send at the start.
+    private func choose(language: Bool, key: String) {
+        dart.call("setProvider", AppDefaults.openAiProvider)
+        dart.call("setModel", "test-model")
+        dart.call("setApiKey", key)
+        dart.call("setTargetProfile", ["selectionRequired": !language])
+    }
+
+    private func makeHandler() -> ShortcutHandler {
+        ShortcutHandler(
+            methodChannelHandler: bridge,
+            statusBubble: bubble,
+            requestRecorder: nil,
+            session: session,
+            hasAccess: { [unowned self] in self.hasAccess },
+            comeForward: DelayedCall { [unowned self] in
+                self.waiting.append(($0, $1))
+            }
+        )
+    }
+
+    private func copyText(for handler: ShortcutHandler) {
+        handler.rewriteSelection(
+            "text",
+            config: bridge.rewriteConfiguration(),
+            accessibilityCapture: nil
+        )
+    }
+
+    /// Time passes, the window may come to the front.
+    private func passTime() {
+        waiting.forEach { $0.action() }
+        waiting = []
+        drainMainQueue()
+    }
+
+    /// From now on the provider gives this answer.
+    private func answer(_ status: Int, _ body: String) {
+        session = ScriptedLLMTransport(responses: []).session
+        ScriptedURLProtocol.handler = { _ in (status, body) }
+    }
+
+    /// Waits until the bubble has shown an error.
+    private func waitForError() {
+        let isShown = expectation(
+            for: NSPredicate { _, _ in self.bubble.updatedState != nil },
+            evaluatedWith: nil
+        )
+        wait(for: [isShown], timeout: 3)
+    }
+
+    // MARK: - Before the copy
+
+    func testWithoutAccessTheWindowSaysSoAtOnce() {
+        for press in [
+            { $0.performCorrection() },
+            { $0.captureContext(replace: true) }
+        ] as [(ShortcutHandler) -> Void] {
+            let handler = makeHandler()
+            let before = dart.messages.count
+
+            press(handler)
+            drainMainQueue()
+
+            let sent = dart.messages.dropFirst(before)
+            XCTAssertEqual(sent.map(\.method), ["onRewriteFailed"])
+            XCTAssertEqual(
+                sent.first?.arguments as? [String: String],
+                RewriteFailure.noAccess.arguments
+            )
+            XCTAssertEqual(bubble.showCallCount, 0)
+        }
+    }
+
+    func testWithoutAKeyTheBubbleComesFirstAndThenTheSettings() {
+        choose(language: true, key: "")
+        let handler = makeHandler()
+
+        handler.performCorrection()
+        drainMainQueue()
+
+        XCTAssertEqual(bubble.explained, [.setup])
+        XCTAssertTrue(dart.messages.isEmpty)
+        XCTAssertEqual(waiting.map(\.delay), [0.7])
+
+        passTime()
+        XCTAssertEqual(dart.names, ["onRewriteFailed"])
+        let failure = dart.arguments(of: "onRewriteFailed") as? [String: String]
+        XCTAssertEqual(failure?["reason"], "setup")
+    }
+
+    func testNothingSelected() {
+        let handler = makeHandler()
+
+        handler.handleCaptureFailure()
+        drainMainQueue()
+
+        XCTAssertEqual(bubble.hideCallCount, 1)
+        XCTAssertEqual(dart.names, ["onRewriteFailed"])
+        XCTAssertEqual(
+            dart.arguments(of: "onRewriteFailed") as? [String: String],
+            RewriteFailure.noSelection.arguments
+        )
+    }
+
+    // MARK: - After the copy
+
+    func testWithoutALanguageTheTextStillGoesToTheWindow() {
+        choose(language: false, key: "test-key")
+        let handler = makeHandler()
+
+        copyText(for: handler)
+        drainMainQueue()
+
+        XCTAssertEqual(dart.names, ["onTextCaptured", "onRewriteStopped"])
+        XCTAssertEqual(bubble.explained, [.setup])
+
+        passTime()
+        XCTAssertEqual(
+            dart.names,
+            ["onTextCaptured", "onRewriteStopped", "onRewriteFailed"]
+        )
+        XCTAssertEqual(
+            dart.arguments(of: "onRewriteFailed") as? [String: String],
+            RewriteFailure.noTargetLanguage.arguments
+        )
+    }
+
+    func testAFailedRunEndsAtOnceAndTheReasonComesAfterTheBubble() {
+        answer(401, #"{"error":{"message":"Wrong key"}}"#)
+        let handler = makeHandler()
+
+        copyText(for: handler)
+        waitForError()
+        drainMainQueue()
+
+        XCTAssertEqual(dart.names, ["onTextCaptured", "onRewriteStopped"])
+        XCTAssertEqual(bubble.explained, [.auth])
+        XCTAssertEqual(waiting.map(\.delay), [0.5])
+
+        passTime()
+        XCTAssertEqual(
+            dart.names,
+            ["onTextCaptured", "onRewriteStopped", "onRewriteFailed"]
+        )
+        let failure = dart.arguments(of: "onRewriteFailed") as? [String: String]
+        XCTAssertEqual(failure?["reason"], "auth")
+        XCTAssertEqual(failure?["provider"], AppDefaults.openAiProvider)
+    }
+
+    func testANewerReasonTakesThePlaceOfOneThatWaits() {
+        answer(500, "{}")
+        let handler = makeHandler()
+        copyText(for: handler)
+        waitForError()
+        let count = dart.messages.count
+
+        handler.captureContext(replace: true)
+        passTime()
+
+        XCTAssertEqual(
+            dart.messages.dropFirst(count).compactMap {
+                ($0.arguments as? [String: String])?["reason"]
+            },
+            ["access"]
+        )
+    }
+
+    // MARK: - Stopping
+
+    func testTheWindowStopsARunOfTheShortcut() {
+        let handler = makeHandler()
+        copyText(for: handler)
+
+        dart.call("cancelRewrite")
+        drainMainQueue()
+
+        XCTAssertEqual(dart.names, ["onTextCaptured", "onRewriteStopped"])
+        XCTAssertEqual(bubble.hideCallCount, 1)
+
+        dart.call("cancelRewrite")
+        drainMainQueue()
+        XCTAssertEqual(dart.names.count, 2)
+        XCTAssertEqual(bubble.hideCallCount, 1)
+    }
+
+    func testARewriteOfTheWindowHearsOfItsEndItself() {
+        let handler = makeHandler()
+        var reply: FlutterError?
+        dart.call("generateVariants", "text") { reply = $0 as? FlutterError }
+
+        dart.call("cancelRewrite")
+        drainMainQueue()
+
+        XCTAssertEqual(reply?.code, "CANCELLED")
+        XCTAssertTrue(dart.messages.isEmpty)
+        XCTAssertEqual(bubble.hideCallCount, 0)
+        withExtendedLifetime(handler) {}
+    }
+
+    func testAShortcutTakesThePlaceOfARewriteOfTheWindow() {
+        let handler = makeHandler()
+        var heardBefore: [String]?
+        var reply: FlutterError?
+        dart.call("generateVariants", "text") {
+            reply = $0 as? FlutterError
+            heardBefore = self.dart.names
+        }
+
+        copyText(for: handler)
+        drainMainQueue()
+
+        XCTAssertEqual(reply?.code, "CANCELLED")
+        XCTAssertEqual(heardBefore, ["onTextCaptured"])
+        XCTAssertEqual(dart.names, ["onTextCaptured"])
+    }
+
+    func testARewriteOfTheWindowStopsARunOfTheShortcut() {
+        let handler = makeHandler()
+        copyText(for: handler)
+
+        dart.call("generateVariants", "other text")
+        drainMainQueue()
+
+        XCTAssertEqual(bubble.hideCallCount, 1)
+        XCTAssertEqual(dart.names, ["onTextCaptured", "onRewriteStopped"])
+        dart.call("cancelRewrite")
+    }
+
+    // MARK: - The answer for the window
+
+    func testTheWindowGetsTheReasonWithTheError() {
+        answer(429, #"{"error":{"message":"Too many requests"}}"#)
+        let handler = makeHandler()
+        let isAnswered = expectation(description: "the call has ended")
+        var reply: FlutterError?
+        dart.call("generateVariants", "text") {
+            reply = $0 as? FlutterError
+            isAnswered.fulfill()
+        }
+        wait(for: [isAnswered], timeout: 3)
+        drainMainQueue()
+
+        XCTAssertEqual(reply?.code, "API_ERROR")
+        let details = reply?.details as? [String: String]
+        XCTAssertEqual(details?["reason"], "limit")
+        XCTAssertEqual(details?["message"], reply?.message)
+        // The answer says it all, no message comes on top.
+        XCTAssertTrue(dart.messages.isEmpty)
+        withExtendedLifetime(handler) {}
+    }
+}
+
+private extension URLSessionConfiguration {
+    /// Requests wait for ever.
+    static var silent: URLSessionConfiguration {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [SilentURLProtocol.self]
+        return configuration
+    }
+}
+
+private final class SilentURLProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+
+    override class func canonicalRequest(
+        for request: URLRequest
+    ) -> URLRequest {
+        request
+    }
+
+    override func startLoading() {}
+
+    override func stopLoading() {}
+}

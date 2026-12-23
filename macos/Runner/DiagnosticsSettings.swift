@@ -73,6 +73,23 @@ final class DiagnosticsSettings {
         rootDirectory.appendingPathComponent("requests", isDirectory: true)
     }
 
+    /// Whether a log or a request record is on disk. Finder may have left a
+    /// hidden file of its own in the folder; that does not count.
+    var hasFiles: Bool {
+        let logs = [LogFileSink.fileName, LogFileSink.previousFileName]
+        let hasLog = logs.contains {
+            fileManager.fileExists(
+                atPath: rootDirectory.appendingPathComponent($0).path
+            )
+        }
+        let records = try? fileManager.contentsOfDirectory(
+            at: requestsDirectory,
+            includingPropertiesForKeys: nil,
+            options: .skipsHiddenFiles
+        )
+        return hasLog || records?.isEmpty == false
+    }
+
     /// Creates the logs folder and any missing parent directories.
     func createRootDirectory() throws {
         try fileManager.createDirectory(

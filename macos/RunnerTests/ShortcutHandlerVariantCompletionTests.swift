@@ -8,6 +8,8 @@ final class MockStatusBubble: StatusBubbleControlling {
     var showCallCount = 0
     var shownState: StatusBubble.State?
     var updateStateCallCount = 0
+    var updatedState: StatusBubble.State?
+    var explained: [RewriteFailureReason] = []
 
     func show(at position: NSPoint, state: StatusBubble.State) {
         showCallCount += 1
@@ -20,6 +22,11 @@ final class MockStatusBubble: StatusBubbleControlling {
 
     func updateState(_ state: StatusBubble.State) {
         updateStateCallCount += 1
+        updatedState = state
+    }
+
+    func explain(_ reason: RewriteFailureReason) {
+        explained.append(reason)
     }
 }
 

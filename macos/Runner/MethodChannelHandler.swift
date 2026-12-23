@@ -47,12 +47,13 @@ class MethodChannelHandler {
     var accessibilityContextMode: AccessibilityContextMode = .off
     private let keychain = KeychainService.shared
     var keyboardDiagnostics: KeyboardInputDiagnostics?
+    private var motionObserver: ReduceMotionObserver?
     var bubbleTexts = BubbleTexts()
 
     // Delegate or callback to ShortcutHandler
     var onRegisterShortcut: (() -> Void)?
     var onReplaceText: ((String, @escaping (Bool) -> Void) -> Void)?
-    var onGenerateVariants: ((String, @escaping (Result<String, RewriteFailure>) -> Void) -> Void)?
+    var onGenerateVariants: ((String, @escaping (Result<String, RewriteEnd>) -> Void) -> Void)?
     var onCancelRewrite: (() -> Void)?
     var onUpdateCorrectionShortcut: ((String) -> Void)?
     var onUpdateReplaceShortcut: ((String) -> Void)?
@@ -75,6 +76,7 @@ class MethodChannelHandler {
             binaryMessenger: binaryMessenger
         )
         messageSender = FlutterMessageSender(channel: channel)
+        motionObserver = ReduceMotionObserver(onChange: messageSender.sendReduceMotion)
         setupMethodCallHandler()
     }
 
@@ -131,6 +133,7 @@ class MethodChannelHandler {
         "presentScreenRecordingPermissionGuide":
             handlePresentScreenRecordingPermissionGuide,
         "bringToForeground": handleBringToForeground,
+        "getReduceMotion": handleGetReduceMotion,
         "setAppearance": handleSetAppearance,
         "setBubbleTexts": handleSetBubbleTexts,
         "updateShortcut": handleUpdateShortcut,
@@ -143,6 +146,7 @@ class MethodChannelHandler {
         "getDiagnosticsEnabled": handleGetDiagnosticsEnabled,
         "setDiagnosticsEnabled": handleSetDiagnosticsEnabled,
         "showDiagnosticsFolder": handleShowDiagnosticsFolder,
+        "hasDiagnostics": handleHasDiagnostics,
         "deleteDiagnostics": handleDeleteDiagnostics,
         "appendLog": handleAppendLog,
         "acknowledgeKeyEvents": handleAcknowledgeKeyEvents,
@@ -187,28 +191,6 @@ class MethodChannelHandler {
         replace(text) { replaced in
             result(replaced)
         }
-    }
-
-    private func handleGenerateVariants(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        guard let text = call.arguments as? String else {
-            result(FlutterError(code: "INVALID_ARGUMENT", message: "Text must be a string", details: nil))
-            return
-        }
-        onGenerateVariants?(text) { outcome in
-            switch outcome {
-            case .success(let fullContent):
-                result(fullContent)
-            case .failure(.failed(let message)):
-                result(FlutterError(code: "API_ERROR", message: message, details: nil))
-            case .failure(.cancelled):
-                result(FlutterError(code: "CANCELLED", message: nil, details: nil))
-            }
-        }
-    }
-
-    private func handleCancelRewrite(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        onCancelRewrite?()
-        result(nil)
     }
 
     private func handleCheckAccessibilityPermissions(
@@ -495,23 +477,6 @@ class MethodChannelHandler {
         }
     }
 
-    private func handleBringToForeground(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        appLog.log("bringToForeground called")
-        DispatchQueue.main.async { [appLog] in
-            NSApp.activate(ignoringOtherApps: true)
-            if let window = NSApp.mainWindow {
-                window.makeKeyAndOrderFront(nil)
-                appLog.log("Window brought to front")
-            } else if let window = NSApp.windows.first {
-                window.makeKeyAndOrderFront(nil)
-                appLog.log("First window brought to front")
-            } else {
-                appLog.log("No window found")
-            }
-        }
-        result(nil)
-    }
-
     private func handleUpdateShortcut(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         guard let shortcut = call.arguments as? String else {
             result(FlutterError(code: "INVALID_ARGUMENT", message: "Shortcut must be a string", details: nil))
@@ -711,11 +676,12 @@ extension MethodChannelHandler {
     func sendTextCaptured(_ text: String) { messageSender.sendTextCaptured(text) }
     func sendVariantsGenerated(_ content: String) { messageSender.sendVariantsGenerated(content) }
     func sendStoreContext(text: String, replace: Bool) { messageSender.sendStoreContext(text: text, replace: replace) }
-    func sendSuccess() { messageSender.sendSuccess() }
-    func sendError(_ error: String) { messageSender.sendError(error) }
-    func sendProviderAuthFailure(provider: String, message: String) {
-        messageSender.sendProviderAuthFailure(provider: provider, message: message)
+    func sendRewriteFailed(_ failure: RewriteFailure) { messageSender.sendRewriteFailed(failure) }
+    func sendRewriteStopped() { messageSender.sendRewriteStopped() }
+    func sendScreenshotSkipped(_ warning: ScreenshotCaptureWarning) {
+        messageSender.sendScreenshotSkipped(warning)
     }
+    func sendSuccess() { messageSender.sendSuccess() }
     func sendNotEditable(_ reason: String) { messageSender.sendNotEditable(reason) }
     func sendOpenSettings() { messageSender.sendOpenSettings() }
     func sendStyleTaken(_ style: String, isReplaced: Bool) {

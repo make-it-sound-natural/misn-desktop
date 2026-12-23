@@ -47,13 +47,15 @@ class VariantHandler {
         self.restoreDelay = restoreDelay
     }
 
-    func handleProcessingResult(_ context: ProcessingContext) {
+    /// Returns whether the text was pasted into the other app.
+    @discardableResult
+    func handleProcessingResult(_ context: ProcessingContext) -> Bool {
         let fullContent = context.fullContent
         let correctedText = context.correctedText
         let log = context.log
         guard let correctedText = correctedText, let fullContent = fullContent else {
             handleFailure(log: log)
-            return
+            return false
         }
 
         log("OpenAI response received. Variants generated.")
@@ -61,7 +63,7 @@ class VariantHandler {
 
         if checkWindowChanged(context.lastActiveAppBundleId, log: log) {
             handleWindowChanged()
-            return
+            return false
         }
 
         pasteAndRestore(
@@ -70,6 +72,7 @@ class VariantHandler {
             simulateKeyPress: context.simulateKeyPress,
             log: log
         )
+        return true
     }
 
     private func handleFailure(log: @escaping (String) -> Void) {

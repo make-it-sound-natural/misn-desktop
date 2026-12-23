@@ -7,17 +7,9 @@ enum LLMErrorMessageParser {
         let message: String
         /// The whole text, for the request record.
         let fullMessage: String
-        let isAuthenticationFailure: Bool
+        let reason: RewriteFailureReason
 
-        init(
-            message: String,
-            fullMessage: String? = nil,
-            isAuthenticationFailure: Bool
-        ) {
-            self.message = message
-            self.fullMessage = fullMessage ?? message
-            self.isAuthenticationFailure = isAuthenticationFailure
-        }
+        var isAuthenticationFailure: Bool { reason == .auth }
     }
 
     /// Maximum length for user-visible API error text (bubble and SnackBar).
@@ -30,8 +22,7 @@ enum LLMErrorMessageParser {
                 fullMessage, maxLength: maxUserErrorLength
             ),
             fullMessage: fullMessage,
-            isAuthenticationFailure: isAuthenticationStatus(statusCode)
-                || hasInvalidApiKeyCode(data)
+            reason: reason(of: data, statusCode: statusCode)
         )
     }
 
@@ -117,26 +108,29 @@ enum LLMErrorMessageParser {
         }
     }
 
-    private static func isAuthenticationStatus(_ statusCode: Int) -> Bool {
-        statusCode == 401 || statusCode == 403
+    private static func reason(
+        of data: Data?,
+        statusCode: Int
+    ) -> RewriteFailureReason {
+        let code = errorCode(in: data)
+        if [401, 403].contains(statusCode) || code == "invalid_api_key" {
+            return .auth
+        }
+        if [402, 429].contains(statusCode)
+            || ["insufficient_quota", "rate_limit_exceeded"].contains(code) {
+            return .limit
+        }
+        return .other
     }
 
-    private static func hasInvalidApiKeyCode(_ data: Data?) -> Bool {
+    /// The code that OpenAI and compatible providers put into the body.
+    private static func errorCode(in data: Data?) -> String? {
         guard let data = data,
               let json = try? JSONSerialization.jsonObject(with: data)
                 as? [String: Any] else {
-            return false
+            return nil
         }
-
-        if let code = json["code"] as? String {
-            return code == "invalid_api_key"
-        }
-
-        guard let error = json["error"] as? [String: Any],
-              let code = error["code"] as? String else {
-            return false
-        }
-
-        return code == "invalid_api_key"
+        let error = json["error"] as? [String: Any]
+        return json["code"] as? String ?? error?["code"] as? String
     }
 }

@@ -29,12 +29,21 @@ class HomeSettings extends ChangeNotifier {
 
   final SettingsService _settingsService;
   int _generation = 0;
+  Future<void> _lastCheck = Future<void>.value();
+  bool _showsPrompt = false;
 
   /// Readiness of the active provider and visibility of the setup prompt.
   ProviderSetup setup = ProviderSetup.checking;
 
+  /// Whether the setup prompt is on screen. It does not disappear while the
+  /// setup is checked again.
+  bool get showsSetupPrompt => _showsPrompt;
+
+  /// Done when [setup] is known.
+  Future<void> get checked => _lastCheck;
+
   /// Tone applied by the global shortcut.
-  String autoApplyVariant = AppDefaults.variant;
+  CorrectionVariantKind defaultVariant = _kindOf(AppDefaults.variant);
 
   /// Shortcut for rewriting selected text.
   String shortcut = AppDefaults.correctionShortcut;
@@ -45,8 +54,14 @@ class HomeSettings extends ChangeNotifier {
   /// Shortcut for appending context.
   String appendShortcut = AppDefaults.appendShortcut;
 
+  static CorrectionVariantKind _kindOf(String variant) =>
+      CorrectionVariantKind.tryParseLabel(variant) ??
+      CorrectionVariantKind.balanced;
+
   /// Block rewrites while checking a potentially changed selection.
-  Future<void> refresh() async {
+  Future<void> refresh() => _lastCheck = _refresh();
+
+  Future<void> _refresh() async {
     final generation = ++_generation;
     if (setup != ProviderSetup.checking) {
       setup = ProviderSetup.checking;
@@ -57,7 +72,7 @@ class HomeSettings extends ChangeNotifier {
     final replace = await _settingsService.getReplaceShortcut();
     final append = await _settingsService.getAppendShortcut();
     if (generation != _generation) return;
-    autoApplyVariant = variant;
+    defaultVariant = _kindOf(variant);
     shortcut = correction;
     replaceShortcut = replace;
     appendShortcut = append;
@@ -71,33 +86,40 @@ class HomeSettings extends ChangeNotifier {
     }
     if (generation != _generation) return;
     setup = ready ? ProviderSetup.ready : ProviderSetup.missing;
+    _showsPrompt = !ready;
     notifyListeners();
   }
 
   /// Hide the prompt until the next settings refresh.
   void dismissSetup() {
     setup = ProviderSetup.dismissed;
+    _showsPrompt = false;
     notifyListeners();
   }
 
   /// Keep the selected tone in sync with the native shortcut.
-  Future<void> setAutoApplyVariant(String variant) async {
-    autoApplyVariant = variant;
+  Future<void> setDefaultVariant(CorrectionVariantKind variant) async {
+    defaultVariant = variant;
     notifyListeners();
-    await _settingsService.setDefaultVariant(variant);
-    await ShortcutService().setDefaultVariant(variant);
+    await _settingsService.setDefaultVariant(variant.wireValue);
+    await ShortcutService().setDefaultVariant(variant.wireValue);
   }
 
-  /// Returns the display name of the active provider when it recorded an
-  /// authentication failure for the run that started at [requestStart].
-  Future<String?> authFailureProviderSince(DateTime requestStart) async {
+  /// The active provider and its own words when it has rejected the key since
+  /// [requestStart], otherwise null.
+  Future<({String providerName, String message})?> authFailureSince(
+    DateTime requestStart,
+  ) async {
     final provider = await _settingsService.getProvider();
     final failure = await _settingsService.getProviderAuthFailure(provider);
     if (failure == null || failure.occurredAt.isBefore(requestStart)) {
       return null;
     }
     final entry = await ProviderCatalogService().providerById(provider);
-    return entry?.displayName ?? provider;
+    return (
+      providerName: entry?.displayName ?? provider,
+      message: failure.message,
+    );
   }
 
   /// Find the preferred tone, falling back to the first available variant.

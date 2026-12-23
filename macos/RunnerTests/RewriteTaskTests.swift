@@ -42,6 +42,18 @@ final class RewriteTaskTests: XCTestCase {
         XCTAssertTrue(cancelled.isEmpty)
     }
 
+    func testStoppingOnlyWhatTheShortcutHasStarted() {
+        let slot = RewriteSlot()
+        let window = start("window", in: slot)
+        XCTAssertFalse(slot.cancelShortcutRun())
+        XCTAssertTrue(window.isRunning)
+
+        let shortcut = slot.start(isFromShortcut: true)
+        XCTAssertTrue(slot.cancelShortcutRun())
+        XCTAssertFalse(shortcut.isRunning)
+        XCTAssertFalse(slot.cancelShortcutRun())
+    }
+
     func testTheProviderIsNotAskedAfterACancel() {
         let task = RewriteTask()
         let session = URLSession(configuration: .ephemeral)

@@ -1,15 +1,20 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/constants/model_catalog.dart';
 import 'package:make_it_sound_natural/constants/shortcut_status.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
+import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
+import 'package:make_it_sound_natural/models/rewrite_failure.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
+import 'package:make_it_sound_natural/models/screenshot_skip_reason.dart';
+import 'package:make_it_sound_natural/models/style_taken.dart';
 import 'package:make_it_sound_natural/models/target_profile.dart';
 import 'package:make_it_sound_natural/services/provider_catalog_service.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
@@ -45,6 +50,10 @@ class ShortcutService {
   final _textCapturedController = StreamController<String>.broadcast();
 
   /// Stream of captured text from the active application.
+  ///
+  /// Each text begins a run of the shortcut. The run ends with the next event
+  /// of [variantsGeneratedStream] or [rewriteCancelledStream], or it makes
+  /// room for a newer one.
   Stream<String> get textCapturedStream => _textCapturedController.stream;
 
   final _variantsGeneratedController = StreamController<String>.broadcast();
@@ -62,6 +71,41 @@ class ShortcutService {
 
   /// The last captured text, cached for UI restoration.
   String? get lastCapturedText => _lastCapturedText;
+
+  final _rewriteCancelledController = StreamController<void>.broadcast();
+
+  /// Emits when a run of the shortcut is over and has brought no text.
+  ///
+  /// Either somebody has stopped it, or it has failed. The bubble shows a
+  /// failure first; the reason follows on [failureStream] a moment later.
+  Stream<void> get rewriteCancelledStream => _rewriteCancelledController.stream;
+
+  final _failureController = StreamController<RewriteFailure>.broadcast();
+
+  /// Stream of the reasons why a shortcut has failed.
+  ///
+  /// The window is on its way to the front when one comes. For
+  /// [RewriteFailureReason.setup] it should open the settings, the others are
+  /// for a message.
+  Stream<RewriteFailure> get failureStream => _failureController.stream;
+
+  final _styleTakenController = StreamController<StyleTaken>.broadcast();
+
+  /// Stream of styles that the user takes outside of the window.
+  Stream<StyleTaken> get styleTakenStream => _styleTakenController.stream;
+
+  final _screenshotSkippedController =
+      StreamController<ScreenshotSkipReason>.broadcast();
+
+  /// Emits when the shortcut has pasted a text for which the model got no
+  /// screenshot, although the user wants to send one.
+  Stream<ScreenshotSkipReason> get screenshotSkippedStream =>
+      _screenshotSkippedController.stream;
+
+  final _reduceMotionController = StreamController<bool>.broadcast();
+
+  /// Emits when "Reduce motion" was turned on or off in macOS.
+  Stream<bool> get reduceMotionStream => _reduceMotionController.stream;
 
   final _errorController = StreamController<String>.broadcast();
 
@@ -278,6 +322,10 @@ class ShortcutService {
   /// Generates variants using the native background service.
   ///
   /// Returns the raw content string (which contains the marked variants).
+  ///
+  /// Throws a [PlatformException]. Its details are the [RewriteFailure], or
+  /// its code is [MethodChannelMethods.cancelledCode] when the rewrite was
+  /// stopped or a newer one has taken its place.
   Future<String> generateVariants(String text) async {
     try {
       final result = await _channel.invokeMethod<String>(
@@ -297,15 +345,65 @@ class ShortcutService {
       await SettingsService().clearAuthFailureForActiveProvider();
       return result;
     } on PlatformException catch (e) {
+      if (e.code == MethodChannelMethods.cancelledCode) rethrow;
       _log.warning('Failed to generate variants: ${e.code}');
-      final message = e.message ?? 'Request failed. Try again.';
-      _errorController.add(message);
+      final failure = await _readFailure(
+        e.details,
+        message: e.message ?? 'Request failed. Try again.',
+      );
+      _errorController.add(failure.message);
       throw PlatformException(
         code: e.code,
-        message: message,
-        details: e.details,
+        message: failure.message,
+        details: failure,
       );
     }
+  }
+
+  /// Stops the rewrite that goes on, whoever has started it.
+  ///
+  /// [generateVariants] then throws, and [rewriteCancelledStream] emits for a
+  /// run of the shortcut.
+  Future<void> cancelRewrite() =>
+      _tryInvoke<void>(MethodChannelMethods.cancelRewrite);
+
+  /// Reads what native says about a failure.
+  ///
+  /// A rejected key is saved first, so that whoever hears of the failure finds
+  /// the provider marked already.
+  Future<RewriteFailure> _readFailure(
+    Object? arguments, {
+    String message = '',
+  }) async {
+    final values = arguments is Map ? arguments : const <Object?, Object?>{};
+    final provider = values['provider'] as String?;
+    final entry = provider == null
+        ? null
+        : await ProviderCatalogService().providerById(provider);
+    final failure = RewriteFailure(
+      reason: RewriteFailureReason.fromName(values['reason']),
+      message: values['message'] as String? ?? message,
+      providerName: entry?.displayName,
+    );
+    if (failure.reason == RewriteFailureReason.auth && provider != null) {
+      await SettingsService().recordProviderAuthFailure(
+        provider: provider,
+        message: failure.message,
+      );
+    }
+    return failure;
+  }
+
+  /// Calls native. When that fails, the result is null and the log says why.
+  Future<T?> _tryInvoke<T>(String method, [Object? arguments]) async {
+    try {
+      return await _channel.invokeMethod<T>(method, arguments);
+    } on PlatformException catch (e) {
+      _log.warning('$method failed: ${e.code}', e);
+    } on MissingPluginException catch (e) {
+      _log.warning('$method is not available', e);
+    }
+    return null;
   }
 
   /// Sets the OpenAI API key in the native layer.
@@ -658,6 +756,13 @@ class ShortcutService {
     }
   }
 
+  /// Whether there are logs or request records to delete.
+  ///
+  /// Without an answer there may be some, so nobody is kept from deleting
+  /// them.
+  Future<bool> hasDiagnostics() async =>
+      await _tryInvoke<bool>(MethodChannelMethods.hasDiagnostics) ?? true;
+
   /// Deletes local request records, returning false if native reports an error.
   Future<bool> deleteDiagnostics() async {
     try {
@@ -776,6 +881,18 @@ class ShortcutService {
           _lastVariants = call.arguments as String;
           _variantsGeneratedController.add(_lastVariants!);
         }
+      case MethodChannelMethods.onRewriteStopped:
+        _rewriteCancelledController.add(null);
+      case MethodChannelMethods.onRewriteFailed:
+        final failure = await _readFailure(call.arguments);
+        unawaited(bringToForeground());
+        _failureController.add(failure);
+      case MethodChannelMethods.onStyleTaken:
+        if (call.arguments is Map) _handleStyleTaken(call.arguments as Map);
+      case MethodChannelMethods.onScreenshotSkipped:
+        _screenshotSkippedController.add(
+          ScreenshotSkipReason.fromName(call.arguments),
+        );
       case MethodChannelMethods.onSuccess:
         await SettingsService().clearAuthFailureForActiveProvider();
         _statusController.add(ShortcutStatus.success);
@@ -817,9 +934,22 @@ class ShortcutService {
             _log.info('Recorded timing for $model');
           }
         }
+      case MethodChannelMethods.onReduceMotionChanged:
+        if (call.arguments is bool) {
+          _reduceMotionController.add(call.arguments as bool);
+        }
       default:
         _log.warning('Unknown method ${call.method}');
     }
+  }
+
+  void _handleStyleTaken(Map<Object?, Object?> arguments) {
+    final variant = arguments['variant'] as String? ?? '';
+    final kind = CorrectionVariantKind.tryParseLabel(variant);
+    if (kind == null) return;
+    _styleTakenController.add(
+      StyleTaken(kind: kind, isReplaced: arguments['replaced'] == true),
+    );
   }
 
   Future<void> _handleStoreContext(String text, bool replace) async {
@@ -847,11 +977,36 @@ class ShortcutService {
     }
   }
 
+  /// Gives the parts that macOS draws, such as the bubble and the menus, the
+  /// theme and the text size of the app. A [textScale] of 1 is the default
+  /// size.
+  Future<void> setAppearance({
+    required ThemeMode themeMode,
+    required double textScale,
+  }) => _tryInvoke<void>(MethodChannelMethods.setAppearance, {
+    'theme': themeMode.name,
+    'textScale': textScale,
+  });
+
+  /// Gives the bubble beside the pointer its words, by the names that
+  /// `BubbleTexts.swift` reads.
+  Future<void> setBubbleTexts(Map<String, String> texts) =>
+      _tryInvoke<void>(MethodChannelMethods.setBubbleTexts, texts);
+
+  /// Whether the user has turned on "Reduce motion" in macOS.
+  Future<bool> getReduceMotion() async =>
+      await _tryInvoke<bool>(MethodChannelMethods.getReduceMotion) ?? false;
+
   /// Disposes of all stream controllers and cleans up resources.
   void dispose() {
     unawaited(_statusController.close());
     unawaited(_textCapturedController.close());
     unawaited(_variantsGeneratedController.close());
+    unawaited(_rewriteCancelledController.close());
+    unawaited(_failureController.close());
+    unawaited(_styleTakenController.close());
+    unawaited(_screenshotSkippedController.close());
+    unawaited(_reduceMotionController.close());
     unawaited(_errorController.close());
     unawaited(_notEditableController.close());
     unawaited(_openSettingsController.close());

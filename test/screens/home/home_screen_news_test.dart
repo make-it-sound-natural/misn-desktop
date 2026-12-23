@@ -1,0 +1,264 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
+import 'package:make_it_sound_natural/constants/shortcut_status.dart';
+import 'package:make_it_sound_natural/screens/home_screen.dart';
+import 'package:make_it_sound_natural/screens/settings_screen.dart';
+import 'package:make_it_sound_natural/widgets/app_section_page.dart';
+import 'package:make_it_sound_natural/widgets/app_toast.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'home_test_support.dart';
+
+void main() {
+  late FakeNative native;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues(readyPreferences);
+    native = FakeNative();
+  });
+
+  Future<void> pumpHome(WidgetTester tester) async {
+    await pumpInApp(tester, const HomeScreen());
+    await tester.pumpAndSettle();
+    // A message lives as long as the app, thus longer than a test.
+    addTearDown(dismissAppToast);
+  }
+
+  Future<void> reportStatus(WidgetTester tester, ShortcutStatus status) async {
+    await native.report(MethodChannelMethods.onStatusChanged, status.value);
+    await tester.pumpAndSettle();
+  }
+
+  /// The title of the open settings page, null on the main screen.
+  String? openPage(WidgetTester tester) => tester
+      .widgetList<AppSettingsPage>(find.byType(AppSettingsPage))
+      .firstOrNull
+      ?.title;
+
+  Future<void> goBack(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('settingsNav-rewrite')));
+    await tester.pumpAndSettle();
+  }
+
+  group('Settings', () {
+    testWidgets('open where the user has left them', (tester) async {
+      await pumpHome(tester);
+
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      expect(openPage(tester), 'AI Provider');
+
+      await tester.tap(find.byKey(const Key('settingsNav-permissions')));
+      await tester.pumpAndSettle();
+      await goBack(tester);
+      expect(openPage(tester), isNull);
+
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      expect(openPage(tester), 'Permissions');
+    });
+
+    testWidgets('come to the front when the menu of the app opens them', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+
+      await native.report(MethodChannelMethods.openSettings);
+      await tester.pumpAndSettle();
+      await native.report(MethodChannelMethods.openSettings);
+      await tester.pumpAndSettle();
+
+      expect(native.calls, contains(MethodChannelMethods.bringToForeground));
+      expect(find.byType(SettingsScreen, skipOffstage: false), findsOneWidget);
+    });
+
+    testWidgets('turn to the provider when a rewrite needs one', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        ...readyPreferences,
+        'openai_model': '',
+      });
+      await pumpHome(tester);
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('settingsNav-permissions')));
+      await tester.pumpAndSettle();
+      await goBack(tester);
+
+      await tester.enterText(find.byKey(const Key('rewrite-source')), 'one');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('rewrite-process')));
+      await tester.pumpAndSettle();
+
+      expect(openPage(tester), 'AI Provider');
+    });
+  });
+
+  group('The setup bar', () {
+    testWidgets('comes back after the settings have been open', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        ...readyPreferences,
+        'openai_model': '',
+      });
+      await pumpHome(tester);
+      expect(find.text('Configure'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('Configure'), findsNothing);
+
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      await goBack(tester);
+      expect(find.text('Configure'), findsOneWidget);
+    });
+
+    testWidgets('is not there while the provider works', (tester) async {
+      await pumpHome(tester);
+
+      expect(find.text('Configure'), findsNothing);
+    });
+  });
+
+  group('A message', () {
+    testWidgets('tells what a shortcut has done to the context', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+
+      await reportStatus(tester, ShortcutStatus.contextAppended);
+      expect(find.text('Context appended'), findsOneWidget);
+
+      await reportStatus(tester, ShortcutStatus.contextReplaced);
+      expect(find.text('Context replaced'), findsOneWidget);
+      expect(find.text('Context appended'), findsNothing);
+    });
+
+    testWidgets('does not wait for the user of another app', (tester) async {
+      await pumpHome(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      addTearDown(
+        () => tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        ),
+      );
+
+      await reportStatus(tester, ShortcutStatus.contextAppended);
+
+      expect(find.text('Context appended'), findsNothing);
+    });
+
+    testWidgets('that explains a result waits for the user', (tester) async {
+      await pumpHome(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await native.report(MethodChannelMethods.onTextCaptured, 'one');
+      await native.report(
+        MethodChannelMethods.onVariantsGenerated,
+        markedVariants('one'),
+      );
+      await native.report(MethodChannelMethods.onSuccess);
+      await native.report(
+        MethodChannelMethods.onScreenshotSkipped,
+        'permission',
+      );
+      await tester.pumpAndSettle();
+      expect(appToastMessage.value, isNull);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(appToastMessage.value, startsWith('No screenshot attached'));
+
+      // It is told once.
+      dismissAppToast();
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(appToastMessage.value, isNull);
+    });
+
+    testWidgets('that explains an older result is not told any more', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await native.report(MethodChannelMethods.onTextCaptured, 'one');
+      await native.report(
+        MethodChannelMethods.onVariantsGenerated,
+        markedVariants('one'),
+      );
+      await native.report(
+        MethodChannelMethods.onStatusChanged,
+        ShortcutStatus.windowChanged.value,
+      );
+      await native.report(MethodChannelMethods.onTextCaptured, 'two');
+      await native.report(
+        MethodChannelMethods.onVariantsGenerated,
+        markedVariants('two'),
+      );
+      await tester.pumpAndSettle();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(appToastMessage.value, isNull);
+    });
+
+    testWidgets('about a refused key leads to the provider', (tester) async {
+      await pumpHome(tester);
+      await native.report(MethodChannelMethods.onRewriteFailed, {
+        'reason': 'auth',
+        'message': 'No such key',
+        'provider': 'openrouter',
+      });
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Check API key'));
+      await tester.pumpAndSettle();
+
+      expect(openPage(tester), 'AI Provider');
+      expect(appToastMessage.value, isNull);
+    });
+
+    testWidgets('about a failure waits, also for the user of another app', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+      final answer = Completer<String>();
+      native.generate = (_) => answer.future;
+      await tester.enterText(find.byKey(const Key('rewrite-source')), 'one');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('rewrite-process')));
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      addTearDown(
+        () => tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        ),
+      );
+      answer.completeError(
+        PlatformException(code: 'API_ERROR', message: 'Down'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(appToastMessage.value, startsWith('Error: '));
+    });
+
+    testWidgets('goes when the next run begins', (tester) async {
+      await pumpHome(tester);
+      await reportStatus(tester, ShortcutStatus.contextAppended);
+
+      await tester.enterText(find.byKey(const Key('rewrite-source')), 'one');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('rewrite-process')));
+      await tester.pumpAndSettle();
+
+      expect(appToastMessage.value, isNull);
+    });
+  });
+}

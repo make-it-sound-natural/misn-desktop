@@ -144,7 +144,133 @@ void main() {
     });
   });
 
+  group('HomeFlowState run', () {
+    test('knows the text and who has started it', () {
+      final state = const HomeFlowState.empty().startProcessing(
+        text: 'a text',
+        starter: RewriteStarter.shortcut,
+      );
+
+      expect(state.run?.text, 'a text');
+      expect(state.run?.starter, RewriteStarter.shortcut);
+      expect(state.stopProcessing().run, isNull);
+    });
+
+    test('keeps the text behind the variants', () {
+      final first = const HomeFlowState.empty()
+          .startProcessing(text: 'first')
+          .withVariants([variant('Balanced')], selectedIndex: 0);
+      expect(first.sourceText, 'first');
+      expect(first.run, isNull);
+
+      final second = first.startProcessing(text: 'second');
+      expect(second.sourceText, 'first', reason: 'its variants still show');
+      expect(second.stopProcessing().sourceText, 'first');
+      expect(
+        second.withVariants([variant('Balanced')]).sourceText,
+        'second',
+      );
+    });
+  });
+
+  group('HomeFlowState corrections', () {
+    final three = const HomeFlowState.empty().withVariants([
+      variant('Balanced'),
+      variant('Casual'),
+      variant('Formal'),
+    ], selectedIndex: 0);
+
+    test('opening them highlights the variant', () {
+      final state = three.openCorrections(2);
+
+      expect(state.openedIndex, 2);
+      expect(state.selectedIndex, 2);
+      expect(state.openCorrections(null).openedIndex, isNull);
+      expect(state.openCorrections(null).selectedIndex, 2);
+      expect(three.openCorrections(3), same(three));
+    });
+
+    test('they follow the highlight while they are open', () {
+      expect(three.chooseVariant(1).openedIndex, isNull);
+      expect(three.openCorrections(2).chooseVariant(1).openedIndex, 1);
+      expect(
+        three.openCorrections(2).selectVariant(1, applied: true).openedIndex,
+        1,
+      );
+    });
+
+    test('a new run keeps them open for the new selection', () {
+      final state = three
+          .openCorrections(2)
+          .startProcessing(text: 'again')
+          .withVariants(three.variants, selectedIndex: 0);
+
+      expect(state.openedIndex, 0);
+    });
+
+    test('they are not open while there is nothing to show', () {
+      final state = three
+          .openCorrections(2)
+          .startProcessing()
+          .failWithAuthFailure(providerName: 'OpenAI');
+
+      expect(state.openedIndex, isNull);
+    });
+  });
+
+  test('choosing another variant leaves the applied one in place', () {
+    final state = const HomeFlowState.empty()
+        .withVariants([variant('Balanced'), variant('Formal')])
+        .selectVariant(0, applied: true)
+        .chooseVariant(1);
+
+    expect(state.selectedIndex, 1);
+    expect(state.appliedIndex, 0);
+    expect(state.selectionApplied, isFalse);
+  });
+
+  group('markApplied', () {
+    test('moves the applied mark and leaves the highlight', () {
+      final state = const HomeFlowState.empty()
+          .withVariants([variant('Balanced'), variant('Formal')])
+          .chooseVariant(1)
+          .markApplied(0);
+
+      expect(state.selectedIndex, 1);
+      expect(state.appliedIndex, 0);
+    });
+
+    test('takes the mark away', () {
+      final state = const HomeFlowState.empty()
+          .withVariants([variant('Balanced')])
+          .selectVariant(0, applied: true)
+          .markApplied(null);
+
+      expect(state.selectedIndex, 0);
+      expect(state.appliedIndex, isNull);
+    });
+
+    test('knows only the variants that are there', () {
+      final state = const HomeFlowState.empty().withVariants([
+        variant('Balanced'),
+      ]);
+
+      expect(state.markApplied(3), same(state));
+    });
+  });
+
   group('HomeFlowState auth-failure phase', () {
+    test('keeps what the provider said until the next run', () {
+      final state = const HomeFlowState.empty().failWithAuthFailure(
+        providerName: 'OpenRouter',
+        message: 'No such key',
+      );
+
+      expect(state.errorMessage, 'No such key');
+      expect(state.stopProcessing().errorMessage, 'No such key');
+      expect(state.startProcessing().errorMessage, isEmpty);
+    });
+
     test('failWithAuthFailure enters error and clears variants', () {
       final state = const HomeFlowState.empty()
           .withVariants([variant('Balanced')], selectedIndex: 0)

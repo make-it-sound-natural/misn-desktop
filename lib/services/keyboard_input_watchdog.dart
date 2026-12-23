@@ -79,6 +79,9 @@ class KeyboardInputWatchdog {
 
     final keyboard = HardwareKeyboard.instance;
     if (keyboard.isMetaPressed || keyboard.isControlPressed) return false;
+    // The main screen takes ⌥1 to ⌥4 even while a field has the focus, so
+    // they carry a character and the field stays as it is.
+    if (keyboard.isAltPressed) return false;
 
     final codePoint = character.runes.first;
     return codePoint >= 0x20 && codePoint != 0x7f;

@@ -19,6 +19,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         onTaken: { [weak self] in self?.styleTaken($0, $1) }
     )
     private let contextCollector: ContextSourceCollector
+    private let hasAccess: () -> Bool
 
     private var lastActiveAppBundleId: String?
 
@@ -40,8 +41,11 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     private var lastCursorPosition: NSPoint?
 
     private let rewrites = RewriteSlot()
+    /// Our window comes to the front a moment after a failure. A new press
+    /// drops that, or the window would take the focus from the new run.
+    let comeForward: DelayedCall
 
-    private let appLog = AppLog(category: "ShortcutHandler")
+    let appLog = AppLog(category: "ShortcutHandler")
 
     static var defaultCustomizablePrompt: String {
         PromptTemplates.defaultCustomizablePrompt
@@ -52,16 +56,25 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     ///   - statusBubble: Injected bubble; default is `StatusBubble.shared`.
     ///   - contextCollector: App context and screenshot capture.
     ///   - requestRecorder: Records shortcut and Rewrite requests when enabled.
+    ///   - session: Sends the requests to the provider.
+    ///   - hasAccess: Whether macOS lets this app read and write in other apps.
+    ///     The default asks the user for it when it is missing.
+    ///   - comeForward: Waits before our window covers the other app.
     init(
         methodChannelHandler: MethodChannelHandler? = nil,
         statusBubble: StatusBubbleControlling = StatusBubble.shared,
         contextCollector: ContextSourceCollector = ContextSourceCollector(),
-        requestRecorder: RequestRecorder?
+        requestRecorder: RequestRecorder?,
+        session: URLSession = .shared,
+        hasAccess: @escaping () -> Bool = AccessibilityHelper.checkPermissions,
+        comeForward: DelayedCall = DelayedCall()
     ) {
         self.methodChannelHandler = methodChannelHandler
         self.statusBubble = statusBubble
         self.contextCollector = contextCollector
-        self.llmService = LLMService(recorder: requestRecorder)
+        self.hasAccess = hasAccess
+        self.comeForward = comeForward
+        self.llmService = LLMService(session: session, recorder: requestRecorder)
         self.contextCapturer = ContextCapturer()
         self.variantHandler = VariantHandler(statusBubble: statusBubble)
 
@@ -79,19 +92,18 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     private func setupMethodChannelCallbacks() {
         self.methodChannelHandler?.onGenerateVariants = { [weak self] text, completion in
             guard let self, let bridge = self.methodChannelHandler else {
-                completion(.failure(.failed("Configuration error")))
+                completion(.failure(.failed(.unknown)))
                 return
             }
 
+            self.comeForward.cancel()
             if bridge.requiresTargetProfileSelection() {
-                let message = "Choose a target language before rewriting."
-                bridge.sendError(message)
-                bridge.sendOpenSettings()
-                completion(.failure(.failed(message)))
+                completion(.failure(.failed(.noTargetLanguage)))
                 return
             }
 
             let config = bridge.rewriteConfiguration()
+            self.stopShortcutRun()
 
             // Surface the failure instead of reporting an empty success:
             // the Dart side turns an error into the auth-failure banner, and
@@ -99,18 +111,17 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
             let task = self.rewrites.start { completion(.failure(.cancelled)) }
             self.llmService.processText(
                 text, config: config, origin: .rewrite, task: task
-            ) { fullContent, error, _ in
+            ) { fullContent, _, _ in
                 if let fullContent {
                     completion(.success(fullContent))
                 } else {
-                    completion(.failure(.failed(error ?? "Request failed. Try again.")))
+                    completion(.failure(.failed(task.failure ?? .unknown)))
                 }
             }
         }
 
         self.methodChannelHandler?.onCancelRewrite = { [weak self] in
-            self?.rewrites.cancel()
-            self?.statusBubble.hide()
+            self?.cancelRewrite()
         }
 
         self.methodChannelHandler?.onUpdateCorrectionShortcut = { [weak self] shortcut in
@@ -136,6 +147,20 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         self.methodChannelHandler?.onEnableShortcuts = { [weak self] in
             self?.shortcutManager?.enableShortcuts()
         }
+    }
+
+    /// The window stops the running rewrite, whoever has started it.
+    private func cancelRewrite() {
+        stopShortcutRun()
+        rewrites.cancel()
+    }
+
+    /// The call of a rewrite of the window ends by itself. Of a run of the
+    /// shortcut the window has to be told, and the bubble would go on turning.
+    private func stopShortcutRun() {
+        guard rewrites.cancelShortcutRun() else { return }
+        statusBubble.hide()
+        methodChannelHandler?.sendRewriteStopped()
     }
 
     func registerShortcut() {
@@ -183,11 +208,23 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     /// Show setup feedback even while onboarding has no Settings listener.
     func captureAndProcessText(config: LLMService.Configuration, openSettings: () -> Void) {
         if let error = config.setupError {
+            statusBubble.explain(.setup)
             statusBubble.show(at: NSEvent.mouseLocation, state: .error(message: error))
             openSettings()
             return
         }
+        // Without it the copy brings nothing, and the user would only hear
+        // that no text is selected.
+        guard hasAccess() else {
+            report(.noAccess)
+            return
+        }
         guard validateEditability() else { return }
+        // Our window would take the focus from the app with the text.
+        comeForward.cancel()
+        // The last run would paste through the same clipboard that now takes
+        // the next text.
+        rewrites.cancelShortcutRun()
         // Started before Cmd+C so the read overlaps the clipboard poll.
         let accessibilityCapture = startAccessibilityContextCapture()
         trackActiveApplication()
@@ -274,60 +311,70 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                     return
                 }
 
-                self.appLog.log(
-                    "Text captured (length: \(selectedText.count)). " +
-                    "Sending to UI."
+                self.rewriteSelection(
+                    selectedText,
+                    config: config,
+                    accessibilityCapture: accessibilityCapture
                 )
-                self.methodChannelHandler?.sendTextCaptured(selectedText)
-
-                if self.methodChannelHandler?.requiresTargetProfileSelection() == true {
-                    let message = "Choose a target language before rewriting."
-                    self.methodChannelHandler?.sendError(message)
-                    self.methodChannelHandler?.sendOpenSettings()
-                    self.handleLlmFailure(message: message)
-                    return
-                }
-
-                let task = self.rewrites.start()
-                Task { [weak self] in
-                    guard let self = self else { return }
-                    let screenshotMode = self.methodChannelHandler?
-                        .getScreenshotContextMode() ?? .off
-                    self.appLog.log(
-                        "Screenshot context mode: \(screenshotMode.rawValue)"
-                    )
-                    let collected = await self.contextCollector.collect(
-                        accessibility: accessibilityCapture,
-                        copiedText: selectedText,
-                        screenshotMode: screenshotMode,
-                        screenshotTarget: ScreenshotTarget(
-                            bundleId: self.lastActiveAppBundleId,
-                            windowID: self.lastActiveWindowID,
-                            cursorLocation: self.lastCursorPosition
-                        )
-                    )
-                    guard task.isRunning else { return }
-                    if let warning = collected.screenshot.warning {
-                        self.methodChannelHandler?.sendError(warning)
-                    }
-
-                    let defaultVariant = self.methodChannelHandler?
-                        .getDefaultVariant() ?? AppDefaults.variant
-                    var request = config
-                    request.screenshotAttachment = collected.screenshot.attachment
-                    request.accessibilityContext = collected.accessibilityContext
-                    request.accessibilityFallbackReason = collected.accessibilityFallbackReason
-
-                    self.startLlmProcessing(
-                        selectedText: selectedText,
-                        defaultVariant: defaultVariant,
-                        config: request,
-                        capture: collected.capture,
-                        task: task
-                    )
-                }
             }
         )
+    }
+
+    /// Runs once the text is copied. From here on the window shows the run.
+    func rewriteSelection(
+        _ selectedText: String,
+        config: LLMService.Configuration,
+        accessibilityCapture: PendingAccessibilityContextCapture?
+    ) {
+        appLog.log(
+            "Text captured (length: \(selectedText.count)). Sending to UI."
+        )
+        // Told first: a rewrite of the window ends with the next line, and the
+        // window should know by then that another one has taken its place.
+        methodChannelHandler?.sendTextCaptured(selectedText)
+        let task = rewrites.start(isFromShortcut: true)
+        task.appBundleId = lastActiveAppBundleId
+
+        if methodChannelHandler?.requiresTargetProfileSelection() == true {
+            task.finish()
+            handleMissingLanguage()
+            return
+        }
+
+        let target = ScreenshotTarget(
+            bundleId: lastActiveAppBundleId,
+            windowID: lastActiveWindowID,
+            cursorLocation: lastCursorPosition
+        )
+        Task { [weak self] in
+            guard let self = self else { return }
+            let screenshotMode = self.methodChannelHandler?
+                .getScreenshotContextMode() ?? .off
+            self.appLog.log("Screenshot context mode: \(screenshotMode.rawValue)")
+            let collected = await self.contextCollector.collect(
+                accessibility: accessibilityCapture,
+                copiedText: selectedText,
+                screenshotMode: screenshotMode,
+                screenshotTarget: target
+            )
+            guard task.isRunning else { return }
+            task.screenshotWarning = collected.screenshot.warning
+
+            let defaultVariant = self.methodChannelHandler?
+                .getDefaultVariant() ?? AppDefaults.variant
+            var request = config
+            request.screenshotAttachment = collected.screenshot.attachment
+            request.accessibilityContext = collected.accessibilityContext
+            request.accessibilityFallbackReason = collected.accessibilityFallbackReason
+
+            self.startLlmProcessing(
+                selectedText: selectedText,
+                defaultVariant: defaultVariant,
+                config: request,
+                capture: collected.capture,
+                task: task
+            )
+        }
     }
 
     /// Sends the captured selection and pastes the variant if focus permits.
@@ -338,30 +385,30 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         capture: RequestCapture?,
         task: RewriteTask? = nil
     ) {
+        let task = task ?? rewrites.start(isFromShortcut: true)
         llmService.processText(
             selectedText, config: config, origin: .shortcut(capture: capture),
-            task: task ?? rewrites.start()
-        ) { fullContent, error, record in
+            task: task
+        ) { fullContent, _, record in
             guard let fullContent, let variant = self.llmService.pasteableVariant(
                 from: fullContent,
                 variant: defaultVariant
             ) else {
-                let message = fullContent == nil
-                    ? error ?? "Request failed. Try again."
-                    : "The model returned an empty rewrite."
+                let failure = fullContent == nil
+                    ? task.failure ?? .unknown
+                    : .emptyRewrite
                 if let fullContent {
                     // The service finished this record without an error.
-                    record?.finish(content: fullContent, error: message)
-                    self.methodChannelHandler?.sendError(message)
+                    record?.finish(content: fullContent, error: failure.message)
                 }
-                self.handleLlmFailure(message: message)
+                self.handleRewriteFailure(failure)
                 return
             }
 
             let processingContext = VariantHandler.ProcessingContext(
                 fullContent: fullContent,
                 correctedText: variant,
-                lastActiveAppBundleId: self.lastActiveAppBundleId,
+                lastActiveAppBundleId: task.appBundleId,
                 simulateKeyPress: { keyCode, flags in
                     self.simulateKeyPress(keyCode: keyCode, flags: flags)
                     // Recorded where the paste is sent: VariantHandler skips
@@ -372,25 +419,12 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
             )
 
             self.offerStyles(of: fullContent, pasted: defaultVariant)
-            self.variantHandler.handleProcessingResult(processingContext)
-        }
-    }
-
-    private func handleCaptureFailure() {
-        appLog.log("Error: No text selected or copy failed")
-        methodChannelHandler?.sendError("No text selected or copy failed")
-        DispatchQueue.main.async {
-            self.statusBubble.hide()
-        }
-    }
-
-    /// LLM or network failure after text was captured (not a capture failure).
-    /// `sendError` was already sent from `LLMServiceDelegate`.
-    private func handleLlmFailure(message: String) {
-        appLog.log("LLM request failed")
-        appLog.debugOnly("LLM request failed: \(message)")
-        DispatchQueue.main.async {
-            self.statusBubble.updateState(.error(message: message))
+            let isPasted = self.variantHandler.handleProcessingResult(processingContext)
+            // Only now, our window must not get in the way of the paste. And
+            // without a paste the window has more important news.
+            if isPasted, let warning = task.screenshotWarning {
+                self.methodChannelHandler?.sendScreenshotSkipped(warning)
+            }
         }
     }
 
@@ -432,13 +466,6 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
             "provider: \(provider))"
         )
         appLog.debugOnly("LLM Service Error: \(error)")
-        methodChannelHandler?.sendError(error)
-        if isAuthenticationFailure {
-            methodChannelHandler?.sendProviderAuthFailure(
-                provider: provider,
-                message: error
-            )
-        }
     }
 
     func llmService(_ service: LLMService, didReceiveTimingData: (String, TimeInterval)) {
@@ -458,7 +485,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
     func contextCapturer(_ capturer: ContextCapturer, didFailWithError error: String) {
         appLog.log("Context capture error: \(error)")
-        methodChannelHandler?.sendError(error)
+        report(RewriteFailure(reason: .selection, message: error))
     }
 
     func contextCapturer(_ capturer: ContextCapturer, didFailWithNotEditable reason: String) {
@@ -475,7 +502,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
     func variantHandler(_ handler: VariantHandler, didFailWithError error: String) {
         appLog.log("Variant handler error: \(error)")
-        methodChannelHandler?.sendError(error)
+        report(RewriteFailure(reason: .other, message: error))
     }
 
     func variantHandler(_ handler: VariantHandler, didChangeWindow: Bool) {
@@ -511,14 +538,20 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
 extension ShortcutHandler: ShortcutActionHandler {
     func performCorrection() {
-        guard let bridge = methodChannelHandler else { return }
-        captureAndProcessText(
-            config: bridge.rewriteConfiguration(),
-            openSettings: bridge.sendOpenSettings
-        )
+        guard let config = methodChannelHandler?.rewriteConfiguration() else { return }
+        captureAndProcessText(config: config) {
+            askForSetup(RewriteFailure(
+                reason: .setup, message: config.setupError ?? ""
+            ))
+        }
     }
 
     func captureContext(replace: Bool) {
+        guard hasAccess() else {
+            report(.noAccess)
+            return
+        }
+        comeForward.cancel()
         contextCapturer.captureAndStoreContext(replace: replace)
     }
 }
