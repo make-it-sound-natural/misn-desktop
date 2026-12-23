@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
-import 'package:make_it_sound_natural/theme/app_theme.dart';
+import 'package:make_it_sound_natural/theme/app_motion.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_escape_dismiss.dart';
+import 'package:make_it_sound_natural/widgets/app_dialog_panel.dart';
+import 'package:make_it_sound_natural/widgets/app_dialog_route.dart';
+import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
 
-/// Shared chrome for every app dialog.
+/// Shared chrome for every app dialog: a title, a line below it, the content,
+/// and a row of buttons.
 ///
-/// Title, optional subtitle, scrollable content, and a right-aligned action
-/// row inside a surface card. Escape closes the dialog unless [dismissible]
-/// is false, which mirrors the dialogs that require an explicit choice.
-///
-/// [dismissible] only governs this widget's own Escape handler. A dialog
-/// that must not be dismissed has to be shown with
-/// `showDialog(barrierDismissible: false)` as well, otherwise the modal
-/// route keeps popping itself on Escape and on a barrier tap.
+/// It takes its colour from `showAppDialog`. Escape closes it, and a click
+/// beside it too unless the route forbids that. A dialog that needs an answer
+/// is not [dismissible]: only its own buttons close it.
 class AppDialogShell extends StatelessWidget {
   /// Creates the shared dialog shell.
   const AppDialogShell({
@@ -20,9 +21,12 @@ class AppDialogShell extends StatelessWidget {
     required this.content,
     super.key,
     this.subtitle,
+    this.subtitleWidget,
     this.actions = const [],
+    this.leadingAction,
     this.compact = true,
     this.dismissible = true,
+    this.scrollsContent = true,
   });
 
   /// Dialog title.
@@ -31,156 +35,282 @@ class AppDialogShell extends StatelessWidget {
   /// Optional muted line under the title.
   final String? subtitle;
 
+  /// Stands under the title when a plain [subtitle] is not enough, for example
+  /// for a line with key caps.
+  final Widget? subtitleWidget;
+
   /// Dialog body.
   final Widget content;
 
-  /// Right-aligned actions, ordered least to most prominent.
+  /// Actions at the end of the button row, ordered least to most prominent.
   final List<Widget> actions;
+
+  /// An action at the start of the button row. It may come and go.
+  ///
+  /// The words of a [TextButton] stand in line with the content.
+  final Widget? leadingAction;
 
   /// Uses the compact width when true, the default width otherwise.
   final bool compact;
 
-  /// Whether Escape dismisses the dialog.
+  /// Whether Escape and a click beside the dialog close it.
   final bool dismissible;
+
+  /// Whether the whole [content] scrolls when the window is too low for it.
+  ///
+  /// Otherwise the content gets the height that is left and has to shrink by
+  /// itself: it contains a list or an editor that scrolls.
+  final bool scrollsContent;
+
+  /// Space between the edge of the panel and the content.
+  static const double _inset = 30;
+
+  /// Windows up to this height get tighter dialogs.
+  static const double _lowWindow = 640;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final maxWidth = compact
-        ? AppSizes.dialogCompactMaxWidth
-        : AppSizes.dialogMaxWidth;
-
-    return AppDialogEscapeDismiss<void>(
-      enabled: dismissible,
-      child: Dialog(
-        backgroundColor: theme.colorScheme.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.xxl),
-          side: BorderSide(color: theme.dividerColor),
-        ),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxWidth),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.xl),
+    final scale = AppTextStyles.scaleOf(context);
+    final isLow = MediaQuery.sizeOf(context).height <= _lowWindow;
+    final dialog = PopScope(
+      canPop: dismissible,
+      child: AppDialogEscapeDismiss<void>(
+        enabled: dismissible,
+        child: Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          constraints: const BoxConstraints(),
+          insetPadding: EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: isLow ? 14 : 20,
+          ),
+          insetAnimationDuration: Duration.zero,
+          child: AppDialogPanel(
+            width: compact ? 350 + 130 * scale : 520 + 120 * scale,
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    _inset,
+                    isLow ? 22 : 28,
+                    _inset,
+                    0,
+                  ),
+                  child: _Header(
+                    title: title,
+                    subtitle: subtitle,
+                    subtitleWidget: subtitleWidget,
                   ),
                 ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    subtitle!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                Flexible(child: _body(isLow: isLow)),
+                Padding(
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    // The fill of a quiet button shows only under the pointer.
+                    leadingAction is TextButton ? _inset - 12 : _inset,
+                    isLow ? 14 : 20,
+                    _inset,
+                    isLow ? 22 : 28,
                   ),
-                ],
-                const SizedBox(height: AppSpacing.md),
-                Flexible(child: SingleChildScrollView(child: content)),
-                if (actions.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.lg),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      for (var i = 0; i < actions.length; i++) ...[
-                        if (i > 0) const SizedBox(width: AppSpacing.xs),
-                        actions[i],
-                      ],
-                    ],
-                  ),
-                ],
+                  child: _Buttons(leading: leadingAction, actions: actions),
+                ),
               ],
             ),
           ),
         ),
       ),
     );
+    if (AppDialogRoute.maybeOf(context) != null) return dialog;
+    return AppDialogHue(hue: AppHueScope.of(context), child: dialog);
+  }
+
+  Widget _body({required bool isLow}) {
+    if (!scrollsContent) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(_inset, isLow ? 16 : 20, _inset, 0),
+        child: content,
+      );
+    }
+    return Padding(
+      padding: EdgeInsets.only(top: isLow ? 14 : 20),
+      child: AppScrollEdges(
+        showsLines: true,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: _inset),
+          child: content,
+        ),
+      ),
+    );
   }
 }
 
-/// Shows a destructive confirmation on the shared shell.
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.title,
+    required this.subtitle,
+    required this.subtitleWidget,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? subtitleWidget;
+
+  @override
+  Widget build(BuildContext context) {
+    final subtitle = this.subtitle;
+    final below = subtitleWidget ?? (subtitle == null ? null : Text(subtitle));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 6,
+      children: [
+        Semantics(
+          header: true,
+          namesRoute: true,
+          child: Text(title, style: AppTextStyles.dialogTitleOf(context)),
+        ),
+        if (below != null)
+          DefaultTextStyle(
+            style: AppTextStyles.dimOf(context),
+            child: below,
+          ),
+      ],
+    );
+  }
+}
+
+class _Buttons extends StatelessWidget {
+  const _Buttons({required this.leading, required this.actions});
+
+  final Widget? leading;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    ButtonStyle? tall(ButtonStyle? style) => style?.copyWith(
+      minimumSize: const WidgetStatePropertyAll(Size(0, 42)),
+    );
+    return Theme(
+      data: theme.copyWith(
+        filledButtonTheme: FilledButtonThemeData(
+          style: tall(theme.filledButtonTheme.style),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: tall(theme.outlinedButtonTheme.style),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: tall(theme.textButtonTheme.style),
+        ),
+      ),
+      child: OverflowBar(
+        alignment: MainAxisAlignment.spaceBetween,
+        overflowAlignment: OverflowBarAlignment.end,
+        spacing: 8,
+        overflowSpacing: leading == null ? 0 : 8,
+        children: [
+          // It appears softly, and it is gone at once.
+          AnimatedOpacity(
+            opacity: leading == null ? 0 : 1,
+            duration: leading == null
+                ? Duration.zero
+                : AppMotion.of(context, AppMotion.fast),
+            child: leading,
+          ),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            runSpacing: 8,
+            children: actions,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shows a dialog, usually an [AppDialogShell], behind a veil in its colour.
 ///
-/// Returns true only when the destructive action is chosen.
+/// Without a [hue] the dialog has the colour of the place that opens it. A
+/// click beside it closes it, unless [barrierDismissible] is false or a
+/// [PopScope] inside of it says no.
+///
+/// A dialog that is opened over another one, or right after another one was
+/// closed, takes its place: see [AppDialogRoute].
+Future<T?> showAppDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  AppHue? hue,
+  bool barrierDismissible = true,
+}) {
+  return Navigator.of(context, rootNavigator: true).push(
+    AppDialogRoute<T>(
+      context: context,
+      builder: builder,
+      hue: hue,
+      barrierDismissible: barrierDismissible,
+    ),
+  );
+}
+
+/// Asks before something happens, and returns true only for a yes.
+///
+/// When it [isDestructive] the dialog is red and Enter cancels, because the
+/// focus is on that button. Otherwise the focus is on the main button, and
+/// without a [hue] the dialog has the colour of the place that opens it.
 Future<bool> showAppConfirmDialog({
   required BuildContext context,
   required String title,
   required Widget message,
   required String confirmLabel,
   required String cancelLabel,
+  AppHue? hue,
+  bool isDestructive = true,
 }) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showAppDialog<bool>(
     context: context,
-    builder: (dialogContext) {
-      final theme = Theme.of(dialogContext);
-      final statusColors = AppStatusColors.of(dialogContext);
-      return AppDialogShell(
-        title: title,
-        content: DefaultTextStyle(
-          style: theme.textTheme.bodySmall!.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            height: 1.55,
-          ),
-          child: message,
-        ),
-        actions: [
-          OutlinedButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(cancelLabel),
-          ),
-          OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: statusColors.error,
-              side: BorderSide(
-                color: statusColors.error.withValues(alpha: 0.4),
-              ),
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(confirmLabel),
-          ),
-        ],
-      );
-    },
-  );
-  return confirmed ?? false;
-}
-
-/// Shows a non-destructive consent confirmation on the shared shell.
-///
-/// Used for privacy opt-ins, such as enabling an additional context source,
-/// where the primary action affirms rather than destroys. Returns true only
-/// when the user opts in.
-Future<bool> showAppConsentDialog({
-  required BuildContext context,
-  required String title,
-  required String message,
-  required String confirmLabel,
-  required String cancelLabel,
-}) async {
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AppDialogShell(
+    hue: hue ?? (isDestructive ? AppPalette.of(context).red : null),
+    builder: (context) => AppDialogShell(
       title: title,
-      content: Text(
-        message,
-        style: AppTextStyles.rowSubtitleOf(dialogContext),
+      content: DefaultTextStyle(
+        style: AppTextStyles.sayOf(context),
+        child: message,
       ),
       actions: [
         OutlinedButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
+          autofocus: isDestructive,
+          onPressed: () => Navigator.of(context).pop(false),
           child: Text(cancelLabel),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
+          autofocus: !isDestructive,
+          onPressed: () => Navigator.of(context).pop(true),
           child: Text(confirmLabel),
         ),
       ],
     ),
   );
   return confirmed ?? false;
+}
+
+/// Asks for consent, for example before another source of context is used.
+///
+/// Returns true only when the user opts in.
+Future<bool> showAppConsentDialog({
+  required BuildContext context,
+  required String title,
+  required String message,
+  required String confirmLabel,
+  required String cancelLabel,
+  AppHue? hue,
+}) {
+  return showAppConfirmDialog(
+    context: context,
+    title: title,
+    message: Text(message),
+    confirmLabel: confirmLabel,
+    cancelLabel: cancelLabel,
+    hue: hue,
+    isDestructive: false,
+  );
 }
