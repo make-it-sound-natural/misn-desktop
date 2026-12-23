@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 
@@ -72,4 +73,11 @@ void main() {
       });
     });
   }
+
+  test('Russian puts a comma right behind the key caps', () {
+    final l10n = lookupAppLocalizations(const Locale('ru'));
+    expect(l10n.emptyPrimerRewriteTail, startsWith(', '));
+    expect(l10n.contextShortcutHintReplace, startsWith(', '));
+    expect(l10n.contextShortcutHintAppend, startsWith(', '));
+  });
 }

@@ -953,7 +953,7 @@
   "@notEditableGeneric": {
     "description": "Toast when the target field cannot be edited"
   },
-  "variantsEmptyStateError": "Fix the key, then run Process to see four tonal rewrites.",
+  "variantsEmptyStateError": "Fix the key, then run Process to see the text in four styles.",
   "@variantsEmptyStateError": {
     "description": "Variants column empty state after an auth failure"
   },
@@ -1202,7 +1202,7 @@
   "@rewriteTab": {
     "description": "Header tab for the rewrite workspace"
   },
-  "emptyPrimerSubtitle": "The tone you picked lands at your cursor. The alternatives wait here.",
+  "emptyPrimerSubtitle": "The style you picked lands at your cursor. The alternatives wait here.",
   "@emptyPrimerSubtitle": {
     "description": "Second line of the Rewrite empty state"
   },
@@ -1228,7 +1228,7 @@
   },
   "emptyPrimerRewriteTail": "to rewrite it.",
   "@emptyPrimerRewriteTail": {
-    "description": "Fragment after the correction-shortcut chip in the empty Variants column"
+    "description": "Fragment after the key caps of the correction shortcut. A comma at its start stands right behind the key caps, without a space"
   },
   "contextShortcutHintLead": "Select text and press",
   "@contextShortcutHintLead": {
@@ -1236,11 +1236,11 @@
   },
   "contextShortcutHintReplace": "to replace this context, or",
   "@contextShortcutHintReplace": {
-    "description": "Fragment between the replace and append chips under the Context field"
+    "description": "Fragment between the key caps of the replace and append shortcuts under the Context field. A comma at its start stands right behind the key caps, without a space"
   },
   "contextShortcutHintAppend": "to append to it.",
   "@contextShortcutHintAppend": {
-    "description": "Fragment after the append-context chip under the Context field"
+    "description": "Fragment after the key caps of the append shortcut under the Context field. A comma at its start stands right behind the key caps, without a space"
   },
   "reasoningEffort": "Reasoning effort",
   "reasoningDescription": "Lower levels favor speed; higher levels allow deeper reasoning.",
