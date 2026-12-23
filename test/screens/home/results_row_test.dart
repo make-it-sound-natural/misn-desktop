@@ -772,6 +772,39 @@ void main() {
       answer.complete(markedVariants('three'));
       await tester.pumpAndSettle();
     });
+
+    testWidgets('the key in the way back has the colour of its card', (
+      tester,
+    ) async {
+      Color? colorOf(Decoration? look) => (look! as BoxDecoration).color;
+      Color? fillAround(Finder words) => colorOf(
+        tester
+            .widget<Container>(
+              find.ancestor(of: words, matching: find.byType(Container)).first,
+            )
+            .decoration,
+      );
+      await pumpRow(tester);
+      await run(tester);
+      await tester.tap(editsOf(balanced));
+
+      Color? lastCard;
+      for (final apply in [() async {}, () => test.controller.apply(0)]) {
+        await apply();
+        await tester.pumpAndSettle();
+        final card = colorOf(
+          tester
+              .widget<DecoratedBox>(
+                inCard(balanced, find.byType(DecoratedBox)).first,
+              )
+              .decoration,
+        );
+        expect(card, isNot(lastCard));
+        expect(fillAround(find.text('Esc')), card);
+        expect(fillAround(find.text(l10n.allStyles)), isNot(card));
+        lastCard = card;
+      }
+    });
   });
 
   testWidgets('the default style is marked, also after another is applied', (

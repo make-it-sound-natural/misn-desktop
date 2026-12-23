@@ -185,20 +185,27 @@ class _Hint extends StatelessWidget {
   }
 }
 
-/// Fills of the small parts below the name.
+/// Colours of the small parts below the name.
 class _ChipColors {
-  const _ChipColors({required this.fill, required this.hover});
+  const _ChipColors({
+    required this.fill,
+    required this.hover,
+    required this.card,
+  });
 
   factory _ChipColors.of(BuildContext context, {required bool isOnDeepField}) {
     final hue = AppHueScope.of(context);
     Color mix(double share) => Color.lerp(hue.field, hue.solid, share)!;
     return isOnDeepField
-        ? _ChipColors(fill: hue.field, hover: mix(0.08))
-        : _ChipColors(fill: mix(0.14), hover: mix(0.26));
+        ? _ChipColors(fill: hue.field, hover: mix(0.08), card: mix(0.15))
+        : _ChipColors(fill: mix(0.14), hover: mix(0.26), card: hue.field);
   }
 
   final Color fill;
   final Color hover;
+
+  /// The card itself. A key inside of a button lets it shine through.
+  final Color card;
 }
 
 /// The key that chooses the style, the button with the number of corrections,
@@ -480,7 +487,7 @@ class _CloseButton extends StatelessWidget {
                       ),
                       padding: const EdgeInsets.symmetric(horizontal: 5),
                       decoration: BoxDecoration(
-                        color: AppHueScope.of(context).field,
+                        color: colors.card,
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: Text(
