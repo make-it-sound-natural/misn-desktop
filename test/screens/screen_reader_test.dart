@@ -54,6 +54,27 @@ void main() {
     expect(namelessOn(tester), isEmpty, reason: 'with a message');
   });
 
+  testWidgets('the fields are read before the button below them', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+
+    final labels = spokenOn(tester).map((it) => it.label).toList();
+    expect(
+      labels,
+      containsAllInOrder([
+        'Settings',
+        'Text to improve',
+        'Resize fields',
+        'Context (optional)',
+        startsWith('Select text and press'),
+        'Process',
+        startsWith('Select text in any app'),
+        'Balanced',
+      ]),
+    );
+  });
+
   testWidgets('the variants are read one after the other', (tester) async {
     await pumpHome(tester);
     await rewrite(tester, 'one');

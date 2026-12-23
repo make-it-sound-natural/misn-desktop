@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/screens/home/auth_failure_panel.dart';
@@ -149,9 +150,14 @@ class _RewriteWorkspaceState extends State<RewriteWorkspace>
 
   static Widget _place(_Part part, Widget child) => LayoutId(
     id: part,
-    child: FocusTraversalOrder(
-      order: NumericFocusOrder(part.index.toDouble()),
-      child: child,
+    child: Semantics(
+      container: true,
+      explicitChildNodes: true,
+      sortKey: OrdinalSortKey(part.index.toDouble()),
+      child: FocusTraversalOrder(
+        order: NumericFocusOrder(part.index.toDouble()),
+        child: child,
+      ),
     ),
   );
 
@@ -234,8 +240,9 @@ class _RewriteWorkspaceState extends State<RewriteWorkspace>
   }
 }
 
-/// The parts of the page, in the order in which Tab goes through them. The ring
-/// reaches into its neighbours, so their places do not tell it.
+/// The parts of the page, in the order in which Tab and screen readers go
+/// through them. The ring reaches into its neighbours, so their places do not
+/// tell it.
 enum _Part { fields, run, hint, results }
 
 class _WorkspaceDelegate extends MultiChildLayoutDelegate {
