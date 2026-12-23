@@ -143,7 +143,8 @@ class _VariantCardState extends State<VariantCard>
     final isInstant = AppMotion.isReduced(context);
     _rise.slideTo(widget.isWaiting ? 1 : 0, isInstant: isInstant);
     _read.slideTo(widget.text == null ? 0 : 1, isInstant: isInstant);
-    if (!_isOpen) _hasMoreCorrectionsBelow = false;
+    // The button that scrolls stays until the opened text has told more.
+    if (!_isOpen) _hasMoreCorrectionsBelow = _hasMoreBelow;
     _keepFocus(oldWidget.mode);
   }
 
@@ -324,7 +325,10 @@ class _VariantCardState extends State<VariantCard>
                 scroll: widget.scroll,
                 correctionsScroll: _correctionsScroll,
                 onSelected: widget.onSelected,
-                onMoreBelow: (value) => setState(() => _hasMoreBelow = value),
+                onMoreBelow: (value) => setState(() {
+                  _hasMoreBelow = value;
+                  if (!_isOpen) _hasMoreCorrectionsBelow = value;
+                }),
                 onMoreCorrectionsBelow: (value) =>
                     setState(() => _hasMoreCorrectionsBelow = value),
                 onTapBeside: _onTapBeside,

@@ -30,7 +30,8 @@ class AppScrollEdges extends StatefulWidget {
   /// text field inside: there the new line stands at the lower edge.
   final bool isBelowFaded;
 
-  /// Is told whether there is more below, whenever that changes.
+  /// Is told whether there is more below, first when [child] has its size and
+  /// then whenever that changes.
   final ValueChanged<bool>? onMoreBelow;
 
   /// How far the fade reaches from the upper edge into the content.
@@ -46,6 +47,7 @@ class AppScrollEdges extends StatefulWidget {
 class _AppScrollEdgesState extends State<AppScrollEdges> {
   bool _hidesAbove = false;
   bool _hidesBelow = false;
+  bool? _toldBelow;
   bool _hasFocus = false;
 
   /// Where the scrollable is, to notice when it is gone.
@@ -86,13 +88,16 @@ class _AppScrollEdgesState extends State<AppScrollEdges> {
   }
 
   void _update({required bool above, required bool below}) {
-    if (!mounted || (above == _hidesAbove && below == _hidesBelow)) return;
-    final isNews = below != _hidesBelow;
-    setState(() {
-      _hidesAbove = above;
-      _hidesBelow = below;
-    });
-    if (isNews) widget.onMoreBelow?.call(below);
+    if (!mounted) return;
+    if (above != _hidesAbove || below != _hidesBelow) {
+      setState(() {
+        _hidesAbove = above;
+        _hidesBelow = below;
+      });
+    }
+    if (below == _toldBelow) return;
+    _toldBelow = below;
+    widget.onMoreBelow?.call(below);
   }
 
   @override

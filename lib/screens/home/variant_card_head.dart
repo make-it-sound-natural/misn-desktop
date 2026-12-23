@@ -138,7 +138,7 @@ class VariantCardHead extends StatelessWidget {
           SizedBox(
             height: 10 + 16 * scale,
             child: corrections == null
-                ? _Hint(kind: kind, width: width)
+                ? _Hint(kind: kind, layout: layout)
                 : Appear(
                     child: _Note(
                       kind: kind,
@@ -162,10 +162,10 @@ class VariantCardHead extends StatelessWidget {
 
 /// What the style is like, in one line.
 class _Hint extends StatelessWidget {
-  const _Hint({required this.kind, required this.width});
+  const _Hint({required this.kind, required this.layout});
 
   final CorrectionVariantKind kind;
-  final double width;
+  final RewriteLayout layout;
 
   @override
   Widget build(BuildContext context) {
@@ -178,8 +178,7 @@ class _Hint extends StatelessWidget {
         softWrap: false,
         style: style.copyWith(
           color: AppHueScope.of(context).ink,
-          // The longest hint fits into the narrowest card.
-          fontSize: math.min(style.fontSize ?? 12, width / 12.6),
+          fontSize: layout.hintSize(style.fontSize!),
         ),
       ),
     );
@@ -462,10 +461,13 @@ class _CloseButton extends StatelessWidget {
                 clipBehavior: Clip.hardEdge,
                 children: [
                   SizedBox(height: height),
-                  Text(
-                    AppLocalizations.of(context)!.allStyles,
-                    softWrap: false,
-                    style: _chipStyle(context),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      AppLocalizations.of(context)!.allStyles,
+                      softWrap: false,
+                      style: _chipStyle(context),
+                    ),
                   ),
                   ExcludeSemantics(
                     child: Visibility.maintain(

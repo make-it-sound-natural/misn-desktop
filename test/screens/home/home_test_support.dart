@@ -124,6 +124,7 @@ Future<void> pumpInApp(
   Size size = const Size(1180, 720),
   double menuFontSize = AppDefaults.menuFontSize,
   TextDirection? textDirection,
+  Locale? locale,
   bool isMotionReduced = false,
 }) async {
   tester.view
@@ -135,6 +136,7 @@ Future<void> pumpInApp(
       theme: AppTheme.light(menuFontSize: menuFontSize),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      locale: locale,
       builder: (context, app) {
         final media = MediaQuery.of(
           context,

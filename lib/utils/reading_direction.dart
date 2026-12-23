@@ -15,3 +15,8 @@ TextDirection readingDirectionOf(String text) =>
 /// Without them a sign at the start or the end of a Latin name, such as the @
 /// of `@cf/llama`, stands at the wrong end in a right-to-left line.
 String isolated(String text) => '\u2068$text\u2069';
+
+/// The [text] for a line that runs in [direction], with these marks only when
+/// it is read the other way.
+String isolatedIn(TextDirection direction, String text) =>
+    readingDirectionOf(text) == direction ? text : isolated(text);

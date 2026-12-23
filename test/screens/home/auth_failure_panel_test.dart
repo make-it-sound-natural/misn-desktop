@@ -14,6 +14,7 @@ void main() {
     double height = 300,
     double menuFontSize = 14,
     String message = 'Incorrect API key provided',
+    Locale? locale,
   }) async {
     heights = [];
     pressed = [];
@@ -36,6 +37,7 @@ void main() {
         ),
       ),
       menuFontSize: menuFontSize,
+      locale: locale,
     );
     await tester.pump();
   }
@@ -48,6 +50,15 @@ void main() {
     expect(find.text('The provider rejected your API key.'), findsOneWidget);
     expect(find.textContaining('Check the key for OpenAI'), findsOneWidget);
     expect(find.text('OpenAI: Incorrect API key provided'), findsOneWidget);
+  });
+
+  testWidgets('lets the words of the provider run in their own direction', (
+    tester,
+  ) async {
+    await pumpPanel(tester, locale: const Locale('ar'));
+
+    final words = tester.widget<Text>(find.textContaining('Incorrect API key'));
+    expect(words.textDirection, TextDirection.ltr);
   });
 
   testWidgets('leaves out the words of a provider that says nothing', (

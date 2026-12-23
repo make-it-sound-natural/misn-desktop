@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/l10n/correction_variant_localizations.dart';
@@ -11,6 +12,7 @@ import 'package:make_it_sound_natural/screens/home/results_row.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_layout.dart';
 import 'package:make_it_sound_natural/screens/home/variant_card.dart';
 import 'package:make_it_sound_natural/screens/home/variant_card_mode.dart';
+import 'package:make_it_sound_natural/widgets/app_tap.dart';
 import 'package:make_it_sound_natural/widgets/corrected_text.dart';
 
 import 'home_test_support.dart';
@@ -535,6 +537,33 @@ void main() {
     });
   });
 
+  testWidgets('the button that scrolls stays while a long text opens', (
+    tester,
+  ) async {
+    await pumpRow(tester);
+    // A new text has no words with marks, so nothing takes the place of the
+    // button.
+    test.native.generate = (_) async =>
+        '---BALANCED---\n${'quite another text. ' * 160}';
+    await run(tester);
+    final further = inCard(balanced, find.byTooltip(l10n.scrollFurther));
+    expect(further, findsOneWidget);
+    double opacity() => tester
+        .widgetList<Opacity>(
+          find.ancestor(of: further, matching: find.byType(Opacity)),
+        )
+        .fold(1, (all, widget) => all * widget.opacity);
+
+    await tester.tap(
+      inCard(balanced, find.byWidgetPredicate(_isEditsButton)),
+    );
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(further, findsOneWidget);
+      expect(opacity(), 1);
+    }
+  });
+
   testWidgets('the button that scrolls comes only when it is needed', (
     tester,
   ) async {
@@ -621,6 +650,28 @@ void main() {
       expect(applied, [1]);
       expect(copied, [1]);
     });
+  });
+
+  testWidgets('the way back gets smaller where it has no room', (tester) async {
+    // Narrower than the window can be: Japanese needs that much more room than
+    // the font of the tests has for it.
+    await pumpRow(tester, window: const Size(680, 600), scale: 20 / 14);
+    await run(tester);
+    await tester.tap(editsOf(balanced));
+    await tester.pumpAndSettle();
+
+    final words = find.text(l10n.allStyles);
+    final paragraph = tester.renderObject<RenderParagraph>(words);
+    expect(
+      paragraph.size.width,
+      greaterThanOrEqualTo(paragraph.getMaxIntrinsicWidth(double.infinity)),
+    );
+    final button = tester.getRect(
+      find.ancestor(of: words, matching: find.byType(AppTap)).first,
+    );
+    expect(tester.getRect(words).left, greaterThan(button.left));
+    expect(tester.getRect(words).right, lessThan(button.right));
+    expect(tester.getSize(words).width, isNot(tester.getRect(words).width));
   });
 
   testWidgets('the default style is marked, also after another is applied', (
@@ -725,3 +776,7 @@ void main() {
     }
   });
 }
+
+/// Whether [widget] opens the corrections, in any language.
+bool _isEditsButton(Widget widget) =>
+    widget is Semantics && widget.properties.expanded == false;

@@ -113,6 +113,13 @@ class RewriteLayout {
   /// Font size of the name of a style.
   double get nameSize => math.min(17 * scale, textWidth / 9.7);
 
+  /// Width of the longest hint below a name, in font sizes.
+  static const double longestHint = 12.6;
+
+  /// Font size of a hint in a card, by default [small]. Every hint fits into
+  /// the narrowest card.
+  double hintSize(double small) => math.min(small, textWidth / longestHint);
+
   /// Width of the other cards while one shows its corrections.
   double get slimWidth => 38 + 7.2 * nameSize;
 

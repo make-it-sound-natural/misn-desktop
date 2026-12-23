@@ -4,6 +4,7 @@ import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/utils/reading_direction.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_live_region.dart';
 import 'package:make_it_sound_natural/widgets/app_mark.dart';
@@ -103,6 +104,7 @@ class AuthFailurePanel extends StatelessWidget {
                         if (message.isNotEmpty)
                           Text(
                             l10n.providerMessage(providerName, message),
+                            textDirection: readingDirectionOf(message),
                             style: AppTextStyles.dimOf(context),
                           ),
                       ],
