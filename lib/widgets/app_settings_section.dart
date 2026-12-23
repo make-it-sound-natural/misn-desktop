@@ -127,7 +127,7 @@ class AppSettingsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (onTap case final onTap?) return _buildLink(context, onTap);
+    if (onTap case final onTap?) return _LinkRow(this, onTap: onTap);
     final subtitle = this.subtitle;
     final below =
         subtitleWidget ?? (subtitle == null ? null : AppParagraph(subtitle));
@@ -163,8 +163,17 @@ class AppSettingsRow extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _buildLink(BuildContext context, VoidCallback onTap) {
+/// A row that is a link. It takes the colour of the page under the pointer.
+class _LinkRow extends StatelessWidget {
+  const _LinkRow(this.row, {required this.onTap});
+
+  final AppSettingsRow row;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
     final hue = AppHueScope.of(context);
     final ink = AppPalette.of(context).ink;
     return MergeSemantics(
@@ -182,15 +191,25 @@ class AppSettingsRow extends StatelessWidget {
                   : ink,
             ),
             duration: AppMotion.of(context, AppMotion.fast),
-            builder: (context, color, _) => _buildLinkWords(context, color),
+            builder: (context, color, _) => _LinkWords(row, color: color),
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildLinkWords(BuildContext context, Color? color) {
-    final subtitle = this.subtitle;
+/// The words of a link and the signs beside them, in one [color].
+class _LinkWords extends StatelessWidget {
+  const _LinkWords(this.row, {required this.color});
+
+  final AppSettingsRow row;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = row.titleWidget;
+    final style = AppTextStyles.strongOf(context).copyWith(color: color);
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 52),
       child: Padding(
@@ -200,20 +219,14 @@ class AppSettingsRow extends StatelessWidget {
           child: Row(
             spacing: 16,
             children: [
-              ?leading,
+              ?row.leading,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    titleWidget ??
-                        AppParagraph(
-                          title,
-                          style: AppTextStyles.strongOf(
-                            context,
-                          ).copyWith(color: color),
-                        ),
-                    if (subtitle != null)
+                    title ?? AppParagraph(row.title, style: style),
+                    if (row.subtitle case final subtitle?)
                       AppParagraph(
                         subtitle,
                         style: AppTextStyles.dimOf(context),
@@ -221,7 +234,7 @@ class AppSettingsRow extends StatelessWidget {
                   ],
                 ),
               ),
-              ?trailing,
+              ?row.trailing,
             ],
           ),
         ),
