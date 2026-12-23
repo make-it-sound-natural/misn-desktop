@@ -75,6 +75,22 @@ class AiProviderSettings extends ChangeNotifier {
       .where((provider) => provider.id == _selection.provider)
       .firstOrNull;
 
+  /// What is missing before the selected model can rewrite, or null. When no
+  /// model is selected, there has to be at least one to select.
+  MissingSetup? get missing {
+    if (providers.every((provider) => provider.models.isEmpty)) {
+      return MissingSetup.models;
+    }
+    if (providers.every((provider) => provider.visibleModels.isEmpty)) {
+      return MissingSetup.visibleModels;
+    }
+    return switch (selectedProvider?.keyStatus) {
+      ApiKeyStatus.missing => MissingSetup.key,
+      ApiKeyStatus.locked => MissingSetup.keychain,
+      ApiKeyStatus.saved || null => null,
+    };
+  }
+
   /// How long the model [slug] takes on average, or null when nobody knows.
   double? averageSecondsOf(String slug) => _averageSeconds[slug];
 

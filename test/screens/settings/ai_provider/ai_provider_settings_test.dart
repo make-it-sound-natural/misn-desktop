@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/models/catalog_validation_reason.dart';
 import 'package:make_it_sound_natural/models/llm_model_entry.dart';
@@ -14,54 +13,17 @@ import 'package:make_it_sound_natural/services/model_catalog_service.dart';
 import 'package:make_it_sound_natural/services/model_discovery.dart';
 import 'package:make_it_sound_natural/services/provider_catalog_service.dart';
 import 'package:make_it_sound_natural/services/speed_tracking_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../services/native_side_stub.dart';
-
-const openAi = 'openai';
-const anthropic = 'anthropic-messages';
-const gateway = 'gateway';
-const llama = 'llama-4';
+import '../../../services/native_side_stub.dart';
+import 'provider_test_support.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final lockedKeychain = PlatformException(code: 'KEYCHAIN_ERROR');
+  late ProviderWorld world;
   late NativeSideStub native;
-  late Future<http.Response> Function(http.Request request) respond;
   late ModelDiscovery discovery;
   late int reloads;
-
-  /// The settings of a user who rewrites with the model [model] of an own
-  /// provider, and whose keys of OpenAI and Anthropic are saved.
-  void usePreferences({
-    String provider = gateway,
-    String model = llama,
-    Map<String, Object> more = const {},
-  }) => SharedPreferences.setMockInitialValues({
-    'api_provider': provider,
-    'openai_model': model,
-    'llm_custom_providers': [
-      jsonEncode({
-        'id': gateway,
-        'displayName': 'Gateway',
-        'baseUrl': 'https://llm.example.com/v1',
-      }),
-    ],
-    'llm_custom_models': [
-      jsonEncode({'provider': gateway, 'slug': llama}),
-    ],
-    ...more,
-  });
-
-  String refusalOf(String provider) => jsonEncode({
-    'provider': provider,
-    'message': 'No auth',
-    'occurredAt': '2026-01-01T00:00:00Z',
-  });
-
-  Future<Object?> saved(String key) async =>
-      (await SharedPreferences.getInstance()).get(key);
 
   Future<AiProviderSettings> open({ModelDiscovery? discovery}) async {
     final settings = AiProviderSettings(
@@ -85,29 +47,10 @@ void main() {
     usePreferences();
     await SpeedTrackingService().clearAll();
     usePreferences();
-    native = NativeSideStub();
-    native.answers.addAll({
-      MethodChannelMethods.getStoredApiKey: () => 'openai-key',
-      MethodChannelMethods.getStoredAnthropicApiKey: () => 'anthropic-key',
-      MethodChannelMethods.getStoredOpenRouterApiKey: () => '',
-      MethodChannelMethods.getStoredCustomProviderApiKey: () => 'gateway-key',
-    });
-    respond = (_) async => http.Response('offline', 503);
-    discovery = ModelDiscovery(
-      createClient: () => MockClient((request) => respond(request)),
-    );
-    addTearDown(discovery.dispose);
+    world = ProviderWorld();
+    native = world.native;
+    discovery = world.discovery;
   });
-
-  http.Response listOf(List<String> ids) => http.Response(
-    jsonEncode({
-      'data': [
-        for (final id in ids) {'id': id},
-      ],
-      'has_more': false,
-    }),
-    200,
-  );
 
   group('opening', () {
     test('reads providers, keys, refusals, models and times', () async {
@@ -198,9 +141,9 @@ void main() {
     test('fetches the lists of all providers with a key', () async {
       native.answers[MethodChannelMethods.getStoredAnthropicApiKey] = () => '';
       final hosts = <String>[];
-      respond = (request) async {
+      world.respond = (request) async {
         hosts.add(request.url.host);
-        return listOf(['gpt-6.2-sol']);
+        return modelList(['gpt-6.2-sol']);
       };
 
       final settings = await open(discovery: discovery);
@@ -306,6 +249,47 @@ void main() {
 
       expect(settings.selection, (provider: gateway, model: 'llama-5'));
       expect(await saved('openai_model'), 'llama-5');
+    });
+  });
+
+  group('what is missing', () {
+    test('is nothing when the selected model can rewrite', () async {
+      expect((await open()).missing, isNull);
+    });
+
+    test('is not said while there is a model to select', () async {
+      native.answers[MethodChannelMethods.getStoredApiKey] = () => '';
+      usePreferences(provider: '', model: '');
+
+      expect((await open()).missing, isNull);
+    });
+
+    test('is the key of the selected provider', () async {
+      native.answers[MethodChannelMethods.getStoredApiKey] = () => '';
+      expect((await open()).missing, isNull, reason: 'another provider');
+
+      native.answers[MethodChannelMethods.getStoredCustomProviderApiKey] = () =>
+          '';
+      expect((await open()).missing, MissingSetup.key);
+    });
+
+    test('is the Keychain when it does not hand out that key', () async {
+      native.answers[MethodChannelMethods.getStoredCustomProviderApiKey] = () =>
+          throw lockedKeychain;
+
+      expect((await open()).missing, MissingSetup.keychain);
+    });
+
+    test('is a visible model when all are hidden', () async {
+      final settings = await open();
+      for (final provider in settings.providers.toList()) {
+        for (final model in provider.models) {
+          await settings.toggleModel(model);
+        }
+      }
+
+      expect(settings.missing, MissingSetup.visibleModels);
+      expect(settings.selection, ModelCatalogService.noSelection);
     });
   });
 
@@ -551,8 +535,8 @@ void main() {
     test('says who has not answered', () async {
       final settings = await open(discovery: discovery);
       await pumpEventQueue();
-      respond = (request) async => request.url.host == 'api.openai.com'
-          ? listOf(['gpt-6.2-sol'])
+      world.respond = (request) async => request.url.host == 'api.openai.com'
+          ? modelList(['gpt-6.2-sol'])
           : http.Response('no', 500);
       final busy = <bool>[];
       settings.addListener(() => busy.add(settings.isRefreshing));
@@ -570,7 +554,8 @@ void main() {
     test('is not started twice', () async {
       final settings = await open(discovery: discovery);
       await pumpEventQueue();
-      respond = (_) async => listOf(['gpt-6.2-sol', 'claude-opus-5-5']);
+      world.respond = (_) async =>
+          modelList(['gpt-6.2-sol', 'claude-opus-5-5']);
 
       final first = settings.refreshModels();
 
@@ -591,7 +576,7 @@ void main() {
     test('for a new key asks only a provider that can answer', () async {
       final settings = await open(discovery: discovery);
       await pumpEventQueue();
-      respond = (_) async => listOf(['gpt-6.2-sol']);
+      world.respond = (_) async => modelList(['gpt-6.2-sol']);
 
       expect(await settings.refreshForNewKey(gateway), isNull);
       expect(await settings.refreshForNewKey(openAi), ModelRefresh.updated);

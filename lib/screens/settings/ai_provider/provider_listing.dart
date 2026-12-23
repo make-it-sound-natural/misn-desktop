@@ -18,6 +18,21 @@ enum ApiKeyStatus {
   locked,
 }
 
+/// What is missing before a text can be rewritten.
+enum MissingSetup {
+  /// No provider has a model.
+  models,
+
+  /// Every model is hidden.
+  visibleModels,
+
+  /// The provider of the selected model has no API key.
+  key,
+
+  /// macOS does not hand out the key of the selected provider.
+  keychain,
+}
+
 /// A provider with everything that the settings show about it.
 @immutable
 class ProviderListing {
@@ -41,6 +56,10 @@ class ProviderListing {
 
   /// All of its models, also the hidden ones.
   final List<LlmModelEntry> models;
+
+  /// The models that the user can select.
+  Iterable<LlmModelEntry> get visibleModels =>
+      models.where((model) => !model.isHidden);
 
   /// The id under which everything of this provider is saved.
   String get id => entry.id;
