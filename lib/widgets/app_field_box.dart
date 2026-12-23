@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:make_it_sound_natural/theme/app_cursor.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/reading_direction.dart';
@@ -140,12 +141,6 @@ class _Input extends StatelessWidget {
 
   final AppFieldBox box;
 
-  static const double _cursorWidth = 1;
-
-  /// Flutter keeps the end of a line free for the cursor, on the right also
-  /// when the text runs from right to left. That is a part of the space there.
-  static const double _cursorRoom = _cursorWidth + 1;
-
   /// Space between the edge of the box and the line with the text.
   EdgeInsets _paddingOf(BuildContext context, TextStyle style) {
     const above = 1.0;
@@ -161,7 +156,7 @@ class _Input extends StatelessWidget {
     return EdgeInsets.fromLTRB(
       AppFieldBox._inset,
       top + spare,
-      AppFieldBox._inset - _cursorRoom,
+      AppFieldBox._inset - AppCursor.room,
       below + spare,
     );
   }
@@ -191,14 +186,13 @@ class _Input extends StatelessWidget {
         maxLines: box.lines,
         style: style.copyWith(color: box.enabled ? palette.ink : palette.dim),
         textDirection: _directionOf(value.text),
-        cursorWidth: _cursorWidth,
-        // As high as the letters. macOS adds two points.
-        cursorHeight: style.fontSize! * 1.22 - 2,
+        cursorWidth: AppCursor.width,
+        cursorHeight: AppCursor.heightFor(style.fontSize!),
         decoration: InputDecoration(
           hint: hint == null
               ? null
               : Padding(
-                  padding: const EdgeInsets.only(right: _cursorRoom),
+                  padding: const EdgeInsets.only(right: AppCursor.room),
                   child: Text(
                     hint,
                     style: style.copyWith(color: palette.dim),

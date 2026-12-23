@@ -1,7 +1,9 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_field.dart';
+import 'package:make_it_sound_natural/theme/app_cursor.dart';
 
 import 'home_test_support.dart';
 
@@ -9,6 +11,7 @@ void main() {
   Future<TextEditingController> pumpField(
     WidgetTester tester, {
     String text = '',
+    String placeholder = 'Details',
     Size size = const Size(420, 300),
     TextDirection? textDirection,
   }) async {
@@ -23,7 +26,7 @@ void main() {
             child: RewriteField(
               label: 'Context (optional)',
               labelWithText: 'Context',
-              placeholder: 'Details',
+              placeholder: placeholder,
               controller: controller,
               onClear: controller.clear,
               note: const Text('Note'),
@@ -88,6 +91,94 @@ void main() {
         ),
       );
     });
+  }
+
+  testWidgets('its text stands still when the placeholder needs more lines '
+      'than there are', (tester) async {
+    final placeholder = 'What the model does not know. ' * 9;
+    await pumpField(
+      tester,
+      placeholder: placeholder,
+      size: const Size(300, 170),
+    );
+    final top = tester.getRect(find.byType(TextField)).top + 4;
+    expect(tester.getRect(find.text(placeholder)).top, top);
+
+    await tester.enterText(find.byType(TextField), 'For a client');
+    await tester.pump();
+    expect(find.text(placeholder), findsNothing);
+    expect(tester.getRect(find.byType(EditableText)).top, top);
+  });
+
+  testWidgets('goes on with the first letter where a click has begun', (
+    tester,
+  ) async {
+    await pumpField(tester);
+    await tester.tapAt(
+      tester.getTopLeft(find.text('Details')) + const Offset(4, 8),
+    );
+    await tester.pump();
+    final field = tester.state<EditableTextState>(find.byType(EditableText));
+    expect(field.widget.focusNode.hasFocus, isTrue);
+
+    tester.testTextInput.enterText('F');
+    await tester.pump();
+    expect(find.text('Details'), findsNothing);
+    expect(tester.state(find.byType(EditableText)), same(field));
+    expect(field.widget.focusNode.hasFocus, isTrue);
+  });
+
+  for (final direction in TextDirection.values) {
+    testWidgets('its scrollbar stands beside the lines and can be dragged, '
+        '${direction.name}', (tester) async {
+      final isLtr = direction == TextDirection.ltr;
+      await pumpField(
+        tester,
+        text: (isLtr ? 'a long line ' : 'سطر طويل ') * 200,
+        textDirection: direction,
+      );
+      final field = tester.getRect(find.byType(TextField));
+      final lines = tester.getRect(find.byType(EditableText));
+      final position = fieldOf(tester).scrollController!.position;
+      // It is only there while the text scrolls.
+      final wheel = TestPointer(1, PointerDeviceKind.mouse)
+        ..hover(field.center);
+      await tester.sendEventToBinding(wheel.scroll(const Offset(0, 1)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      late Rect thumb;
+      expect(
+        tester.renderObject(
+          find
+              .descendant(
+                of: find.byType(Scrollbar),
+                matching: find.byType(CustomPaint),
+              )
+              .first,
+        ),
+        paints..something((method, arguments) {
+          if (method != #drawRRect) return false;
+          thumb = (arguments.first as RRect).outerRect.shift(lines.topLeft);
+          return true;
+        }),
+      );
+      if (isLtr) {
+        expect(thumb.left, greaterThan(lines.right - AppCursor.room));
+        expect(thumb.right, field.right - 3);
+      } else {
+        expect(thumb.right, lessThanOrEqualTo(lines.left));
+        expect(thumb.left, field.left + 3);
+      }
+
+      await tester.dragFrom(
+        thumb.center,
+        const Offset(0, 60),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+      expect(position.pixels, greaterThan(200));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   }
 
   testWidgets('drops the note when it is low', (tester) async {

@@ -6,6 +6,7 @@ import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/l10n/target_profile_localizations.dart';
 import 'package:make_it_sound_natural/models/target_profile.dart';
 import 'package:make_it_sound_natural/services/target_profile_service.dart';
+import 'package:make_it_sound_natural/theme/app_cursor.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/reading_direction.dart';
@@ -13,6 +14,7 @@ import 'package:make_it_sound_natural/widgets/app_button_label.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
 import 'package:make_it_sound_natural/widgets/app_field_frame.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
+import 'package:make_it_sound_natural/widgets/app_live_region.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:make_it_sound_natural/widgets/target_profile_delete_dialog.dart';
@@ -224,11 +226,6 @@ class _SearchField extends StatelessWidget {
   /// It gets higher when the letters need that.
   static const double _height = 46;
 
-  static const double _cursorWidth = 1;
-
-  /// Flutter keeps this much free for the cursor, on the right in any case.
-  static const double _cursorRoom = _cursorWidth + 1;
-
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
@@ -254,9 +251,8 @@ class _SearchField extends StatelessWidget {
                 textDirection: value.text.isEmpty
                     ? null
                     : readingDirectionOf(value.text),
-                cursorWidth: _cursorWidth,
-                // As high as the letters. macOS adds two points.
-                cursorHeight: style.fontSize! * 1.22 - 2,
+                cursorWidth: AppCursor.width,
+                cursorHeight: AppCursor.heightFor(style.fontSize!),
                 decoration: InputDecoration(
                   hintText: hint,
                   hintStyle: AppTextStyles.dimOf(context),
@@ -265,7 +261,7 @@ class _SearchField extends StatelessWidget {
                     above,
                     20,
                     above,
-                  ).subtract(const EdgeInsets.only(right: _cursorRoom)),
+                  ).subtract(const EdgeInsets.only(right: AppCursor.room)),
                 ),
                 onChanged: (_) => onChanged(),
                 // The focus stays here.
@@ -366,12 +362,13 @@ class _NothingFound extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final message = AppLocalizations.of(context)!.noMatchingTargetProfiles;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
-      child: Semantics(
-        liveRegion: true,
+      child: AppLiveRegion.status(
+        message: message,
         child: AppParagraph(
-          AppLocalizations.of(context)!.noMatchingTargetProfiles,
+          message,
           style: AppTextStyles.dimOf(context),
           textAlign: TextAlign.center,
         ),

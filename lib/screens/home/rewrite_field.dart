@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/services/appearance_controller.dart';
+import 'package:make_it_sound_natural/theme/app_cursor.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/reading_direction.dart';
 import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
 import 'package:make_it_sound_natural/widgets/reading_underline.dart';
+import 'package:make_it_sound_natural/widgets/text_field_margin.dart';
 
 /// One of the two text fields of the main screen. It has the shape of a speech
 /// bubble whose tail points away from the middle.
@@ -62,14 +64,10 @@ class RewriteField extends StatefulWidget {
 }
 
 class _RewriteFieldState extends State<RewriteField> {
-  /// A text field keeps this much free on the right of its lines, so that the
-  /// cursor has room there. It counts as a part of the padding. In a
-  /// right-to-left app this is where the lines start, so there is room for it
-  /// at both ends.
-  static const double _cursorRoom = 3;
-
+  /// The room for the cursor is always on the right. In a right-to-left app
+  /// the lines start there, so there is room for it at both ends.
   static const EdgeInsetsDirectional _textPadding =
-      EdgeInsetsDirectional.fromSTEB(_cursorRoom, 4, 12, 6);
+      EdgeInsetsDirectional.fromSTEB(AppCursor.room, 4, 12, 6);
 
   final _focus = FocusNode();
   final _scroll = ScrollController();
@@ -119,7 +117,7 @@ class _RewriteFieldState extends State<RewriteField> {
           ),
           child: Padding(
             padding: EdgeInsetsDirectional.fromSTEB(
-              22 - _cursorRoom,
+              22 - AppCursor.room,
               16,
               10,
               widget.isCovered ? 28 : 14,
@@ -131,7 +129,9 @@ class _RewriteFieldState extends State<RewriteField> {
                     constraints.maxHeight >
                     148.5 * AppTextStyles.scaleOf(context);
                 final note = hasRoomForNote ? widget.note : null;
-                const inset = EdgeInsetsDirectional.only(start: _cursorRoom);
+                const inset = EdgeInsetsDirectional.only(
+                  start: AppCursor.room,
+                );
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -162,45 +162,60 @@ class _RewriteFieldState extends State<RewriteField> {
   );
 
   Widget _buildText(BuildContext context) {
-    final style = AppTextStyles.bodyOf(context).copyWith(
-      fontSize: AppearanceScope.maybePreferencesOf(context).editorFontSize,
-      height: 1.5,
+    final fontSize = AppearanceScope.maybePreferencesOf(context).editorFontSize;
+    final style = AppTextStyles.bodyOf(
+      context,
+    ).copyWith(fontSize: fontSize, height: 1.5);
+    final margin = _textPadding.subtract(
+      const EdgeInsets.only(right: AppCursor.room),
     );
+    // The line that is being typed is never faded.
+    final isBelowFaded = !_focus.hasFocus;
     return ReadingUnderline(
       isRunning: widget.isReading,
       text: widget.controller,
       scroll: _scroll,
       style: style,
       padding: _textPadding,
-      child: AppScrollEdges(
-        // The line that is being typed is never faded.
-        isBelowFaded: !_focus.hasFocus,
-        child: ListenableBuilder(
-          listenable: widget.controller,
-          builder: (context, _) => TextField(
-            controller: widget.controller,
-            focusNode: _focus,
-            scrollController: _scroll,
-            onChanged: widget.onChanged,
-            expands: true,
-            maxLines: null,
-            textAlignVertical: TextAlignVertical.top,
-            textDirection: _directionOf(widget.controller.text),
-            style: style,
-            decoration: InputDecoration(
-              isCollapsed: true,
-              filled: false,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              contentPadding: _textPadding.subtract(
-                const EdgeInsets.only(right: _cursorRoom),
+      child: ListenableBuilder(
+        listenable: widget.controller,
+        builder: (context, _) {
+          final text = widget.controller.text;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              // The first one in any case, so that it stays the same field.
+              AppScrollEdges(
+                isBelowFaded: isBelowFaded,
+                child: TextFieldMargin(
+                  margin: margin,
+                  scrollbarInset: 3,
+                  child: TextField(
+                    controller: widget.controller,
+                    focusNode: _focus,
+                    scrollController: _scroll,
+                    onChanged: widget.onChanged,
+                    expands: true,
+                    maxLines: null,
+                    textAlignVertical: TextAlignVertical.top,
+                    textDirection: _directionOf(text),
+                    style: style,
+                    cursorWidth: AppCursor.width,
+                    cursorHeight: AppCursor.heightFor(fontSize),
+                    decoration: InputDecoration(contentPadding: margin),
+                  ),
+                ),
               ),
-              hintText: widget.placeholder,
-              hintStyle: style.copyWith(color: AppPalette.of(context).dim),
-            ),
-          ),
-        ),
+              if (text.isEmpty)
+                IgnorePointer(
+                  child: AppScrollEdges(
+                    isBelowFaded: isBelowFaded,
+                    child: _Placeholder(widget.placeholder, style: style),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -208,6 +223,28 @@ class _RewriteFieldState extends State<RewriteField> {
   /// Without a text the placeholder follows the language of the app.
   static TextDirection? _directionOf(String text) =>
       text.trim().isEmpty ? null : readingDirectionOf(text);
+}
+
+/// Says what belongs into the empty field.
+///
+/// It is no hint of the text field. With more lines than there is room for,
+/// that would push the text up to the name of the field.
+class _Placeholder extends StatelessWidget {
+  const _Placeholder(this.text, {required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    primary: false,
+    physics: const NeverScrollableScrollPhysics(),
+    padding: _RewriteFieldState._textPadding,
+    child: Text(
+      text,
+      style: style.copyWith(color: AppPalette.of(context).dim),
+    ),
+  );
 }
 
 /// The name of the field, and the way to empty it.
