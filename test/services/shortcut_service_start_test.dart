@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
@@ -136,5 +139,90 @@ void main() {
       throwsA(isA<MissingPluginException>()),
     );
     expect(hotKeys.working, [correction, replace, append]);
+  });
+
+  group('when the Keychain is locked', () {
+    Object? locked() => throw PlatformException(code: 'KEYCHAIN_ERROR');
+
+    test('native hears of everything but the keys', () async {
+      native.answers.addAll({
+        MethodChannelMethods.getStoredApiKey: locked,
+        MethodChannelMethods.getStoredOpenRouterApiKey: locked,
+        MethodChannelMethods.getStoredAnthropicApiKey: locked,
+        MethodChannelMethods.getStoredCustomProviderApiKey: locked,
+      });
+      final errors = <Object?>[];
+      final subscription = Logger.root.onRecord.listen(
+        (record) => errors.add(record.error),
+      );
+      addTearDown(subscription.cancel);
+
+      final keys = await start({
+        'api_provider': 'acme',
+        'openai_model': 'writer',
+        'llm_custom_providers': [
+          jsonEncode({
+            'id': 'acme',
+            'displayName': 'Acme',
+            'baseUrl': 'https://acme.example/v1',
+            'isBuiltIn': false,
+          }),
+        ],
+        'llm_custom_models': [
+          jsonEncode({'provider': 'acme', 'slug': 'writer'}),
+        ],
+        'app_shortcut': 'cmd+shift+x',
+        'default_variant': 'Formal',
+        'user_context': 'A letter',
+        'accessibility_context_mode': 'field',
+        'custom_prompt': 'Be brief',
+        'target_profile_selection_confirmed': true,
+        'target_profile_selected_id': 'britishEnglish',
+      });
+
+      expect(keys, ['cmd+shift+x', replace, append]);
+      expect(native.argumentsOf(MethodChannelMethods.setProvider), ['acme']);
+      expect(native.argumentsOf(MethodChannelMethods.setModel), ['writer']);
+      expect(
+        native.argumentsOf(MethodChannelMethods.setCustomProviderConfig),
+        [
+          {
+            'provider': 'acme',
+            'baseUrl': 'https://acme.example/v1',
+            'apiKey': '',
+          },
+        ],
+      );
+      for (final (method, argument) in [
+        (MethodChannelMethods.setContext, 'A letter'),
+        (MethodChannelMethods.setDefaultVariant, 'Formal'),
+        (MethodChannelMethods.setScreenshotContextMode, 'off'),
+        (MethodChannelMethods.setAccessibilityContextMode, 'field'),
+        (MethodChannelMethods.setCustomPrompt, 'Be brief'),
+        (
+          MethodChannelMethods.setTargetProfile,
+          containsPair('id', 'britishEnglish'),
+        ),
+      ]) {
+        expect(native.argumentsOf(method), [argument], reason: method);
+      }
+      expect(errors.nonNulls, hasLength(4));
+      expect(errors.nonNulls, everyElement(isA<PlatformException>()));
+    });
+
+    test('a key that can be read is still sent', () async {
+      native.answers.addAll({
+        MethodChannelMethods.getStoredApiKey: locked,
+        MethodChannelMethods.getStoredAnthropicApiKey: () => 'ant-key',
+      });
+
+      await start({});
+
+      expect(native.argumentsOf(MethodChannelMethods.setApiKey), isEmpty);
+      expect(
+        native.argumentsOf(MethodChannelMethods.setAnthropicApiKey),
+        ['ant-key'],
+      );
+    });
   });
 }

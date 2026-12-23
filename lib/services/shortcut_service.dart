@@ -149,19 +149,19 @@ class ShortcutService {
     await setProvider(provider);
 
     // Load and sync API key
-    final apiKey = await settings.getApiKey();
+    final apiKey = await _keyOrNone(settings.getApiKey());
     if (apiKey.isNotEmpty) {
       await setApiKey(apiKey);
     }
 
     // Load and sync OpenRouter API key
-    final openRouterApiKey = await settings.getOpenRouterApiKey();
+    final openRouterApiKey = await _keyOrNone(settings.getOpenRouterApiKey());
     if (openRouterApiKey.isNotEmpty) {
       await setOpenRouterApiKey(openRouterApiKey);
     }
 
     // Load and sync Anthropic API key
-    final anthropicApiKey = await settings.getAnthropicApiKey();
+    final anthropicApiKey = await _keyOrNone(settings.getAnthropicApiKey());
     if (anthropicApiKey.isNotEmpty) {
       await setAnthropicApiKey(anthropicApiKey);
     }
@@ -177,7 +177,9 @@ class ShortcutService {
     final providerCatalog = ProviderCatalogService();
     final providerEntry = await providerCatalog.providerById(provider);
     if (providerEntry != null && !providerEntry.isBuiltIn) {
-      final customKey = await settings.getCustomProviderApiKey(provider);
+      final customKey = await _keyOrNone(
+        settings.getCustomProviderApiKey(provider),
+      );
       await setCustomProviderConfig(
         provider: provider,
         baseUrl: providerEntry.baseUrl,
@@ -217,6 +219,17 @@ class ShortcutService {
       selectedProfile ?? fallbackProfile,
       selectionRequired: selectionRequired,
     );
+  }
+
+  /// The [key] of a provider, or an empty one when the Keychain does not give
+  /// it. A locked Keychain should not keep the other settings from native.
+  Future<String> _keyOrNone(Future<String> key) async {
+    try {
+      return await key;
+    } on PlatformException catch (e) {
+      _log.warning('Could not read the key of a provider', e);
+      return '';
+    }
   }
 
   /// Registers the saved shortcuts. An empty one keeps the keys that it has.
