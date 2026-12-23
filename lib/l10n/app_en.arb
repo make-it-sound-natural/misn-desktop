@@ -38,7 +38,7 @@
   },
   "applied": "Applied",
   "@applied": {
-    "description": "Badge text for selected variant"
+    "description": "Text of the button apply after its variant has been applied"
   },
   "balanced": "Balanced",
   "@balanced": {
@@ -86,7 +86,7 @@
   },
   "apiKeyRequired": "API key required for corrections",
   "@apiKeyRequired": {
-    "description": "Banner text when API key is missing"
+    "description": "Text of the note in the AI Provider section when the selected provider has no API key"
   },
   "providerSetupRequired": "Provider setup required for corrections",
   "@providerSetupRequired": {
@@ -132,7 +132,7 @@
   },
   "settings": "Settings",
   "@settings": {
-    "description": "Screen title"
+    "description": "Tooltip of the button that opens the settings, and spoken name of the list of sections"
   },
   "shortcutCorrection": "Correction",
   "@shortcutCorrection": {
@@ -228,11 +228,11 @@
   },
   "model": "Model",
   "@model": {
-    "description": "Dropdown label"
+    "description": "Row title for the selected model"
   },
   "selectModelHelper": "Select AI model",
   "@selectModelHelper": {
-    "description": "Dropdown helper text"
+    "description": "Shown in the place of the model while none is selected"
   },
   "noModelSelected": "No model selected",
   "@noModelSelected": {
@@ -401,11 +401,11 @@
   },
   "defaultVariant": "Default Variant",
   "@defaultVariant": {
-    "description": "Dropdown label for default variant"
+    "description": "Row title for the style that a shortcut pastes"
   },
   "defaultVariantHelper": "Choose which variant is automatically applied",
   "@defaultVariantHelper": {
-    "description": "Helper text for default variant dropdown"
+    "description": "Text below defaultVariant"
   },
   "showAdvanced": "Show Advanced Settings",
   "@showAdvanced": {
@@ -517,7 +517,7 @@
   },
   "checkForUpdates": "Check for Updates",
   "@checkForUpdates": {
-    "description": "Button text to check for updates"
+    "description": "Row title before the first check for updates; checkButton is the button beside it"
   },
   "checkingUpdates": "Checking…",
   "@checkingUpdates": {
@@ -597,7 +597,7 @@
   },
   "copyAppDiagnostics": "Copy diagnostics",
   "@copyAppDiagnostics": {
-    "description": "Tooltip for copying app version diagnostics"
+    "description": "Button to copy app version diagnostics"
   },
   "releaseChannelStable": "Stable",
   "@releaseChannelStable": {
@@ -625,11 +625,11 @@
   },
   "apiProvider": "AI Provider",
   "@apiProvider": {
-    "description": "Section title for API provider settings"
+    "description": "Section title for AI provider settings"
   },
   "provider": "Provider",
   "@provider": {
-    "description": "Label for provider dropdown"
+    "description": "Label of the provider field in the dialog that adds a model"
   },
   "openaiApiKey": "OpenAI API Key",
   "@openaiApiKey": {
@@ -661,7 +661,7 @@
   },
   "apiKeySecurityNote": "API keys are stored in macOS Keychain. Each key is sent only to its provider. Automatic model updates for OpenAI and Anthropic send no rewrite text.",
   "@apiKeySecurityNote": {
-    "description": "Security note under AI provider settings"
+    "description": "Security note below providersAndModels"
   },
   "openRouterModels": "OpenRouter Models",
   "@openRouterModels": {
@@ -1085,7 +1085,7 @@
   },
   "pixelsUnit": "px",
   "@pixelsUnit": {
-    "description": "Pixel unit label for font size inputs"
+    "description": "Unit after the font size at its slider"
   },
   "onboardingTitle": "Set up Make It Sound Natural",
   "@onboardingTitle": {
@@ -1161,7 +1161,7 @@
   },
   "onboardingScreenshotModeLabel": "Screenshot context mode",
   "@onboardingScreenshotModeLabel": {
-    "description": "Accessible label for Screenshot context mode choices in onboarding"
+    "description": "Title above the Screenshot context mode choices in onboarding"
   },
   "onboardingScreenshotModeSelected": "Continue saves this choice. Screenshot context turns on once Screen Recording is granted.",
   "@onboardingScreenshotModeSelected": {
@@ -1250,11 +1250,11 @@
   },
   "authFailureBannerTitle": "The provider rejected your API key.",
   "@authFailureBannerTitle": {
-    "description": "Title line of the Rewrite auth-failure banner"
+    "description": "Title of the message in the place of the variants when the provider has rejected the API key"
   },
   "authFailureBannerBody": "Check the key for {provider}, then try again.",
   "@authFailureBannerBody": {
-    "description": "Body line of the Rewrite auth-failure banner",
+    "description": "Text below authFailureBannerTitle",
     "placeholders": {
       "provider": {
         "type": "String"
@@ -1275,43 +1275,43 @@
   },
   "checkApiKey": "Check API key",
   "@checkApiKey": {
-    "description": "Auth-failure banner action opening AI Provider settings"
+    "description": "Button below authFailureBannerTitle and in an error message; opens AI Provider settings"
   },
   "retry": "Retry",
   "@retry": {
-    "description": "Auth-failure banner action re-running the last request"
+    "description": "Button below authFailureBannerTitle; runs the last request again"
   },
   "escCancelHint": "cancel",
   "@escCancelHint": {
-    "description": "Label after the Esc chip while processing"
+    "description": "Word after the key cap Esc while processing"
   },
   "aiProviderSectionDescription": "Add providers, give each its API key and models, then pick the rewrite model from one list.",
   "@aiProviderSectionDescription": {
-    "description": "Description under the settings section header"
+    "description": "Sentence below the title of the AI Provider section"
   },
   "appearanceSectionDescription": "Theme and text size.",
   "@appearanceSectionDescription": {
-    "description": "Description under the settings section header"
+    "description": "Sentence below the title of the Appearance section"
   },
   "writingSectionDescription": "Default variant, screenshot context, and App context.",
   "@writingSectionDescription": {
-    "description": "Description under the settings section header"
+    "description": "Sentence below the title of the Writing section"
   },
   "languageSectionDescription": "The target profile steers wording and language across all variants.",
   "@languageSectionDescription": {
-    "description": "Description under the settings section header"
+    "description": "Sentence below the title of the Language section"
   },
   "shortcutsSectionDescription": "Global shortcuts work while the app runs in the background.",
   "@shortcutsSectionDescription": {
-    "description": "Description under the settings section header"
+    "description": "Sentence below the title of the Shortcuts section"
   },
   "permissionsSectionDescription": "macOS manages these permissions in System Settings.",
   "@permissionsSectionDescription": {
-    "description": "Description under the settings section header"
+    "description": "Sentence below the title of the Permissions section"
   },
   "advancedSectionDescription": "Custom prompt and diagnostic logs.",
   "@advancedSectionDescription": {
-    "description": "Description under the settings section header"
+    "description": "Sentence below the title of the Advanced section"
   },
   "modelRowDescription": "Used for rewrites. Picking a model also selects its provider.",
   "@modelRowDescription": {
@@ -1323,7 +1323,7 @@
   },
   "refreshModels": "Refresh models",
   "@refreshModels": {
-    "description": "Tooltip for manual refresh of model lists"
+    "description": "Button to refresh the model lists"
   },
   "modelsRefreshed": "Models refreshed",
   "@modelsRefreshed": {
@@ -1496,7 +1496,7 @@
   },
   "allModelsHidden": "All models are hidden",
   "@allModelsHidden": {
-    "description": "Title of the note that stands in the place of the model list when every model is hidden"
+    "description": "Title of the note below the row Model when every model is hidden"
   },
   "allModelsHiddenDescription": "Show at least one: click the eye beside its name.",
   "@allModelsHiddenDescription": {
@@ -1512,7 +1512,7 @@
   },
   "variantDefaultTag": "Default",
   "@variantDefaultTag": {
-    "description": "Neutral tag on the pre-selected but not yet applied variant"
+    "description": "Tag on the card of the default variant"
   },
   "editsCount": "{count, plural, =0{No edits} one{{count} edit} other{{count} edits}}",
   "@editsCount": {
@@ -1541,7 +1541,7 @@
   },
   "editsAdded": "added",
   "@editsAdded": {
-    "description": "Legend below the opened text of a style, itself underlined like the added words"
+    "description": "Legend below the opened text of a style, itself in a colored field like the added words"
   },
   "showEdits": "Show the edits",
   "@showEdits": {
@@ -1566,11 +1566,11 @@
   },
   "rewriteTab": "Rewrite",
   "@rewriteTab": {
-    "description": "Header tab for the rewrite workspace"
+    "description": "Entry above the list of settings sections; leads back to the Rewrite page"
   },
   "emptyPrimerSubtitle": "The style you picked lands at your cursor. The alternatives wait here.",
   "@emptyPrimerSubtitle": {
-    "description": "Second line of the Rewrite empty state"
+    "description": "Second sentence on the empty Rewrite page"
   },
   "onboardingDoneDescription": "Once you’ve configured a provider in Settings, select text anywhere and use your shortcut.",
   "@onboardingDoneDescription": {
@@ -1614,7 +1614,7 @@
   },
   "emptyPrimerLead": "Select text in any app and press",
   "@emptyPrimerLead": {
-    "description": "Fragment before the correction-shortcut chip in the empty Variants column"
+    "description": "Fragment before the key caps of the correction shortcut, on the empty Rewrite page and in the first step of the setup"
   },
   "emptyPrimerRewriteTail": "to rewrite it.",
   "@emptyPrimerRewriteTail": {
@@ -1622,7 +1622,7 @@
   },
   "contextShortcutHintLead": "Select text and press",
   "@contextShortcutHintLead": {
-    "description": "Fragment before the replace-context chip under the Context field"
+    "description": "Fragment before the key caps of the replace shortcut under the Context field"
   },
   "contextShortcutHintReplace": "to replace this context, or",
   "@contextShortcutHintReplace": {
@@ -1651,11 +1651,11 @@
   "reasoningSaveFailed": "Could not save reasoning effort. Try again.",
   "settingsNavAbout": "About",
   "@settingsNavAbout": {
-    "description": "Sidebar label for the About settings tab"
+    "description": "Settings sidebar about item"
   },
   "aboutSectionDescription": "Installed version, release channel and project links.",
   "@aboutSectionDescription": {
-    "description": "Description under the About section header"
+    "description": "Sentence below the title of the About section"
   },
   "aboutBuildLabel": "Build",
   "@aboutBuildLabel": {
