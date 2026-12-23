@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
@@ -10,6 +8,7 @@ import 'package:make_it_sound_natural/screens/onboarding/onboarding_ripples.dart
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_routes.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_mark.dart';
+import 'package:make_it_sound_natural/widgets/patience.dart';
 import 'package:make_it_sound_natural/widgets/tone_wave.dart';
 
 /// The picture beside the words of the first run.
@@ -40,16 +39,9 @@ class OnboardingPicture extends StatefulWidget {
   State<OnboardingPicture> createState() => _OnboardingPictureState();
 }
 
-class _OnboardingPictureState extends State<OnboardingPicture> {
+class _OnboardingPictureState extends State<OnboardingPicture> with Patience {
   /// The size for which all parts of the picture are drawn.
   static const Size _sheet = Size(600, 720);
-
-  /// The waves flow as long as somebody is there. After this time without a
-  /// movement of the pointer they come to rest.
-  static const Duration _patience = Duration(seconds: 10);
-
-  Timer? _rest;
-  bool _isAwake = true;
 
   /// Whether another step was there before this one.
   bool _hasTravelled = false;
@@ -58,7 +50,7 @@ class _OnboardingPictureState extends State<OnboardingPicture> {
   void initState() {
     super.initState();
     GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
-    _wake();
+    wake();
   }
 
   @override
@@ -68,27 +60,17 @@ class _OnboardingPictureState extends State<OnboardingPicture> {
       return;
     }
     _hasTravelled |= widget.step != oldWidget.step;
-    _wake();
+    wake();
   }
 
   @override
   void dispose() {
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
-    _rest?.cancel();
     super.dispose();
   }
 
-  void _onPointer(PointerEvent event) {
-    final wasAwake = _isAwake;
-    _wake();
-    if (!wasAwake) setState(() {});
-  }
-
-  void _wake() {
-    _isAwake = true;
-    _rest?.cancel();
-    _rest = Timer(_patience, () => setState(() => _isAwake = false));
-  }
+  /// The waves flow as long as somebody is there.
+  void _onPointer(PointerEvent event) => wake();
 
   @override
   Widget build(BuildContext context) {
@@ -133,7 +115,7 @@ class _OnboardingPictureState extends State<OnboardingPicture> {
                       wave: palette.ink,
                       tint: palette.grey,
                     ),
-                    isFlowing: _isAwake && step == OnboardingStep.provider,
+                    isFlowing: isAwake && step == OnboardingStep.provider,
                   ),
                   _TextWave(
                     tone: CorrectionVariantKind.casual,
@@ -141,7 +123,7 @@ class _OnboardingPictureState extends State<OnboardingPicture> {
                     place: const Rect.fromLTWH(-60, 300, 330, 120),
                     from: -300,
                     isShown: isGate,
-                    isFlowing: _isAwake && isGate,
+                    isFlowing: isAwake && isGate,
                   ),
                   _TextWave(
                     tone: CorrectionVariantKind.balanced,
@@ -149,7 +131,7 @@ class _OnboardingPictureState extends State<OnboardingPicture> {
                     place: const Rect.fromLTWH(328, 300, 254, 120),
                     from: -40,
                     isShown: isGate,
-                    isFlowing: _isAwake && isGate && isOpen,
+                    isFlowing: isAwake && isGate && isOpen,
                     isFlat: !isOpen,
                   ),
                   OnboardingCaret(isShown: isContext, color: hue.line),

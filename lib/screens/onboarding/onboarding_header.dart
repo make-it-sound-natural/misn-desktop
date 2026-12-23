@@ -20,8 +20,6 @@ class OnboardingHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     return TweenAnimationBuilder<Color?>(
-      // In another theme the words change at once, like everything else.
-      key: ValueKey(palette.isDark),
       tween: ColorTween(end: step.hueIn(palette).ink),
       duration: AppMotion.of(context, onboardingRecolor),
       curve: Curves.ease,

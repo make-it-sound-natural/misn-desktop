@@ -7,6 +7,7 @@ import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_screen.dart';
+import 'package:make_it_sound_natural/widgets/app_single_press.dart';
 
 import '../../widgets/control_harness.dart';
 
@@ -81,23 +82,25 @@ Future<void> pumpOnboarding(
 }) async {
   await pumpControl(
     tester,
-    OnboardingScreen(
+    AppSinglePress(
       key: UniqueKey(),
-      initialState: const OnboardingSetupState.initial().copyWith(
-        lastStep: step,
-        accessibilitySkipped: isAccessSkipped,
+      child: OnboardingScreen(
+        initialState: const OnboardingSetupState.initial().copyWith(
+          lastStep: step,
+          accessibilitySkipped: isAccessSkipped,
+        ),
+        initialAccessibilityContextMode: context,
+        initialScreenshotContextMode: mode,
+        initialScreenshotPermissionStatus: status,
+        onStateChanged: setup.progress.add,
+        onCompleted: () => setup.endings++,
+        checkAccessibility: setup.checkAccess,
+        requestAccessibility: setup.requestAccess,
+        onScreenshotContextSelected: setup.select,
+        recheckScreenshotContext: setup.recheck,
+        openScreenRecordingSettings: setup.openSettings,
+        onAccessibilityContextSelected: setup.saveContext,
       ),
-      initialAccessibilityContextMode: context,
-      initialScreenshotContextMode: mode,
-      initialScreenshotPermissionStatus: status,
-      onStateChanged: setup.progress.add,
-      onCompleted: () => setup.endings++,
-      checkAccessibility: setup.checkAccess,
-      requestAccessibility: setup.requestAccess,
-      onScreenshotContextSelected: setup.select,
-      recheckScreenshotContext: setup.recheck,
-      openScreenRecordingSettings: setup.openSettings,
-      onAccessibilityContextSelected: setup.saveContext,
     ),
     window: window,
     menuFontSize: menuFontSize,

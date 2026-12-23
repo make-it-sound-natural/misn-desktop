@@ -9,6 +9,7 @@ import 'package:make_it_sound_natural/screens/onboarding/onboarding_look.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_picture.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
+import 'package:make_it_sound_natural/widgets/app_instant_look.dart';
 
 import '../../widgets/control_harness.dart';
 import 'onboarding_test_support.dart';
@@ -260,10 +261,12 @@ void main() {
         ValueListenableBuilder(
           valueListenable: theme,
           builder: (context, data, page) => Theme(data: data, child: page!),
-          child: const OnboardingLayout(
-            step: OnboardingStep.done,
-            picture: SizedBox(),
-            page: SizedBox(),
+          child: const AppInstantLook(
+            child: OnboardingLayout(
+              step: OnboardingStep.done,
+              picture: SizedBox(),
+              page: SizedBox(),
+            ),
           ),
         ),
       );

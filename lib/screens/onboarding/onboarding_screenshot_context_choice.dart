@@ -4,6 +4,7 @@ import 'package:make_it_sound_natural/models/screen_recording_permission_status.
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/screens/home/appear.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
+import 'package:make_it_sound_natural/widgets/app_live_region.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
 import 'package:make_it_sound_natural/widgets/app_shake.dart';
@@ -83,8 +84,8 @@ class OnboardingScreenshotContextChoice extends StatelessWidget {
           selected: selectedMode,
           onChanged: onModeChanged,
         ),
-        Semantics(
-          liveRegion: true,
+        AppLiveRegion.status(
+          message: statusText,
           child: AppShake(
             misses: misses,
             child: Appear(

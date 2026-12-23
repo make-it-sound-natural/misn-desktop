@@ -134,10 +134,7 @@ void main() {
     await pumpOnboarding(tester, setup);
     final place = tester.getTopLeft(controlOf('continue')) + const Offset(9, 9);
 
-    await tester.tapAt(place);
-    await tester.pump(kDoubleTapMinTime);
-    await tester.tapAt(place);
-    await tester.pump(kDoubleTapMinTime);
+    await clickQuickly(tester, place);
 
     expect(steps(), [OnboardingStep.accessibility]);
     expect(
@@ -151,6 +148,32 @@ void main() {
     await tester.tapAt(place);
     expect(setup.calls, ['check access', 'request access']);
     await pass(tester, const Duration(seconds: 1));
+  });
+
+  testWidgets('a double click ends the first run once', (tester) async {
+    await pumpOnboarding(tester, setup, step: OnboardingStep.done);
+
+    await clickQuickly(tester, tester.getCenter(controlOf('complete')));
+
+    expect(setup.endings, 1);
+  });
+
+  testWidgets('screen readers hear what macOS has answered', (tester) async {
+    List<String> said() => [
+      for (final it in tester.takeAnnouncements()) it.message,
+    ];
+    await pumpOnboarding(tester, setup, step: OnboardingStep.accessibility);
+    await click(tester, 'accessibility-check-again');
+    expect(said(), [contains('Accessibility is still missing.')]);
+
+    await click(tester, 'accessibility-skip');
+    expect(said(), isEmpty);
+    await click(tester, 'screenshot-mode-full-screen');
+    await click(tester, 'continue');
+    expect(said(), [
+      contains('Continue'),
+      contains('Screen Recording'),
+    ]);
   });
 
   testWidgets('says that the permission is there and goes on then', (

@@ -8,6 +8,7 @@ import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_balanced.dart';
+import 'package:make_it_sound_natural/widgets/app_live_region.dart';
 import 'package:make_it_sound_natural/widgets/app_mark.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_shake.dart';
@@ -85,6 +86,11 @@ class _AccessState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final texts = [
+      l10n.onboardingAccessibilityMissing,
+      l10n.onboardingAccessibilityStillMissing,
+      l10n.onboardingAccessibilityGranted,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 10,
@@ -103,16 +109,12 @@ class _AccessState extends StatelessWidget {
               size: _signSize,
             ),
             Expanded(
-              child: Semantics(
+              child: AppLiveRegion.status(
                 key: const Key('onboarding-accessibility-status'),
-                liveRegion: true,
+                message: texts[access.index],
                 child: _OneOf(
                   choice: access.index,
-                  texts: [
-                    l10n.onboardingAccessibilityMissing,
-                    l10n.onboardingAccessibilityStillMissing,
-                    l10n.onboardingAccessibilityGranted,
-                  ],
+                  texts: texts,
                   minHeight: _signSize,
                 ),
               ),
@@ -162,6 +164,7 @@ class _OneOf extends StatelessWidget {
           duration: AppMotion.of(context, const Duration(milliseconds: 160)),
           switchInCurve: Curves.ease,
           switchOutCurve: Curves.ease.flipped,
+          transitionBuilder: AppMotion.fade,
           layoutBuilder: (current, previous) => Stack(
             alignment: AlignmentDirectional.bottomStart,
             children: [

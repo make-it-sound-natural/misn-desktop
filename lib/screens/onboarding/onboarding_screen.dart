@@ -1,8 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
@@ -17,6 +15,7 @@ import 'package:make_it_sound_natural/screens/onboarding/onboarding_layout.dart'
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_nearby_text_option.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_picture.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_screenshot_context_choice.dart';
+import 'package:make_it_sound_natural/utils/double_click_guard.dart';
 
 /// First-run setup flow shown before the main window.
 class OnboardingScreen extends StatefulWidget {
@@ -114,10 +113,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// the next step.
   bool _hasStarted = false;
 
-  /// Runs while the second click of a double click may still come. It is not
-  /// meant for the step that has just come.
-  Timer? _arrival;
-
   /// Leads to the next step once the permission is there.
   Timer? _success;
 
@@ -135,7 +130,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
-    _arrival?.cancel();
     _success?.cancel();
     _access.dispose();
     _context.dispose();
@@ -164,17 +158,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     setState(() => _state = next);
     widget.onStateChanged(next);
     if (_isAccessStep) unawaited(_access.look());
-    _arrival?.cancel();
-    _arrival = Timer(kDoubleTapTimeout, () {});
+    DoubleClickGuard.screenChanges();
     if (!_hasStarted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _mainFocus[next.lastStep.index].requestFocus();
     });
   }
 
-  /// What a button does. Nothing right after the step has come.
+  void _finish() {
+    DoubleClickGuard.screenChanges();
+    widget.onCompleted();
+  }
+
+  /// What a button does.
   VoidCallback _press(VoidCallback action) => () {
-    if (_arrival?.isActive ?? false) return;
     _hasStarted = true;
     action();
   };
@@ -188,19 +185,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  /// A key that is held down must not run through the steps.
-  static KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    final isPress = switch (event.logicalKey) {
-      LogicalKeyboardKey.enter ||
-      LogicalKeyboardKey.numpadEnter ||
-      LogicalKeyboardKey.space => true,
-      _ => false,
-    };
-    return isPress && event is KeyRepeatEvent
-        ? KeyEventResult.handled
-        : KeyEventResult.ignored;
-  }
-
   @override
   Widget build(BuildContext context) {
     final step = _state.lastStep;
@@ -209,7 +193,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       skipTraversal: true,
       includeSemantics: false,
       onFocusChange: (hasFocus) => _hasStarted |= hasFocus,
-      onKeyEvent: _onKey,
       child: OnboardingLayout(
         step: step,
         picture: OnboardingPicture(
@@ -259,7 +242,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
       OnboardingStep.done => OnboardingDonePage(
         mainFocus: mainFocus,
-        onFinish: _press(widget.onCompleted),
+        onFinish: _press(_finish),
       ),
     };
   }
