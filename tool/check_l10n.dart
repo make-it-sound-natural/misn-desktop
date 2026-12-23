@@ -62,6 +62,7 @@ bool _allowedSharedKeys(String key) => const {
   'versionLabel',
   'pixelsUnit',
   'requestSpeedStandard',
+  'releaseChannelStable',
 }.contains(key);
 
 void _writeFinding(String label, List<String> values) {

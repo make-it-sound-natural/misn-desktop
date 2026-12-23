@@ -74,10 +74,12 @@ void main() {
     });
   }
 
-  test('Russian puts a comma right behind the key caps', () {
-    final l10n = lookupAppLocalizations(const Locale('ru'));
-    expect(l10n.emptyPrimerRewriteTail, startsWith(', '));
-    expect(l10n.contextShortcutHintReplace, startsWith(', '));
-    expect(l10n.contextShortcutHintAppend, startsWith(', '));
+  test('Russian and German put a comma right behind the key caps', () {
+    for (final language in ['ru', 'de']) {
+      final l10n = lookupAppLocalizations(Locale(language));
+      expect(l10n.emptyPrimerRewriteTail, startsWith(', '));
+      expect(l10n.contextShortcutHintReplace, startsWith(', '));
+      expect(l10n.contextShortcutHintAppend, startsWith(', '));
+    }
   });
 }
