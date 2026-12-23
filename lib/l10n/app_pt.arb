@@ -215,6 +215,7 @@
   "screenshotContextHelper": "Envia uma captura com reescritas por atalho. As reescritas demoram um pouco mais. Capturas podem incluir conteúdo visível sensível.",
   "screenshotContextPendingPermission": "O modo “{mode}” será ativado depois que a Gravação de Tela for concedida. Reinicie o app se o macOS pedir.",
   "screenshotWaitsForPermission": "A captura aguarda uma permissão",
+  "screenshotNotAttached": "Captura não anexada: falta a permissão de gravação de tela",
   "screenshotContextOff": "Desativado",
   "screenshotContextFieldArea": "Ao redor do campo",
   "screenshotContextApplication": "Aplicativo",

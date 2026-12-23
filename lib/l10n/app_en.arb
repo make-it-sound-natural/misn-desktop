@@ -903,6 +903,10 @@
   "@screenshotWaitsForPermission": {
     "description": "Why the Writing section is marked in the list of sections: a chosen screenshot mode waits for Screen Recording"
   },
+  "screenshotNotAttached": "No screenshot attached: Screen Recording is not allowed",
+  "@screenshotNotAttached": {
+    "description": "Message after a rewrite that went without a screenshot because macOS does not allow Screen Recording"
+  },
   "screenshotContextOff": "Off",
   "@screenshotContextOff": {
     "description": "Screenshot context off option"

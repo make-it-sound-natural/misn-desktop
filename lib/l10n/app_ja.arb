@@ -215,6 +215,7 @@
   "screenshotContextHelper": "ショートカットでの書き換え時にスクリーンショットを送信します。書き換えに少し時間がかかります。表示中の機密情報が含まれる場合があります。",
   "screenshotContextPendingPermission": "「{mode}」モードは画面収録の許可後に有効になります。macOS から求められた場合はアプリを再起動してください。",
   "screenshotWaitsForPermission": "スクリーンショットは許可待ちです",
+  "screenshotNotAttached": "スクリーンショットは添付されませんでした: 画面収録が許可されていません",
   "screenshotContextOff": "オフ",
   "screenshotContextFieldArea": "入力欄の周り",
   "screenshotContextApplication": "アプリ",
