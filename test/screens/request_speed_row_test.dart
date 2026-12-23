@@ -9,6 +9,7 @@ import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/screens/settings/request_speed_row.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
+import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -273,5 +274,22 @@ void main() {
     expect(prefs.getString('request_speed'), RequestSpeed.standard.name);
     expect(pickerIn(tester).selected, RequestSpeed.standard);
     expect(pickerIn(tester).onChanged, isNotNull);
+  });
+
+  testWidgets('says that it could not save for as long as every error', (
+    tester,
+  ) async {
+    addTearDown(dismissAppToast);
+    setupSettings();
+    nativeFails = true;
+    await pumpRow(tester);
+    await tester.tap(find.text('Fast · 2× price'));
+    await tester.pumpAndSettle();
+
+    await tester.pump(const Duration(seconds: 115));
+    expect(find.text('Could not save speed. Try again.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not save speed. Try again.'), findsNothing);
   });
 }

@@ -69,7 +69,6 @@ class _RequestSpeedRowState extends State<RequestSpeedRow> {
         context,
         AppLocalizations.of(context)!.requestSpeedSaveFailed,
         kind: AppToastKind.error,
-        duration: const Duration(seconds: 8),
       );
     } finally {
       if (mounted) setState(() => _isSaving = false);

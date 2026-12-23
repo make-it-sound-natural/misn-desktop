@@ -27,21 +27,24 @@ class AiProviderActions {
   final BuildContext _context;
   final AiProviderSettings _settings;
 
-  static const Duration _errorTime = Duration(seconds: 8);
+  /// A list that could not be loaded anew is no big loss: the old one is still
+  /// there.
+  static const Duration _refreshErrorTime = Duration(seconds: 8);
 
   AppLocalizations get _l10n => AppLocalizations.of(_context)!;
 
   /// Shows a message, unless the user has left the page.
   void _tell(
     String Function(AppLocalizations l10n) message, {
-    bool isError = false,
+    AppToastKind kind = AppToastKind.neutral,
+    Duration? duration,
   }) {
     if (!_context.mounted) return;
     showAppToast(
       _context,
       message(_l10n),
-      kind: isError ? AppToastKind.error : AppToastKind.neutral,
-      duration: isError ? _errorTime : null,
+      kind: kind,
+      duration: duration,
     );
   }
 
@@ -58,7 +61,8 @@ class AiProviderActions {
       _tell(
         (l10n) =>
             l10n.modelRefreshFailed(failed.join(l10n.providerListSeparator)),
-        isError: true,
+        kind: AppToastKind.error,
+        duration: _refreshErrorTime,
       );
     } else if (hasNews) {
       _tell((l10n) => l10n.modelsRefreshed);
@@ -122,7 +126,8 @@ class AiProviderActions {
     if (result == ModelRefresh.failed) {
       _tell(
         (l10n) => l10n.keySavedRefreshFailed(provider.name),
-        isError: true,
+        kind: AppToastKind.error,
+        duration: _refreshErrorTime,
       );
     } else if (key.isEmpty) {
       _tell((l10n) => l10n.apiKeyRemoved);
@@ -201,12 +206,12 @@ class AiProviderActions {
       await save();
       _tell(done);
     } on PlatformException {
-      _tell((l10n) => l10n.keychainUnavailable, isError: true);
+      _tell((l10n) => l10n.keychainUnavailable, kind: AppToastKind.error);
     } on ModelCatalogValidationException catch (error) {
       _tell(
         (l10n) =>
             l10n.catalogProblemText(error.reason, fallback: error.message),
-        isError: true,
+        kind: AppToastKind.error,
       );
     }
   }

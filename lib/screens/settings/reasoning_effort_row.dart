@@ -71,7 +71,6 @@ class _ReasoningEffortRowState extends State<ReasoningEffortRow> {
         context,
         AppLocalizations.of(context)!.reasoningSaveFailed,
         kind: AppToastKind.error,
-        duration: const Duration(seconds: 8),
       );
     } finally {
       if (mounted) setState(() => _isSaving = false);

@@ -185,6 +185,9 @@ void main() {
       expect(find.text('Keychain unavailable'), findsOneWidget);
       expect(find.text('Gateway'), findsOneWidget);
       expect(part('editModel-$gateway-$llama'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 115));
+      expect(find.text('Keychain unavailable'), findsOneWidget);
     });
 
     testWidgets('a provider twice is no problem', (tester) async {

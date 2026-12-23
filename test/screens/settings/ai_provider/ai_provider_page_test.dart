@@ -161,6 +161,19 @@ void main() {
     });
   });
 
+  testWidgets('a failed refresh is news for a few seconds', (tester) async {
+    await world.open(tester);
+    world.respond = (_) async => http.Response('', 500);
+    await tester.ensureVisible(part('refreshModels'));
+    await tester.tap(part('refreshModels'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Could not refresh'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Could not refresh'), findsNothing);
+  });
+
   group('a late answer', () {
     /// Opens another section and lets everything come to its end.
     Future<void> leave(WidgetTester tester) async {
