@@ -344,6 +344,12 @@ class _MessageView extends StatelessWidget {
   /// The screen from which Tab reaches the buttons, if it is not around here.
   final FocusScopeNode? focusScope;
 
+  /// When macOS begins to ask for less motion, the message has left while the
+  /// page is still being built. Nothing can go away in the middle of that.
+  void _removeAfterFrame() => WidgetsBinding.instance.addPostFrameCallback(
+    (_) => AppToastLayer.instance._remove(message),
+  );
+
   @override
   Widget build(BuildContext context) {
     final isBeside = placement == AppToastPlacement.beside;
@@ -375,7 +381,7 @@ class _MessageView extends StatelessWidget {
               opacity: message.isLeaving ? 0 : 1,
               duration: AppMotion.of(context, _leave),
               curve: Curves.ease,
-              onEnd: () => AppToastLayer.instance._remove(message),
+              onEnd: _removeAfterFrame,
               child: child,
             ),
           ),

@@ -539,6 +539,23 @@ void main() {
     });
   });
 
+  testWidgets('goes when macOS asks for less motion while it fades', (
+    tester,
+  ) async {
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final context = await pumpApp(tester, mainScreen());
+    showAppToast(context, 'Applied');
+    await tester.pumpAndSettle();
+
+    dismissAppToast();
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(toast(), findsNothing);
+  });
+
   group('the screen below', () {
     testWidgets('takes the clicks beside the message', (tester) async {
       final clicks = <Offset>[];
