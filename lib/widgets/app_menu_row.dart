@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/material.dart';
@@ -7,6 +6,7 @@ import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/name_text.dart';
+import 'package:make_it_sound_natural/widgets/patience.dart';
 import 'package:make_it_sound_natural/widgets/tone_wave.dart';
 
 /// A line of a menu: a choice or a title.
@@ -165,41 +165,25 @@ class _RowWave extends StatefulWidget {
   State<_RowWave> createState() => _RowWaveState();
 }
 
-class _RowWaveState extends State<_RowWave> {
-  /// A menu that is left open must not keep the computer busy.
-  static const Duration _longest = Duration(seconds: 10);
-
-  Timer? _rest;
-  bool _isRunning = false;
-
-  void _update() {
-    _rest?.cancel();
-    _isRunning = widget.isActive;
-    if (!_isRunning) return;
-    _rest = Timer(_longest, () => setState(() => _isRunning = false));
-  }
-
+class _RowWaveState extends State<_RowWave> with Patience {
   @override
   void initState() {
     super.initState();
-    _update();
+    if (widget.isActive) wake();
   }
 
   @override
   void didUpdateWidget(_RowWave oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.isActive != oldWidget.isActive) _update();
+    if (widget.isActive && !oldWidget.isActive) wake();
   }
 
   @override
-  void dispose() {
-    _rest?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      ToneWave(tone: widget.tone, color: widget.color, isRunning: _isRunning);
+  Widget build(BuildContext context) => ToneWave(
+    tone: widget.tone,
+    color: widget.color,
+    isRunning: widget.isActive && isAwake,
+  );
 }
 
 /// An [AppMenuHeading] in an open menu.

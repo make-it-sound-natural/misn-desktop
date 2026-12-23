@@ -10,6 +10,7 @@ import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
 import 'package:make_it_sound_natural/widgets/app_mark.dart';
 import 'package:make_it_sound_natural/widgets/app_mark_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
+import 'package:make_it_sound_natural/widgets/patience.dart';
 
 /// The ring of the logo as the main button: it starts a rewrite, turns while
 /// the model works, and stops the work when it is pressed again.
@@ -37,7 +38,7 @@ class RunButton extends StatefulWidget {
   State<RunButton> createState() => _RunButtonState();
 }
 
-class _RunButtonState extends State<RunButton> {
+class _RunButtonState extends State<RunButton> with Patience {
   final _states = WidgetStatesController();
 
   @override
@@ -52,39 +53,44 @@ class _RunButtonState extends State<RunButton> {
     final palette = AppPalette.of(context);
     final isEnabled = widget.onPressed != null;
     return _RunArea(
-      child: FilledButton(
-        key: const Key('rewrite-process'),
-        statesController: _states,
-        onPressed: widget.onPressed,
-        style: _style(context),
-        // The ring stands in the middle, however long the words are.
-        child: IntrinsicWidth(
-          child: Row(
-            spacing: 20,
-            children: [
-              Expanded(
-                child: Text(
-                  widget.isRunning ? l10n.processing : l10n.process,
-                  textAlign: TextAlign.end,
-                  style: AppTextStyles.rowTitleOf(
-                    context,
-                  ).copyWith(color: isEnabled ? palette.ink : palette.dim),
+      child: MouseRegion(
+        onEnter: (_) => wake(),
+        onHover: (_) => wake(),
+        child: FilledButton(
+          key: const Key('rewrite-process'),
+          statesController: _states,
+          onPressed: widget.onPressed,
+          style: _style(context),
+          // The ring stands in the middle, however long the words are.
+          child: IntrinsicWidth(
+            child: Row(
+              spacing: 20,
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.isRunning ? l10n.processing : l10n.process,
+                    textAlign: TextAlign.end,
+                    style: AppTextStyles.rowTitleOf(
+                      context,
+                    ).copyWith(color: isEnabled ? palette.ink : palette.dim),
+                  ),
                 ),
-              ),
-              ValueListenableBuilder(
-                valueListenable: _states,
-                builder: (context, states, _) => _Ring(
-                  isRunning: widget.isRunning,
-                  isEnabled: isEnabled,
-                  states: states,
+                ValueListenableBuilder(
+                  valueListenable: _states,
+                  builder: (context, states, _) => _Ring(
+                    isRunning: widget.isRunning,
+                    isEnabled: isEnabled,
+                    states: states,
+                    flowsUnderPointer: isAwake,
+                  ),
                 ),
-              ),
-              Expanded(
-                child: ExcludeSemantics(
-                  child: _RunKeys(isRunning: widget.isRunning),
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: _RunKeys(isRunning: widget.isRunning),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -109,11 +115,13 @@ class _Ring extends StatelessWidget {
     required this.isRunning,
     required this.isEnabled,
     required this.states,
+    required this.flowsUnderPointer,
   });
 
   final bool isRunning;
   final bool isEnabled;
   final Set<WidgetState> states;
+  final bool flowsUnderPointer;
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +143,11 @@ class _Ring extends StatelessWidget {
           builder: (context, waveOpacity) {
             final colors = AppMarkTheme.colorsOf(context);
             return AppMark(
-              pose: switch ((isRunning, isEnabled, isHovered)) {
+              pose: switch ((
+                isRunning,
+                isEnabled,
+                isHovered && flowsUnderPointer,
+              )) {
                 (true, _, _) => AppMarkPose.running,
                 (_, false, _) => AppMarkPose.off,
                 (_, _, true) => AppMarkPose.hover,

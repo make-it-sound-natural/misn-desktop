@@ -58,6 +58,23 @@ void main() {
     expect(presses, hasLength(1));
   });
 
+  testWidgets('comes to rest under a pointer that lies still', (tester) async {
+    await pumpButton(tester);
+    final ring = tester.getCenter(find.byType(AppMark));
+
+    final mouse = await hover(tester, ring);
+    await tester.pump(const Duration(seconds: 9));
+    expect(poseOf(tester), AppMarkPose.hover);
+
+    // Fails if the ring asks for frames for ever.
+    await tester.pumpAndSettle();
+    expect(poseOf(tester), AppMarkPose.rest);
+
+    await mouse.moveTo(ring + const Offset(2, 0));
+    await tester.pump();
+    expect(poseOf(tester), AppMarkPose.hover);
+  });
+
   testWidgets('is off without a text', (tester) async {
     await pumpButton(tester, isEnabled: false);
 

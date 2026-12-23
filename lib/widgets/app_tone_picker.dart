@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -10,6 +9,7 @@ import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/input_modality.dart';
 import 'package:make_it_sound_natural/widgets/app_tap.dart';
+import 'package:make_it_sound_natural/widgets/patience.dart';
 import 'package:make_it_sound_natural/widgets/tone_wave.dart';
 
 /// How the four fields of an [AppTonePicker] are arranged.
@@ -123,15 +123,9 @@ class _ToneField extends StatefulWidget {
 }
 
 class _ToneFieldState extends State<_ToneField>
-    with RadioClient<CorrectionVariantKind> {
-  /// A pointer that somebody has left on the field is no reason to draw for
-  /// hours: after this time without a movement the wave comes to rest.
-  static const Duration _patience = Duration(seconds: 10);
-
+    with RadioClient<CorrectionVariantKind>, Patience {
   @override
   final FocusNode focusNode = FocusNode();
-  Timer? _rest;
-  bool _isAwake = false;
 
   @override
   CorrectionVariantKind get radioValue => widget.tone;
@@ -154,32 +148,23 @@ class _ToneFieldState extends State<_ToneField>
   @override
   void dispose() {
     registry = null;
-    _rest?.cancel();
     focusNode.dispose();
     super.dispose();
   }
 
   void _onFocusChange() {
-    if (focusNode.hasFocus) _wake();
-  }
-
-  void _wake() {
-    _rest?.cancel();
-    _rest = Timer(_patience, () => setState(() => _isAwake = false));
-    if (!_isAwake) setState(() => _isAwake = true);
+    if (focusNode.hasFocus) wake();
   }
 
   @override
   Widget build(BuildContext context) {
     return MouseRegion(
-      onEnter: (_) => _wake(),
-      onHover: (_) => _wake(),
+      onEnter: (_) => wake(),
+      onHover: (_) => wake(),
       child: Semantics(
         container: true,
         inMutuallyExclusiveGroup: true,
         checked: widget.isChosen,
-        // VoiceOver reads this one.
-        selected: widget.isChosen,
         enabled: widget.onTap != null,
         child: AppTap(
           onTap: widget.onTap,
@@ -192,7 +177,7 @@ class _ToneFieldState extends State<_ToneField>
             isEnabled: widget.onTap != null,
             isHovered: state.isHovered,
             isRunning:
-                _isAwake &&
+                isAwake &&
                 (state.isHovered ||
                     (state.isFocused && InputModality.isKeyboard)),
           ),
