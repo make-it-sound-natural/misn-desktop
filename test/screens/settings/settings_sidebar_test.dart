@@ -231,6 +231,26 @@ void main() {
     expect(pill(tester).top, lessThan(place.bottom + toRing.dy));
   });
 
+  testWidgets('a press on the open section takes its ring away', (
+    tester,
+  ) async {
+    InputModality.ensureListening();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await pumpSidebar(tester, selected: SettingsSectionId.writing);
+    final ink = AppPalette.light.ink;
+    final place = tester.getRect(entry('writing'));
+    final onRing = place.topCenter - const Offset(0, 4);
+    expect(await colorAt(tester, onRing), ink);
+
+    final press = await tester.startGesture(place.center);
+    await tester.pump();
+    expect(await colorAt(tester, onRing), isNot(ink));
+
+    await press.up();
+    await tester.pumpAndSettle();
+    expect(await colorAt(tester, onRing), isNot(ink));
+  });
+
   testWidgets('the keyboard also goes on after ⌘,', (tester) async {
     InputModality.ensureListening();
     await tester.tapAt(const Offset(10, 10));

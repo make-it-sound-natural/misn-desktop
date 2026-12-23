@@ -90,23 +90,27 @@ class _SettingsSidebarState extends State<SettingsSidebar> {
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: _gap,
-                        children: [
-                          for (final section in SettingsSectionId.values)
-                            _EntryButton(
-                              key: Key('settingsNav-${section.name}'),
-                              section: section,
-                              height: height,
-                              isSelected: section == widget.selected,
-                              autofocus:
-                                  _takesFocus && section == widget.selected,
-                              onTap: () => widget.onSelected(section),
-                              onFocusChange: (isHere) =>
-                                  _moveFocus(section, isHere: isHere),
-                            ),
-                        ],
+                      Listener(
+                        // The ring goes with a press, also on the open section.
+                        onPointerDown: (_) => setState(() {}),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: _gap,
+                          children: [
+                            for (final section in SettingsSectionId.values)
+                              _EntryButton(
+                                key: Key('settingsNav-${section.name}'),
+                                section: section,
+                                height: height,
+                                isSelected: section == widget.selected,
+                                autofocus:
+                                    _takesFocus && section == widget.selected,
+                                onTap: () => widget.onSelected(section),
+                                onFocusChange: (isHere) =>
+                                    _moveFocus(section, isHere: isHere),
+                              ),
+                          ],
+                        ),
                       ),
                       Positioned(
                         top: -_gap / 2,
