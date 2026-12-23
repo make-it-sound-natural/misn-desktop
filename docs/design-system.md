@@ -90,7 +90,8 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
 - `AppParagraph` for every sentence that can need a second line: its last line
   is never one short word. `AppBalanced` for a title that stands alone.
 - Text that a user, a provider, or a model wrote runs in its own direction
-  (`readingDirectionOf`), names stand in a `NameText`.
+  (`readingDirectionOf`), names stand in a `NameText`. Inside a sentence of the
+  app such words are `isolated`.
 
 ## Shape and Space
 
@@ -110,6 +111,8 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
 
 - It opens at 1180×720, a saved size and place win. It comes and goes softly,
   and the red button only hides it.
+- It comes up with a finished page, as the user has left it. The page holds
+  back the first frame until its settings are read, but not for long.
 - The page reaches the top edge. The window buttons lie on it, on a line 26 px
   below the edge, so 88 px stay free at the top left, in right-to-left
   languages too.
@@ -134,10 +137,14 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
   180 ms, a message rises in 220 ms.
 - What repeats is the sign that work goes on: the ring turns, the waves
   travel, lines are underlined one after another. It ends with the work.
-- What is there from the start does not move in. A changed window size starts
-  no movement.
+- What is there from the start does not move in. `AppStill` holds a page still
+  that nobody sees, such as the one behind the settings.
+- With another window size everything takes its new place at once. Only the
+  share of the height that the four cards need for their texts slides.
 - What takes the place of something else fades over it. Give every
   `AnimatedSwitcher` the transition `AppMotion.fade`.
+- A part that waits before it comes is a `DelayedShare`. An implicit animation
+  with a pause in its curve flashes when it is turned back during the pause.
 - A new theme and a new text size are there at once in every part.
   `AppInstantLook` around the app sees to it.
 - Every movement asks `AppMotion.of(context, …)`. When macOS asks for less
@@ -157,6 +164,15 @@ Buttons are the widgets of Flutter with the look of the theme:
 `AppButtonLabel` puts an icon before the words and turns it while the action
 runs. `AppTap` is the base of every control with a look of its own.
 
+- A key that is held down presses a button once: `AppSinglePress` around the
+  app sees to it.
+- The second click of a double click never presses what the first one has
+  brought. Dialogs tell `DoubleClickGuard` when they come and go, and every
+  screen that takes the place of another one has to do it too.
+- A button that goes off while it has the focus stands in a
+  `KeepsFocusWhileOff`, a part of the page that can go away with the focus in
+  a `PassingPart`. Otherwise the next key would press another control.
+
 **Signs**
 
 - `AppIcon`: the line icons of the app. No Material icons. The only thing in a
@@ -166,7 +182,8 @@ runs. `AppTap` is the base of every control with a look of its own.
 - `AppMark`: the ring of the logo as a living sign with the poses rest,
   running, success, cancelled, and error. `AppStateSign` shows it in a row.
 - `AppKeyCaps`, `AppKeySentence`: keys, alone or inside a sentence. Every key
-  has a cap of its own. Shortcuts run from left to right in every language.
+  has a cap of its own. Shortcuts run from left to right in every language. A
+  sentence is made of words, keys, and names that stand out.
 
 **Choices**
 
@@ -193,8 +210,14 @@ runs. `AppTap` is the base of every control with a look of its own.
   and note on one side, the control on the other, or below when there is no
   room. `AppWrappingRow` is that layout for any other row. `AppSettingsGroup`:
   title of several rows.
+- `SettingsSwitchRow`: a row with a switch. The place of the switch stays empty
+  until its state is known.
 - `AppNote`: something is missing (pink) or was refused (red), with the
   button that helps.
+- `AppOverhang`: a row with a fill of its own reaches over both sides of the
+  column, so that its words stand in line with the others.
+- A choice is saved at once, without a button. What cannot be saved goes back,
+  and a red message says so.
 
 **Dialogs and messages**
 
@@ -203,11 +226,20 @@ runs. `AppTap` is the base of every control with a look of its own.
 - `AppFieldBox`: a field with its name inside and one line below it that is
   always there, for a hint or for what is wrong. `AppFieldNote` is that line
   for a select, `AppFieldFrame` the box around a field with another content.
+- `PromptField`: a box for a long text that scrolls inside of it.
+  `TextFieldMargin` puts the scrollbar beside the lines. The cursor of every
+  field is an `AppCursor`.
+- `SavingDialog`: a form that stays open until its value is saved, so nothing
+  typed is lost. A `DialogField` knows what is wrong with one of its fields.
+- `ShortcutRecorderStage`: shows the keys of a new shortcut while they are
+  pressed.
 - `showAppToast`: a message. `AppToastTarget` says where it stands.
 
 **Movement**
 
-- `AppFold`: room for something that comes and goes.
+- `AppFold`: room for something that comes and goes. What the user looks at
+  keeps its place when it opens or closes above it.
+- `Appear`: fades something in once, when it comes.
 - `AppAnimatedRows`: a list that gets longer and shorter. A large group at the
   end of a page is revealed, and the page scrolls to it.
 - `SlidingValue`: a number that slides to its new value.
@@ -275,6 +307,20 @@ The bubble in other programs is drawn by AppKit in the same colors
   on, and it stays while the pointer is on it.
 - It never takes the focus and is left out of the screenshots that are sent
   with a rewrite.
+
+## First Run
+
+- One picture stands at the left in all four steps, the words and the buttons
+  at the right. Every step has the color of a style.
+- The ring of the logo travels from step to step: it holds the wave, lets the
+  text through, surrounds the text cursor, and sends a line to each style. What
+  belongs to a single step is an `OnboardingPart`.
+- The buttons stay at the bottom. Words that need more room take the space
+  above them first and scroll then.
+- The answer of macOS stands beside the control that has asked for it. A
+  missing permission never keeps the user from going on.
+- In a small window the picture gives way before the words do. It is never
+  mirrored, and screen readers pass over it.
 
 ## Accessibility
 
