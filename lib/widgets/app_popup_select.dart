@@ -3,6 +3,7 @@ import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/widgets/app_field_box.dart';
 import 'package:make_it_sound_natural/widgets/app_field_frame.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
@@ -202,6 +203,7 @@ class _FieldLook extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final small = AppTextStyles.smallOf(context);
+    final room = AppFieldBox.lineRoomOf(context);
     final detail = this.detail;
     return AppFieldFrameLook(
       radius: radius,
@@ -209,13 +211,13 @@ class _FieldLook extends StatelessWidget {
       isHovered: isHovered,
       hasFocus: isFocused,
       child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(20, 10, 16, 10),
+        padding: EdgeInsetsDirectional.fromSTEB(20, 10, 16, room.below),
         child: Row(
           children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 2,
+                spacing: room.above,
                 children: [
                   Text(
                     label,

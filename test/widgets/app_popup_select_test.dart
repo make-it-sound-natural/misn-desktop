@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/widgets/app_field_box.dart';
 import 'package:make_it_sound_natural/widgets/app_field_frame.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
@@ -306,6 +307,40 @@ void main() {
       ),
     );
     semantics.dispose();
+  });
+
+  testWidgets('with a name it is as high as a field in every size', (
+    tester,
+  ) async {
+    final text = TextEditingController();
+    addTearDown(text.dispose);
+    for (final menuFontSize in [12.0, 14.0, 17.0, 20.0]) {
+      await pumpControl(
+        tester,
+        SizedBox(
+          width: 280,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const _ModelSelect(label: 'Provider'),
+              AppFieldBox(label: 'Model', controller: text),
+            ],
+          ),
+        ),
+        menuFontSize: menuFontSize,
+      );
+      // The letters grow slowly.
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getSize(find.byType(AppFieldFrameLook).first).height,
+        moreOrLessEquals(
+          tester.getSize(find.byType(AppFieldFrame)).height,
+          epsilon: 0.6,
+        ),
+        reason: 'in $menuFontSize px',
+      );
+    }
   });
 
   testWidgets('with a name it has the fill and the frame of a field', (

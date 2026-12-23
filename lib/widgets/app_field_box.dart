@@ -129,6 +129,18 @@ class AppFieldBox extends StatelessWidget {
 
   static const double _inset = 20;
   static const double _labelTop = 10;
+  static const double _above = 1;
+  static const double _below = 9;
+
+  /// The room above and below a single line under the name. It stands in the
+  /// middle of a certain height, and so does the value of a select.
+  static ({double above, double below}) lineRoomOf(BuildContext context) {
+    final style = AppTextStyles.sayOf(context);
+    final height = 18 + 16 * AppTextStyles.scaleOf(context);
+    final line = style.fontSize! * style.height!;
+    final spare = math.max<double>(0, height - _above - _below - line) / 2;
+    return (above: _above + spare, below: _below + spare);
+  }
 
   static TextStyle _labelStyleOf(BuildContext context) => AppTextStyles.smallOf(
     context,
@@ -142,22 +154,17 @@ class _Input extends StatelessWidget {
   final AppFieldBox box;
 
   /// Space between the edge of the box and the line with the text.
-  EdgeInsets _paddingOf(BuildContext context, TextStyle style) {
-    const above = 1.0;
-    const below = 9.0;
+  EdgeInsets _paddingOf(BuildContext context) {
     final label = AppFieldBox._labelStyleOf(context);
-    final top = AppFieldBox._labelTop + label.fontSize! * label.height! + above;
-    // A single line stands in the middle of a certain height.
-    final height = 18 + 16 * AppTextStyles.scaleOf(context);
-    final line = style.fontSize! * style.height!;
-    final spare = box.lines == 1
-        ? math.max<double>(0, height - above - below - line) / 2
-        : 0;
+    final name = AppFieldBox._labelTop + label.fontSize! * label.height!;
+    final room = box.lines == 1
+        ? AppFieldBox.lineRoomOf(context)
+        : (above: AppFieldBox._above, below: AppFieldBox._below);
     return EdgeInsets.fromLTRB(
       AppFieldBox._inset,
-      top + spare,
+      name + room.above,
       AppFieldBox._inset - AppCursor.room,
-      below + spare,
+      room.below,
     );
   }
 
@@ -200,7 +207,7 @@ class _Input extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-          contentPadding: _paddingOf(context, style),
+          contentPadding: _paddingOf(context),
         ),
         // The name above and the line below come into view with the text.
         scrollPadding: EdgeInsets.all(40 * AppTextStyles.scaleOf(context)),
