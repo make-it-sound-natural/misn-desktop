@@ -396,7 +396,7 @@
     "description": "Finish onboarding button"
   },
   "processingCancelled": "処理をキャンセルしました",
-  "appliedCopiedToClipboard": "{label} を適用しました — クリップボードにコピーしました",
+  "appliedCopiedToClipboard": "{label}を適用しました — クリップボードにコピーしました",
   "notEditableGeneric": "カーソルが編集可能なフィールドにありません",
   "variantsEmptyStateError": "キーを修正してから「処理」を実行すると、テキストが 4 つのスタイルで表示されます。",
   "authFailureBannerTitle": "プロバイダーが API キーを拒否しました。",
