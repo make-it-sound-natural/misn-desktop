@@ -107,6 +107,7 @@ class _UpdatesSettingsSectionState extends State<UpdatesSettingsSection> {
         // The window of the updater has said everything.
         _backToIdle?.cancel();
         setState(() => _state = UpdateCheckState.idle);
+        unawaited(_readLastCheck());
     }
   }
 

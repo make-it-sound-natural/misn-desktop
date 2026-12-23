@@ -181,6 +181,24 @@ void main() {
     });
   }
 
+  testWidgets('shows when the updater has looked for the update that its '
+      'window shows again', (tester) async {
+    final page = harnessOf(tester);
+    await page.pump();
+    expect(find.text('Last checked: Never'), findsOneWidget);
+
+    // It has looked by itself since the page is open.
+    final lastCheck = DateTime.now().subtract(const Duration(hours: 1));
+    page.native.answers.addAll({
+      'getLastUpdateCheck': lastCheck.toUtc().toIso8601String,
+      'checkForUpdates': () => {'outcome': 'stopped', 'success': false},
+    });
+    await tester.tap(_checkButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Last checked: 1 hour ago'), findsOneWidget);
+  });
+
   testWidgets('a check that nobody answers ends by itself', (tester) async {
     final page = harnessOf(tester);
     final answer = Completer<Object?>();
