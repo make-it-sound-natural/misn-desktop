@@ -244,7 +244,7 @@ class _Buttons extends StatelessWidget {
       ),
       child: Wrap(
         spacing: 8,
-        runSpacing: 4,
+        runSpacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Padding(

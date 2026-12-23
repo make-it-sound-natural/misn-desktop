@@ -259,14 +259,27 @@ void main() {
   });
 
   testWidgets('a focus ring fits between the buttons', (tester) async {
-    await pumpContext(tester, window: const Size(1180, 720), menuFontSize: 14);
+    const room = AppRingShape.usualGap + AppRingShape.width;
+    Rect placeOf(Type button) => tester.getRect(find.byType(button).last);
 
-    final main = tester.getRect(find.byType(FilledButton).last);
-    final quiet = tester.getRect(find.byType(TextButton).last);
+    await pumpContext(tester, window: const Size(1180, 720), menuFontSize: 14);
+    final main = placeOf(FilledButton);
+    final quiet = placeOf(TextButton);
     expect(quiet.center.dy, main.center.dy);
+    expect(quiet.left - main.right, greaterThan(room));
+
+    await pumpOnboarding(
+      tester,
+      setup,
+      step: OnboardingStep.accessibility,
+      window: const Size(980, 600),
+      menuFontSize: 20,
+      locale: const Locale('de'),
+    );
     expect(
-      quiet.left - main.right,
-      greaterThan(AppRingShape.usualGap + AppRingShape.width),
+      placeOf(TextButton).top - placeOf(FilledButton).bottom,
+      greaterThan(room),
+      reason: 'with large letters they stand below each other',
     );
   });
 
