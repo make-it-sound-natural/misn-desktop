@@ -11,6 +11,7 @@ import 'package:make_it_sound_natural/utils/text_corrections.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
 import 'package:make_it_sound_natural/widgets/corrected_text.dart';
+import 'package:make_it_sound_natural/widgets/delayed_share.dart';
 
 /// The text of a card, or its corrections while the card is open.
 ///
@@ -151,13 +152,12 @@ class _Layer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const come = Duration(milliseconds: 300);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(end: isShown ? 1 : 0),
+    const wait = Duration(milliseconds: 100);
+    const come = Duration(milliseconds: 200);
+    return DelayedShare(
+      isOn: isShown,
+      delay: AppMotion.of(context, isShown ? wait : Duration.zero),
       duration: AppMotion.of(context, isShown ? come : AppMotion.fast),
-      curve: isShown
-          ? const Interval(1 / 3, 1, curve: Curves.ease)
-          : Curves.ease,
       builder: (context, opacity, child) =>
           opacity == 0 && !isShown && !staysAlive
           ? const SizedBox.shrink()

@@ -10,6 +10,7 @@ import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
 import 'package:make_it_sound_natural/widgets/app_mark.dart';
 import 'package:make_it_sound_natural/widgets/app_mark_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
+import 'package:make_it_sound_natural/widgets/delayed_share.dart';
 import 'package:make_it_sound_natural/widgets/patience.dart';
 
 /// The ring of the logo as the main button: it starts a rewrite, turns while
@@ -181,13 +182,10 @@ class _StopSign extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = _delay + AppMotion.fast;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(end: isShown ? 1 : 0),
-      duration: AppMotion.of(context, isShown ? total : AppMotion.fast),
-      curve: isShown
-          ? Interval(_delay.inMilliseconds / total.inMilliseconds, 1)
-          : Curves.linear,
+    return DelayedShare(
+      isOn: isShown,
+      delay: AppMotion.of(context, isShown ? _delay : Duration.zero),
+      duration: AppMotion.of(context, AppMotion.fast),
       builder: (context, t, _) => Stack(
         alignment: Alignment.center,
         children: [

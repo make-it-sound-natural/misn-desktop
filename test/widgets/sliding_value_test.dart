@@ -30,6 +30,48 @@ void main() {
     value.dispose();
   });
 
+  testWidgets('waits before it moves', (tester) async {
+    final value = SlidingValue(0, vsync: tester, curve: Curves.linear)
+      ..slideTo(
+        10,
+        delay: const Duration(milliseconds: 100),
+        duration: const Duration(milliseconds: 200),
+      );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(value.value, moreOrLessEquals(0));
+
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(value.value, moreOrLessEquals(5));
+
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(value.value, 10);
+
+    // The next way takes the usual time again.
+    value.slideTo(0);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(value.value, 5);
+    await tester.pumpAndSettle();
+    value.dispose();
+  });
+
+  testWidgets('does not move when it is turned back while it waits', (
+    tester,
+  ) async {
+    final value = SlidingValue(0, vsync: tester)
+      ..slideTo(10, delay: const Duration(milliseconds: 300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 280));
+
+    value.slideTo(0);
+    while (tester.binding.hasScheduledFrame) {
+      expect(value.value, 0);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    value.dispose();
+  });
+
   testWidgets('the same target again changes nothing', (tester) async {
     final value = SlidingValue(0, vsync: tester, curve: Curves.linear)
       ..slideTo(10);

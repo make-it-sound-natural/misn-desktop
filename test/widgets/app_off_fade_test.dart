@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/widgets/app_off_fade.dart';
 
@@ -41,21 +42,22 @@ void main() {
         const _Control(),
         reducesMotion: reducesMotion,
       );
-      await tester.pumpAndSettle();
-      expect(_opacity(tester), 1);
+      for (var i = 0; i < 12; i++) {
+        expect(_opacity(tester), 1);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
     });
   }
 }
 
 double _opacity(WidgetTester tester) => tester
-    .widget<FadeTransition>(
+    .renderObject<RenderOpacity>(
       find.descendant(
         of: find.byType(_Control),
-        matching: find.byType(FadeTransition),
+        matching: find.byType(Opacity),
       ),
     )
-    .opacity
-    .value;
+    .opacity;
 
 class _Control extends StatelessWidget {
   const _Control({this.isOff = false});

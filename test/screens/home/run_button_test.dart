@@ -109,6 +109,20 @@ void main() {
     expect(waveOpacityOf(tester), 0);
   });
 
+  testWidgets('shows no stop sign to a pointer that only passes', (
+    tester,
+  ) async {
+    await pumpButton(tester, isRunning: true);
+    final mouse = await hover(tester, tester.getCenter(find.byType(AppMark)));
+    await tester.pump(const Duration(milliseconds: 250));
+
+    await mouse.moveTo(Offset.zero);
+    for (var i = 0; i < 12; i++) {
+      expect(waveOpacityOf(tester), 1);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+  });
+
   testWidgets('does not take clicks beside the ring', (tester) async {
     final presses = await pumpButton(tester);
     final ring = tester.getRect(find.byType(AppMark));

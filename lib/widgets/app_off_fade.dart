@@ -1,5 +1,8 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
+import 'package:make_it_sound_natural/widgets/delayed_share.dart';
 
 /// Makes a control paler while it is off.
 ///
@@ -26,14 +29,13 @@ class AppOffFade extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // It waits even when macOS asks for less motion: a flash is no better.
-    final wait = AppMotion.isReduced(context)
-        ? const Threshold(0.5)
-        : const Interval(0.5, 1, curve: Curves.ease);
-    return AnimatedOpacity(
-      opacity: isOff ? opacity : 1,
-      duration: isOff ? AppMotion.move : AppMotion.of(context, AppMotion.fast),
-      curve: isOff ? wait : Curves.ease,
+    return DelayedShare(
+      isOn: isOff,
+      // It waits even when macOS asks for less motion: a flash is no better.
+      delay: isOff ? const Duration(milliseconds: 120) : Duration.zero,
+      duration: AppMotion.of(context, AppMotion.fast),
+      builder: (context, share, control) =>
+          Opacity(opacity: lerpDouble(1, opacity, share)!, child: control),
       child: child,
     );
   }

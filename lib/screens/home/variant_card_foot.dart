@@ -10,6 +10,7 @@ import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_tip.dart';
+import 'package:make_it_sound_natural/widgets/delayed_share.dart';
 
 /// What the user does with a rewritten text.
 class VariantCardFoot extends StatefulWidget {
@@ -250,14 +251,17 @@ class _Legend extends StatelessWidget {
     final hue = AppHueScope.of(context);
     final style = AppTextStyles.smallOf(context).copyWith(color: hue.ink);
     final em = style.fontSize ?? 12;
-    const come = Duration(milliseconds: 360);
+    // It waits until the text has its room.
+    const wait = Duration(milliseconds: 160);
+    const come = Duration(milliseconds: 200);
     return ExcludeSemantics(
       excluding: !isShown,
-      child: AnimatedOpacity(
-        opacity: isShown ? 1 : 0,
+      child: DelayedShare(
+        isOn: isShown,
+        delay: AppMotion.of(context, isShown ? wait : Duration.zero),
         duration: AppMotion.of(context, isShown ? come : AppMotion.fast),
-        // It waits until the text has its room.
-        curve: isShown ? const Interval(160 / 360, 1) : Curves.ease,
+        builder: (context, share, words) =>
+            Opacity(opacity: share, child: words),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           // A space, less the edge that the field has beside its word.

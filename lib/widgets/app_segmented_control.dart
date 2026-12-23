@@ -9,6 +9,7 @@ import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_off_fade.dart';
 import 'package:make_it_sound_natural/widgets/app_tap.dart';
+import 'package:make_it_sound_natural/widgets/delayed_share.dart';
 import 'package:make_it_sound_natural/widgets/segment_row.dart';
 
 /// One choice of an [AppSegmentedControl].
@@ -274,7 +275,6 @@ class _SegmentWord extends StatelessWidget {
   Widget build(BuildContext context) {
     // The fill leaves a word sooner than it reaches the next one.
     final wait = Duration(milliseconds: isChosen ? 70 : 50);
-    final whole = wait + _change;
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: look.minHeight),
       child: Padding(
@@ -283,14 +283,10 @@ class _SegmentWord extends StatelessWidget {
           child: AppOffFade(
             isOff: isOff,
             opacity: 0.6,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: isChosen ? 1 : 0),
-              duration: AppMotion.of(context, whole),
-              curve: Interval(
-                wait.inMilliseconds / whole.inMilliseconds,
-                1,
-                curve: Curves.ease,
-              ),
+            child: DelayedShare(
+              isOn: isChosen,
+              delay: AppMotion.of(context, wait),
+              duration: AppMotion.of(context, _change),
               builder: (context, share, _) => Text(
                 label,
                 textAlign: TextAlign.center,
