@@ -146,6 +146,8 @@ class AiProviderSettings extends ChangeNotifier {
             baseUrl: baseUrl,
           )
         : await _saveOver(old, name: name, baseUrl: baseUrl);
+    // First, or for a moment the new key would go to the old address.
+    await _shareAddress(saved);
     if (key.isEmpty) return;
     try {
       await _settings.setCustomProviderApiKey(saved.id, key);
@@ -154,6 +156,7 @@ class AiProviderSettings extends ChangeNotifier {
         await _providerCatalog.deleteCustomProvider(saved.id);
       } else {
         await _saveOver(old, name: old.displayName, baseUrl: old.baseUrl);
+        await _shareAddress(old);
       }
       rethrow;
     }
@@ -329,7 +332,9 @@ class AiProviderSettings extends ChangeNotifier {
       for (final MapEntry(:key, :value) in stats.entries) key: ?value.avg,
     };
     _notify();
-    await _shareSelectedProvider();
+    for (final entry in entries.where((entry) => !entry.isBuiltIn)) {
+      await _shareAddress(entry);
+    }
     _onReload?.call();
   }
 
@@ -354,14 +359,11 @@ class AiProviderSettings extends ChangeNotifier {
 
   /// Native knows the providers of the app, but has to be told the address of
   /// one that the user has added. The keys it has read itself.
-  Future<void> _shareSelectedProvider() async {
-    final provider = selectedProvider;
-    if (provider == null || provider.entry.isBuiltIn) return;
-    await _shortcuts.setCustomProviderConfig(
-      provider: provider.id,
-      baseUrl: provider.entry.baseUrl,
-    );
-  }
+  Future<void> _shareAddress(LlmProviderEntry provider) =>
+      _shortcuts.setCustomProviderConfig(
+        provider: provider.id,
+        baseUrl: provider.baseUrl,
+      );
 
   void _notify() {
     if (!_isDisposed) notifyListeners();

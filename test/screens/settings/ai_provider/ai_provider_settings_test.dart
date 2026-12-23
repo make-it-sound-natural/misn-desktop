@@ -422,6 +422,60 @@ void main() {
       );
     });
 
+    for (final isSelected in [true, false]) {
+      test('tells native a new address before the new key when it is '
+          '${isSelected ? '' : 'not '}selected', () async {
+        usePreferences(
+          provider: isSelected ? gateway : openAi,
+          model: isSelected ? llama : 'gpt-6-luna',
+        );
+        final settings = await open();
+        native.calls.clear();
+
+        await settings.saveProvider(
+          name: 'Gateway',
+          baseUrl: url,
+          key: 'new-key',
+          old: listingOf(settings, gateway).entry,
+        );
+
+        final told = [
+          for (final call in native.calls)
+            if (call.method == MethodChannelMethods.setCustomProviderConfig ||
+                call.method == MethodChannelMethods.storeCustomProviderApiKey)
+              call.arguments,
+        ];
+        expect(told.take(2), [
+          {'provider': gateway, 'baseUrl': url},
+          {'provider': gateway, 'apiKey': 'new-key'},
+        ]);
+      });
+    }
+
+    test(
+      'gives native the old address back when its new key is not saved',
+      () async {
+        final settings = await open();
+        native.answers[MethodChannelMethods.storeCustomProviderApiKey] = () =>
+            throw lockedKeychain;
+
+        await expectLater(
+          settings.saveProvider(
+            name: 'Gateway',
+            baseUrl: url,
+            key: 'new-key',
+            old: listingOf(settings, gateway).entry,
+          ),
+          throwsA(isA<PlatformException>()),
+        );
+
+        expect(
+          native.argumentsOf(MethodChannelMethods.setCustomProviderConfig).last,
+          {'provider': gateway, 'baseUrl': 'https://llm.example.com/v1'},
+        );
+      },
+    );
+
     test('with wrong values is refused with the reason', () async {
       final settings = await open();
 
