@@ -15,6 +15,7 @@ import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/text_corrections.dart';
+import 'package:make_it_sound_natural/widgets/app_focus_group.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_tap.dart';
 import 'package:make_it_sound_natural/widgets/appear.dart';
@@ -211,7 +212,7 @@ class _VariantCardState extends State<VariantCard>
       child: Semantics(
         container: true,
         explicitChildNodes: true,
-        child: FocusTraversalGroup(
+        child: AppFocusGroup(
           child: MouseRegion(
             onEnter: (_) => setState(() => _isHovered = true),
             onExit: (_) => setState(() => _isHovered = false),

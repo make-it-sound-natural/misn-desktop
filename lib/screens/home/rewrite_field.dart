@@ -6,6 +6,7 @@ import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/reading_direction.dart';
+import 'package:make_it_sound_natural/widgets/app_focus_group.dart';
 import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
 import 'package:make_it_sound_natural/widgets/reading_underline.dart';
 import 'package:make_it_sound_natural/widgets/text_field_margin.dart';
@@ -100,7 +101,7 @@ class _RewriteFieldState extends State<RewriteField> {
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      child: FocusTraversalGroup(
+      child: AppFocusGroup(
         child: TweenAnimationBuilder<double>(
           tween: Tween(end: _focus.hasFocus ? 1 : 0),
           duration: AppMotion.of(context, AppMotion.fast),

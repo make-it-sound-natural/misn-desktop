@@ -8,6 +8,7 @@ import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/shortcut_formatter.dart';
+import 'package:make_it_sound_natural/widgets/app_focus_group.dart';
 import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
 import 'package:make_it_sound_natural/widgets/app_splitter.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
@@ -84,7 +85,7 @@ class _SourceFieldsState extends State<SourceFields> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     // The ring button stands between the fields. Tab goes there after both.
-    return FocusTraversalGroup(
+    return AppFocusGroup(
       child: LayoutBuilder(
         builder: (context, constraints) {
           final extent = constraints.maxWidth - AppSplitter.width;

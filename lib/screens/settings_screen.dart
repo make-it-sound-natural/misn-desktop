@@ -18,6 +18,7 @@ import 'package:make_it_sound_natural/screens/settings/updates_section.dart';
 import 'package:make_it_sound_natural/services/update_service.dart';
 import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/widgets/app_focus_group.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_section_page.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
@@ -84,7 +85,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             // Tab goes down the list before it enters the page. It would jump
             // from side to side otherwise.
-            FocusTraversalGroup(
+            AppFocusGroup(
               child: SettingsSidebar(
                 selected: section,
                 onSelected: (section) => _openSection.value = section,
