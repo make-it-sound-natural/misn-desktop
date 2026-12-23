@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
@@ -688,8 +689,21 @@ void main() {
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
+      List<String> said() => [
+        for (final it in tester.takeAnnouncements())
+          it.assertiveness == Assertiveness.assertive
+              ? '${it.message}!'
+              : it.message,
+      ];
       await open(tester);
+      expect(said(), isEmpty);
+      await press(tester, [keyJ]);
+      expect(said(), [
+        l10n.shortcutReleaseKeys,
+        '${l10n.shortcutMustIncludeModifier}!',
+      ]);
       await press(tester, [cmd, shift, keyJ]);
+      expect(said(), [l10n.shortcutReleaseKeys, l10n.shortcutRecorded]);
 
       final node = tester.getSemantics(stage);
       expect(node.label, l10n.newShortcut);

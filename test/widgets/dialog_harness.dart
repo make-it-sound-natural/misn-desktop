@@ -5,6 +5,7 @@ import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
+import 'package:make_it_sound_natural/widgets/app_single_press.dart';
 
 /// Shows a page of the settings in the colour [hue] with an "open" button.
 Future<void> pumpDialogPage(
@@ -32,7 +33,7 @@ Future<void> pumpDialogPage(
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, app) => MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: reducesMotion),
-        child: app!,
+        child: AppSinglePress(child: app!),
       ),
       home: Material(
         child: AppHueScope(

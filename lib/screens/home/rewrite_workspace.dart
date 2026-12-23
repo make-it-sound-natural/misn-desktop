@@ -5,7 +5,6 @@ import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/screens/home/auth_failure_panel.dart';
 import 'package:make_it_sound_natural/screens/home/home_settings.dart';
-import 'package:make_it_sound_natural/screens/home/passing_part.dart';
 import 'package:make_it_sound_natural/screens/home/results_row.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_controller.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_layout.dart';
@@ -18,6 +17,7 @@ import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/utils/shortcut_formatter.dart';
 import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
+import 'package:make_it_sound_natural/widgets/passing_part.dart';
 import 'package:make_it_sound_natural/widgets/sliding_value.dart';
 
 /// The main screen below its header: the two fields, the ring button, and the

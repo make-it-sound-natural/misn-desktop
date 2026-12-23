@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_growth.dart';
@@ -77,34 +76,16 @@ class _AppDialogPanelState extends State<AppDialogPanel> {
   /// Without another wish the first field that can be used gets the focus.
   void _offerFocus() {
     if (!mounted) return;
-    final field = _focus.traversalDescendants.where(_isField).firstOrNull;
+    final field = _focus.traversalDescendants.where((node) {
+      return node.context?.findAncestorWidgetOfExactType<EditableText>() !=
+          null;
+    }).firstOrNull;
     if (_scope.focusedChild == _focus) {
       field?.requestFocus();
     } else {
       _scope.autofocus(field ?? _focus);
     }
   }
-
-  static bool _isField(FocusNode node) =>
-      node.context?.findAncestorWidgetOfExactType<EditableText>() != null;
-
-  /// The key that has opened the dialog may still be held down. It would press
-  /// a button again and again, and so answer a question that nobody has read.
-  static KeyEventResult _onKey(FocusNode _, KeyEvent event) {
-    final focus = FocusManager.instance.primaryFocus;
-    return event is KeyRepeatEvent &&
-            _pressing.contains(event.logicalKey) &&
-            focus != null &&
-            !_isField(focus)
-        ? KeyEventResult.handled
-        : KeyEventResult.ignored;
-  }
-
-  static final Set<LogicalKeyboardKey> _pressing = {
-    LogicalKeyboardKey.enter,
-    LogicalKeyboardKey.numpadEnter,
-    LogicalKeyboardKey.space,
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -118,7 +99,6 @@ class _AppDialogPanelState extends State<AppDialogPanel> {
     return Focus(
       focusNode: _focus,
       includeSemantics: false,
-      onKeyEvent: _onKey,
       child: DecoratedBox(
         key: route?.panelKey,
         decoration: BoxDecoration(

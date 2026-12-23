@@ -21,6 +21,7 @@ import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/utils/input_modality.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
 import 'package:make_it_sound_natural/widgets/app_instant_look.dart';
+import 'package:make_it_sound_natural/widgets/app_single_press.dart';
 
 final Logger _log = getLogger('main');
 
@@ -144,7 +145,8 @@ class _MyAppState extends State<MyApp> {
                 themeMode: _appearanceController.themeMode,
                 // All parts change at once, as macOS does it.
                 themeAnimationStyle: AnimationStyle.noAnimation,
-                builder: (context, app) => AppInstantLook(child: app!),
+                builder: (context, app) =>
+                    AppInstantLook(child: AppSinglePress(child: app!)),
                 home: const OnboardingGate(),
               ),
             );

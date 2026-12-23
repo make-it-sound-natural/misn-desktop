@@ -11,6 +11,7 @@ import 'package:make_it_sound_natural/utils/shortcut_formatter.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
+import 'package:make_it_sound_natural/widgets/app_live_region.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_shake.dart';
 import 'package:make_it_sound_natural/widgets/shortcut_recorder_caps.dart';
@@ -81,16 +82,12 @@ class ShortcutRecorderStage extends StatelessWidget {
       amplitude: _amplitude,
       isRunning: _isHeld || state == ShortcutRecordingState.validating,
     );
-    // The words are new in every state, the region that screen readers follow
-    // stays the same.
-    final words = Semantics(
-      liveRegion: true,
-      child: _Words(
-        key: ValueKey(state),
-        text: _wordsIn(l10n),
-        color: hue.ink,
-        isDone: state == ShortcutRecordingState.valid,
-      ),
+    final text = _wordsIn(l10n);
+    final words = _Words(
+      key: ValueKey(state),
+      text: text,
+      color: hue.ink,
+      isDone: state == ShortcutRecordingState.valid,
     );
     return Semantics(
       container: true,
@@ -146,7 +143,11 @@ class ShortcutRecorderStage extends StatelessWidget {
                     right: 20,
                     top: middle + 20,
                     bottom: 0,
-                    child: Center(child: words),
+                    child: Center(
+                      child: _isWrong
+                          ? AppLiveRegion.alert(message: text, child: words)
+                          : AppLiveRegion.status(message: text, child: words),
+                    ),
                   ),
                 ],
               );

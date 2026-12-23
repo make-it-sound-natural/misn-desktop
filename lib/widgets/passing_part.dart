@@ -2,8 +2,8 @@ import 'package:flutter/widgets.dart';
 
 /// A part of the page that can go away while one of its buttons has the focus.
 ///
-/// The page takes the focus then. Flutter would give it to the text field that
-/// had it before, and what the user types next would end up there.
+/// The page takes the focus then. Flutter would give it to the control that had
+/// it before, and that one would get what the user types next.
 class PassingPart extends StatefulWidget {
   /// Watches over the focus in [child].
   const PassingPart({required this.child, super.key, this.isShown = true});

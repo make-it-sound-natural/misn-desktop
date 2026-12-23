@@ -6,6 +6,7 @@ import 'package:make_it_sound_natural/models/appearance_preferences.dart';
 import 'package:make_it_sound_natural/screens/home_screen.dart';
 import 'package:make_it_sound_natural/services/appearance_controller.dart';
 import 'package:make_it_sound_natural/services/onboarding_service.dart';
+import 'package:make_it_sound_natural/widgets/app_single_press.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'services/native_side_stub.dart';
@@ -37,6 +38,19 @@ void main() {
     await native.send(MethodChannelMethods.onReduceMotionChanged, false);
     await tester.pumpAndSettle();
     expect(MediaQuery.disableAnimationsOf(page(tester)), isFalse);
+  });
+
+  testWidgets('a held key presses a button once on every screen', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    final screens = find.byType(Navigator).first;
+    expect(
+      find.ancestor(of: screens, matching: find.byType(AppSinglePress)),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the first frame has the chosen theme', (tester) async {

@@ -9,7 +9,6 @@ import 'package:make_it_sound_natural/models/target_profile.dart';
 import 'package:make_it_sound_natural/screens/home/home_header.dart';
 import 'package:make_it_sound_natural/screens/home/home_news.dart';
 import 'package:make_it_sound_natural/screens/home/home_settings.dart';
-import 'package:make_it_sound_natural/screens/home/passing_part.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_controller.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_keys.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_workspace.dart';
@@ -25,6 +24,7 @@ import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
 import 'package:make_it_sound_natural/widgets/app_fold.dart';
 import 'package:make_it_sound_natural/widgets/app_menu.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
+import 'package:make_it_sound_natural/widgets/passing_part.dart';
 import 'package:make_it_sound_natural/widgets/target_profile_picker_dialog.dart';
 
 /// The main screen: a text goes in, and the same text in four styles comes

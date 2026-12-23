@@ -158,6 +158,7 @@ void main() {
     expect(find.text(missing), findsOneWidget);
     expect(pose(tester), AppMarkPose.error);
     expect(spoken(tester), allOf(contains(missing), contains('Grant')));
+    tester.takeAnnouncements();
     final place = tester.getRect(row);
 
     isTrusted = true;
@@ -175,6 +176,7 @@ void main() {
     expect(pose(tester), AppMarkPose.success);
     expect(tester.getRect(row), place);
     expect(spoken(tester), isNot(contains('Grant')));
+    expect(tester.takeAnnouncements().single.message, 'Accessibility\n$given');
     expect(grant.hitTestable(), findsNothing);
     expect(check.hitTestable(), findsNothing);
     semantics.dispose();

@@ -15,6 +15,7 @@ import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
 import 'package:make_it_sound_natural/widgets/app_shake.dart';
 import 'package:make_it_sound_natural/widgets/app_state_sign.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
+import 'package:make_it_sound_natural/widgets/passing_part.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// How long the words and the buttons take to come and go.
@@ -209,6 +210,7 @@ class _FadingWords extends StatelessWidget {
           duration: AppMotion.of(context, _fade),
           switchInCurve: Curves.ease,
           switchOutCurve: Curves.ease.flipped,
+          transitionBuilder: AppMotion.fade,
           layoutBuilder: (shown, leaving) => Stack(
             children: [
               for (final words in leaving) ExcludeSemantics(child: words),
@@ -227,7 +229,7 @@ class _FadingWords extends StatelessWidget {
 
 /// The buttons that help while the permission is missing. They keep their room
 /// when they are gone.
-class _Buttons extends StatefulWidget {
+class _Buttons extends StatelessWidget {
   const _Buttons({
     required this.isShown,
     required this.onCheck,
@@ -239,39 +241,11 @@ class _Buttons extends StatefulWidget {
   final VoidCallback onGrant;
 
   @override
-  State<_Buttons> createState() => _ButtonsState();
-}
-
-class _ButtonsState extends State<_Buttons> {
-  final FocusNode _focus = FocusNode(
-    canRequestFocus: false,
-    skipTraversal: true,
-  );
-
-  @override
-  void didUpdateWidget(_Buttons oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Or the focus would go back to the last control in the list of sections.
-    // One more Enter on "Check again" would open that section.
-    if (!widget.isShown && _focus.hasFocus) {
-      FocusManager.instance.primaryFocus?.unfocus();
-    }
-  }
-
-  @override
-  void dispose() {
-    _focus.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final isShown = widget.isShown;
-    return Focus(
-      focusNode: _focus,
-      descendantsAreFocusable: isShown,
-      includeSemantics: false,
+    // Or one more Enter on "Check again" would open a section in the list.
+    return PassingPart(
+      isShown: isShown,
       child: ExcludeSemantics(
         excluding: !isShown,
         child: IgnorePointer(
@@ -289,12 +263,12 @@ class _ButtonsState extends State<_Buttons> {
                 children: [
                   OutlinedButton(
                     key: const Key('permissions-check'),
-                    onPressed: widget.onCheck,
+                    onPressed: onCheck,
                     child: Text(l10n.checkAgain),
                   ),
                   FilledButton(
                     key: const Key('permissions-grant'),
-                    onPressed: widget.onGrant,
+                    onPressed: onGrant,
                     child: Text(l10n.grant),
                   ),
                 ],
