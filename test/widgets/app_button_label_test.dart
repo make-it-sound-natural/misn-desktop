@@ -9,18 +9,22 @@ void main() {
     WidgetTester tester, {
     required bool isBusy,
     bool isCalm = false,
+    TextDirection textDirection = TextDirection.ltr,
   }) => tester.pumpWidget(
     MediaQuery(
       data: MediaQueryData(disableAnimations: isCalm),
       child: MaterialApp(
         theme: AppTheme.light(menuFontSize: 14),
-        home: Center(
-          child: OutlinedButton(
-            onPressed: () {},
-            child: AppButtonLabel(
-              icon: AppIcons.refresh,
-              text: 'Refresh',
-              isBusy: isBusy,
+        home: Directionality(
+          textDirection: textDirection,
+          child: Center(
+            child: OutlinedButton(
+              onPressed: () {},
+              child: AppButtonLabel(
+                icon: AppIcons.refresh,
+                text: 'Refresh',
+                isBusy: isBusy,
+              ),
             ),
           ),
         ),
@@ -44,6 +48,26 @@ void main() {
     await pump(tester, isBusy: false);
 
     expect(find.widgetWithText(OutlinedButton, 'Refresh'), findsOneWidget);
+  });
+
+  testWidgets('the words have the room that the icon has around it', (
+    tester,
+  ) async {
+    for (final direction in TextDirection.values) {
+      await pump(tester, isBusy: false, textDirection: direction);
+      final button = tester.getRect(find.byType(OutlinedButton));
+      final icon = tester.getRect(find.byType(AppIcon));
+      final words = tester.getRect(find.text('Refresh'));
+      final isRtl = direction == TextDirection.rtl;
+
+      final before = isRtl ? button.right - icon.right : icon.left;
+      final after = isRtl ? words.left : button.right - words.right;
+      expect(
+        isRtl ? after - button.left : after,
+        (isRtl ? before : before - button.left) + 2,
+        reason: '$direction',
+      );
+    }
   });
 
   testWidgets('the icon turns while busy and ends its turn', (tester) async {

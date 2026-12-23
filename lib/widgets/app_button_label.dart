@@ -68,13 +68,18 @@ class _AppButtonLabelState extends State<AppButtonLabel>
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 8,
-      children: [
-        RotationTransition(turns: _turn, child: AppIcon(widget.icon)),
-        Flexible(child: Text(widget.text)),
-      ],
+    return Padding(
+      // An icon has room of its own around it, letters have none. This puts
+      // both together into the middle of the button.
+      padding: const EdgeInsetsDirectional.only(end: 2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          RotationTransition(turns: _turn, child: AppIcon(widget.icon)),
+          Flexible(child: Text(widget.text)),
+        ],
+      ),
     );
   }
 }
