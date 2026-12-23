@@ -171,7 +171,6 @@ void main() {
         AppToastKind.success: 2,
         AppToastKind.neutral: 4,
         AppToastKind.warning: 4,
-        AppToastKind.muted: 4,
         AppToastKind.error: 120,
       };
       for (final MapEntry(key: kind, value: time) in seconds.entries) {

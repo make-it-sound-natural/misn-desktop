@@ -21,14 +21,11 @@ export 'package:make_it_sound_natural/widgets/app_toast_layout.dart'
 
 /// What a message is about.
 enum AppToastKind {
-  /// Something is done.
+  /// Something is done, or it could not be done and nothing is wrong.
   neutral,
 
   /// Something was left out because it is missing, such as a permission.
   warning,
-
-  /// Something could not be done, and nothing is wrong.
-  muted,
 
   /// A setting is saved.
   success,

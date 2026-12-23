@@ -194,7 +194,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case ScreenshotSkipped(:final reason):
         _say(l10n.screenshotSkippedText(reason), kind: AppToastKind.warning);
       case TextNotEditable():
-        _say(l10n.notEditableGeneric, kind: AppToastKind.muted);
+        _say(l10n.notEditableGeneric);
       case VariantCopied():
         _say(l10n.copiedToClipboard);
       case VariantApplied(:final variant, :final isReplaced):

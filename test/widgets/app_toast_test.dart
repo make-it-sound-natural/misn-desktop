@@ -62,7 +62,6 @@ void main() {
     for (final palette in [AppPalette.light, AppPalette.dark]) {
       final fills = {
         AppToastKind.neutral: palette.night.solid,
-        AppToastKind.muted: palette.night.solid,
         AppToastKind.success: palette.night.solid,
         AppToastKind.warning: palette.pink.solid,
         AppToastKind.error: palette.red.solid,
