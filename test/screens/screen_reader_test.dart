@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/home/setup_bar.dart';
 import 'package:make_it_sound_natural/screens/home_screen.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
@@ -13,6 +14,7 @@ void main() {
   Future<FakeNative> pumpHome(
     WidgetTester tester, {
     Map<String, Object> preferences = const {},
+    String language = 'en',
   }) async {
     SharedPreferences.setMockInitialValues({
       ...readyPreferences,
@@ -20,7 +22,7 @@ void main() {
     });
     final native = FakeNative();
     addTearDown(dismissAppToast);
-    await pumpInApp(tester, const HomeScreen());
+    await pumpInApp(tester, const HomeScreen(), locale: Locale(language));
     await tester.pumpAndSettle();
     return native;
   }
@@ -74,6 +76,33 @@ void main() {
       ]),
     );
   });
+
+  for (final language in ['en', 'ar']) {
+    testWidgets('the button is read between the fields and the variants: '
+        '$language', (tester) async {
+      await pumpHome(tester, language: language);
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(HomeScreen)),
+      )!;
+      Matcher inOrder(List<String> names) => containsAllInOrder(names);
+      List<String> spoken() => [
+        for (final it in spokenOn(tester)) it.label,
+      ];
+      final parts = [
+        l10n.textToImprove,
+        l10n.resizeFields,
+        l10n.contextOptional,
+        l10n.process,
+      ];
+
+      expect(spoken(), inOrder(parts));
+      await tester.enterText(find.byKey(const Key('rewrite-source')), 'one');
+      await tester.pumpAndSettle();
+      expect(spoken(), inOrder(parts));
+      await rewrite(tester, 'one');
+      expect(spoken(), inOrder([...parts, l10n.balanced, l10n.concise]));
+    });
+  }
 
   testWidgets('the variants are read one after the other', (tester) async {
     await pumpHome(tester);
