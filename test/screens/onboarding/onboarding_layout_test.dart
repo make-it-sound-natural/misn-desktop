@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
@@ -11,6 +12,7 @@ import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_instant_look.dart';
+import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
 import 'package:make_it_sound_natural/widgets/app_state_sign.dart';
 
 import '../../widgets/control_harness.dart';
@@ -229,6 +231,39 @@ void main() {
       offsetMoreOrLessEquals(before, epsilon: 0.01),
     );
   });
+
+  for (final step in [OnboardingStep.provider, OnboardingStep.done]) {
+    testWidgets('the keys rise into the middle of the words around them on '
+        'the page ${step.value}', (tester) async {
+      await pumpOnboarding(tester, setup, step: step);
+
+      final sentence = find.byType(AppKeySentence);
+      final words = tester.renderObject<RenderParagraph>(
+        find
+            .descendant(of: sentence, matching: find.bySubtype<RichText>())
+            .first,
+      );
+      final keys = words.text.toPlainText().indexOf('\uFFFC');
+      final onLine = words
+          .getBoxesForSelection(
+            TextSelection(baseOffset: keys, extentOffset: keys + 1),
+          )
+          .single;
+      final caps = find.byType(AppKeyCaps).first;
+      final letters = tester.widget<Text>(
+        find.descendant(of: caps, matching: find.byType(Text)).first,
+      );
+      final large = words.text.style!.fontSize!;
+      final small = letters.style!.fontSize!;
+
+      expect(small, lessThan(0.8 * large));
+      expect(
+        words.localToGlobal(Offset(0, onLine.top)).dy -
+            tester.getTopLeft(caps).dy,
+        moreOrLessEquals(0.35 * (large - small), epsilon: 0.1),
+      );
+    });
+  }
 
   testWidgets('words that need more room take the space above them first', (
     tester,

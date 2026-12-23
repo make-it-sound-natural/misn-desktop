@@ -40,6 +40,7 @@ class OnboardingDonePage extends StatelessWidget {
             context,
           ).copyWith(fontSize: OnboardingMeasures.of(context).leadSize),
           capColor: AppPalette.of(context).page,
+          centersCaps: true,
           parts: [
             AppKeySentencePart.words(l10n.onboardingStyleKeysLead),
             const AppKeySentencePart.keys(['⌥1']),

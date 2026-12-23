@@ -38,6 +38,7 @@ class OnboardingIntroPage extends StatelessWidget {
       title: AppKeySentence(
         capSize: AppKeyCapSize.title,
         capColor: AppPalette.of(context).page,
+        centersCaps: true,
         isBalanced: true,
         parts: [
           AppKeySentencePart.words(_bindShortWords(l10n.emptyPrimerLead)),

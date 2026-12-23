@@ -259,6 +259,39 @@ void main() {
       }
     });
 
+    testWidgets('caps can stand in the middle of large words', (tester) async {
+      double baselineOf(RenderBox text) =>
+          text.localToGlobal(Offset.zero).dy +
+          text.getDryBaseline(text.constraints, TextBaseline.alphabetic)!;
+
+      for (final size in AppKeyCapSize.values) {
+        await pump(
+          tester,
+          AppKeySentence(
+            parts: parts,
+            style: const TextStyle(fontSize: 20),
+            capSize: size,
+            centersCaps: true,
+          ),
+          width: 1200,
+        );
+
+        final line = baselineOf(wordsOf(tester));
+        expect(
+          baselineOf(tester.renderObject(find.text(',').first)),
+          closeTo(line, 1),
+          reason: 'a comma belongs to the words',
+        );
+        final letter = find.text('J');
+        final small = tester.widget<Text>(letter).style!.fontSize!;
+        expect(
+          baselineOf(tester.renderObject(letter)) - 0.35 * small,
+          closeTo(line - 0.35 * 20, 0.6),
+          reason: 'the middle of the capitals in the size of a ${size.name}',
+        );
+      }
+    });
+
     testWidgets('keys can come first', (tester) async {
       await pump(
         tester,

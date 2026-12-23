@@ -250,6 +250,7 @@ class AppKeySentence extends StatelessWidget {
     this.textAlign,
     this.capColor,
     this.capSize = AppKeyCapSize.sentence,
+    this.centersCaps = false,
     this.isBalanced = false,
   });
 
@@ -267,6 +268,12 @@ class AppKeySentence extends StatelessWidget {
 
   /// Size of the caps.
   final AppKeyCapSize capSize;
+
+  /// Whether the caps stand in the middle of the words and not on their line.
+  ///
+  /// The letters on the caps are smaller than large words, so the caps would
+  /// hang below them.
+  final bool centersCaps;
 
   /// Whether all lines are about equally long, for a sentence that stands on
   /// its own.
@@ -315,7 +322,10 @@ class AppKeySentence extends StatelessWidget {
           ),
         ];
       case _Keys(:final keys):
-        final caps = AppKeyCaps(keys: keys, color: capColor, size: capSize);
+        final onLine = AppKeyCaps(keys: keys, color: capColor, size: capSize);
+        final caps = centersCaps
+            ? _AmongLargeWords(size: capSize, child: onLine)
+            : onLine;
         final punctuation = _punctuationAfter(index);
         return [
           if (index > 0) const TextSpan(text: ' '),
@@ -362,6 +372,27 @@ class AppKeySentence extends StatelessWidget {
               )
             : words,
       ),
+    );
+  }
+}
+
+/// Lifts caps of a [size] into the middle of the capitals around them.
+class _AmongLargeWords extends StatelessWidget {
+  const _AmongLargeWords({required this.size, required this.child});
+
+  final AppKeyCapSize size;
+  final Widget child;
+
+  /// Half of the height of a capital, in shares of the font size.
+  static const double _middle = 0.35;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = DefaultTextStyle.of(context).style.fontSize!;
+    final letters = _CapLook.of(context, size).style.fontSize!;
+    return Transform.translate(
+      offset: Offset(0, _middle * (letters - words)),
+      child: child,
     );
   }
 }

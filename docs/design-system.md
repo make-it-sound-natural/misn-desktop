@@ -204,7 +204,9 @@ smaller while it is pressed, as all buttons.
   has a cap of its own. Return, delete, and the arrows show the signs that
   macOS has for them: ↵, ⌫, ←. Shortcuts run from left to right in every
   language. A sentence is made of words, keys, and names that stand out.
-  Beside a small button a cap has the `height` of that button.
+  Between large words the caps stand in the middle (`centersCaps`), otherwise
+  on the line of the words. Beside a small button a cap has the `height` of
+  that button.
 
 **Choices**
 
