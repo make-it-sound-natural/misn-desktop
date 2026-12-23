@@ -65,7 +65,10 @@ class _RewriteWorkspaceState extends State<RewriteWorkspace>
   late final _unfold = SlidingValue(0, vsync: this);
   late final _share = SlidingValue(RewriteLayout.minShare, vsync: this);
   late final _hint = SlidingValue(1, vsync: this);
-  late final _low = SlidingValue(0, vsync: this);
+  late final _low = SlidingValue(
+    RewriteLayout.lowFor(AppTextStyles.scaleOf(context)),
+    vsync: this,
+  );
   late final _lift = SlidingValue(
     0,
     vsync: this,
@@ -97,8 +100,7 @@ class _RewriteWorkspaceState extends State<RewriteWorkspace>
     if (mounted) setState(() => _failureHeight = height);
   }
 
-  /// Sends all sizes to where they belong now. The first time they are there
-  /// at once.
+  /// Sends all sizes to where they belong now.
   RewriteLayout _aim(BuildContext context, Size size, HomeFlowState flow) {
     final scale = AppTextStyles.scaleOf(context);
     final editorFontSize = AppearanceScope.maybePreferencesOf(

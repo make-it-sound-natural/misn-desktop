@@ -20,9 +20,12 @@ import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/services/target_profile_service.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/utils/double_click_guard.dart';
+import 'package:make_it_sound_natural/utils/reading_direction.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
 import 'package:make_it_sound_natural/widgets/app_fold.dart';
 import 'package:make_it_sound_natural/widgets/app_menu.dart';
+import 'package:make_it_sound_natural/widgets/app_still.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:make_it_sound_natural/widgets/passing_part.dart';
 import 'package:make_it_sound_natural/widgets/target_profile_picker_dialog.dart';
@@ -62,19 +65,46 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// front.
   HomeNews? _unread;
 
+  /// Whether the window waits until the page is as the user has left it.
+  ///
+  /// It does not wait for long: macOS may ask the user something before it
+  /// gives the API key away.
+  bool _isAwaited = true;
+  late final Timer _longestWait;
+
+  /// Whether the page has not been seen yet, so that nothing in it may move.
+  bool _isNew = true;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance
+      ..addObserver(this)
+      ..deferFirstFrame();
+    _longestWait = Timer(const Duration(milliseconds: 500), _comeUp);
     unawaited(_loadContext());
-    unawaited(_settings.refresh());
+    unawaited(_settings.refresh().whenComplete(_comeUp));
     _rewrite.start();
     unawaited(_askForTargetProfile());
+  }
+
+  Future<void> _comeUp() async {
+    if (!_isAwaited) return;
+    _stopWaiting();
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted) setState(() => _isNew = false);
+  }
+
+  void _stopWaiting() {
+    _isAwaited = false;
+    _longestWait.cancel();
+    WidgetsBinding.instance.allowFirstFrame();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (_isAwaited) _stopWaiting();
     _rewrite.dispose();
     _settings.dispose();
     _source.dispose();
@@ -185,9 +215,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _tellFailure(RewriteFailure failure) {
     final l10n = AppLocalizations.of(context)!;
+    // A provider speaks English also to users of an Arabic app.
+    final words = isolatedIn(
+      Directionality.of(context),
+      l10n.rewriteFailureText(failure),
+    );
     showAppToast(
       context,
-      l10n.errorLabel(l10n.rewriteFailureText(failure)),
+      l10n.errorLabel(words),
       kind: AppToastKind.error,
       action: failure.reason == RewriteFailureReason.auth
           ? AppToastAction(label: l10n.checkApiKey, onPressed: _checkKey)
@@ -207,6 +242,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     closeAppMenu(context);
     if (section != null) _section.value = section;
     if (ModalRoute.of(context)?.isCurrent != true) return;
+    DoubleClickGuard.screenChanges();
     final page = AppPalette.of(context).page;
     unawaited(
       Navigator.push(
@@ -223,6 +259,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           reverseTransitionDuration: Duration.zero,
         ),
       ).then((_) {
+        DoubleClickGuard.screenChanges();
         if (mounted) unawaited(_settings.refresh());
       }),
     );
@@ -230,54 +267,58 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: RewriteKeys(
-        rewrite: _rewrite,
-        child: Column(
-          children: [
-            ListenableBuilder(
-              listenable: _settings,
-              builder: (context, _) => HomeHeader(
-                defaultVariant: _settings.defaultVariant,
-                onDefaultVariantChanged: (variant) =>
-                    unawaited(_settings.setDefaultVariant(variant)),
-                onOpenSettings: _openSettings,
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                child: Column(
-                  children: [
-                    ListenableBuilder(
-                      listenable: _settings,
-                      builder: (context, _) => AppFold(
-                        child: _settings.showsSetupPrompt
-                            ? PassingPart(
-                                child: SetupBar(
-                                  onConfigure: _checkKey,
-                                  onDismiss: _settings.dismissSetup,
-                                ),
-                              )
-                            : null,
-                      ),
-                    ),
-                    Expanded(
-                      child: RewriteWorkspace(
-                        rewrite: _rewrite,
-                        settings: _settings,
-                        source: _source,
-                        contextText: _contextText,
-                        onContextChanged: () => unawaited(_saveContext()),
-                        onClearContext: _clearContext,
-                        onCheckKey: _checkKey,
-                      ),
-                    ),
-                  ],
+    // What changes while nobody sees the page is in its place when it comes.
+    return AppStill(
+      isStill: _isNew || !TickerMode.of(context),
+      child: Scaffold(
+        body: RewriteKeys(
+          rewrite: _rewrite,
+          child: Column(
+            children: [
+              ListenableBuilder(
+                listenable: _settings,
+                builder: (context, _) => HomeHeader(
+                  defaultVariant: _settings.defaultVariant,
+                  onDefaultVariantChanged: (variant) =>
+                      unawaited(_settings.setDefaultVariant(variant)),
+                  onOpenSettings: _openSettings,
                 ),
               ),
-            ),
-          ],
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  child: Column(
+                    children: [
+                      ListenableBuilder(
+                        listenable: _settings,
+                        builder: (context, _) => AppFold(
+                          child: _settings.showsSetupPrompt
+                              ? PassingPart(
+                                  child: SetupBar(
+                                    onConfigure: _checkKey,
+                                    onDismiss: _settings.dismissSetup,
+                                  ),
+                                )
+                              : null,
+                        ),
+                      ),
+                      Expanded(
+                        child: RewriteWorkspace(
+                          rewrite: _rewrite,
+                          settings: _settings,
+                          source: _source,
+                          contextText: _contextText,
+                          onContextChanged: () => unawaited(_saveContext()),
+                          onClearContext: _clearContext,
+                          onCheckKey: _checkKey,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

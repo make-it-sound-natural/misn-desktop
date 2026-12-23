@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/widgets/app_still.dart';
 
 /// Shows a new theme and a new text size at once.
 ///
@@ -40,13 +41,6 @@ class _AppInstantLookState extends State<AppInstantLook> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    return MediaQuery(
-      data: media.copyWith(
-        disableAnimations: media.disableAnimations || _isNew,
-      ),
-      child: widget.child,
-    );
-  }
+  Widget build(BuildContext context) =>
+      AppStill(isStill: _isNew, child: widget.child);
 }

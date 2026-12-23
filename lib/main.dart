@@ -22,6 +22,7 @@ import 'package:make_it_sound_natural/utils/input_modality.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
 import 'package:make_it_sound_natural/widgets/app_instant_look.dart';
 import 'package:make_it_sound_natural/widgets/app_single_press.dart';
+import 'package:make_it_sound_natural/widgets/app_still.dart';
 
 final Logger _log = getLogger('main');
 
@@ -165,17 +166,10 @@ class _MotionScope extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    return ValueListenableBuilder(
-      valueListenable: isReduced,
-      builder: (context, isReduced, child) => MediaQuery(
-        data: media.copyWith(
-          disableAnimations: media.disableAnimations || isReduced,
-        ),
-        child: child!,
-      ),
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: isReduced,
+    builder: (context, isReduced, child) =>
+        AppStill(isStill: isReduced, child: child!),
+    child: child,
+  );
 }

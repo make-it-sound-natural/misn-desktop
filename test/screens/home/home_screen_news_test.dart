@@ -9,6 +9,7 @@ import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/screens/home_screen.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
+import 'package:make_it_sound_natural/utils/reading_direction.dart';
 import 'package:make_it_sound_natural/widgets/app_menu.dart';
 import 'package:make_it_sound_natural/widgets/app_section_page.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
@@ -25,8 +26,8 @@ void main() {
     native = FakeNative();
   });
 
-  Future<void> pumpHome(WidgetTester tester) async {
-    await pumpInApp(tester, const HomeScreen());
+  Future<void> pumpHome(WidgetTester tester, {Locale? locale}) async {
+    await pumpInApp(tester, const HomeScreen(), locale: locale);
     await tester.pumpAndSettle();
     // A message lives as long as the app, thus longer than a test.
     addTearDown(dismissAppToast);
@@ -282,6 +283,19 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(appToastMessage.value, startsWith('Error: '));
+    });
+
+    testWidgets('keeps the words of the provider together in an Arabic app', (
+      tester,
+    ) async {
+      await pumpHome(tester, locale: const Locale('ar'));
+      await native.report(MethodChannelMethods.onRewriteFailed, {
+        'reason': 'other',
+        'message': 'No such model.',
+      });
+      await tester.pumpAndSettle();
+
+      expect(appToastMessage.value, endsWith(isolated('No such model.')));
     });
 
     testWidgets('about an applied style has the colour of the style', (
