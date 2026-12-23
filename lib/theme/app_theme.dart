@@ -19,10 +19,12 @@ abstract final class AppTheme {
     menuFontSize,
   );
 
-  /// [theme] with buttons that look like [styles].
+  /// [theme] with buttons that look like [styles], and with the veil in their
+  /// colour behind every dialog that is opened from there.
   static ThemeData withButtons(ThemeData theme, AppButtonStyles styles) {
     final hue = styles.hue;
     return theme.copyWith(
+      dialogTheme: DialogThemeData(barrierColor: veilOf(styles.palette, hue)),
       filledButtonTheme: FilledButtonThemeData(style: styles.solid),
       outlinedButtonTheme: OutlinedButtonThemeData(style: styles.soft),
       textButtonTheme: TextButtonThemeData(style: styles.bare),
@@ -34,6 +36,14 @@ abstract final class AppTheme {
       ),
     );
   }
+
+  /// The veil between the window and a dialog in the colour [hue]: a light
+  /// mist, so that the window stays bright behind it, or a dark one.
+  static Color veilOf(AppPalette palette, AppHue hue) => palette.isDark
+      ? Color.lerp(_night, hue.field, 0.45)!.withValues(alpha: 0.8)
+      : hue.field.withValues(alpha: 0.84);
+
+  static const Color _night = Color(0xFF08090A);
 
   static ThemeData _build(AppPalette palette, double menuFontSize) {
     final scale = menuFontSize / AppTextStyles.defaultMenuFontSize;

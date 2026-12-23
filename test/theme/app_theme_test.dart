@@ -58,6 +58,24 @@ void main() {
     });
   });
 
+  test('dialogs open behind a veil in the colour of the place', () {
+    for (final (theme, palette, veil) in [
+      (AppTheme.light(menuFontSize: 14), AppPalette.light, 0xD6E2F3E3),
+      (AppTheme.dark(menuFontSize: 14), AppPalette.dark, 0xCC0E1B11),
+    ]) {
+      final green = AppButtonStyles(
+        palette: palette,
+        hue: palette.green,
+        scale: 1,
+      );
+
+      expect(
+        AppTheme.withButtons(theme, green).dialogTheme.barrierColor,
+        isSameColorAs(Color(veil)),
+      );
+    }
+  });
+
   for (final (name, theme, palette) in [
     ('light', AppTheme.light(menuFontSize: 14), AppPalette.light),
     ('dark', AppTheme.dark(menuFontSize: 14), AppPalette.dark),
