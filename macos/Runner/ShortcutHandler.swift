@@ -98,14 +98,13 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
             self.comeForward.cancel()
             if bridge.requiresTargetProfileSelection() {
-                bridge.sendOpenSettings(at: .targetLanguage)
+                bridge.sendOpenSettings()
                 completion(.failure(.failed(.noTargetLanguage)))
                 return
             }
 
             let config = bridge.rewriteConfiguration()
-            // Its bubble would go on turning beside the pointer.
-            if self.rewrites.cancelShortcutRun() { self.statusBubble.hide() }
+            self.stopShortcutRun()
 
             // Surface the failure instead of reporting an empty success:
             // the Dart side turns an error into the auth-failure banner, and
@@ -151,16 +150,18 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         }
     }
 
-    /// The window stops the running rewrite, whoever has started it. The call
-    /// that started a rewrite of the window ends by itself; of a run of the
-    /// shortcut the window has to be told.
+    /// The window stops the running rewrite, whoever has started it.
     private func cancelRewrite() {
-        guard rewrites.cancelShortcutRun() else {
-            rewrites.cancel()
-            return
-        }
+        stopShortcutRun()
+        rewrites.cancel()
+    }
+
+    /// The call of a rewrite of the window ends by itself. Of a run of the
+    /// shortcut the window has to be told, and the bubble would go on turning.
+    private func stopShortcutRun() {
+        guard rewrites.cancelShortcutRun() else { return }
         statusBubble.hide()
-        methodChannelHandler?.sendRewriteCancelled()
+        methodChannelHandler?.sendRewriteStopped()
     }
 
     func registerShortcut() {
@@ -207,7 +208,6 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
     /// Show setup feedback even while onboarding has no Settings listener.
     func captureAndProcessText(config: LLMService.Configuration, openSettings: () -> Void) {
-        comeForward.cancel()
         if let error = config.setupError {
             statusBubble.explain(.setup)
             statusBubble.show(at: NSEvent.mouseLocation, state: .error(message: error))
@@ -221,6 +221,8 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
             return
         }
         guard validateEditability() else { return }
+        // Our window would take the focus from the app with the text.
+        comeForward.cancel()
         // The last run would paste through the same clipboard that now takes
         // the next text.
         rewrites.cancelShortcutRun()
@@ -328,11 +330,11 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         appLog.log(
             "Text captured (length: \(selectedText.count)). Sending to UI."
         )
-        // Started first: a rewrite of the window ends here, and the window has
-        // to hear of that before it hears of the new run.
+        // Told first: a rewrite of the window ends with the next line, and the
+        // window should know by then that another one has taken its place.
+        methodChannelHandler?.sendTextCaptured(selectedText)
         let task = rewrites.start(isFromShortcut: true)
         task.appBundleId = lastActiveAppBundleId
-        methodChannelHandler?.sendTextCaptured(selectedText)
 
         if methodChannelHandler?.requiresTargetProfileSelection() == true {
             task.finish()
@@ -537,19 +539,20 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
 extension ShortcutHandler: ShortcutActionHandler {
     func performCorrection() {
-        guard let bridge = methodChannelHandler else { return }
-        captureAndProcessText(
-            config: bridge.rewriteConfiguration(),
-            openSettings: { self.openSettings(at: .provider) }
-        )
+        guard let config = methodChannelHandler?.rewriteConfiguration() else { return }
+        captureAndProcessText(config: config) {
+            askForSetup(RewriteFailure(
+                reason: .setup, message: config.setupError ?? ""
+            ))
+        }
     }
 
     func captureContext(replace: Bool) {
-        comeForward.cancel()
         guard hasAccess() else {
             report(.noAccess)
             return
         }
+        comeForward.cancel()
         contextCapturer.captureAndStoreContext(replace: replace)
     }
 }

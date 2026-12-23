@@ -677,7 +677,7 @@ extension MethodChannelHandler {
     func sendVariantsGenerated(_ content: String) { messageSender.sendVariantsGenerated(content) }
     func sendStoreContext(text: String, replace: Bool) { messageSender.sendStoreContext(text: text, replace: replace) }
     func sendRewriteFailed(_ failure: RewriteFailure) { messageSender.sendRewriteFailed(failure) }
-    func sendRewriteCancelled() { messageSender.sendRewriteCancelled() }
+    func sendRewriteStopped() { messageSender.sendRewriteStopped() }
     func sendScreenshotSkipped(_ warning: ScreenshotCaptureWarning) {
         messageSender.sendScreenshotSkipped(warning)
     }
@@ -687,7 +687,7 @@ extension MethodChannelHandler {
         messageSender.sendProviderAuthFailure(provider: provider, message: message)
     }
     func sendNotEditable(_ reason: String) { messageSender.sendNotEditable(reason) }
-    func sendOpenSettings(at place: SettingsPlace? = nil) { messageSender.sendOpenSettings(at: place) }
+    func sendOpenSettings() { messageSender.sendOpenSettings() }
     func sendStyleTaken(_ style: String, isReplaced: Bool) {
         messageSender.sendStyleTaken(style, isReplaced: isReplaced)
     }

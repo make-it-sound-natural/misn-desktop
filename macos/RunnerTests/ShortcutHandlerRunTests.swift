@@ -110,8 +110,9 @@ final class ShortcutHandlerRunTests: XCTestCase {
         XCTAssertEqual(waiting.map(\.delay), [0.7])
 
         passTime()
-        XCTAssertEqual(dart.names, ["openSettings"])
-        XCTAssertEqual(dart.arguments(of: "openSettings") as? String, "provider")
+        XCTAssertEqual(dart.names, ["onRewriteFailed", "openSettings"])
+        let failure = dart.arguments(of: "onRewriteFailed") as? [String: String]
+        XCTAssertEqual(failure?["reason"], "setup")
     }
 
     func testNothingSelected() {
@@ -137,14 +138,14 @@ final class ShortcutHandlerRunTests: XCTestCase {
         copyText(for: handler)
         drainMainQueue()
 
-        XCTAssertEqual(dart.names, ["onTextCaptured", "onStatusChanged"])
-        XCTAssertEqual(dart.arguments(of: "onStatusChanged") as? String, "error")
+        XCTAssertEqual(dart.names, ["onTextCaptured", "onRewriteStopped"])
         XCTAssertEqual(bubble.explained, [.setup])
 
         passTime()
-        XCTAssertEqual(dart.names.last, "openSettings")
+        XCTAssertEqual(dart.names.suffix(2), ["onRewriteFailed", "openSettings"])
         XCTAssertEqual(
-            dart.arguments(of: "openSettings") as? String, "targetLanguage"
+            dart.arguments(of: "onRewriteFailed") as? [String: String],
+            RewriteFailure.noTargetLanguage.arguments
         )
     }
 
@@ -156,8 +157,7 @@ final class ShortcutHandlerRunTests: XCTestCase {
         waitForError()
         drainMainQueue()
 
-        XCTAssertEqual(dart.names, ["onTextCaptured", "onStatusChanged"])
-        XCTAssertEqual(dart.arguments(of: "onStatusChanged") as? String, "error")
+        XCTAssertEqual(dart.names, ["onTextCaptured", "onRewriteStopped"])
         XCTAssertEqual(bubble.explained, [.auth])
         XCTAssertEqual(waiting.map(\.delay), [0.5])
 
@@ -171,8 +171,7 @@ final class ShortcutHandlerRunTests: XCTestCase {
         XCTAssertEqual(failure?["provider"], AppDefaults.openAiProvider)
     }
 
-    /// The window would take the focus from the app with the selected text.
-    func testANewPressKeepsTheWindowBack() {
+    func testANewerReasonTakesThePlaceOfOneThatWaits() {
         answer(500, "{}")
         let handler = makeHandler()
         copyText(for: handler)
@@ -199,7 +198,7 @@ final class ShortcutHandlerRunTests: XCTestCase {
         dart.call("cancelRewrite")
         drainMainQueue()
 
-        XCTAssertEqual(dart.names, ["onTextCaptured", "onRewriteCancelled"])
+        XCTAssertEqual(dart.names, ["onTextCaptured", "onRewriteStopped"])
         XCTAssertEqual(bubble.hideCallCount, 1)
 
         dart.call("cancelRewrite")
@@ -224,21 +223,22 @@ final class ShortcutHandlerRunTests: XCTestCase {
 
     func testAShortcutTakesThePlaceOfARewriteOfTheWindow() {
         let handler = makeHandler()
-        var order: [String] = []
+        var heardBefore: [String]?
+        var reply: FlutterError?
         dart.call("generateVariants", "text") {
-            order.append(($0 as? FlutterError)?.code ?? "")
-            order.append(contentsOf: self.dart.names)
+            reply = $0 as? FlutterError
+            heardBefore = self.dart.names
         }
 
         copyText(for: handler)
         drainMainQueue()
 
-        // The end came first.
-        XCTAssertEqual(order, ["CANCELLED"])
+        XCTAssertEqual(reply?.code, "CANCELLED")
+        XCTAssertEqual(heardBefore, ["onTextCaptured"])
         XCTAssertEqual(dart.names, ["onTextCaptured"])
     }
 
-    func testARewriteOfTheWindowTakesTheBubbleAway() {
+    func testARewriteOfTheWindowStopsARunOfTheShortcut() {
         let handler = makeHandler()
         copyText(for: handler)
 
@@ -246,7 +246,7 @@ final class ShortcutHandlerRunTests: XCTestCase {
         drainMainQueue()
 
         XCTAssertEqual(bubble.hideCallCount, 1)
-        XCTAssertEqual(dart.names, ["onTextCaptured"])
+        XCTAssertEqual(dart.names, ["onTextCaptured", "onRewriteStopped"])
         dart.call("cancelRewrite")
     }
 

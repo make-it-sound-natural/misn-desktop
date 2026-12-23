@@ -51,10 +51,11 @@ class FlutterMessageSender {
         }
     }
 
-    /// The window has stopped a run of the shortcut.
-    func sendRewriteCancelled() {
+    /// A run of the shortcut is over and has brought no text. The reason of a
+    /// failure follows when the window comes to the front.
+    func sendRewriteStopped() {
         DispatchQueue.main.async {
-            self.channel.invokeMethod("onRewriteCancelled", arguments: nil)
+            self.channel.invokeMethod("onRewriteStopped", arguments: nil)
         }
     }
 
@@ -92,14 +93,11 @@ class FlutterMessageSender {
         }
     }
 
-    /// - Parameter place: `nil` opens the settings where they were left.
-    func sendOpenSettings(at place: SettingsPlace?) {
+    func sendOpenSettings() {
         appLog.log("sendOpenSettings() called")
         DispatchQueue.main.async {
             self.appLog.log("invoking 'openSettings' on channel")
-            self.channel.invokeMethod(
-                "openSettings", arguments: place?.rawValue
-            )
+            self.channel.invokeMethod("openSettings", arguments: nil)
             self.appLog.log("'openSettings' invoked")
         }
     }

@@ -1,15 +1,8 @@
 import Foundation
 
-/// Where the settings open. Dart reads the raw value, see
-/// `lib/models/settings_place.dart`.
-enum SettingsPlace: String {
-    case provider
-    case targetLanguage
-}
-
 /// What the user hears when a shortcut brings no text. The bubble says it at
 /// once beside the pointer. Then our window comes to the front with the reason:
-/// Dart brings it forward when it hears of a failure or has to open settings.
+/// Dart brings it forward when it hears of a failure.
 extension ShortcutHandler {
     /// How long the bubble is seen before our window covers the other app.
     private static let errorPause: TimeInterval = 0.5
@@ -31,7 +24,7 @@ extension ShortcutHandler {
     /// The text is in the window, but nobody has chosen the language yet.
     func handleMissingLanguage() {
         showEnd(with: .noTargetLanguage)
-        openSettings(at: .targetLanguage)
+        askForSetup(.noTargetLanguage)
     }
 
     func handleCaptureFailure() {
@@ -40,14 +33,18 @@ extension ShortcutHandler {
         report(.noSelection)
     }
 
-    func openSettings(at place: SettingsPlace) {
+    /// Opens the settings, where the user adds what is missing.
+    func askForSetup(_ failure: RewriteFailure) {
         comeForward.start(after: Self.setupPause) {
-            self.methodChannelHandler?.sendOpenSettings(at: place)
+            self.methodChannelHandler?.sendRewriteFailed(failure)
+            self.methodChannelHandler?.sendOpenSettings()
         }
     }
 
-    /// Writes the reason into our window.
+    /// Writes the reason into our window. An older one that still waits for its
+    /// time is no news any more.
     func report(_ failure: RewriteFailure) {
+        comeForward.cancel()
         guard let bridge = methodChannelHandler else { return }
         bridge.sendRewriteFailed(failure)
         bridge.sendError(failure.message)
@@ -60,7 +57,7 @@ extension ShortcutHandler {
 
     /// The bubble, and our window if it is open, stop showing a run.
     private func showEnd(with failure: RewriteFailure) {
-        methodChannelHandler?.sendStatus("error")
+        methodChannelHandler?.sendRewriteStopped()
         statusBubble.explain(failure.reason)
         statusBubble.updateState(.error(message: failure.message))
     }
