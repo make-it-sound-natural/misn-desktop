@@ -1,0 +1,85 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:make_it_sound_natural/utils/logger.dart';
+import 'package:make_it_sound_natural/widgets/app_toast.dart';
+
+/// Reads the value of a setting and saves another one, for a row that shows a
+/// few of them to choose from.
+///
+/// A choice counts when it is saved. Until then the row shows the old one and
+/// takes no other. A red message says when it could not be saved.
+class SavedChoice<T extends Object> extends StatefulWidget {
+  /// Hands the saved value to [builder].
+  const SavedChoice({
+    required this.name,
+    required this.read,
+    required this.save,
+    required this.failure,
+    required this.builder,
+    super.key,
+  });
+
+  /// What the log calls the setting.
+  final String name;
+
+  /// Reads the saved value. Asked only once.
+  final Future<T> Function() read;
+
+  /// Saves another value, wherever it is needed.
+  final Future<void> Function(T value) save;
+
+  /// What the user is told when a value could not be saved.
+  final String failure;
+
+  /// Shows the row. The saved value is null before it is known, and `onChosen`
+  /// is null as long as nothing can be chosen.
+  final Widget Function(
+    BuildContext context,
+    T? saved,
+    ValueChanged<T>? onChosen,
+  )
+  builder;
+
+  @override
+  State<SavedChoice<T>> createState() => _SavedChoiceState<T>();
+}
+
+class _SavedChoiceState<T extends Object> extends State<SavedChoice<T>> {
+  T? _saved;
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final value = await widget.read();
+    if (mounted) setState(() => _saved = value);
+  }
+
+  Future<void> _choose(T value) async {
+    setState(() => _isSaving = true);
+    try {
+      await widget.save(value);
+      if (mounted) setState(() => _saved = value);
+    } on Exception catch (error, stackTrace) {
+      getLogger(
+        'SavedChoice',
+      ).warning('Could not save ${widget.name}', error, stackTrace);
+      if (!mounted) return;
+      showAppToast(context, widget.failure, kind: AppToastKind.error);
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(
+    context,
+    _saved,
+    _saved == null || _isSaving ? null : (value) => unawaited(_choose(value)),
+  );
+}

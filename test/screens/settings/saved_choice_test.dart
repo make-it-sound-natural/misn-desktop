@@ -1,0 +1,118 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/screens/settings/saved_choice.dart';
+import 'package:make_it_sound_natural/widgets/app_toast.dart';
+
+void main() {
+  tearDown(dismissAppToast);
+
+  testWidgets('knows nothing before the value is read', (tester) async {
+    final page = _Page(tester);
+    await page.pump();
+    expect(page.shown, 'null');
+    expect(page.canChoose, isFalse);
+
+    page.reading.complete('red');
+    await tester.pump();
+    expect(page.shown, 'red');
+    expect(page.canChoose, isTrue);
+
+    await page.pump();
+    expect(page.calls, ['read']);
+  });
+
+  testWidgets('shows the old value until the other one is saved', (
+    tester,
+  ) async {
+    final page = _Page(tester);
+    await page.chooseBlue();
+    expect(page.calls, ['read', 'save blue']);
+    expect(page.shown, 'red');
+    expect(page.canChoose, isFalse);
+
+    page.saving.complete();
+    await tester.pump();
+    expect(page.shown, 'blue');
+    expect(page.canChoose, isTrue);
+    expect(find.byType(AppToast), findsNothing);
+  });
+
+  testWidgets('keeps the old value when the other one cannot be saved', (
+    tester,
+  ) async {
+    final page = _Page(tester);
+    await page.chooseBlue();
+    page.saving.completeError(Exception('full'));
+    await tester.pumpAndSettle();
+
+    expect(page.shown, 'red');
+    expect(page.canChoose, isTrue);
+    final message = tester.widget<AppToast>(find.byType(AppToast));
+    expect(message.message, 'Could not save the colour');
+    expect(message.kind, AppToastKind.error);
+  });
+
+  testWidgets('is quiet when the page has gone meanwhile', (tester) async {
+    final page = _Page(tester);
+    await page.chooseBlue();
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    page.saving.completeError(Exception('full'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AppToast), findsNothing);
+  });
+}
+
+/// A page with one setting. The test says when its value is read and saved.
+class _Page {
+  _Page(this.tester);
+
+  final WidgetTester tester;
+  final reading = Completer<String>();
+  final saving = Completer<void>();
+  final List<String> calls = [];
+
+  String get shown => tester.widget<Text>(find.byKey(const Key('saved'))).data!;
+
+  bool get canChoose =>
+      tester.widget<TextButton>(find.byType(TextButton)).enabled;
+
+  Future<void> pump() => tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: SavedChoice<String>(
+          name: 'colour',
+          read: () {
+            calls.add('read');
+            return reading.future;
+          },
+          save: (value) {
+            calls.add('save $value');
+            return saving.future;
+          },
+          failure: 'Could not save the colour',
+          builder: (context, saved, onChosen) => Column(
+            children: [
+              Text('$saved', key: const Key('saved')),
+              TextButton(
+                onPressed: onChosen == null ? null : () => onChosen('blue'),
+                child: const Text('Blue'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// Opens the page with red and chooses blue.
+  Future<void> chooseBlue() async {
+    reading.complete('red');
+    await pump();
+    await tester.pump();
+    await tester.tap(find.text('Blue'));
+    await tester.pump();
+  }
+}
