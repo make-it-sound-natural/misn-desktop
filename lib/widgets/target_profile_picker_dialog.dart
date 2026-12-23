@@ -304,7 +304,6 @@ class _ListBox extends StatelessWidget {
         border: Border.all(color: AppPalette.of(context).line),
         borderRadius: corners,
       ),
-      // Hidden rows lie beside the buttons of the dialog.
       child: AppScrollEdges(
         child: SingleChildScrollView(
           controller: controller,

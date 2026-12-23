@@ -108,6 +108,7 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
   20 px. A settings row has 20 px above and below.
 - A sign, the words beside it, and the control at the end have one middle.
   This holds for the words that are there, not for longer ones that can come.
+  Only the switch of a setting stands a little above it, closer to the name.
   Judge it by the ink: an arrow is heavier at its head, so it is drawn a little
   beside the middle of its box.
 - Targets are at least 36 px high. Buttons in a dialog have 42, chosen
@@ -175,10 +176,11 @@ Buttons are the widgets of Flutter with the look of the theme:
 
 `AppButtonLabel` puts an icon before the words and turns it while the action
 runs. `AppTap` is the base of every control with a look of its own. It draws
-the focus ring with `AppFocusRing`, which reaches 5 px beyond the control.
-Where something would cover that, the ring is drawn above it. A control that
-looks like a button stands in an `AppPressScale`, which makes it a little
-smaller while it is pressed, as all buttons.
+the focus ring with `AppFocusRing`, which reaches 5 px beyond the control, and
+3 px at the small buttons of a card. Where something would cover that, the ring
+is drawn above it. A control that looks like a button stands in an
+`AppPressScale`, which makes it a little smaller while it is pressed, as all
+buttons.
 
 - A key that is held down presses a button once: `AppSinglePress` around the
   app sees to it.
@@ -270,9 +272,9 @@ smaller while it is pressed, as all buttons.
   end of a page is revealed, and the page scrolls to it.
 - `SlidingValue`: a number that slides to its new value.
 - `AppScrollEdges`: text fades at an edge that hides more of it. A text field
-  cuts its text off at its padding, before it has faded: give it `Clip.none`.
-  While somebody types, only this padding fades (`belowWhileTyping`), and the
-  new line stays clear.
+  cuts its text off at its padding, before it has faded: give it `Clip.none`
+  and put a `ClipRect` around it. While somebody types, only this padding fades
+  (`belowWhileTyping`), and the new line stays clear.
 - `AppShake`: the answer to a check that has found nothing new.
 
 **Text**

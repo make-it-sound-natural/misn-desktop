@@ -464,7 +464,9 @@ class _RenderRightToLeftText extends RenderParagraph {
   /// The sizes of the keys in the order of their places. The first keys in a
   /// line have the last place in it.
   ///
-  /// No line breaks elsewhere because of this: each is as long as before.
+  /// Every line is as long as before, so none breaks elsewhere. Only a line
+  /// that begins with wider keys than it ends with could, but the app has no
+  /// such sentence.
   @override
   List<PlaceholderDimensions> layoutInlineChildren(
     double maxWidth,
