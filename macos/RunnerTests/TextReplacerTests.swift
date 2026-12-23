@@ -235,6 +235,53 @@ final class TextReplacerTests: XCTestCase {
         }
     }
 
+    /// Takes a style when the text is seen to be changed only in front.
+    /// - Parameter isCancelled: whether a new run begins during that check.
+    /// - Returns: how often our window has come back.
+    private func returnsAfterARefusal(
+        isIntact: Bool = false,
+        isCancelled: Bool = false,
+        source: TextReplacer.Source = .window
+    ) -> Int {
+        var returns = 0
+        var replacer: TextReplacer?
+        let made = TextReplacer(
+            verifyPaste: { _, _ in
+                if isCancelled { DispatchQueue.main.sync { replacer?.cancel() } }
+                return isIntact
+            },
+            performReplacement: { _ in },
+            lookAtPaste: { _, _ in .unknown },
+            activate: { _ in },
+            comeBack: { _ in
+                XCTAssertTrue(Thread.isMainThread)
+                returns += 1
+            }
+        )
+        replacer = made
+        let done = expectation(description: "completion")
+        made.replaceTextInOriginalApp(
+            "replacement",
+            lastActiveAppBundleId: ownBundleId,
+            previouslyPastedText: "hello",
+            source: source
+        ) { _ in done.fulfill() }
+        wait(for: [done], timeout: 5)
+        return returns
+    }
+
+    /// It says that the text is on the clipboard. Notes tells only in front
+    /// what stands before the caret.
+    func testOurWindowComesBackWhenTheCheckInFrontRefuses() {
+        XCTAssertEqual(returnsAfterARefusal(), 1)
+    }
+
+    func testTheOtherAppStaysInFrontOtherwise() {
+        XCTAssertEqual(returnsAfterARefusal(isIntact: true), 0)
+        XCTAssertEqual(returnsAfterARefusal(isCancelled: true), 0)
+        XCTAssertEqual(returnsAfterARefusal(source: .bubble), 0)
+    }
+
     /// The new run copies the text of the app that is in front now.
     func testANewRunKeepsTheOtherAppBehind() {
         let outcome = apply(.intact, isCancelled: true)

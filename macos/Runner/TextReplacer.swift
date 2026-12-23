@@ -27,6 +27,10 @@ class TextReplacer {
     /// Brings the app to the front.
     typealias Activator = (NSRunningApplication) -> Void
 
+    /// Brings our window back when the app that we have brought to the front
+    /// is still there.
+    typealias Return = (NSRunningApplication) -> Void
+
     /// Performs the undo-and-paste keystrokes.
     typealias Replacer = (String) -> Void
 
@@ -34,6 +38,7 @@ class TextReplacer {
     private let performReplacementImpl: Replacer?
     private let lookAtPaste: PasteLook
     private let activate: Activator
+    private let comeBack: Return
     private let exchange = PasteExchange()
 
     /// Counts the replacements. Only the newest one may bring an app to the
@@ -45,6 +50,7 @@ class TextReplacer {
     ///   - performReplacement: defaults to the real keystroke simulation.
     ///   - lookAtPaste: defaults to a short Accessibility check.
     ///   - activate: defaults to the real switch to the other app.
+    ///   - comeBack: defaults to the real switch back to our window.
     init(
         verifyPaste: @escaping PasteVerifier = {
             AccessibilityHelper.focusedTextEndsWith($0, for: $1)
@@ -57,12 +63,17 @@ class TextReplacer {
         },
         activate: @escaping Activator = {
             $0.activate(options: .activateIgnoringOtherApps)
+        },
+        comeBack: @escaping Return = {
+            guard TextReplacer.isInFront($0) else { return }
+            NSApp.activate(ignoringOtherApps: true)
         }
     ) {
         self.verifyPaste = verifyPaste
         self.performReplacementImpl = performReplacement
         self.lookAtPaste = lookAtPaste
         self.activate = activate
+        self.comeBack = comeBack
     }
 
     /// Replaces this app's own previous paste in the app it came from. Call it
@@ -73,6 +84,7 @@ class TextReplacer {
     /// focus since, the undo would destroy their work, so the replacement is
     /// abandoned instead and the caller falls back to the clipboard. When that
     /// can be seen while the app is still behind our window, it stays there.
+    /// Otherwise our window comes back, because it says what has happened.
     /// - Returns: whether the replacement was performed, via [completion].
     func replaceTextInOriginalApp(
         _ text: String,
@@ -125,6 +137,7 @@ class TextReplacer {
                 }
                 self.waitForOptionKey()
                 guard self.verifyPaste(pasted, app) else {
+                    if source == .window { self.leave(app, number) }
                     finish(
                         false,
                         "Skipped: our paste is no longer at the caret in "
@@ -183,6 +196,13 @@ class TextReplacer {
         }
         usleep(100_000)
         return true
+    }
+
+    /// A new run works with the app in front, so then it stays there.
+    private func leave(_ app: NSRunningApplication, _ number: Int) {
+        DispatchQueue.main.sync {
+            if number == newest { comeBack(app) }
+        }
     }
 
     /// Whether the keys that we send go to this app.
