@@ -229,6 +229,33 @@ void main() {
     }
   });
 
+  testWidgets('keeps a mark off the letter right beside it', (tester) async {
+    for (final (source, rewrite, added, removed, isRtl) in const [
+      ('Also I am done, now', 'Also, I am done now', 'Also', 'done', false),
+      ('אני חושב שזה שלי, תודה', 'אני חושב, שזה שלי תודה', 'חושב', 'שלי', true),
+      // From the right, but the letter beside the comma is the first one.
+      ('ראיתי את ה API היום', 'ראיתי את ה API, היום', 'API', null, true),
+    ]) {
+      await _pump(tester, source: source, rewrite: rewrite);
+      await tester.pumpAndSettle();
+      final (:fields, :strokes, selected: _) = _painted(tester);
+      double gapAfter(String word, Rect mark) {
+        final place = _placeOf(tester, word);
+        return isRtl ? place.left - mark.right : mark.left - place.right;
+      }
+
+      final field = fields.single.outerRect;
+      expect(gapAfter(added, field), moreOrLessEquals(0, epsilon: 0.01));
+      expect(
+        field.center.dx,
+        moreOrLessEquals(_placeOf(tester, ',').center.dx, epsilon: 0.01),
+      );
+      if (removed == null) continue;
+      final stroke = strokes.single.place;
+      expect(gapAfter(removed, stroke), inExclusiveRange(0, 0.7));
+    }
+  });
+
   testWidgets('strikes Arabic words above the joins of the letters', (
     tester,
   ) async {

@@ -167,23 +167,32 @@ class _RenderMarks extends RenderProxyBox {
   }
 
   /// One field for every line on which an added piece stands.
-  List<RRect> _placeFields() {
-    final beside = 0.2 * fontSize;
+  List<RRect> _placeFields() => [
+    for (final piece in text.pieces)
+      if (piece.kind == MarkedKind.added)
+        for (final line in _wordsOf(piece)) _placeField(piece, line),
+  ];
+
+  /// The field behind a [line] of an added [piece].
+  ///
+  /// It goes into the space beside the words. Where a letter stands instead, as
+  /// before a comma, only the edge is left that has room in the text, and that
+  /// at both ends: a lone comma stands in the middle of its field.
+  RRect _placeField(MarkedPiece piece, Rect line) {
+    final letters = lettersOfLine(line, fontSize);
+    var beside = 0.2 * fontSize;
+    if (_reachesLetter(line.left - beside, piece, line) ||
+        _reachesLetter(line.right + beside, piece, line)) {
+      beside = 0.1 * fontSize;
+    }
     final above = 0.08 * fontSize;
-    final radius = Radius.circular(0.35 * fontSize);
-    return [
-      for (final piece in text.pieces)
-        if (piece.kind == MarkedKind.added)
-          for (final line in _wordsOf(piece))
-            if (lettersOfLine(line, fontSize) case final letters)
-              RRect.fromLTRBR(
-                letters.left - beside,
-                letters.top - above,
-                letters.right + beside,
-                letters.bottom + above,
-                radius,
-              ),
-    ];
+    return RRect.fromLTRBR(
+      letters.left - beside,
+      letters.top - above,
+      letters.right + beside,
+      letters.bottom + above,
+      Radius.circular(0.35 * fontSize),
+    );
   }
 
   /// One stroke for every line on which a removed piece stands.
@@ -196,9 +205,11 @@ class _RenderMarks extends RenderProxyBox {
       // line through them would hide the word.
       final height = _arabic.hasMatch(piece.text) ? 0.52 : 0.58;
       for (final line in _wordsOf(piece)) {
+        double besideAt(double end) =>
+            _reachesLetter(end, piece, line) ? -_strokeInside : _strokeBeside;
         final letters = lettersOfLine(line, fontSize);
-        final left = letters.left - _strokeBeside;
-        final right = letters.right + _strokeBeside;
+        final left = line.left - besideAt(line.left - _strokeBeside);
+        final right = line.right + besideAt(line.right + _strokeBeside);
         final seed = strokes.length.toDouble();
         final points = penLevel(
           left,
@@ -242,6 +253,21 @@ class _RenderMarks extends RenderProxyBox {
     }
     selectTo(selected.end);
     return places;
+  }
+
+  /// Whether a mark around a [line] of [piece] would lie on a letter beside it
+  /// if it went as far as [end].
+  bool _reachesLetter(double end, MarkedPiece piece, Rect line) {
+    final TextPosition(:offset, :affinity) = _paragraph.getPositionForOffset(
+      Offset(end, line.center.dy),
+    );
+    final index = affinity == TextAffinity.upstream ? offset - 1 : offset;
+    // Where the line is over, the nearest letter is one of the piece itself.
+    if (index >= piece.start && index < piece.start + piece.text.length) {
+      return false;
+    }
+    final unit = _paragraph.text.codeUnitAt(index);
+    return unit != null && _letter.hasMatch(String.fromCharCode(unit));
   }
 
   /// The [_linesOf] a piece as far as its words go. The spaces at which a line
@@ -307,5 +333,9 @@ const Duration _oneStroke = Duration(milliseconds: 160);
 /// How far a stroke goes beyond the word at both ends.
 const double _strokeBeside = 1.5;
 
+/// How far inside the word it ends where another letter follows at once.
+const double _strokeInside = 0.5;
+
 final _word = RegExp(r'\S+');
+final _letter = RegExp(r'[^\s\p{P}]', unicode: true);
 final _arabic = RegExp(r'\p{Script=Arabic}', unicode: true);
