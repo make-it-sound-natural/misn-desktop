@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/models/llm_model_entry.dart';
 import 'package:make_it_sound_natural/screens/settings/ai_provider/provider_model_row.dart';
@@ -142,6 +143,29 @@ void main() {
         expect(tester.takeException(), isNull);
         final row = tester.getRect(find.byType(ProviderModelRow));
         expect(row.height, greaterThan(80), reason: 'nothing is cut');
+      }
+    }
+  });
+
+  testWidgets('no line begins with a dot', (tester) async {
+    for (var width = 240.0; width < 440; width += 20) {
+      await pumpRow(
+        tester,
+        isSelected: true,
+        averageSeconds: 2.4,
+        width: width,
+      );
+
+      final words = tester.renderObject<RenderParagraph>(
+        find.textContaining('selected', findRichText: true),
+      );
+      for (final dot in '·'.allMatches(words.text.toPlainText())) {
+        final place = words
+            .getBoxesForSelection(
+              TextSelection(baseOffset: dot.start, extentOffset: dot.end),
+            )
+            .single;
+        expect(place.left, greaterThan(0), reason: '$width');
       }
     }
   });

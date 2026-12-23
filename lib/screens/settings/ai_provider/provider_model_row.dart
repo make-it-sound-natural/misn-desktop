@@ -47,7 +47,7 @@ class ProviderModelRow extends StatelessWidget {
     if (model.isHidden) l10n.modelNoteHidden,
     if (model.origin == ModelOrigin.discovered) l10n.modelNoteFromProvider,
     if (model.isCustom) l10n.modelNoteCustom,
-  ].join(' ·\u00A0');
+  ].join('\u00A0· ');
 
   @override
   Widget build(BuildContext context) {

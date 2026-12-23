@@ -134,7 +134,7 @@ class _ProviderHeader extends StatelessWidget {
                           fontWeight: FontWeight.w500,
                         ),
                 ),
-                const TextSpan(text: ' · '),
+                const TextSpan(text: '\u00A0· '),
                 TextSpan(
                   text: entry.isBuiltIn
                       ? l10n.builtInProvider
