@@ -152,6 +152,23 @@ void main() {
         expect(find.text(_serverIsSilent), findsNothing);
       });
     }
+
+    testWidgets('moves nothing when the server is silent', (tester) async {
+      final page = harnessOf(tester);
+      page.native.answers['checkForUpdates'] = () => null;
+      for (final size in [14.0, 17.0, 20.0]) {
+        await page.pump(window: const Size(980, 600), menuFontSize: size);
+        final place = tester.getRect(_switch);
+
+        await tester.tap(_checkButton);
+        await tester.pump();
+
+        expect(find.text(_serverIsSilent), findsOneWidget);
+        expect(tester.getRect(_switch), place, reason: 'at $size');
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
   });
 
   for (final (outcome, isSuccess, lastCheck) in [
