@@ -27,6 +27,7 @@ class RewriteField extends StatefulWidget {
     this.isCovered = false,
     this.isTailAtEnd = false,
     this.note,
+    this.heightAtRest,
   });
 
   /// Name of the field.
@@ -59,6 +60,10 @@ class RewriteField extends StatefulWidget {
 
   /// Explains the field, below the text. A low field drops it.
   final Widget? note;
+
+  /// How high the field will be when it has come to rest, by default as high
+  /// as it is. The [note] fades on the way to a height without room for it.
+  final double? heightAtRest;
 
   @override
   State<RewriteField> createState() => _RewriteFieldState();
@@ -96,6 +101,12 @@ class _RewriteFieldState extends State<RewriteField> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final padding = EdgeInsetsDirectional.fromSTEB(
+      22 - AppCursor.room,
+      16,
+      10,
+      widget.isCovered ? 28 : 14,
+    );
     // Screen readers read the name of the field and its text together. Tab
     // goes to both before it goes on to what stands beside them.
     return Semantics(
@@ -117,19 +128,16 @@ class _RewriteFieldState extends State<RewriteField> {
             child: child,
           ),
           child: Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(
-              22 - AppCursor.room,
-              16,
-              10,
-              widget.isCovered ? 28 : 14,
-            ),
+            padding: padding,
             child: LayoutBuilder(
               builder: (context, constraints) {
                 // Eleven lines of the menu font.
-                final hasRoomForNote =
-                    constraints.maxHeight >
-                    148.5 * AppTextStyles.scaleOf(context);
-                final note = hasRoomForNote ? widget.note : null;
+                final heightForNote = 148.5 * AppTextStyles.scaleOf(context);
+                final hasRoomForNote = constraints.maxHeight > heightForNote;
+                final heightAtRest = widget.heightAtRest;
+                final keepsRoomForNote =
+                    heightAtRest == null ||
+                    heightAtRest - padding.vertical > heightForNote;
                 const inset = EdgeInsetsDirectional.only(
                   start: AppCursor.room,
                 );
@@ -138,7 +146,17 @@ class _RewriteFieldState extends State<RewriteField> {
                   children: [
                     Padding(padding: inset, child: _buildTop()),
                     Expanded(child: _buildText(context)),
-                    if (note != null) Padding(padding: inset, child: note),
+                    if (widget.note != null)
+                      Padding(
+                        padding: inset,
+                        // It is gone before its room is.
+                        child: AnimatedOpacity(
+                          opacity: hasRoomForNote && keepsRoomForNote ? 1 : 0,
+                          duration: AppMotion.of(context, AppMotion.fast),
+                          curve: AppMotion.curve,
+                          child: hasRoomForNote ? widget.note : null,
+                        ),
+                      ),
                   ],
                 );
               },

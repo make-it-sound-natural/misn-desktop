@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,7 @@ import 'package:make_it_sound_natural/screens/home/rewrite_workspace.dart';
 import 'package:make_it_sound_natural/screens/home/run_button.dart';
 import 'package:make_it_sound_natural/screens/home/source_fields.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
+import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
 
 import 'home_test_support.dart';
 
@@ -132,6 +134,50 @@ void main() {
     startRun(tester, long).complete(markedVariants(long));
     await tester.pumpAndSettle();
     expect(cardsHeight(tester), greaterThan(short + 20));
+  });
+
+  testWidgets('the note of the context fades as its room comes and goes', (
+    tester,
+  ) async {
+    final note = find.descendant(
+      of: find.byKey(const Key('rewrite-context')),
+      matching: find.byType(AppKeySentence),
+    );
+    double opacity() {
+      if (note.evaluate().isEmpty) return 0;
+      final fade = find.ancestor(
+        of: note,
+        matching: find.byType(FadeTransition),
+      );
+      return tester.widget<FadeTransition>(fade.first).opacity.value;
+    }
+
+    /// Goes through a movement and gives the largest step between two frames.
+    Future<double> largestStep() async {
+      var largest = 0.0;
+      var last = opacity();
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 8));
+        final now = opacity();
+        largest = math.max(largest, (now - last).abs());
+        last = now;
+      }
+      return largest;
+    }
+
+    // There is room for it above four cards, but not above an open one.
+    await pumpWorkspace(tester, size: const Size(1140, 533));
+    startRun(tester, 'one').complete(markedVariants('one'));
+    await tester.pumpAndSettle();
+    expect(opacity(), 1);
+
+    test.controller.openCorrections(0);
+    expect(await largestStep(), lessThan(0.4));
+    expect(note, findsNothing);
+
+    test.controller.openCorrections(null);
+    expect(await largestStep(), lessThan(0.4));
+    expect(opacity(), 1);
   });
 
   testWidgets('a rejected key takes the place of the cards', (tester) async {

@@ -98,7 +98,8 @@ class _RewriteWorkspaceState extends State<RewriteWorkspace>
     if (mounted) setState(() => _failureHeight = height);
   }
 
-  /// Sends all sizes to where they belong now.
+  /// Sends all sizes to where they belong now, and gives the page as it is
+  /// when they are there.
   RewriteLayout _aim(BuildContext context, Size size, HomeFlowState flow) {
     final scale = AppTextStyles.scaleOf(context);
     final editorFontSize = AppearanceScope.maybePreferencesOf(
@@ -131,7 +132,15 @@ class _RewriteWorkspaceState extends State<RewriteWorkspace>
       );
       slide(_share, share);
     }
-    return aimed;
+    return RewriteLayout(
+      size: size,
+      scale: scale,
+      editorFontSize: editorFontSize,
+      unfold: _unfold.target,
+      lift: _lift.target,
+      share: _share.target,
+      low: _low.target,
+    );
   }
 
   RewriteLayout _layoutNow(RewriteLayout aimed) => RewriteLayout(
@@ -177,6 +186,7 @@ class _RewriteWorkspaceState extends State<RewriteWorkspace>
               widget.onContextChanged();
             },
             onClearContext: widget.onClearContext,
+            heightAtRest: aimed.bandHeight(),
           );
           final hint = _EmptyHint(shortcut: widget.settings.shortcut);
           final run = AppToastTarget(

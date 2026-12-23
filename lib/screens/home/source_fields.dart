@@ -27,6 +27,7 @@ class SourceFields extends StatefulWidget {
     required this.onContextChanged,
     required this.onClearContext,
     super.key,
+    this.heightAtRest,
   });
 
   /// The text to rewrite.
@@ -52,6 +53,9 @@ class SourceFields extends StatefulWidget {
 
   /// Empties the context.
   final VoidCallback onClearContext;
+
+  /// How high the fields will be when they have come to rest.
+  final double? heightAtRest;
 
   @override
   State<SourceFields> createState() => _SourceFieldsState();
@@ -127,6 +131,7 @@ class _SourceFieldsState extends State<SourceFields> {
                     replaceShortcut: widget.replaceShortcut,
                     appendShortcut: widget.appendShortcut,
                   ),
+                  heightAtRest: widget.heightAtRest,
                 ),
               ),
               // The last one, so that it can also be taken a little beside it.
