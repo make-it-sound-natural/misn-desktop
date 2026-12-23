@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
 import 'package:make_it_sound_natural/widgets/app_switch.dart';
 
 /// A setting that is on or off.
-///
-/// Its switch stands a little above the middle of the row, closer to the name.
 class SettingsSwitchRow extends StatelessWidget {
   /// Creates the row of the setting [id].
   const SettingsSwitchRow({
@@ -36,22 +33,19 @@ class SettingsSwitchRow extends StatelessWidget {
   Widget build(BuildContext context) => AppSettingsRow(
     title: name,
     subtitle: note,
-    trailing: Padding(
-      padding: EdgeInsets.only(bottom: 5.5 * AppTextStyles.scaleOf(context)),
-      child: switch (isOn) {
-        null => SizedBox.fromSize(
-          key: Key('$id-placeholder'),
-          size: AppSwitch.size,
+    trailing: switch (isOn) {
+      null => SizedBox.fromSize(
+        key: Key('$id-placeholder'),
+        size: AppSwitch.size,
+      ),
+      final isOn => Semantics(
+        label: name,
+        child: AppSwitch(
+          key: Key('$id-switch'),
+          value: isOn,
+          onChanged: onChanged,
         ),
-        final isOn => Semantics(
-          label: name,
-          child: AppSwitch(
-            key: Key('$id-switch'),
-            value: isOn,
-            onChanged: onChanged,
-          ),
-        ),
-      },
-    ),
+      ),
+    },
   );
 }

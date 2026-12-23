@@ -108,7 +108,6 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
   20 px. A settings row has 20 px above and below.
 - A sign, the words beside it, and the control at the end have one middle.
   This holds for the words that are there, not for longer ones that can come.
-  Only the switch of a setting stands a little above it, closer to the name.
   Judge it by the ink: an arrow is heavier at its head, so it is drawn a little
   beside the middle of its box.
 - Targets are at least 36 px high. Buttons in a dialog have 42, chosen

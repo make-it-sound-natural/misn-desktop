@@ -31,8 +31,8 @@ void main() {
     return tester.getRect(find.byKey(Key('sound-$part')));
   }
 
-  for (final (menuFontSize, height) in [(14.0, 2.75), (20.0, 3.5)]) {
-    testWidgets('the switch is a little above the middle at $menuFontSize', (
+  for (final menuFontSize in [14.0, 20.0]) {
+    testWidgets('the switch is in the middle of the row at $menuFontSize', (
       tester,
     ) async {
       final place = await placeOf(
@@ -43,8 +43,8 @@ void main() {
       );
 
       expect(
-        tester.getCenter(row).dy - place.center.dy,
-        moreOrLessEquals(height, epsilon: 0.6),
+        place.center.dy,
+        moreOrLessEquals(tester.getCenter(row).dy, epsilon: 0.6),
       );
     });
   }
