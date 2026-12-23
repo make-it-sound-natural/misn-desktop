@@ -7,6 +7,7 @@ import 'package:make_it_sound_natural/models/screen_recording_permission_status.
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_layout.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_look.dart';
+import 'package:make_it_sound_natural/screens/onboarding/onboarding_page.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_picture.dart';
 import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
@@ -291,6 +292,26 @@ void main() {
       greaterThan(tester.getTopLeft(words).dy),
       reason: 'nothing of the title is cut off',
     );
+  });
+
+  testWidgets('words of a short step take the space above them before they '
+      'scroll', (tester) async {
+    await pumpOnboarding(
+      tester,
+      setup,
+      window: const Size(980, 600),
+      menuFontSize: 20,
+      locale: const Locale('ru'),
+    );
+
+    final page = find.byType(OnboardingPage);
+    final words = find.descendant(
+      of: page,
+      matching: find.byType(CustomScrollView),
+    );
+    final scrolling = tester.widget<CustomScrollView>(words).controller!;
+    expect(scrolling.position.maxScrollExtent, greaterThan(0));
+    expect(tester.getTopLeft(words).dy, tester.getTopLeft(page).dy);
   });
 
   testWidgets('a focus ring fits between the buttons', (tester) async {
