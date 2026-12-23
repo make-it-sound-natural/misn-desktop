@@ -1,14 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
-import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
-import 'package:make_it_sound_natural/widgets/app_popup_select.dart';
+import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
 
 /// Settings row for the App context mode: text read from the active app
@@ -27,8 +25,11 @@ class _AccessibilityContextSettingsRowState
   final _settingsService = SettingsService();
   final _shortcutService = ShortcutService();
 
-  AccessibilityContextMode _mode = AppDefaults.accessibilityContextMode;
-  var _isChanging = false;
+  /// Null until the saved mode is read.
+  AccessibilityContextMode? _mode;
+
+  /// Whether the question about nearby text is open.
+  bool _isAsking = false;
 
   @override
   void initState() {
@@ -38,7 +39,9 @@ class _AccessibilityContextSettingsRowState
 
   Future<void> _loadMode() async {
     final mode = await _settingsService.getAccessibilityContextMode();
-    if (mounted) setState(() => _mode = mode);
+    // A choice that was quicker than this is newer.
+    if (!mounted || _mode != null) return;
+    setState(() => _mode = mode);
   }
 
   Future<bool> _confirmNearbyEnable() {
@@ -52,46 +55,39 @@ class _AccessibilityContextSettingsRowState
     );
   }
 
-  Future<void> _handleModeChanged(
-    AccessibilityContextMode? requestedMode,
-  ) async {
-    if (requestedMode == null || _isChanging || requestedMode == _mode) return;
-
-    setState(() => _isChanging = true);
-
+  Future<void> _changeMode(AccessibilityContextMode mode) async {
+    if (_isAsking) return;
     // Nearby text can hold other people's messages, so it needs an explicit
     // opt-in. Field text is what the user is already editing.
-    if (requestedMode == AccessibilityContextMode.fieldAndNearby &&
-        !await _confirmNearbyEnable()) {
-      if (mounted) setState(() => _isChanging = false);
-      return;
+    if (mode == AccessibilityContextMode.fieldAndNearby) {
+      _isAsking = true;
+      final isConfirmed = await _confirmNearbyEnable();
+      _isAsking = false;
+      if (!isConfirmed) return;
     }
-
-    await _settingsService.setAccessibilityContextMode(requestedMode);
-    await _shortcutService.setAccessibilityContextMode(requestedMode);
-
-    if (!mounted) return;
-    setState(() {
-      _mode = requestedMode;
-      _isChanging = false;
-    });
+    if (mounted) setState(() => _mode = mode);
+    await _settingsService.setAccessibilityContextMode(mode);
+    await _shortcutService.setAccessibilityContextMode(mode);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return AppSettingsRow(
-      leading: const AppSettingsRowIcon(icon: Icons.subject_rounded),
       title: l10n.accessibilityContext,
       subtitle: l10n.accessibilityContextHelper,
-      trailing: SizedBox(
-        key: const Key('accessibilityContextModeField'),
-        width: AppSizes.settingsControlWidth,
-        child: AppPopupSelect<AccessibilityContextMode>(
-          value: _mode,
-          options: [
+      isWide: true,
+      trailing: KeyedSubtree(
+        // The saved mode is chosen from the start, nothing slides while the
+        // page opens.
+        key: ValueKey(_mode != null),
+        child: AppSegmentedControl<AccessibilityContextMode>(
+          key: const Key('accessibilityContextModeField'),
+          semanticLabel: l10n.accessibilityContext,
+          isExpanded: true,
+          segments: [
             for (final mode in AccessibilityContextMode.values)
-              AppPopupOption<AccessibilityContextMode>(
+              AppSegment(
                 value: mode,
                 label: switch (mode) {
                   AccessibilityContextMode.off => l10n.accessibilityContextOff,
@@ -102,8 +98,8 @@ class _AccessibilityContextSettingsRowState
                 },
               ),
           ],
-          enabled: !_isChanging,
-          onChanged: (mode) => unawaited(_handleModeChanged(mode)),
+          selected: _mode,
+          onChanged: (mode) => unawaited(_changeMode(mode)),
         ),
       ),
     );
