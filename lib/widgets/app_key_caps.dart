@@ -81,6 +81,8 @@ class AppKeyCaps extends StatelessWidget {
       label: keys.join(),
       excludeSemantics: true,
       child: Row(
+        // Shortcuts are written like this in every language.
+        textDirection: TextDirection.ltr,
         mainAxisSize: MainAxisSize.min,
         spacing: look.gap,
         children: [

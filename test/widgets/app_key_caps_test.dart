@@ -289,9 +289,10 @@ void main() {
       expect(boxOf(tester, 'ح').right, closeTo(600, 1));
       expect(
         tester.getCenter(capOf('⌘')).dx,
-        greaterThan(tester.getCenter(capOf('J')).dx),
+        lessThan(tester.getCenter(capOf('J')).dx),
+        reason: 'shortcuts are written like this in every language',
       );
-      expect(comma.right, tester.getRect(capOf('J')).left);
+      expect(comma.right, tester.getRect(capOf('⌘')).left);
       expect(
         tester.getSemantics(find.byType(AppKeySentence)).label,
         'حدد النص واضغط ⌘⇧J، لاستبداله.',
