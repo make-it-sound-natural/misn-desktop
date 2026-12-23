@@ -22,8 +22,17 @@ abstract final class InputModality {
     GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
   }
 
+  /// Keys that are pressed with Command, Option or Control do not count.
+  /// People who use the mouse press them too, for example to copy, or to go to
+  /// another app and back.
   static bool _onKey(KeyEvent event) {
-    if (event is KeyDownEvent) _isKeyboard = true;
+    final keyboard = HardwareKeyboard.instance;
+    if (event is KeyDownEvent &&
+        !keyboard.isMetaPressed &&
+        !keyboard.isAltPressed &&
+        !keyboard.isControlPressed) {
+      _isKeyboard = true;
+    }
     return false;
   }
 
