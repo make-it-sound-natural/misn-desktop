@@ -303,6 +303,8 @@ runs. `AppTap` is the base of every control with a look of its own.
 ## Messages
 
 - One message at a time. A new run removes the old one.
+- A message goes as soon as it is no longer true:
+  `dismissAppToast(message: ...)` after the next try has worked.
 - A success stays 2 seconds, other news 4, an error 2 minutes unless it is
   closed. Only a list of models that could not be loaded anew is worth no more
   than 8 seconds, because the old list still works.
