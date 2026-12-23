@@ -99,7 +99,9 @@ class AppMenuRow<T> extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44),
               child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 12, 8),
+                // The check mark stands below the arrow of the control, and
+                // the details below each other.
+                padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 10, 8),
                 child: Row(
                   children: [
                     if (tone != null) ...[
@@ -123,10 +125,10 @@ class AppMenuRow<T> extends StatelessWidget {
                       ),
                     ),
                     if (detail != null) ...[
-                      const SizedBox(width: _gap),
+                      const SizedBox(width: 18),
                       Text(detail, style: AppTextStyles.smallOf(context)),
                     ],
-                    const SizedBox(width: _gap),
+                    SizedBox(width: detail == null ? 16 : 12),
                     SizedBox(
                       width: 18,
                       child: isChosen

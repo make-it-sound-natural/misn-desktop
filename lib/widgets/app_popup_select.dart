@@ -92,6 +92,7 @@ class AppPopupSelect<T> extends StatelessWidget {
               label: label,
               words: words,
               detail: chosen?.detail,
+              isChosen: chosen != null,
               isEnabled: enabled,
               isHovered: state.isHovered,
               isFocused: state.isFocused,
@@ -176,6 +177,7 @@ class _FieldLook extends StatelessWidget {
     required this.label,
     required this.words,
     required this.detail,
+    required this.isChosen,
     required this.isEnabled,
     required this.isHovered,
     required this.isFocused,
@@ -184,6 +186,9 @@ class _FieldLook extends StatelessWidget {
   final String label;
   final String words;
   final String? detail;
+
+  /// Otherwise the words are only a hint, as in an empty field.
+  final bool isChosen;
   final bool isEnabled;
   final bool isHovered;
   final bool isFocused;
@@ -206,6 +211,7 @@ class _FieldLook extends StatelessWidget {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
                 children: [
                   Text(
                     label,
@@ -219,7 +225,9 @@ class _FieldLook extends StatelessWidget {
                   NameText(
                     words,
                     maxLines: 1,
-                    style: AppTextStyles.sayOf(context),
+                    style: AppTextStyles.sayOf(
+                      context,
+                    ).copyWith(color: isChosen ? null : small.color),
                   ),
                 ],
               ),

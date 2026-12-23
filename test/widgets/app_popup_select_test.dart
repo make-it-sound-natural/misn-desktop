@@ -210,6 +210,60 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the details stand below each other when it is open', (
+    tester,
+  ) async {
+    await pumpControl(
+      tester,
+      const SizedBox(
+        width: 330,
+        child: AppPopupSelect<String>(
+          value: 'a',
+          options: [
+            AppPopupOption(value: 'a', label: 'Alpha', detail: '2.1s'),
+            AppPopupOption(value: 'b', label: 'Beta', detail: '1.8s'),
+          ],
+          onChanged: _ignore,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Alpha'));
+    await tester.pumpAndSettle();
+
+    final end = tester.getRect(find.text('2.1s').first).right;
+    expect(tester.getRect(find.text('2.1s').last).right, end);
+    expect(tester.getRect(find.text('1.8s')).right, end);
+    final arrow = find.byWidgetPredicate(
+      (widget) => widget is AppIcon && widget.icon == AppIcons.chevronDown,
+    );
+    expect(tester.getCenter(_check).dx, tester.getCenter(arrow).dx);
+  });
+
+  testWidgets('with a name its words are a hint until something is chosen', (
+    tester,
+  ) async {
+    Color? colorOf(String words) =>
+        tester.widget<Text>(find.text(words)).style!.color;
+    const width = 280.0;
+    await pumpControl(
+      tester,
+      const SizedBox(
+        width: width,
+        child: _ModelSelect(value: null, placeholder: 'Pick', label: 'Model'),
+      ),
+    );
+    expect(colorOf('Pick'), AppPalette.light.dim);
+
+    await pumpControl(
+      tester,
+      const SizedBox(
+        width: width,
+        child: _ModelSelect(label: 'Model'),
+      ),
+    );
+    expect(colorOf('Alpha'), AppPalette.light.ink);
+  });
+
   testWidgets('with a name it looks like a field and is called so', (
     tester,
   ) async {

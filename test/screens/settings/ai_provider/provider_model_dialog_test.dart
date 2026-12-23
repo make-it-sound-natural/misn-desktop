@@ -7,6 +7,7 @@ import 'package:make_it_sound_natural/screens/settings/ai_provider/provider_list
 import 'package:make_it_sound_natural/screens/settings/ai_provider/provider_model_dialog.dart';
 import 'package:make_it_sound_natural/services/model_catalog_service.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
+import 'package:make_it_sound_natural/widgets/app_field_frame.dart';
 import 'package:make_it_sound_natural/widgets/app_popup_select.dart';
 
 import 'provider_test_support.dart';
@@ -68,6 +69,20 @@ void main() {
       await save(tester);
 
       expect(results, [(provider: providers[1], slug: 'gpt-7')]);
+    });
+
+    testWidgets('has two fields that are equally high', (tester) async {
+      await open(tester, provider: providers[1]);
+
+      final frames = find.descendant(
+        of: find.byType(Dialog),
+        matching: find.byType(AppFieldFrameLook),
+      );
+      expect(frames, findsNWidgets(2));
+      expect(
+        tester.getSize(frames.first).height,
+        closeTo(tester.getSize(frames.last).height, 0.5),
+      );
     });
 
     testWidgets('needs a provider', (tester) async {
