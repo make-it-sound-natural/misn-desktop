@@ -48,4 +48,39 @@ void main() {
     expect(await tester.sendKeyRepeatEvent(LogicalKeyboardKey.space), isFalse);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
   });
+
+  testWidgets('a held key stays out of a field that its press has opened', (
+    tester,
+  ) async {
+    final field = FocusNode();
+    addTearDown(field.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, app) => AppSinglePress(child: app!),
+        home: Material(
+          child: Column(
+            children: [
+              TextButton(
+                autofocus: true,
+                onPressed: field.requestFocus,
+                child: const Text('go'),
+              ),
+              TextField(focusNode: field),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(field.hasPrimaryFocus, isTrue);
+    expect(await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter), isTrue);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+    expect(await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter), isFalse);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+  });
 }
