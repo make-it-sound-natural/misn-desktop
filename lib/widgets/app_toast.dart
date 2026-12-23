@@ -10,10 +10,13 @@ import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_toast_layer.dart';
+import 'package:make_it_sound_natural/widgets/app_toast_layout.dart';
 import 'package:make_it_sound_natural/widgets/tone_wave.dart';
 
 export 'package:make_it_sound_natural/widgets/app_toast_layer.dart'
-    show AppToastPlacement, AppToastTarget;
+    show AppToastTarget;
+export 'package:make_it_sound_natural/widgets/app_toast_layout.dart'
+    show AppToastPlacement;
 
 /// What a message is about.
 enum AppToastKind {
@@ -47,13 +50,16 @@ class AppToastAction {
   final VoidCallback onPressed;
 }
 
-/// Shows a [message] above everything else in the window, in place of the one
-/// that is there.
+/// Shows a [message] over the screen in front, in place of the one that is
+/// there.
 ///
-/// It stands at the [AppToastTarget] of the screen, or at the bottom of the
-/// window. It takes the colour and the wave of a [tone]. The [icon] is not
-/// shown any more, a success has a check mark. The [duration] depends on the
-/// [kind] unless it is given.
+/// It stands at the [AppToastTarget] of the screen, where a menu or a dialog
+/// that opens later covers it. Without a target it stands at the bottom of the
+/// window, above everything else.
+///
+/// It takes the colour and the wave of a [tone]. The [icon] is not shown any
+/// more, a success has a check mark. The [duration] depends on the [kind]
+/// unless it is given.
 void showAppToast(
   BuildContext context,
   String message, {
@@ -63,7 +69,7 @@ void showAppToast(
   CorrectionVariantKind? tone,
   Duration? duration,
 }) => AppToastLayer.instance.show(
-  Overlay.of(context, rootOverlay: true),
+  context,
   text: message,
   duration:
       duration ??
