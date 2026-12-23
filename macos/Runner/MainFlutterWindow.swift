@@ -4,6 +4,7 @@ import FlutterMacOS
 class MainFlutterWindow: NSWindow {
   private var methodChannelHandler: MethodChannelHandler?
   private var shortcutHandler: ShortcutHandler?
+  private var ground: WindowGround?
 
   /// Asks the Flutter side to show Settings.
   ///
@@ -15,6 +16,8 @@ class MainFlutterWindow: NSWindow {
 
   override func awakeFromNib() {
     isReleasedWhenClosed = false
+    // Before the frame of the last run comes back: a toolbar changes the size.
+    WindowTitleBar.clear(self)
     (NSApp.delegate as? AppDelegate)?.configureWindowLifecycle(window: self)
 
     // The XCTest host never starts the Flutter engine; see
@@ -24,10 +27,16 @@ class MainFlutterWindow: NSWindow {
       return
     }
 
+    NSApp.appearance = LastTheme.appearance()
+
     let flutterViewController = FlutterViewController()
     let windowFrame = self.frame
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
+    WindowDragShield.cover(flutterViewController.view)
+    ground = WindowGround(of: self) { [weak flutterViewController] color in
+      flutterViewController?.backgroundColor = color
+    }
 
     let diagnosticsSettings = DiagnosticsSettings()
     let logFileSink = LogFileSink(settings: diagnosticsSettings)

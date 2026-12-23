@@ -24,7 +24,12 @@
 		NATIVELOCTEST01 /* NativeLocalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = NATIVELOCTEST02 /* NativeLocalizationTests.swift */; };
 		07179EAE7F4A819779EB36E8 /* ShortcutHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C42E1CF3C551BBEDD68B0C5 /* ShortcutHandler.swift */; };
 		APPWINLIFE01 /* AppWindowLifecycleController.swift in Sources */ = {isa = PBXBuildFile; fileRef = APPWINLIFE02 /* AppWindowLifecycleController.swift */; };
+		WINDOWPALETTE01 /* WindowPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = WINDOWPALETTE02 /* WindowPalette.swift */; };
+		WINDOWTITLEBAR01 /* WindowTitleBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = WINDOWTITLEBAR02 /* WindowTitleBar.swift */; };
+		WINDOWGROUND01 /* WindowGround.swift in Sources */ = {isa = PBXBuildFile; fileRef = WINDOWGROUND02 /* WindowGround.swift */; };
 		APPWINLIFETEST01 /* AppWindowLifecycleControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = APPWINLIFETEST02 /* AppWindowLifecycleControllerTests.swift */; };
+		WINDOWTITLEBARTESTS01 /* WindowTitleBarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WINDOWTITLEBARTESTS02 /* WindowTitleBarTests.swift */; };
+		WINDOWGROUNDTESTS01 /* WindowGroundTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WINDOWGROUNDTESTS02 /* WindowGroundTests.swift */; };
 		A1B2C3D4E5F6789012345678 /* StatusBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6789012345679 /* StatusBubble.swift */; };
 		STATUSCTL001 /* StatusBubbleControlling.swift in Sources */ = {isa = PBXBuildFile; fileRef = STATUSCTL002 /* StatusBubbleControlling.swift */; };
 		MCHANDLERBUBBLE01 /* MethodChannelHandler+Bubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = MCHANDLERBUBBLE02 /* MethodChannelHandler+Bubble.swift */; };
@@ -231,7 +236,12 @@
 		379F8AFC985C8ECADEE92B9A /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		6C42E1CF3C551BBEDD68B0C5 /* ShortcutHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShortcutHandler.swift; sourceTree = "<group>"; };
 		APPWINLIFE02 /* AppWindowLifecycleController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppWindowLifecycleController.swift; sourceTree = "<group>"; };
+		WINDOWPALETTE02 /* WindowPalette.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowPalette.swift; sourceTree = "<group>"; };
+		WINDOWTITLEBAR02 /* WindowTitleBar.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowTitleBar.swift; sourceTree = "<group>"; };
+		WINDOWGROUND02 /* WindowGround.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowGround.swift; sourceTree = "<group>"; };
 		APPWINLIFETEST02 /* AppWindowLifecycleControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppWindowLifecycleControllerTests.swift; sourceTree = "<group>"; };
+		WINDOWTITLEBARTESTS02 /* WindowTitleBarTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowTitleBarTests.swift; sourceTree = "<group>"; };
+		WINDOWGROUNDTESTS02 /* WindowGroundTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowGroundTests.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6789012345679 /* StatusBubble.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatusBubble.swift; sourceTree = "<group>"; };
 		STATUSCTL002 /* StatusBubbleControlling.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatusBubbleControlling.swift; sourceTree = "<group>"; };
 		MCHANDLERBUBBLE02 /* MethodChannelHandler+Bubble.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "MethodChannelHandler+Bubble.swift"; sourceTree = "<group>"; };
@@ -404,6 +414,8 @@
 				CLIPTEST0002 /* ClipboardServiceTests.swift */,
 				VARHTEST0002 /* VariantHandlerTests.swift */,
 				APPWINLIFETEST02 /* AppWindowLifecycleControllerTests.swift */,
+				WINDOWTITLEBARTESTS02 /* WindowTitleBarTests.swift */,
+				WINDOWGROUNDTESTS02 /* WindowGroundTests.swift */,
 				NATIVELOCTEST02 /* NativeLocalizationTests.swift */,
 				LLMERRTEST02 /* LLMErrorMessageParserTests.swift */,
 				LLMAUTHTEST02 /* LLMServiceAuthFailureTests.swift */,
@@ -501,6 +513,9 @@
 			children = (
 				33CC10F02044A3C60003C045 /* AppDelegate.swift */,
 				APPWINLIFE02 /* AppWindowLifecycleController.swift */,
+				WINDOWPALETTE02 /* WindowPalette.swift */,
+				WINDOWTITLEBAR02 /* WindowTitleBar.swift */,
+				WINDOWGROUND02 /* WindowGround.swift */,
 				33CC11122044BFA00003C045 /* MainFlutterWindow.swift */,
 				33E51913231747F40026EE4D /* DebugProfile.entitlements */,
 				33E51914231749380026EE4D /* Release.entitlements */,
@@ -843,6 +858,8 @@
 				CLIPTEST0001 /* ClipboardServiceTests.swift in Sources */,
 				VARHTEST0001 /* VariantHandlerTests.swift in Sources */,
 				APPWINLIFETEST01 /* AppWindowLifecycleControllerTests.swift in Sources */,
+				WINDOWTITLEBARTESTS01 /* WindowTitleBarTests.swift in Sources */,
+				WINDOWGROUNDTESTS01 /* WindowGroundTests.swift in Sources */,
 				NATIVELOCTEST01 /* NativeLocalizationTests.swift in Sources */,
 				LLMERRTEST01 /* LLMErrorMessageParserTests.swift in Sources */,
 				LLMAUTHTEST01 /* LLMServiceAuthFailureTests.swift in Sources */,
@@ -886,6 +903,9 @@
 				33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */,
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
 				APPWINLIFE01 /* AppWindowLifecycleController.swift in Sources */,
+				WINDOWPALETTE01 /* WindowPalette.swift in Sources */,
+				WINDOWTITLEBAR01 /* WindowTitleBar.swift in Sources */,
+				WINDOWGROUND01 /* WindowGround.swift in Sources */,
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
 				07179EAE7F4A819779EB36E8 /* ShortcutHandler.swift in Sources */,
 				A1B2C3D4E5F6789012345678 /* StatusBubble.swift in Sources */,
