@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 
@@ -46,6 +47,8 @@ class SavedChoice<T extends Object> extends StatefulWidget {
 }
 
 class _SavedChoiceState<T extends Object> extends State<SavedChoice<T>> {
+  static final Logger _log = getLogger('SavedChoice');
+
   T? _saved;
   bool _isSaving = false;
 
@@ -66,9 +69,7 @@ class _SavedChoiceState<T extends Object> extends State<SavedChoice<T>> {
       await widget.save(value);
       if (mounted) setState(() => _saved = value);
     } on Exception catch (error, stackTrace) {
-      getLogger(
-        'SavedChoice',
-      ).warning('Could not save ${widget.name}', error, stackTrace);
+      _log.warning('Could not save ${widget.name}', error, stackTrace);
       if (!mounted) return;
       showAppToast(context, widget.failure, kind: AppToastKind.error);
     } finally {
