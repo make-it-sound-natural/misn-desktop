@@ -63,6 +63,14 @@ void main() {
         'enter',
       );
       expect(nameOf(LogicalKeyboardKey.f5, PhysicalKeyboardKey.f5), 'f5');
+      expect(
+        nameOf(LogicalKeyboardKey.arrowLeft, PhysicalKeyboardKey.arrowLeft),
+        'arrow left',
+      );
+      expect(
+        nameOf(LogicalKeyboardKey.backspace, PhysicalKeyboardKey.backspace),
+        'backspace',
+      );
     });
 
     test('is missing for a modifier', () {
@@ -77,7 +85,17 @@ void main() {
     });
   });
 
-  test('⌘↵ is shown with the sign of the key', () {
-    expect(ShortcutFormatter.formatShortcutDisplay('cmd+enter'), '⌘↵');
+  test('a key without a character is shown with its sign', () {
+    for (final (shortcut, shown) in const [
+      ('cmd+enter', '⌘↵'),
+      ('cmd+shift+backspace', '⌘⇧⌫'),
+      ('ctrl+arrow left', '⌃←'),
+      ('ctrl+arrow right', '⌃→'),
+      ('ctrl+arrow up', '⌃↑'),
+      ('ctrl+arrow down', '⌃↓'),
+      ('cmd+f12', '⌘F12'),
+    ]) {
+      expect(ShortcutFormatter.formatShortcutDisplay(shortcut), shown);
+    }
   });
 }

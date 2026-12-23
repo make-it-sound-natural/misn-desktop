@@ -121,6 +121,28 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('every key has one cap with the sign that macOS gives it', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'app_shortcut': 'cmd+f5',
+      'app_shortcut_replace': 'cmd+shift+arrow left',
+      'app_shortcut_append': 'ctrl+shift+backspace',
+    });
+    final semantics = tester.ensureSemantics();
+    await pumpPage(tester);
+
+    for (final (shortcut, cap) in const [
+      ('⌘F5', 'F5'),
+      ('⌘⇧←', '←'),
+      ('⌃⇧⌫', '⌫'),
+    ]) {
+      expect(find.text(cap), findsOneWidget);
+      expect(find.bySemanticsLabel(shortcut), findsOneWidget);
+    }
+    semantics.dispose();
+  });
+
   testWidgets('a new shortcut is saved, works at once and is shown', (
     tester,
   ) async {
@@ -352,9 +374,9 @@ void main() {
     testWidgets('has room for long keys at $window with $font in any '
         'language', (tester) async {
       SharedPreferences.setMockInitialValues({
-        'app_shortcut': 'cmd+ctrl+alt+shift+backspace',
-        'app_shortcut_replace': 'cmd+ctrl+alt+shift+backspace',
-        'app_shortcut_append': 'cmd+ctrl+alt+shift+backspace',
+        'app_shortcut': 'cmd+ctrl+alt+shift+space',
+        'app_shortcut_replace': 'cmd+ctrl+alt+shift+space',
+        'app_shortcut_append': 'cmd+ctrl+alt+shift+space',
       });
       for (final locale in AppLocalizations.supportedLocales) {
         await pumpPage(

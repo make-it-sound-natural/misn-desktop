@@ -141,6 +141,7 @@
 		STATUSBUBTR01 /* StatusBubble+Tracking.swift in Sources */ = {isa = PBXBuildFile; fileRef = STATUSBUBTR02 /* StatusBubble+Tracking.swift */; };
 		SHORTCUTDISP1 /* ShortcutDispatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = SHORTCUTDISP2 /* ShortcutDispatcher.swift */; };
 		SHORTCUTDTEST /* ShortcutDispatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SHORTCUTDTEST2 /* ShortcutDispatchTests.swift */; };
+		SHORTCUTMGRTEST01 /* ShortcutManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SHORTCUTMGRTEST02 /* ShortcutManagerTests.swift */; };
 		VARTEST001 /* ShortcutHandlerVariantCompletionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = VARTEST002 /* ShortcutHandlerVariantCompletionTests.swift */; };
 		SHREQRECTEST01 /* ShortcutHandlerRequestRecordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SHREQRECTEST02 /* ShortcutHandlerRequestRecordTests.swift */; };
 		SHLOGTEST01 /* ShortcutHandlerLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SHLOGTEST02 /* ShortcutHandlerLogTests.swift */; };
@@ -383,6 +384,7 @@
 		STATUSBUBTR02 /* StatusBubble+Tracking.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "StatusBubble+Tracking.swift"; sourceTree = "<group>"; };
 		SHORTCUTDISP2 /* ShortcutDispatcher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShortcutDispatcher.swift; sourceTree = "<group>"; };
 		SHORTCUTDTEST2 /* ShortcutDispatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutDispatchTests.swift; sourceTree = "<group>"; };
+		SHORTCUTMGRTEST02 /* ShortcutManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutManagerTests.swift; sourceTree = "<group>"; };
 		VARTEST002 /* ShortcutHandlerVariantCompletionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutHandlerVariantCompletionTests.swift; sourceTree = "<group>"; };
 		SHREQRECTEST02 /* ShortcutHandlerRequestRecordTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutHandlerRequestRecordTests.swift; sourceTree = "<group>"; };
 		SHLOGTEST02 /* ShortcutHandlerLogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutHandlerLogTests.swift; sourceTree = "<group>"; };
@@ -528,6 +530,7 @@
 				LLMREQRECTEST02 /* LLMServiceRequestRecordTests.swift */,
 				LLMLOGTEST02 /* LLMServiceLogTests.swift */,
 				SHORTCUTDTEST2 /* ShortcutDispatchTests.swift */,
+				SHORTCUTMGRTEST02 /* ShortcutManagerTests.swift */,
 				VARTEST002 /* ShortcutHandlerVariantCompletionTests.swift */,
 				SHREQRECTEST02 /* ShortcutHandlerRequestRecordTests.swift */,
 				SHLOGTEST02 /* ShortcutHandlerLogTests.swift */,
@@ -1014,6 +1017,7 @@
 				LLMREQRECTEST01 /* LLMServiceRequestRecordTests.swift in Sources */,
 				LLMLOGTEST01 /* LLMServiceLogTests.swift in Sources */,
 				SHORTCUTDTEST /* ShortcutDispatchTests.swift in Sources */,
+				SHORTCUTMGRTEST01 /* ShortcutManagerTests.swift in Sources */,
 				VARTEST001 /* ShortcutHandlerVariantCompletionTests.swift in Sources */,
 				SHREQRECTEST01 /* ShortcutHandlerRequestRecordTests.swift in Sources */,
 				SHLOGTEST01 /* ShortcutHandlerLogTests.swift in Sources */,

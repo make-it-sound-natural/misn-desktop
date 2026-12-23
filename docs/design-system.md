@@ -186,8 +186,9 @@ runs. `AppTap` is the base of every control with a look of its own.
   hover, running, success, cancelled, error, and off. `AppStateSign` shows it
   in a row.
 - `AppKeyCaps`, `AppKeySentence`: keys, alone or inside a sentence. Every key
-  has a cap of its own. Shortcuts run from left to right in every language. A
-  sentence is made of words, keys, and names that stand out.
+  has a cap of its own. Return, delete, and the arrows show the signs that
+  macOS has for them: ↵, ⌫, ←. Shortcuts run from left to right in every
+  language. A sentence is made of words, keys, and names that stand out.
 
 **Choices**
 

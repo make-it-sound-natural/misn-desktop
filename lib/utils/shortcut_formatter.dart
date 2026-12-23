@@ -13,6 +13,16 @@ class ShortcutFormatter {
       switch (lowerPart) {
         case 'enter':
           return '↵';
+        case 'backspace':
+          return '⌫';
+        case 'arrow left':
+          return '←';
+        case 'arrow right':
+          return '→';
+        case 'arrow up':
+          return '↑';
+        case 'arrow down':
+          return '↓';
         case 'cmd':
         case 'command':
         case 'meta':
