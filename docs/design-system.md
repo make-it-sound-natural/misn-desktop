@@ -55,7 +55,8 @@ fill), `ink` (text on it), `solid` (main button, chosen option), `onSolid`
 | `neutral` | | Writing, because colors mean styles there |
 
 - `AppHueScope` gives a hue to everything below it, the buttons included, and
-  says with `AppGround` what lies below them. Widgets ask `AppHueScope.of`.
+  says with `AppGround` what lies below them: the page, a dialog, a settings
+  section, a field of the hue, or a deeper one. Widgets ask `AppHueScope.of`.
 - `palette.ofTone(kind)` is the hue of a style.
 - `palette.onRaised(hue)` is the field color inside a dialog. In the dark a
   dialog is lighter than the page, so its fields are too.
@@ -85,6 +86,10 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
 - Model names, addresses, and shortcuts are set in Rubik as well.
 - One word for one thing, sentences in plain language, no title case in
   running text.
+- `AppParagraph` for every sentence that can need a second line: its last line
+  is never one short word. `AppBalanced` for a title that stands alone.
+- Text that a user, a provider, or a model wrote runs in its own direction
+  (`readingDirectionOf`), names stand in a `NameText`.
 
 ## Shape and Space
 
@@ -99,6 +104,19 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
 - Layouts work from 980×600 (the smallest window) with a menu font of 20, in
   German and in Arabic. Use directional insets; only the space for the window
   buttons stays on the left.
+
+## Window
+
+- It opens at 1180×720, a saved size and place win. It comes and goes softly,
+  and the red button only hides it.
+- The page reaches the top edge. The window buttons lie on it, on a line 26 px
+  below the edge, so 88 px stay free at the top left, in right-to-left
+  languages too.
+- `WindowDragArea` stands around the top of every screen: its empty parts move
+  the window. Put no tap detector around it.
+- `WindowPalette` in Swift has the colors of the page for what AppKit draws:
+  the ground of the window and the guide for Screen Recording. Keep it equal
+  to `AppPalette`.
 
 ## Motion
 
@@ -141,15 +159,22 @@ runs. `AppTap` is the base of every control with a look of its own.
   the pointer.
 - `AppMark`: the ring of the logo as a living sign with the poses rest,
   running, success, cancelled, and error. `AppStateSign` shows it in a row.
-- `AppKeyCaps`, `AppKeySentence`: keys, alone or inside a sentence.
+- `AppKeyCaps`, `AppKeySentence`: keys, alone or inside a sentence. Every key
+  has a cap of its own.
 
 **Choices**
 
 - `AppSegmentedControl`: two to four choices side by side. Prefer it to a
   menu when the choices fit.
-- `AppPopupSelect` and `showAppMenu`: longer lists.
+- `AppPopupSelect`: longer lists. `AppMenuButton` and `showAppMenu` for a
+  button with another look.
 - `AppTonePicker`, `AppToneSelect`: one of the four styles.
 - `AppSwitch`: on or off. `AppWaveSlider`: a number.
+- `AppSplitter`: the border between two fields. It is the last child of a
+  `Stack`, so that it also reacts a little beside itself.
+- A tooltip stands 6 px below a button. For a target of another height give it
+  `verticalOffset: height / 2 + 10`. `AppTip` is a tooltip that can have
+  nothing to say without its target losing the focus.
 
 **Settings**
 
@@ -164,19 +189,23 @@ runs. `AppTap` is the base of every control with a look of its own.
 - `AppDialogShell`, `showAppDialog`, `showAppConfirmDialog`, and
   `showAppConsentDialog`.
 - `AppFieldBox`: a field with its name inside and one line below it that is
-  always there, for a hint or for what is wrong.
+  always there, for a hint or for what is wrong. `AppFieldNote` is that line
+  for a select, `AppFieldFrame` the box around a field with another content.
 - `showAppToast`: a message. `AppToastTarget` says where it stands.
 
 **Movement**
 
 - `AppFold`: room for something that comes and goes.
-- `AppAnimatedRows`: a list that gets longer and shorter.
+- `AppAnimatedRows`: a list that gets longer and shorter. A large group at the
+  end of a page is revealed, and the page scrolls to it.
+- `SlidingValue`: a number that slides to its new value.
 - `AppScrollEdges`: text fades at an edge that hides more of it.
 - `AppShake`: the answer to a check that has found nothing new.
 
 **Text**
 
-- `CorrectedText`: a rewrite with its corrections.
+- `CorrectedText`: a rewrite with its corrections, drawn as with a pen
+  (`penStroke`). Copying it gives the rewrite only.
 - `ReadingUnderline`: underlines the source text line by line during a run.
 
 ## Rewrite
@@ -208,10 +237,11 @@ runs. `AppTap` is the base of every control with a look of its own.
 - The focus is on the main button, or on Cancel when something is deleted. In
   a form it is in the first field, after a mistake in the wrong one.
 - Escape and a click beside it close a dialog. A click beside it does not
-  close one that would lose something. A dialog that must not be dismissed
-  needs `barrierDismissible: false` as well as `dismissible: false`.
+  close one that would lose something. A dialog that needs an answer has
+  `dismissible: false`, that is enough.
 - Buttons stand from the least to the most important.
-- A dialog that opens from another one grows out of it.
+- Always `showAppDialog`. A dialog that opens from another one takes its place
+  and grows out of it, the one below keeps its state.
 
 ## Messages
 
