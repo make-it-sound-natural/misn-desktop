@@ -21,7 +21,6 @@ Future<void> _pump(
   String rewrite = _rewrite,
   double width = 700,
   double height = 300,
-  bool isShown = true,
   bool hasLessMotion = false,
   String? note,
   ScrollController? controller,
@@ -47,7 +46,6 @@ Future<void> _pump(
                 context,
               ).copyWith(fontSize: _fontSize, height: 1.75),
               hue: AppPalette.light.blue,
-              isShown: isShown,
               note: note,
               controller: controller,
             ),
@@ -254,20 +252,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 240));
     expect(drawn(), [1, 1, 1]);
     expect(await tester.pumpAndSettle(), 1);
-  });
-
-  testWidgets('draws the strokes whenever it appears', (tester) async {
-    await _pump(tester, isShown: false);
-    expect(_painted(tester).strokes, hasLength(2));
-
-    await _pump(tester);
-    expect(_painted(tester).strokes, isEmpty);
-    await tester.pumpAndSettle();
-    expect(_painted(tester).strokes, hasLength(2));
-
-    // Whoever hides it lets it fade, and it must not change meanwhile.
-    await _pump(tester, isShown: false);
-    expect(_painted(tester).strokes, hasLength(2));
   });
 
   testWidgets('draws the strokes again only for other corrections', (

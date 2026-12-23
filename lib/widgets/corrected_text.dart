@@ -17,6 +17,9 @@ import 'package:make_it_sound_natural/widgets/correction_marks.dart';
 /// takes only the rewritten text. A text that hardly shares a word with its
 /// source is shown without marks.
 ///
+/// When the text appears, and when it gets other [corrections], the pen strikes
+/// out one word after the other.
+///
 /// The text scrolls when it does not fit.
 class CorrectedText extends StatefulWidget {
   /// Creates the marked text of [corrections].
@@ -24,7 +27,6 @@ class CorrectedText extends StatefulWidget {
     required this.corrections,
     required this.style,
     required this.hue,
-    this.isShown = true,
     this.controller,
     this.padding = EdgeInsets.zero,
     this.note,
@@ -39,10 +41,6 @@ class CorrectedText extends StatefulWidget {
 
   /// Colours of the added words.
   final AppHue hue;
-
-  /// Whether the text can be seen. Whenever it appears, and when it gets other
-  /// [corrections], the pen strikes out one word after the other.
-  final bool isShown;
 
   /// Scrolls the text.
   final ScrollController? controller;
@@ -82,20 +80,19 @@ class _CorrectedTextState extends State<CorrectedText>
   @override
   void didUpdateWidget(CorrectedText old) {
     super.didUpdateWidget(old);
+    if (identical(widget.corrections, old.corrections)) return;
     final before = _text;
-    if (!identical(widget.corrections, old.corrections)) {
-      _text = MarkedText.of(widget.corrections);
-    }
-    if (widget.isShown != old.isShown || _text != before) _draw();
+    _text = MarkedText.of(widget.corrections);
+    if (_text != before) _draw();
   }
 
   /// Draws the strokes one after the other. All of them are there at once when
-  /// nobody can see it, and when macOS asks for less motion.
+  /// macOS asks for less motion.
   void _draw() {
-    if (widget.isShown && !AppMotion.isReduced(context)) {
-      unawaited(_drawing.forward(from: 0));
-    } else {
+    if (AppMotion.isReduced(context)) {
       _drawing.value = 1;
+    } else {
+      unawaited(_drawing.forward(from: 0));
     }
   }
 
