@@ -73,14 +73,9 @@ final class PasteVerificationTests: XCTestCase {
     private let reader = FakeAXReader()
 
     /// Looks for the paste "world" in `field`, which has the focus.
-    private func state(in field: FakeAXNode?, timeout: Float? = nil) -> PasteState {
+    private func state(in field: FakeAXNode?) -> PasteState {
         reader.app.elements[kAXFocusedUIElementAttribute] = field
-        return AccessibilityHelper.pasteState(
-            of: "world",
-            in: 1,
-            reader: reader,
-            timeout: timeout
-        )
+        return AccessibilityHelper.pasteState(of: "world", in: 1, reader: reader)
     }
 
     private func field(_ value: String, caret: Int) -> FakeAXNode {
@@ -116,7 +111,17 @@ final class PasteVerificationTests: XCTestCase {
         _ = state(in: field("hello world", caret: 11))
         XCTAssertEqual(reader.timeouts, [:])
 
-        _ = state(in: field("hello world", caret: 11), timeout: 0.5)
+        _ = AccessibilityHelper.pasteState(
+            of: "world", inAppBehind: 1, reader: reader
+        )
         XCTAssertEqual(reader.timeouts, ["app": 0.5, "field": 0.5])
+    }
+
+    /// ⌘Z would hit the work of the user there. No field of this test can be
+    /// read from outside.
+    func testAFieldThatCannotBeReadDoesNotEndWithOurPaste() {
+        XCTAssertFalse(
+            AccessibilityHelper.focusedTextEndsWith("world", for: .current)
+        )
     }
 }

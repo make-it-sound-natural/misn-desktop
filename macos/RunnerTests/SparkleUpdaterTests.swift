@@ -150,11 +150,11 @@ final class SparkleUpdaterTests: XCTestCase {
 
         check()
         XCTAssertEqual(starts, 2, "Sparkle shows its window then")
-        XCTAssertEqual(outcomes, [.found, .found])
+        XCTAssertEqual(outcomes, [.found, .stopped], "Nobody was asked")
 
         updater.updater(sparkle, didFinishUpdateCycleFor: .updates, error: nil)
         check()
-        XCTAssertEqual(outcomes, [.found, .found], "It is a new check")
+        XCTAssertEqual(outcomes, [.found, .stopped], "It is a new check")
     }
 
     /// Sparkle listens to the user during a check as well. That one answers.

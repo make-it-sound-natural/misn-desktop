@@ -37,16 +37,12 @@ extension AccessibilityHelper {
     /// Looks at our paste while the app is still behind our window. An app that
     /// hangs must not hold up a click of the user for the ~6 s that macOS
     /// allows for every answer.
-    static func pasteState(
+    static func pasteState<Reader: AXElementReading>(
         of text: String,
-        inAppBehind app: NSRunningApplication
+        inAppBehind processID: pid_t,
+        reader: Reader = LiveAXElementReader()
     ) -> PasteState {
-        pasteState(
-            of: text,
-            in: app.processIdentifier,
-            reader: LiveAXElementReader(),
-            timeout: 0.5
-        )
+        pasteState(of: text, in: processID, reader: reader, timeout: 0.5)
     }
 
     /// Asks the app for its focused field and compares what stands before the

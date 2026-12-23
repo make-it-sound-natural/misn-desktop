@@ -10,6 +10,7 @@ enum UpdateCheckOutcome: Equatable {
     case found
 
     /// The user has closed the window of Sparkle before there was an answer.
+    /// Or nobody was asked, because Sparkle still shows what it has found.
     case stopped
 
     /// Sparkle could not find out, for this reason. It is empty when the server
@@ -104,11 +105,11 @@ final class SparkleUpdater: NSObject, SPUUpdaterDelegate {
         finishCheck(.stopped)
         onOutcome = completion
         guard let startCheck = startCheck else { return finishCheck(.stopped) }
-        // Sparkle calls none of the methods below when it only brings the
-        // window with an update to the front.
+        // Sparkle only brings the window with an update to the front then, and
+        // calls none of the methods below.
         let isUpdateShown = hasUpdate && canCheckForUpdates()
         startCheck()
-        if isUpdateShown { finishCheck(.found) }
+        if isUpdateShown { finishCheck(.stopped) }
     }
 
     private func finishCheck(_ outcome: UpdateCheckOutcome) {

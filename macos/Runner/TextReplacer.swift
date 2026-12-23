@@ -51,7 +51,9 @@ class TextReplacer {
         },
         performReplacement: Replacer? = nil,
         lookAtPaste: @escaping PasteLook = {
-            AccessibilityHelper.pasteState(of: $0, inAppBehind: $1)
+            AccessibilityHelper.pasteState(
+                of: $0, inAppBehind: $1.processIdentifier
+            )
         },
         activate: @escaping Activator = {
             $0.activate(options: .activateIgnoringOtherApps)
