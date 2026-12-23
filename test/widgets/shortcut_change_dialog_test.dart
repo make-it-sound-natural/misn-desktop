@@ -225,6 +225,17 @@ void main() {
       expect(capsOf(tester), ['⌘', 'SPACE']);
     });
 
+    testWidgets('shows the sign of a key without a character', (tester) async {
+      await open(tester);
+      await press(tester, [cmd, shift, LogicalKeyboardKey.arrowLeft]);
+      expect(inStage(l10n.shortcutRecorded), findsOneWidget);
+      expect(capsOf(tester), ['⌘', '⇧', '←']);
+
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(answers, ['cmd+shift+arrow left']);
+    });
+
     testWidgets('no key goes further than the recorder', (tester) async {
       await open(tester);
 
