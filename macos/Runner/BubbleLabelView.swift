@@ -39,6 +39,8 @@ extension NSAttributedString {
         else { return }
         // Between the middle of the capitals and that of the small letters.
         let baseline = height / 2 + (font.capHeight + font.xHeight) / 4
+        // Smoothed letters would be bolder than those in the window.
+        NSGraphicsContext.current?.cgContext.setShouldSmoothFonts(false)
         draw(with: NSRect(x: left, y: baseline, width: 0, height: 0))
     }
 }
