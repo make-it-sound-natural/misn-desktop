@@ -51,13 +51,15 @@ final class StyleKeysView: NSView {
     func select(_ tone: StyleTone, animated: Bool) {
         current = tone
         hovered = nil
+        for key in keys { key.isCurrent = key.tone == tone }
         settle(animated: animated)
     }
 
     private func addKey(_ tone: StyleTone) {
-        let key = StyleKeyButton(tone: tone, hue: palette.hue(tone), font: metrics.digitFont)
+        let key = StyleKeyButton(tone: tone, palette: palette, font: metrics.digitFont)
         key.frame = keyFrame(at: Double(tone.digit - 1))
         key.setAccessibilityLabel(names[tone] ?? tone.rawValue)
+        key.isCurrent = tone == current
         key.onPress = { [weak self] in self?.onPick(tone) }
         key.onHover = { [weak self] isOver in self?.hover(tone, isOver) }
         keys.append(key)

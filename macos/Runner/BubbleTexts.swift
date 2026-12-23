@@ -6,22 +6,55 @@ struct BubbleTexts: Equatable {
     var styles: [StyleTone: String] = [:]
     var contextReplaced = "Context replaced"
     var contextAppended = "Context appended"
-    var copied = "Copied to clipboard"
+    /// The other app did not take another style.
+    var copied = "Not replaced, text copied"
+
+    // Only VoiceOver says the others, the bubble has a sign for them.
+    var rewriting = "Rewriting"
+    var copying = "Copying"
+    var done = "Done"
+    var windowChanged = "Window changed"
+    var setup = "Set up a provider"
+    var auth = "Key rejected"
+    var offline = "No connection"
+    var error = "Error"
 
     init() {
         for tone in StyleTone.allCases { styles[tone] = tone.rawValue }
     }
 
-    /// - Parameter values: The arguments of `setBubbleTexts`. What is missing
-    ///   stays English.
+    /// - Parameter values: The arguments of `setBubbleTexts`, by the names
+    ///   above and by the names that the styles are saved with. The styles may
+    ///   also come in a map of their own. What is missing stays English.
     init(_ values: [String: Any]) {
         self.init()
-        let names = values["styles"] as? [String: String] ?? [:]
-        for (key, name) in names {
-            if let tone = StyleTone(rawValue: key) { styles[tone] = name }
+        let names = values["styles"] as? [String: Any] ?? values
+        for tone in StyleTone.allCases {
+            if let name = names[tone.rawValue] as? String { styles[tone] = name }
         }
-        contextReplaced = values["contextReplaced"] as? String ?? contextReplaced
-        contextAppended = values["contextAppended"] as? String ?? contextAppended
-        copied = values["copied"] as? String ?? copied
+        func read(_ key: String, _ path: WritableKeyPath<BubbleTexts, String>) {
+            if let text = values[key] as? String { self[keyPath: path] = text }
+        }
+        read("contextReplaced", \.contextReplaced)
+        read("contextAppended", \.contextAppended)
+        read("copied", \.copied)
+        read("rewriting", \.rewriting)
+        read("copying", \.copying)
+        read("done", \.done)
+        read("windowChanged", \.windowChanged)
+        read("setup", \.setup)
+        read("auth", \.auth)
+        read("offline", \.offline)
+        read("error", \.error)
+    }
+
+    /// The word for a failed run. The window tells the whole reason.
+    func word(for reason: RewriteFailureReason) -> String {
+        switch reason {
+        case .setup: return setup
+        case .auth: return auth
+        case .offline: return offline
+        case .access, .selection, .limit, .other: return error
+        }
     }
 }

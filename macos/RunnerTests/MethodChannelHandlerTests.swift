@@ -18,6 +18,7 @@ final class MethodChannelHandlerTests: XCTestCase {
     override func tearDown() {
         NSApp.appearance = nil
         StatusBubble.shared.textScale = 1
+        StatusBubble.shared.texts = BubbleTexts()
         try? FileManager.default.removeItem(at: directory)
         super.tearDown()
     }
@@ -76,6 +77,13 @@ final class MethodChannelHandlerTests: XCTestCase {
 
         dart.call("setAppearance", ["theme": "system", "textScale": 1.0])
         XCTAssertNil(NSApp.appearance)
+    }
+
+    func testTheBubbleGetsItsWords() {
+        dart.call("setBubbleTexts", ["Formal": "Formell", "offline": "Kein Netz"])
+
+        XCTAssertEqual(bridge.bubbleTexts.styles[.formal], "Formell")
+        XCTAssertEqual(StatusBubble.shared.texts.offline, "Kein Netz")
     }
 
     func testTellsWhetherTheUserWantsLessMotion() {

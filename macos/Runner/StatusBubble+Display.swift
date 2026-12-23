@@ -8,20 +8,22 @@ extension StatusBubble {
         draw(.running, result: palette.ink)
     }
 
-    /// Shows the check mark and, after a moment, the words beside it.
+    /// Shows the check mark and, after a moment, the words beside it. Over our
+    /// own window it stays a check mark, the window has the same words.
     func showSuccess() {
         endOffer()
+        let unfolds = !isOwnWindowInFront()
         switch words {
         case .styles(let offer):
             draw(.success, result: palette.hue(offer.current).line)
-            unfoldStyles(offer)
+            if unfolds { unfoldStyles(offer) }
         case .text(let text, _):
             draw(.success, result: palette.ink)
+            guard unfolds else { return }
             unfold { BubbleLabelView(text, palette: $0, scale: textScale, isMirrored: $1) }
         case .nothing:
             draw(.success, result: palette.ink)
         }
-        if !isCalm { bubbleView.bump() }
     }
 
     /// Shows the flat line of a stopped run.
@@ -35,11 +37,10 @@ extension StatusBubble {
         appLog.log("showError(), message length: \(message.count)")
         appLog.debugOnly("showError() with message: \(message)")
         draw(.error, result: palette.failed)
-        if !isCalm { bubbleView.shake() }
         orderFrontRegardless()
     }
 
-    private func draw(_ pose: MarkPose, result: NSColor) {
+    func draw(_ pose: MarkPose, result: NSColor) {
         let colors = MarkView.Colors(ring: palette.ring, wave: palette.ink, result: result)
         bubbleView.show(pose, colors: colors, animated: !isCalm)
     }

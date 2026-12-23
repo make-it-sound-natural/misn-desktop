@@ -18,6 +18,15 @@ final class BubbleTextsTests: XCTestCase {
         XCTAssertEqual(texts.contextReplaced, "Context replaced")
     }
 
+    /// Dart sends one flat map.
+    func testTheStylesMayStandBesideTheOtherWords() {
+        let texts = BubbleTexts(["Casual": "Locker", "windowChanged": "Fenster"])
+
+        XCTAssertEqual(texts.styles[.casual], "Locker")
+        XCTAssertEqual(texts.styles[.formal], "Formal")
+        XCTAssertEqual(texts.windowChanged, "Fenster")
+    }
+
     func testTheThemeOfTheApp() {
         XCTAssertEqual(MethodChannelHandler.appearance(for: "light")?.name, .aqua)
         XCTAssertEqual(MethodChannelHandler.appearance(for: "dark")?.name, .darkAqua)

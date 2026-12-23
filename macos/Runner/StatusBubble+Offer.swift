@@ -30,11 +30,15 @@ extension StatusBubble {
         guard shownOffer != nil else { return }
         shownOffer?.current = tone
         styleKeys?.select(tone, animated: !isCalm)
-        let result = palette.hue(tone).line
-        let colors = MarkView.Colors(ring: palette.ring, wave: palette.ink, result: result)
-        bubbleView.show(.success, colors: colors, animated: !isCalm)
-        if !isCalm { bubbleView.bump() }
+        draw(.success, result: palette.hue(tone).line)
+        if let name = texts.styles[tone] { speak(name) }
         if !isHeld { scheduleDismiss() }
+    }
+
+    /// Our window shows the same styles, so the bubble would only be in the way.
+    /// An error stays: the window comes to the front because of it.
+    @objc func ownAppCameToFront() {
+        if currentState == .success, dismissTimer != nil { hide() }
     }
 
     // MARK: - The pointer and the keyboard

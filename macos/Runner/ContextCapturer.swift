@@ -32,6 +32,7 @@ class ContextCapturer {
         DispatchQueue.main.async {
             let cursorPosition = NSEvent.mouseLocation
             StatusBubble.shared.show(at: cursorPosition, state: .processing)
+            StatusBubble.shared.isCopying = true
         }
     }
 
