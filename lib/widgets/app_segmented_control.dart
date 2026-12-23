@@ -189,17 +189,19 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>>
                     child: AppTap(
                       key: segment.key,
                       focusNode: _focusNodes[i],
-                      radius: 22,
+                      radius: _corner,
                       isTraversable: i == (chosen < 0 ? 0 : chosen),
                       // Many settings turn their control off while they are
                       // being saved. It keeps the focus then, or the next key
                       // would reach nothing.
                       onTap: isEnabled || _hasFocus ? () => _choose(i) : null,
-                      builder: (context, _) => _SegmentWord(
+                      builder: (context, state) => _SegmentWord(
                         segment.label,
                         look: look,
                         isChosen: i == chosen,
                         isOff: !isEnabled,
+                        isHovered: state.isHovered,
+                        isPressed: state.isPressed,
                       ),
                     ),
                   ),
@@ -211,6 +213,9 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>>
     );
   }
 }
+
+/// Radius of one choice.
+const double _corner = 22;
 
 /// Colours and sizes for the place where the control stands.
 @immutable
@@ -262,12 +267,16 @@ class _SegmentWord extends StatelessWidget {
     required this.look,
     required this.isChosen,
     required this.isOff,
+    required this.isHovered,
+    required this.isPressed,
   });
 
   final String label;
   final _SegmentLook look;
   final bool isChosen;
   final bool isOff;
+  final bool isHovered;
+  final bool isPressed;
 
   static const Duration _change = Duration(milliseconds: 100);
 
@@ -275,8 +284,21 @@ class _SegmentWord extends StatelessWidget {
   Widget build(BuildContext context) {
     // The fill leaves a word sooner than it reaches the next one.
     final wait = Duration(milliseconds: isChosen ? 70 : 50);
-    return ConstrainedBox(
+    final film = isChosen || isOff
+        ? null
+        : isPressed
+        ? 0.16
+        : isHovered
+        ? 0.09
+        : null;
+    return AnimatedContainer(
+      duration: AppMotion.of(context, AppMotion.fast),
+      curve: Curves.ease,
       constraints: BoxConstraints(minHeight: look.minHeight),
+      decoration: BoxDecoration(
+        color: film == null ? null : look.chosenFill.withValues(alpha: film),
+        borderRadius: BorderRadius.circular(_corner),
+      ),
       child: Padding(
         padding: look.padding,
         child: Center(

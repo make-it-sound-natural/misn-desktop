@@ -331,6 +331,40 @@ void main() {
     });
   });
 
+  testWidgets('answers the pointer without a move', (tester) async {
+    Color? filmOn(String level) =>
+        (tester
+                    .widget<AnimatedContainer>(
+                      find.ancestor(
+                        of: find.text(level),
+                        matching: find.byType(AnimatedContainer),
+                      ),
+                    )
+                    .decoration!
+                as BoxDecoration)
+            .color;
+    await pumpControl(tester, const _Setting(saves: true));
+    final solid = AppHueScope.of(tester.element(find.text('High'))).solid;
+    final before = _place(tester, 'High');
+    expect(filmOn('High'), isNull);
+
+    final mouse = await addMouse(tester);
+    await mouse.moveTo(tester.getCenter(find.text('High')));
+    await tester.pumpAndSettle();
+    expect(filmOn('High'), solid.withValues(alpha: 0.09));
+    expect(_place(tester, 'High'), before);
+
+    await mouse.down(tester.getCenter(find.text('High')));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(filmOn('High'), solid.withValues(alpha: 0.16));
+
+    await mouse.up();
+    await tester.pump();
+    expect(filmOn('High'), isNull, reason: 'it is chosen, and off');
+    await tester.pumpAndSettle();
+    expect(filmOn('High'), isNull, reason: 'it is chosen');
+  });
+
   testWidgets('tells a screen reader what is chosen', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpControl(tester, const _Setting(levels: ['Low', 'High']));
