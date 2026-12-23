@@ -58,7 +58,7 @@ void main() {
 
     await tester.tap(_checkButton);
     await tester.pump();
-    expect(find.text('Checking...'), findsOneWidget);
+    expect(find.text('Checking…'), findsOneWidget);
     expect(find.text('Last checked: 3 days ago'), findsOneWidget);
     expect(pose(tester), AppMarkPose.running);
     expect(tester.widget<FilledButton>(_checkButton).onPressed, isNull);
@@ -189,7 +189,7 @@ void main() {
     await tester.tap(_checkButton);
 
     await tester.pump(const Duration(seconds: 69));
-    expect(find.text('Checking...'), findsOneWidget);
+    expect(find.text('Checking…'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Check for Updates'), findsOneWidget);
     expect(tester.widget<FilledButton>(_checkButton).onPressed, isNotNull);
@@ -339,7 +339,7 @@ void main() {
 
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('Checking...'), findsOneWidget);
+      expect(find.text('Checking…'), findsOneWidget);
       expect(page.hasFocus(_checkButton), isTrue);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.space);

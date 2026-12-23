@@ -330,7 +330,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '');
     await tester.pump();
     expect(direction(), TextDirection.ltr);
-    expect(find.text('Enter your custom prompt...'), findsOneWidget);
+    expect(find.text('Enter your custom prompt…'), findsOneWidget);
   });
 
   testWidgets('screen readers know the text by its name', (tester) async {

@@ -10,7 +10,7 @@ void main() {
     final l10n = lookupAppLocalizations(const Locale('ru'));
 
     expect(l10n.shortcutConflictName('Correction Shortcut'), 'Исправление');
-    expect(l10n.shortcutConflictName('Copy'), 'Копировать');
+    expect(l10n.shortcutConflictName('Copy'), 'Скопировать');
     expect(l10n.shortcutConflictName('Close Window'), 'Закрыть окно');
   });
 

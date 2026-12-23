@@ -4,7 +4,7 @@
   "@contextCleared": {
     "description": "Message when context is cleared"
   },
-  "windowChanged": "Window changed - select variant manually",
+  "windowChanged": "Window changed — select variant manually",
   "@windowChanged": {
     "description": "Warning when active window changes"
   },
@@ -122,7 +122,7 @@
       }
     }
   },
-  "apiKeySaved": "API Key saved",
+  "apiKeySaved": "API key saved",
   "@apiKeySaved": {
     "description": "Confirmation message"
   },
@@ -306,7 +306,7 @@
   "@newShortcut": {
     "description": "Label for new shortcut"
   },
-  "pressKeyCombination": "Press a key combination...",
+  "pressKeyCombination": "Press a key combination…",
   "@pressKeyCombination": {
     "description": "Placeholder for recording area"
   },
@@ -379,7 +379,7 @@
   "@shortcutInvalid": {
     "description": "Generic invalid shortcut message"
   },
-  "validatingShortcut": "Validating...",
+  "validatingShortcut": "Validating…",
   "@validatingShortcut": {
     "description": "Loading state message"
   },
@@ -451,7 +451,7 @@
   "@resetToDefault": {
     "description": "Button to reset prompt to default"
   },
-  "enterPromptHint": "Enter your custom prompt...",
+  "enterPromptHint": "Enter your custom prompt…",
   "@enterPromptHint": {
     "description": "Placeholder for prompt text field"
   },
@@ -523,7 +523,7 @@
   "@checkForUpdates": {
     "description": "Button text to check for updates"
   },
-  "checkingUpdates": "Checking...",
+  "checkingUpdates": "Checking…",
   "@checkingUpdates": {
     "description": "Status while checking for updates"
   },
@@ -804,7 +804,7 @@
   "@findTarget": {
     "description": "Button that opens the list of target languages with a search field"
   },
-  "searchTargetProfiles": "Search languages and dialects...",
+  "searchTargetProfiles": "Search languages and dialects…",
   "@searchTargetProfiles": {
     "description": "Search field hint in target profile picker"
   },
@@ -1345,7 +1345,7 @@
   "@permissionsSectionDescription": {
     "description": "Description under the settings section header"
   },
-  "advancedSectionDescription": "Custom prompt override.",
+  "advancedSectionDescription": "Custom prompt and diagnostic logs.",
   "@advancedSectionDescription": {
     "description": "Description under the settings section header"
   },
