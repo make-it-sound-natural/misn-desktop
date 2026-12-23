@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
-import 'package:intl/intl.dart' show Bidi;
+import 'package:make_it_sound_natural/utils/reading_direction.dart';
 import 'package:make_it_sound_natural/utils/text_corrections.dart';
 
 /// How a piece of a [MarkedText] came there.
@@ -52,11 +52,8 @@ class MarkedText {
   /// All of the text, in order.
   final List<MarkedPiece> pieces;
 
-  /// The direction in which most of the rewritten text is read, whatever the
-  /// language of the app is.
-  late final TextDirection direction = Bidi.detectRtlDirectionality(rewritten())
-      ? TextDirection.rtl
-      : TextDirection.ltr;
+  /// The direction in which the rewritten text is read.
+  late final TextDirection direction = readingDirectionOf(rewritten());
 
   /// The rewritten text, or what of it stands in a [part] of this text.
   String rewritten([TextRange? part]) {

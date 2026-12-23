@@ -99,13 +99,12 @@ void main() {
     expect(_edgesOf('我想去，明天', '我想去玩，明天'), [' ', edge]);
   });
 
-  test('is read in the direction of most of its words', () {
-    TextDirection directionOf(String text) =>
-        MarkedText.of(TextCorrections.between(text, text)).direction;
+  test('is read in the direction of the rewritten text', () {
+    TextDirection directionOf(String source, String rewrite) =>
+        MarkedText.of(TextCorrections.between(source, rewrite)).direction;
 
-    expect(directionOf('Hi, مرحبًا, how are you?'), TextDirection.ltr);
-    expect(directionOf('GitHub: مرحبًا يا فريق'), TextDirection.rtl);
-    expect(directionOf('12.'), TextDirection.ltr);
+    expect(directionOf('Hi team', 'مرحبًا يا فريق'), TextDirection.rtl);
+    expect(directionOf('مرحبًا يا فريق', 'Hi team'), TextDirection.ltr);
   });
 
   test('is equal to a text with the same pieces', () {
