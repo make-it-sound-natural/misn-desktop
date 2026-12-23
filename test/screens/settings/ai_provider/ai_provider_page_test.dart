@@ -81,7 +81,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AppNote), findsNothing);
-      expect(find.text('API Key saved'), findsOneWidget);
+      expect(find.text('API key saved'), findsOneWidget);
     });
 
     testWidgets('says that all models are hidden', (tester) async {
@@ -205,7 +205,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(asked, ['Bearer new-key']);
-      expect(find.text('API Key saved'), findsNothing);
+      expect(find.text('API key saved'), findsNothing);
       expect(
         await saved('model_catalog_v1_$openAi'),
         contains('gpt-6.2-sol'),

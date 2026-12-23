@@ -159,14 +159,20 @@ class _ProviderHeader extends StatelessWidget {
                 key: Key('apiProvider-editProvider-${provider.id}'),
                 tooltip: l10n.editProvider,
                 onPressed: () => unawaited(actions.editProvider(provider)),
-                icon: const AppIcon(AppIcons.pen),
+                icon: AppIcon(
+                  AppIcons.pen,
+                  semanticLabel: '${l10n.editProvider}, ${provider.name}',
+                ),
               ),
               IconButton(
                 key: Key('apiProvider-deleteProvider-${provider.id}'),
                 style: AppHueScope.buttonsOf(context).riskyRound,
                 tooltip: l10n.deleteProvider,
                 onPressed: () => unawaited(actions.deleteProvider(provider)),
-                icon: const AppIcon(AppIcons.trash),
+                icon: AppIcon(
+                  AppIcons.trash,
+                  semanticLabel: '${l10n.deleteProvider}, ${provider.name}',
+                ),
               ),
             ],
             AppHueScope(

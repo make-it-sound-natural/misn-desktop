@@ -55,13 +55,16 @@ class _ProviderDialogState extends State<_ProviderDialog> {
       key: _key.value,
     );
     final l10n = AppLocalizations.of(context)!;
-    // The service stops at the first problem. The user sees both at once.
-    _name.problem = values.name.isEmpty ? l10n.providerNameRequired : null;
-    _url.problem = values.baseUrl.isEmpty
-        ? l10n.providerUrlRequired
-        : _isAddress(values.baseUrl)
+    String? wordsFor(CatalogValidationReason? problem) => problem == null
         ? null
-        : l10n.providerUrlInvalid;
+        : l10n.catalogProblemText(problem, fallback: problem.name);
+    // The service stops at the first problem. The user sees both at once.
+    _name.problem = wordsFor(
+      ProviderCatalogService.problemWithName(values.name),
+    );
+    _url.problem = wordsFor(
+      ProviderCatalogService.problemWithUrl(values.baseUrl),
+    );
     if (_name.problem != null || _url.problem != null) return null;
     try {
       await widget.save(values);
@@ -77,15 +80,6 @@ class _ProviderDialogState extends State<_ProviderDialog> {
       _key.problem = l10n.keychainUnavailable;
     }
     return null;
-  }
-
-  static bool _isAddress(String text) {
-    final address = Uri.tryParse(text);
-    return address != null &&
-        address.isScheme('https') &&
-        address.host.isNotEmpty &&
-        !address.hasQuery &&
-        !address.hasFragment;
   }
 
   @override

@@ -123,6 +123,40 @@ void main() {
       expect(customProviders.single.id, 'ok');
     });
 
+    test('takes a name in any script', () async {
+      final service = ProviderCatalogService();
+      Future<String> idOf(String name) async {
+        final provider = await service.addCustomProvider(
+          displayName: name,
+          baseUrl: 'https://a.test',
+        );
+        expect(provider.displayName, name);
+        return provider.id;
+      }
+
+      expect(await idOf('Мой сервер'), 'provider');
+      expect(await idOf('我的服务器'), 'provider-2');
+      expect(await idOf('Сервер 2'), '2');
+    });
+
+    test('does not change a name to one without letters or numbers', () async {
+      final service = ProviderCatalogService();
+      final provider = await service.addCustomProvider(
+        displayName: 'Team',
+        baseUrl: 'https://a.test',
+      );
+
+      await expectLater(
+        service.editCustomProvider(
+          id: provider.id,
+          displayName: '!!!',
+          baseUrl: 'https://a.test',
+        ),
+        throwsA(isA<ProviderCatalogValidationException>()),
+      );
+      expect((await service.customProviders()).single.displayName, 'Team');
+    });
+
     test('rejects provider names without letters or numbers', () async {
       final service = ProviderCatalogService();
 

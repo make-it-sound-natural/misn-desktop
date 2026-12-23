@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
-import 'package:make_it_sound_natural/constants/shortcut_status.dart';
 import 'package:make_it_sound_natural/models/llm_model_entry.dart';
 import 'package:make_it_sound_natural/models/llm_provider_entry.dart';
 import 'package:make_it_sound_natural/screens/settings/ai_provider/provider_listing.dart';
@@ -32,12 +31,9 @@ class AiProviderSettings extends ChangeNotifier {
     : _discovery = discovery,
       _onReload = onReload {
     _discovery?.addListener(_reload);
-    _rewrites = [
-      _shortcuts.failureStream.listen((_) => _reload()),
-      _shortcuts.errorStream.listen((_) => _reload()),
-      _shortcuts.statusStream
-          .where((status) => status == ShortcutStatus.success)
-          .listen((_) => _reload()),
+    _news = [
+      SettingsService.authFailureChanges.listen((_) => _reload()),
+      _speeds.statsUpdatedStream.listen((_) => _reload()),
     ];
   }
 
@@ -50,8 +46,9 @@ class AiProviderSettings extends ChangeNotifier {
   final _speeds = SpeedTrackingService();
   final _providerCatalog = ProviderCatalogService();
 
-  /// A rewrite that ends can prove that a key is wrong, or that it works.
-  late final List<StreamSubscription<void>> _rewrites;
+  /// A rewrite that ends proves that a key works or that it is wrong, and
+  /// changes how long its model takes on average.
+  late final List<StreamSubscription<void>> _news;
 
   Future<void> _lastChange = Future.value();
   bool _isDisposed = false;
@@ -382,7 +379,7 @@ class AiProviderSettings extends ChangeNotifier {
   void dispose() {
     _isDisposed = true;
     _discovery?.removeListener(_reload);
-    for (final subscription in _rewrites) {
+    for (final subscription in _news) {
       unawaited(subscription.cancel());
     }
     super.dispose();

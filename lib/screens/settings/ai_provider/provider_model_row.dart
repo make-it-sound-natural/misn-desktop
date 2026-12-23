@@ -55,6 +55,7 @@ class ProviderModelRow extends StatelessWidget {
     final facts = _factsIn(l10n);
     final dim = AppTextStyles.dimOf(context);
     final id = '${model.provider}-${model.slug}';
+    final visibility = model.isHidden ? l10n.showModel : l10n.hideModel;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 40),
       child: Row(
@@ -103,22 +104,29 @@ class ProviderModelRow extends StatelessWidget {
                     key: Key('apiProvider-editModel-$id'),
                     tooltip: l10n.editModel,
                     onPressed: onEdit,
-                    icon: const AppIcon(AppIcons.pen),
+                    icon: AppIcon(
+                      AppIcons.pen,
+                      semanticLabel: '${l10n.editModel}, ${model.slug}',
+                    ),
                   ),
                   IconButton(
                     key: Key('apiProvider-deleteModel-$id'),
                     style: AppHueScope.buttonsOf(context).riskyRound,
                     tooltip: l10n.deleteModel,
                     onPressed: onDelete,
-                    icon: const AppIcon(AppIcons.trash),
+                    icon: AppIcon(
+                      AppIcons.trash,
+                      semanticLabel: '${l10n.deleteModel}, ${model.slug}',
+                    ),
                   ),
                 ],
                 IconButton(
                   key: Key('apiProvider-visibility-$id'),
-                  tooltip: model.isHidden ? l10n.showModel : l10n.hideModel,
+                  tooltip: visibility,
                   onPressed: onToggle,
                   icon: AppIcon(
                     model.isHidden ? AppIcons.eyeOff : AppIcons.eye,
+                    semanticLabel: '$visibility, ${model.slug}',
                   ),
                 ),
               ],

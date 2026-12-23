@@ -122,6 +122,24 @@ void main() {
       expect(results.single?.baseUrl, 'https://localhost');
     });
 
+    testWidgets('needs a name with a letter or a digit of any script', (
+      tester,
+    ) async {
+      final results = await open(tester);
+      await fill(tester, name: '?!', url: 'https://llm.example.com');
+
+      await save(tester);
+      expect(
+        errorLine('Provider name must contain letters or numbers.'),
+        findsOneWidget,
+      );
+      expect(saves, isEmpty);
+
+      await fill(tester, name: 'Мой сервер');
+      await save(tester);
+      expect(results.single?.name, 'Мой сервер');
+    });
+
     testWidgets('needs an address that one can append a path to', (
       tester,
     ) async {
@@ -186,7 +204,7 @@ void main() {
             'In the words of the service',
           ),
         );
-        await fill(tester, name: '!', url: 'https://llm.example.com');
+        await fill(tester, name: 'Team', url: 'https://llm.example.com');
 
         await save(tester);
 
@@ -194,7 +212,7 @@ void main() {
         expect(boxOf(tester, field).error, message);
         expect(errorLine(message), findsOneWidget);
         expect(isTypingIn(tester, field), isTrue);
-        expect(textIn(tester, 'providerNameField'), '!');
+        expect(textIn(tester, 'providerNameField'), 'Team');
       });
     }
 
