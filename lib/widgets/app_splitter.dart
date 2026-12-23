@@ -197,16 +197,16 @@ class _Grip extends StatelessWidget {
     final palette = AppPalette.of(context);
     return SizedBox(
       width: AppSplitter.width,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          shape: AppRingShape(
-            radius: 6,
-            side: hasRing
-                ? BorderSide(color: palette.ink, width: AppRingShape.width)
-                : BorderSide.none,
+      child: Center(
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            shape: AppRingShape(
+              radius: 2,
+              side: hasRing
+                  ? BorderSide(color: palette.ink, width: AppRingShape.width)
+                  : BorderSide.none,
+            ),
           ),
-        ),
-        child: Center(
           child: TweenAnimationBuilder<double>(
             tween: Tween(end: isActive ? 1 : 0),
             duration: AppMotion.of(context, AppMotion.fast),

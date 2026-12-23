@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/theme/app_button_styles.dart';
+import 'package:make_it_sound_natural/utils/input_modality.dart';
 import 'package:make_it_sound_natural/widgets/app_splitter.dart';
 
 import 'control_harness.dart';
@@ -125,6 +127,33 @@ void main() {
       await tester.pump();
     }
     expect(_share(tester), 0.72);
+  });
+
+  testWidgets('its focus ring lies around the short line, not around the room '
+      'that the pointer has', (tester) async {
+    InputModality.ensureListening();
+    await pumpControl(tester, const _Fields());
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+
+    final ring = find.descendant(
+      of: find.byType(AppSplitter),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox &&
+            widget.decoration is ShapeDecoration &&
+            ((widget.decoration as ShapeDecoration).shape as AppRingShape)
+                    .side
+                    .width ==
+                AppRingShape.width,
+      ),
+    );
+    final handle = tester.getRect(find.byType(AppSplitter));
+    expect(handle.size, const Size(AppSplitter.width, 300));
+    expect(
+      tester.getRect(ring),
+      Rect.fromCenter(center: handle.center, width: 4, height: 32),
+    );
   });
 
   testWidgets('is mirrored in a right-to-left language', (tester) async {
