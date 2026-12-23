@@ -378,11 +378,6 @@ class SettingsService {
     _authFailureChanges.add(null);
   }
 
-  /// Clears recorded auth-failure metadata for the active provider.
-  Future<void> clearAuthFailureForActiveProvider() async {
-    await clearProviderAuthFailure(await getProvider());
-  }
-
   /// Gets the custom prompt template.
   Future<String> getCustomPrompt() async {
     final prefs = await SharedPreferences.getInstance();

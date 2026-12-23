@@ -305,6 +305,20 @@ void main() {
       expect(controller.state.variants.first.text, 'old balanced');
     });
 
+    test('goes on when another shortcut fails', () async {
+      await report(MethodChannelMethods.onTextCaptured, 'chat');
+      await report(MethodChannelMethods.onRewriteFailed, {
+        'reason': 'selection',
+        'message': 'Nothing is selected',
+      });
+
+      expect(controller.state.isProcessing, isTrue);
+      expect(news.last, isA<RunFailed>());
+
+      await report(MethodChannelMethods.onRewriteStopped);
+      expect(controller.state.isProcessing, isFalse);
+    });
+
     test('says that the model did not see a screenshot', () async {
       await runShortcut(word: 'chat');
       await report(MethodChannelMethods.onScreenshotSkipped, 'permission');
@@ -323,6 +337,62 @@ void main() {
       expect(controller.state.isProcessing, isFalse);
       expect(news.last, isA<RunCancelled>());
       expect(calls, contains('cancelRewrite'));
+    });
+  });
+
+  group('A provider that is changed during a run', () {
+    setUp(() async {
+      await SettingsService().setProvider('openai');
+      await SettingsService().recordProviderAuthFailure(
+        provider: 'openai',
+        message: 'Wrong key',
+      );
+      await SettingsService().setProvider('openrouter');
+      await settings.refresh();
+      source.text = 'one';
+    });
+
+    Future<String?> failureOf(String provider) async =>
+        (await SettingsService().getProviderAuthFailure(provider))?.message;
+
+    test('does not get the good answer of the other one', () async {
+      generate = (text) async {
+        await SettingsService().setProvider('openai');
+        return marked(text);
+      };
+      await controller.toggle();
+
+      expect(controller.state.hasVariants, isTrue);
+      expect(await failureOf('openai'), 'Wrong key');
+    });
+
+    test('does not get the good answer to a shortcut either', () async {
+      await report(MethodChannelMethods.onTextCaptured, 'one');
+      await SettingsService().setProvider('openai');
+      await report(MethodChannelMethods.onVariantsGenerated, marked('one'));
+      await report(MethodChannelMethods.onSuccess);
+
+      expect(await failureOf('openai'), 'Wrong key');
+    });
+
+    test('leaves the refused key to the one that was asked', () async {
+      generate = (_) async {
+        await SettingsService().setProvider('openai');
+        throw PlatformException(
+          code: 'API_ERROR',
+          details: {
+            'reason': 'auth',
+            'provider': 'openrouter',
+            'message': 'User not found',
+          },
+        );
+      };
+      await controller.toggle();
+
+      expect(controller.state.phase, HomeFlowPhase.error);
+      expect(controller.state.errorProviderName, 'OpenRouter');
+      expect(controller.state.errorMessage, 'User not found');
+      expect(news.whereType<RunFailed>(), isEmpty);
     });
   });
 
@@ -384,6 +454,59 @@ void main() {
       expect(controller.state.appliedIndex, 1);
       expect(controller.state.selectedIndex, 1);
       expect(news.whereType<VariantApplied>(), hasLength(1));
+    });
+
+    test('a second click on the same card changes nothing', () async {
+      final replaced = Completer<bool>();
+      replace = () => replaced.future;
+      calls.clear();
+      final done = controller.apply(1);
+      await controller.apply(1);
+      replaced.complete(true);
+      await done;
+
+      expect(calls, [MethodChannelMethods.replaceTextInOriginalApp]);
+      expect(controller.state.appliedIndex, 1);
+      final told = news.whereType<VariantApplied>().single;
+      expect(told.isReplaced, isTrue);
+    });
+
+    test('goes on with the card that was chosen last meanwhile', () async {
+      final texts = <String>[];
+      final replaced = Completer<bool>();
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method != MethodChannelMethods.replaceTextInOriginalApp) {
+          return null;
+        }
+        texts.add(call.arguments as String);
+        return texts.length > 1 || await replaced.future;
+      });
+      final done = controller.apply(0);
+      await controller.apply(1);
+      await controller.apply(3);
+      expect(texts, ['chat balanced']);
+      replaced.complete(true);
+      await done;
+
+      expect(texts, ['chat balanced', 'chat concise']);
+      expect(controller.state.appliedIndex, 3);
+      final told = news.whereType<VariantApplied>().single;
+      expect(told.variant.text, 'chat concise');
+    });
+
+    test('drops a card that waits when newer results come', () async {
+      final replaced = Completer<bool>();
+      replace = () => replaced.future;
+      final done = controller.apply(0);
+      await controller.apply(1);
+      await runShortcut(word: 'next');
+      calls.clear();
+      replaced.complete(true);
+      await done;
+
+      expect(calls, isEmpty);
+      expect(controller.state.appliedIndex, isNull);
+      expect(news.whereType<VariantApplied>(), isEmpty);
     });
 
     test('copying changes nothing else', () async {

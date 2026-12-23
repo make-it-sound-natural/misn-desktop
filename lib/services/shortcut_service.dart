@@ -69,6 +69,10 @@ class ShortcutService {
 
   String? _lastCapturedText;
 
+  /// The provider that the last run of the shortcut has asked. The user may
+  /// choose another one before it answers.
+  Future<String>? _askedProvider;
+
   /// The last captured text, cached for UI restoration.
   String? get lastCapturedText => _lastCapturedText;
 
@@ -327,6 +331,8 @@ class ShortcutService {
   /// its code is [MethodChannelMethods.cancelledCode] when the rewrite was
   /// stopped or a newer one has taken its place.
   Future<String> generateVariants(String text) async {
+    // Nobody waits for it when the rewrite fails.
+    final provider = SettingsService().getProvider()..ignore();
     try {
       final result = await _channel.invokeMethod<String>(
         MethodChannelMethods.generateVariants,
@@ -341,8 +347,9 @@ class ShortcutService {
           message: 'Request failed. Try again.',
         );
       }
-      // Only a real response proves the stored credentials still work.
-      await SettingsService().clearAuthFailureForActiveProvider();
+      // Only a real response proves that the stored credentials still work,
+      // and only those of the provider that was asked.
+      await SettingsService().clearProviderAuthFailure(await provider);
       return result;
     } on PlatformException catch (e) {
       if (e.code == MethodChannelMethods.cancelledCode) rethrow;
@@ -383,7 +390,7 @@ class ShortcutService {
     final failure = RewriteFailure(
       reason: RewriteFailureReason.fromName(values['reason']),
       message: values['message'] as String? ?? message,
-      providerName: entry?.displayName,
+      providerName: entry?.displayName ?? provider,
     );
     if (failure.reason == RewriteFailureReason.auth && provider != null) {
       await SettingsService().recordProviderAuthFailure(
@@ -392,6 +399,12 @@ class ShortcutService {
       );
     }
     return failure;
+  }
+
+  /// The answer to a shortcut proves that the stored credentials still work.
+  Future<void> _clearFailureOfAskedProvider() async {
+    final provider = _askedProvider ?? SettingsService().getProvider();
+    await SettingsService().clearProviderAuthFailure(await provider);
   }
 
   /// Calls native. When that fails, the result is null and the log says why.
@@ -873,6 +886,7 @@ class ShortcutService {
         }
       case MethodChannelMethods.onTextCaptured:
         if (call.arguments is String) {
+          _askedProvider = SettingsService().getProvider()..ignore();
           _lastCapturedText = call.arguments as String;
           _textCapturedController.add(_lastCapturedText!);
         }
@@ -880,6 +894,7 @@ class ShortcutService {
         if (call.arguments is String) {
           _lastVariants = call.arguments as String;
           _variantsGeneratedController.add(_lastVariants!);
+          await _clearFailureOfAskedProvider();
         }
       case MethodChannelMethods.onRewriteStopped:
         _rewriteCancelledController.add(null);
@@ -894,7 +909,7 @@ class ShortcutService {
           ScreenshotSkipReason.fromName(call.arguments),
         );
       case MethodChannelMethods.onSuccess:
-        await SettingsService().clearAuthFailureForActiveProvider();
+        await _clearFailureOfAskedProvider();
         _statusController.add(ShortcutStatus.success);
       case MethodChannelMethods.onError:
         if (call.arguments is String) {

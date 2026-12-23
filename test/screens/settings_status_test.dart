@@ -100,7 +100,7 @@ void main() {
       message: 'No auth',
     );
     await pumpEventQueue();
-    await SettingsService().clearAuthFailureForActiveProvider();
+    await SettingsService().clearProviderAuthFailure('openrouter');
     await pumpEventQueue();
 
     expect(problems, [AiProviderProblem.keyRejected, null]);

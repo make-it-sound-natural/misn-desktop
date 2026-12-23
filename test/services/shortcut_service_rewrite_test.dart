@@ -95,6 +95,25 @@ void main() {
     });
   });
 
+  test('an answer proves the key of the provider that was asked', () async {
+    final settings = SettingsService();
+    for (final provider in ['openai', 'openrouter']) {
+      await settings.recordProviderAuthFailure(
+        provider: provider,
+        message: 'Wrong key',
+      );
+    }
+    await settings.setProvider('openrouter');
+    await native.send(MethodChannelMethods.onTextCaptured, 'one');
+    await settings.setProvider('openai');
+    // It cannot be pasted when the user has gone to another window.
+    await native.send(MethodChannelMethods.onVariantsGenerated, 'One');
+    await pumpEventQueue();
+
+    expect(await settings.getProviderAuthFailure('openrouter'), isNull);
+    expect(await settings.getProviderAuthFailure('openai'), isNotNull);
+  });
+
   test('a run that is over without a text is told to the window', () async {
     var count = 0;
     final subscription = service.rewriteCancelledStream.listen((_) => count++);

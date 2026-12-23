@@ -14,6 +14,9 @@ import 'package:make_it_sound_natural/services/openai_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
 
+/// One of the variants of a run.
+typedef _Choice = ({List<CorrectionVariant> variants, int index});
+
 /// Runs the rewrites of the main screen and knows what has become of them.
 ///
 /// One rewrite goes on at a time. The user starts it here or, in another app,
@@ -56,6 +59,11 @@ class RewriteController extends ChangeNotifier {
 
   /// Counts what was put into the other app, for the same reason.
   int _paste = 0;
+
+  /// The variant that belongs into the other app. One goes there at a time,
+  /// because each takes the place of the one before.
+  _Choice? _wanted;
+  bool _isApplying = false;
 
   /// The text that the shortcut has taken last.
   String _capturedText = '';
@@ -157,7 +165,16 @@ class RewriteController extends ChangeNotifier {
       if (run == _run) _show(_state.stopProcessing());
     } on RewriteException catch (error) {
       _log.warning('Rewrite failed: ${error.failure.reason.name}', error);
-      final rejected = await _settings.authFailureSince(startedAt);
+      final rejected = switch (error.failure) {
+        // The user may have turned to another provider meanwhile.
+        RewriteFailure(
+          reason: RewriteFailureReason.auth,
+          :final providerName?,
+          :final message,
+        ) =>
+          (providerName: providerName, message: message),
+        _ => await _settings.authFailureSince(startedAt),
+      };
       if (run != _run) return;
       if (rejected == null) {
         _show(_state.stopProcessing());
@@ -242,8 +259,9 @@ class RewriteController extends ChangeNotifier {
     }
   }
 
+  /// Tells why a shortcut has failed. If that was a rewrite, its end has been
+  /// reported before. Another one may still go on.
   void _handleFailure(RewriteFailure failure) {
-    _stopRunOfShortcut();
     _tell(
       failure.reason == RewriteFailureReason.setup
           ? const SetupNeeded()
@@ -263,9 +281,7 @@ class RewriteController extends ChangeNotifier {
     _tell(RunFailed(failure));
   }
 
-  void _handleCancelled() => _stopRunOfShortcut();
-
-  void _stopRunOfShortcut() {
+  void _handleCancelled() {
     if (_state.run?.starter != RewriteStarter.shortcut) return;
     _run++;
     _show(_state.stopProcessing());
@@ -314,16 +330,40 @@ class RewriteController extends ChangeNotifier {
   /// wait.
   Future<void> apply(int index) async {
     if (_state.isProcessing || index >= _state.variants.length) return;
-    final variants = _state.variants;
-    final variant = variants[index];
-    final paste = ++_paste;
     _flash(index);
     _show(_state.chooseVariant(index));
+    _wanted = (variants: _state.variants, index: index);
+    if (_isApplying) return;
+    _isApplying = true;
+    try {
+      for (var choice = _wanted; choice != null; choice = _wanted) {
+        if (!_canApply(choice)) break;
+        await _applyNow(choice);
+      }
+    } finally {
+      _isApplying = false;
+      _wanted = null;
+    }
+  }
 
+  /// New results, and a run that goes on, leave nothing of an older choice.
+  bool _canApply(_Choice choice) =>
+      !_isDisposed &&
+      !_state.isProcessing &&
+      identical(choice.variants, _state.variants);
+
+  Future<void> _applyNow(_Choice choice) async {
+    final (:variants, :index) = choice;
+    final variant = variants[index];
+    final paste = ++_paste;
     unawaited(Clipboard.setData(ClipboardData(text: variant.text)));
     final isReplaced = await _shortcutService.replaceTextInOriginalApp(
       variant.text,
     );
+    // The user has chosen another one meanwhile. A second click on the same
+    // one changes nothing.
+    if (_wanted != choice) return;
+    _wanted = null;
     // Newer results, or something else that was pasted meanwhile, know better
     // what stands in the other app.
     if (_isDisposed || paste != _paste) return;
