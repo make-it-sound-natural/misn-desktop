@@ -259,6 +259,47 @@ void main() {
     expect(find.text('body'), findsOneWidget);
   });
 
+  testWidgets(
+    'a dialog can need an answer for a while and the focus stays',
+    (tester) async {
+      final name = TextEditingController();
+      addTearDown(name.dispose);
+      final isBusy = ValueNotifier(false);
+      addTearDown(isBusy.dispose);
+      await openShell(
+        tester,
+        ValueListenableBuilder(
+          valueListenable: isBusy,
+          builder: (_, isBusy, _) => AppDialogShell(
+            title: 'T',
+            dismissible: !isBusy,
+            content: AppFieldBox(label: 'name', controller: name),
+          ),
+        ),
+      );
+      await tester.tap(find.text('T'), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      final focus = FocusManager.instance.primaryFocus;
+      final field = tester.widget<EditableText>(find.byType(EditableText));
+      expect(focus, isNot(field.focusNode));
+
+      isBusy.value = true;
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, focus);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(AppFieldBox), findsOneWidget);
+
+      isBusy.value = false;
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, focus);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(AppFieldBox), findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
   group('the keyboard focus', () {
     final fields = [TextEditingController(), TextEditingController()];
 

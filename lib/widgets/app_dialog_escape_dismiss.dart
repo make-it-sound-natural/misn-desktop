@@ -37,22 +37,25 @@ class AppDialogEscapeDismiss<T> extends StatelessWidget {
     return true;
   }
 
+  // The tree has the same shape whether it is enabled or not. Otherwise the
+  // whole dialog would start anew when that changes.
   @override
   Widget build(BuildContext context) {
-    if (!enabled) return child;
-
     return Shortcuts(
-      shortcuts: const <ShortcutActivator, Intent>{
-        SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
+      shortcuts: <ShortcutActivator, Intent>{
+        if (enabled)
+          const SingleActivator(LogicalKeyboardKey.escape):
+              const DismissIntent(),
       },
       child: Actions(
         actions: <Type, Action<Intent>>{
-          DismissIntent: CallbackAction<DismissIntent>(
-            onInvoke: (_) {
-              _dismiss(context);
-              return null;
-            },
-          ),
+          if (enabled)
+            DismissIntent: CallbackAction<DismissIntent>(
+              onInvoke: (_) {
+                _dismiss(context);
+                return null;
+              },
+            ),
         },
         child: Focus(
           canRequestFocus: false,
