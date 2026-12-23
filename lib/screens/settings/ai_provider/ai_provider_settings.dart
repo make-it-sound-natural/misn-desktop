@@ -352,24 +352,15 @@ class AiProviderSettings extends ChangeNotifier {
     await _shortcuts.setModel(provider: provider, model: model);
   }
 
-  /// Native knows the providers of the app, but has to be told the address and
-  /// the key of one that the user has added.
+  /// Native knows the providers of the app, but has to be told the address of
+  /// one that the user has added. The keys it has read itself.
   Future<void> _shareSelectedProvider() async {
     final provider = selectedProvider;
-    if (provider == null ||
-        provider.entry.isBuiltIn ||
-        provider.keyStatus == ApiKeyStatus.locked) {
-      return;
-    }
-    try {
-      await _shortcuts.setCustomProviderConfig(
-        provider: provider.id,
-        baseUrl: provider.entry.baseUrl,
-        apiKey: await _settings.getCustomProviderApiKey(provider.id),
-      );
-    } on PlatformException catch (error) {
-      _log.warning('Could not read the key of the selected provider', error);
-    }
+    if (provider == null || provider.entry.isBuiltIn) return;
+    await _shortcuts.setCustomProviderConfig(
+      provider: provider.id,
+      baseUrl: provider.entry.baseUrl,
+    );
   }
 
   void _notify() {

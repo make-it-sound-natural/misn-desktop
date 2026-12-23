@@ -33,7 +33,9 @@ class MethodChannelHandler {
     private var openRouterApiKey: String = AppDefaults.apiKey
     var anthropicApiKey: String = AppDefaults.apiKey
     private var customProviderApiKeys: [String: String] = [:]
-    private var customProviderBaseUrl: String = ""
+    /// By provider, as the keys are: a key must never go to the address of
+    /// another one.
+    private var customProviderBaseUrls: [String: String] = [:]
     private var context: String = AppDefaults.context
     var reasoningEffort = AppDefaults.reasoningEffort
     var requestSpeed = AppDefaults.requestSpeed
@@ -238,7 +240,9 @@ class MethodChannelHandler {
     }
 
     private func handleGetStoredApiKey(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        readKeychainValue(result: result, account: "openai_api_key")
+        readKeychainValue(result: result, account: "openai_api_key") { [weak self] value in
+            self?.apiKey = value
+        }
     }
 
     private func handleSetOpenRouterApiKey(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -268,7 +272,9 @@ class MethodChannelHandler {
         _ call: FlutterMethodCall,
         result: @escaping FlutterResult
     ) {
-        readKeychainValue(result: result, account: "openrouter_api_key")
+        readKeychainValue(result: result, account: "openrouter_api_key") { [weak self] value in
+            self?.openRouterApiKey = value
+        }
     }
 
     private func handleSetCustomProviderConfig(
@@ -278,8 +284,8 @@ class MethodChannelHandler {
         guard let args = customProviderArguments(call, result: result) else {
             return
         }
-        customProviderBaseUrl = args.baseUrl ?? ""
-        customProviderApiKeys[args.provider] = args.apiKey ?? ""
+        customProviderBaseUrls[args.provider] = args.baseUrl
+        if let apiKey = args.apiKey { customProviderApiKeys[args.provider] = apiKey }
         result(nil)
     }
 
@@ -327,7 +333,9 @@ class MethodChannelHandler {
         guard let args = customProviderArguments(call, result: result) else {
             return
         }
-        readKeychainValue(result: result, account: args.keychainAccount)
+        readKeychainValue(result: result, account: args.keychainAccount) { [weak self] value in
+            self?.customProviderApiKeys[args.provider] = value
+        }
     }
 
     private func handleDeleteStoredCustomProviderApiKey(
@@ -611,9 +619,18 @@ extension MethodChannelHandler {
         #endif
     }
 
-    func readKeychainValue(result: @escaping FlutterResult, account: String) {
+    /// - Parameter updateMemory: Keeps the value, without white space around
+    ///   it as Dart reads it. The Keychain can have been locked when the app has
+    ///   started, and be open now.
+    func readKeychainValue(
+        result: @escaping FlutterResult,
+        account: String,
+        updateMemory: (String) -> Void
+    ) {
         #if DEBUG
-        result(UserDefaults.standard.string(forKey: devSecretKey(account: account)) ?? "")
+        let value = UserDefaults.standard.string(forKey: devSecretKey(account: account)) ?? ""
+        updateMemory(value.trimmingCharacters(in: .whitespacesAndNewlines))
+        result(value)
         #else
         if ProcessInfo.processInfo.environment[
             "XCTestConfigurationFilePath"
@@ -623,7 +640,9 @@ extension MethodChannelHandler {
         }
 
         do {
-            result(try keychain.read(account: account))
+            let value = try keychain.read(account: account)
+            updateMemory(value.trimmingCharacters(in: .whitespacesAndNewlines))
+            result(value)
         } catch {
             result(FlutterError(
                 code: "KEYCHAIN_ERROR",
@@ -645,7 +664,9 @@ extension MethodChannelHandler {
     func getCustomProviderApiKey(provider: String) -> String {
         customProviderApiKeys[provider] ?? ""
     }
-    func getCustomProviderBaseUrl() -> String { customProviderBaseUrl }
+    func getCustomProviderBaseUrl(provider: String) -> String {
+        customProviderBaseUrls[provider] ?? ""
+    }
     func getContext() -> String { context }
     func getDefaultVariant() -> String {
         appLog.log("getDefaultVariant returning: \(defaultVariant)")

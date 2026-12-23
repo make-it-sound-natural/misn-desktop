@@ -110,31 +110,24 @@ void main() {
       expect(native.argumentsOf(MethodChannelMethods.setProvider), ['']);
     });
 
-    test('tells native the address and the key of an own provider', () async {
+    test('tells native the address of an own provider', () async {
+      const address = {
+        'provider': gateway,
+        'baseUrl': 'https://llm.example.com/v1',
+      };
       await open();
-
       expect(
         native.argumentsOf(MethodChannelMethods.setCustomProviderConfig),
-        [
-          {
-            'provider': gateway,
-            'baseUrl': 'https://llm.example.com/v1',
-            'apiKey': 'gateway-key',
-          },
-        ],
+        [address],
       );
-    });
 
-    test('leaves native alone when it cannot read the key', () async {
+      // Native keeps the key that it has, and that belongs to this address.
       native.answers[MethodChannelMethods.getStoredCustomProviderApiKey] = () =>
           throw lockedKeychain;
-
-      final settings = await open();
-
-      expect(settings.selection.provider, gateway);
+      await open();
       expect(
         native.argumentsOf(MethodChannelMethods.setCustomProviderConfig),
-        isEmpty,
+        [address, address],
       );
     });
 
@@ -425,7 +418,7 @@ void main() {
       expect(listingOf(settings, gateway).name, 'Mine');
       expect(
         native.argumentsOf(MethodChannelMethods.setCustomProviderConfig).last,
-        {'provider': gateway, 'baseUrl': url, 'apiKey': 'gateway-key'},
+        {'provider': gateway, 'baseUrl': url},
       );
     });
 

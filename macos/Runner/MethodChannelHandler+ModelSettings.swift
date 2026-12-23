@@ -55,7 +55,7 @@ extension MethodChannelHandler {
             openRouterApiKey: getOpenRouterApiKey(),
             anthropicApiKey: getAnthropicApiKey(),
             customProviderApiKey: getCustomProviderApiKey(provider: provider),
-            customProviderBaseUrl: getCustomProviderBaseUrl(),
+            customProviderBaseUrl: getCustomProviderBaseUrl(provider: provider),
             model: model,
             customPrompt: getCustomPrompt(),
             context: getContext(),

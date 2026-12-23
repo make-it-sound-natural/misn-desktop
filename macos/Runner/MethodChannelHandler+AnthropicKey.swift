@@ -39,7 +39,12 @@ extension MethodChannelHandler {
         _ call: FlutterMethodCall,
         result: @escaping FlutterResult
     ) {
-        readKeychainValue(result: result, account: Self.anthropicKeychainAccount)
+        readKeychainValue(
+            result: result,
+            account: Self.anthropicKeychainAccount
+        ) { [weak self] value in
+            self?.anthropicApiKey = value
+        }
     }
 
     func getAnthropicApiKey() -> String { anthropicApiKey }

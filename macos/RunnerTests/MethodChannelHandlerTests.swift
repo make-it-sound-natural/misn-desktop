@@ -60,6 +60,76 @@ final class MethodChannelHandlerTests: XCTestCase {
         XCTAssertEqual(answer(to: "hasDiagnostics") as? Bool, true)
     }
 
+    // MARK: - Providers
+
+    private let ownProvider = "test-\(UUID().uuidString.lowercased())"
+
+    /// A debug build keeps keys in these settings instead of the Keychain. What
+    /// is registered there is only for this run and is never saved.
+    private func registerKey(_ key: String, account: String) {
+        UserDefaults.standard.register(defaults: ["dev_only_\(account)": key])
+    }
+
+    /// The Keychain can have been locked when the app has started. Dart reads
+    /// the keys again later, and then the shortcuts need them as well.
+    func testKeepsAKeyThatDartReads() throws {
+        for (provider, account, method) in [
+            (AppDefaults.openAiProvider, "openai_api_key", "getStoredApiKey"),
+            (AppDefaults.openRouterProvider, "openrouter_api_key", "getStoredOpenRouterApiKey"),
+            (AppDefaults.anthropicProvider, "anthropic_api_key", "getStoredAnthropicApiKey")
+        ] {
+            registerKey("\(provider)-key", account: account)
+            dart.call("setProvider", provider)
+            XCTAssertTrue(bridge.rewriteConfiguration().activeApiKey.isEmpty)
+
+            let key = try XCTUnwrap(answer(to: method) as? String)
+            XCTAssertFalse(key.isEmpty)
+            // A developer can have a real key here, so no failure may print it.
+            XCTAssertTrue(bridge.rewriteConfiguration().activeApiKey == key, provider)
+        }
+    }
+
+    func testKeepsTheKeyOfAnOwnProviderAsDartReadsIt() {
+        registerKey(" own-key\n", account: "custom_provider_api_key_\(ownProvider)")
+        dart.call("setProvider", ownProvider)
+
+        _ = answer(to: "getStoredCustomProviderApiKey", ["provider": ownProvider])
+
+        XCTAssertEqual(bridge.rewriteConfiguration().activeApiKey, "own-key")
+    }
+
+    /// The key of one provider must never reach the server of another one.
+    func testTheAddressAndTheKeyBelongToOneProvider() {
+        func address() -> String? { bridge.rewriteConfiguration().customProviderBaseUrl }
+        func key() -> String { bridge.rewriteConfiguration().activeApiKey }
+        for name in ["a", "b"] {
+            dart.call("setCustomProviderConfig", [
+                "provider": name, "baseUrl": "https://\(name).test", "apiKey": "key-\(name)"
+            ])
+        }
+
+        dart.call("setProvider", "a")
+        XCTAssertEqual(address(), "https://a.test")
+        XCTAssertEqual(key(), "key-a")
+
+        dart.call("setProvider", "never-heard-of")
+        XCTAssertEqual(address(), "")
+        XCTAssertEqual(key(), "")
+    }
+
+    func testANewAddressLeavesTheKey() {
+        dart.call("setProvider", "a")
+        dart.call("setCustomProviderConfig", [
+            "provider": "a", "baseUrl": "https://old.test", "apiKey": "key-a"
+        ])
+
+        dart.call("setCustomProviderConfig", ["provider": "a", "baseUrl": "https://new.test"])
+
+        let configuration = bridge.rewriteConfiguration()
+        XCTAssertEqual(configuration.customProviderBaseUrl, "https://new.test")
+        XCTAssertEqual(configuration.activeApiKey, "key-a")
+    }
+
     // MARK: - Look
 
     /// Flutter reads the theme of macOS from this setting. If the theme of the

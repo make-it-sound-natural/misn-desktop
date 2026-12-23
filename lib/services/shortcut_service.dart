@@ -478,16 +478,17 @@ class ShortcutService {
     }
   }
 
-  /// Sets active custom provider config in the native layer.
+  /// Tells native the address of a provider that the user has added. Without an
+  /// [apiKey] native keeps the one that it has read.
   Future<void> setCustomProviderConfig({
     required String provider,
     required String baseUrl,
-    required String apiKey,
+    String? apiKey,
   }) async {
     try {
       await _channel.invokeMethod(
         MethodChannelMethods.setCustomProviderConfig,
-        {'provider': provider, 'baseUrl': baseUrl, 'apiKey': apiKey},
+        {'provider': provider, 'baseUrl': baseUrl, 'apiKey': ?apiKey},
       );
     } on PlatformException catch (e) {
       _log.warning('Failed to set custom provider config: ${e.message}');
