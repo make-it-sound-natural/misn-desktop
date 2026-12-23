@@ -30,7 +30,6 @@ class AppPopupSelect<T> extends StatelessWidget {
     required this.onChanged,
     super.key,
     this.placeholder,
-    this.shrinkWrap = false,
     this.enabled = true,
     this.semanticLabel,
     this.label,
@@ -47,12 +46,6 @@ class AppPopupSelect<T> extends StatelessWidget {
 
   /// Shown when nothing is selected.
   final String? placeholder;
-
-  /// Sizes the control to its label instead of filling the available width.
-  ///
-  /// Needed where the control sits inline in an unbounded row, which cannot
-  /// give a flexible child any width to expand into.
-  final bool shrinkWrap;
 
   /// Whether the menu can be opened.
   ///
@@ -93,7 +86,6 @@ class AppPopupSelect<T> extends StatelessWidget {
               isChosen: chosen != null,
               isEnabled: enabled,
               isActive: state.isHovered || state.isOpen,
-              shrinkWrap: shrinkWrap,
             )
           : _FieldLook(
               label: label,
@@ -117,7 +109,6 @@ class _PillLook extends StatelessWidget {
     required this.isChosen,
     required this.isEnabled,
     required this.isActive,
-    required this.shrinkWrap,
   });
 
   final String words;
@@ -125,7 +116,6 @@ class _PillLook extends StatelessWidget {
   final bool isChosen;
   final bool isEnabled;
   final bool isActive;
-  final bool shrinkWrap;
 
   @override
   Widget build(BuildContext context) {
@@ -133,11 +123,6 @@ class _PillLook extends StatelessWidget {
     final hue = isChosen ? AppHueScope.of(context) : palette.pink;
     final ink = isChosen ? palette.ink : hue.onSolid;
     final detail = this.detail;
-    final text = NameText(
-      words,
-      maxLines: 1,
-      style: AppTextStyles.strongOf(context).copyWith(color: ink),
-    );
     return AppOffFade(
       isOff: !isEnabled,
       child: TweenAnimationBuilder<Color?>(
@@ -158,9 +143,14 @@ class _PillLook extends StatelessWidget {
           child: child,
         ),
         child: Row(
-          mainAxisSize: shrinkWrap ? MainAxisSize.min : MainAxisSize.max,
           children: [
-            if (shrinkWrap) text else Expanded(child: text),
+            Expanded(
+              child: NameText(
+                words,
+                maxLines: 1,
+                style: AppTextStyles.strongOf(context).copyWith(color: ink),
+              ),
+            ),
             if (detail != null) ...[
               const SizedBox(width: _gap),
               Text(detail, style: AppTextStyles.smallOf(context)),
