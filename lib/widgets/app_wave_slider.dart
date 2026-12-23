@@ -181,10 +181,15 @@ class _AppWaveSliderState extends State<AppWaveSlider> {
             ),
           ),
         ),
+        // The room for the largest letters reaches up below the wave. Under
+        // small ones it would look like a gap at the end of the row.
         SizedBox(
-          height: 36,
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
+          height: 30,
+          child: OverflowBox(
+            alignment: AlignmentDirectional.bottomStart,
+            minWidth: 0,
+            minHeight: 0,
+            maxHeight: 36,
             child: DefaultTextStyle.merge(
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

@@ -18,6 +18,18 @@ void main() {
     expect(find.text('Sample 14'), findsOneWidget);
   });
 
+  testWidgets('ends with the sample, whatever its size is', (tester) async {
+    for (final menuFontSize in [12.0, 14.0, 20.0]) {
+      await tester.pumpWidget(_Slider(value: 14, menuFontSize: menuFontSize));
+      await tester.pumpAndSettle();
+
+      final slider = tester.getRect(find.byType(AppWaveSlider));
+      final sample = tester.getRect(find.text('Sample 14'));
+      expect(sample.bottom, slider.bottom, reason: '$menuFontSize');
+      expect(sample.left, slider.left, reason: '$menuFontSize');
+    }
+  });
+
   testWidgets('goes to the nearest whole step when it is pressed', (
     tester,
   ) async {

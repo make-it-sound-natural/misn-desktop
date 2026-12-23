@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
@@ -203,6 +204,22 @@ void main() {
       expect(rects.map((it) => it.top).toSet(), hasLength(1));
       expect(rects.first.height, 92);
       expect(await fields(tester, width: 654), _standInRows(1));
+    });
+
+    testWidgets('have as much room below the name as above the wave', (
+      tester,
+    ) async {
+      final field = (await fields(tester, width: 720)).first;
+      final wave = tester.getRect(find.byType(ToneWave).first);
+      final name = tester.renderObject<RenderParagraph>(find.text('Balanced'));
+      final letters = name.getDryBaseline(
+        name.constraints,
+        TextBaseline.alphabetic,
+      )!;
+
+      final above = wave.top - field.top;
+      final below = field.bottom - name.localToGlobal(Offset(0, letters)).dy;
+      expect(below, closeTo(above, 1.5));
     });
 
     testWidgets('are two on a narrow page or with large letters', (

@@ -190,7 +190,9 @@ class _ToneFieldLook extends StatelessWidget {
       child: AnimatedContainer(
         duration: duration,
         curve: Curves.ease,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        // A line of words has more room below its letters than the wave has
+        // above it.
+        padding: const EdgeInsets.fromLTRB(12, 18, 12, 14),
         decoration: BoxDecoration(
           color: isChosen
               ? hue.solid
