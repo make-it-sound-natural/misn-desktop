@@ -183,7 +183,7 @@ class AppToast extends StatelessWidget {
             ).add(
               EdgeInsets.symmetric(
                 vertical: _isBeside
-                    ? 5
+                    ? 4
                     : _isLong
                     ? 9
                     : 7,
@@ -194,7 +194,7 @@ class AppToast extends StatelessWidget {
           borderRadius: BorderRadius.circular(21),
           border: Border.all(
             color: palette.page,
-            width: 4,
+            width: AppToastLayout.rim,
             strokeAlign: BorderSide.strokeAlignOutside,
           ),
           boxShadow: [

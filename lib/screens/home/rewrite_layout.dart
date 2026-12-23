@@ -78,6 +78,12 @@ class RewriteLayout {
   /// Distance of the middle of the ring button from the fields above it.
   double get buttonCentre => (middleHeight - 8 - 14 * lift) / 2;
 
+  /// How far a message beside the ring button can reach from its middle: up to
+  /// the fields, and down to where an open card begins. The words of the four
+  /// cards begin right below that.
+  ({double above, double below}) get messageRoom =>
+      (above: buttonCentre, below: buttonCentre + 22);
+
   /// Height of the cards when they are unfolded.
   double get cardHeight {
     final rest = size.height - middleHeight;

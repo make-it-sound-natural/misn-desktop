@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
+import 'package:make_it_sound_natural/widgets/app_toast_layout.dart';
 
 /// Where a message stands, how it comes and goes, and how long it stays.
 void main() {
@@ -15,15 +16,19 @@ void main() {
   final theme = AppTheme.light(menuFontSize: 14);
 
   /// A screen with the main button at [center].
-  Widget mainScreen({Offset center = const Offset(500, 300)}) => Scaffold(
+  Widget mainScreen({
+    Offset center = const Offset(500, 300),
+    ({double above, double below})? room,
+  }) => Scaffold(
     body: Stack(
       children: [
         Positioned(
           left: center.dx - 38,
           top: center.dy - 38,
-          child: const AppToastTarget(
+          child: AppToastTarget(
             placement: AppToastPlacement.beside,
-            child: SizedBox(key: buttonKey, width: 76, height: 76),
+            room: room,
+            child: const SizedBox(key: buttonKey, width: 76, height: 76),
           ),
         ),
       ],
@@ -100,6 +105,26 @@ void main() {
 
       expect(tester.getRect(toast()).right, 446);
       expect(tester.getRect(toast()).center.dy, 300);
+    });
+
+    testWidgets('lower than the button when it is too high for the room above '
+        'it', (tester) async {
+      final context = await pumpApp(
+        tester,
+        mainScreen(room: (above: 24, below: 46)),
+      );
+      Future<Rect> show(int words) async {
+        showAppToast(context, 'word ' * words, kind: AppToastKind.error);
+        await tester.pumpAndSettle();
+        return tester.getRect(toast()).inflate(AppToastLayout.rim);
+      }
+
+      expect((await show(3)).center.dy, 300);
+      expect((await show(14)).top, 300 - 24);
+      // It fills the room before it covers anything, and one that is too high
+      // for all of it stands in the middle again.
+      expect((await show(36)).bottom, 300 + 46);
+      expect((await show(60)).center.dy, 300);
     });
 
     testWidgets('over the lower edge of a page', (tester) async {

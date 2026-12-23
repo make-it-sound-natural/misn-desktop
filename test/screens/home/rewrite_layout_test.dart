@@ -67,6 +67,19 @@ void main() {
     expect(layout(lift: 1).buttonCentre, 24);
   });
 
+  test('a message has the room between the fields and an open card', () {
+    for (final scale in [1.0, 20 / 14]) {
+      final room = layout(scale: scale).messageRoom;
+      final opened = layout(scale: scale, lift: 1);
+      expect(room, opened.messageRoom);
+      expect(room.above, opened.buttonCentre);
+      expect(
+        room.above + room.below,
+        moreOrLessEquals(opened.middleHeight),
+      );
+    }
+  });
+
   test('nothing gets a negative size in a tiny window', () {
     final sizes = layout(size: const Size(60, 80), scale: 1.4, unfold: 1);
 

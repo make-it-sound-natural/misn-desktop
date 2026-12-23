@@ -17,10 +17,15 @@ class AppToastTarget extends StatefulWidget {
     required this.placement,
     required this.child,
     super.key,
+    this.room,
   });
 
   /// Where a message stands.
   final AppToastPlacement placement;
+
+  /// How far from the middle of a button there is nothing that a message beside
+  /// it would cover.
+  final ({double above, double below})? room;
 
   /// The main button, or the page.
   final Widget child;
@@ -105,6 +110,7 @@ class _AppToastTargetState extends State<AppToastTarget> {
         message,
         key: ObjectKey(message),
         placement: widget.placement,
+        room: widget.room,
         place: MatrixUtils.transformRect(
           info.childPaintTransform,
           Offset.zero & info.childSize,
@@ -316,6 +322,7 @@ class _MessageHostState extends State<_MessageHost> {
       message,
       key: ObjectKey(target),
       placement: target?.widget.placement,
+      room: target?.widget.room,
       place: message.place,
       focusScope: target?._focusScope,
     );
@@ -327,6 +334,7 @@ class _MessageView extends StatelessWidget {
   const _MessageView(
     this.message, {
     required this.placement,
+    required this.room,
     required this.place,
     this.focusScope,
     super.key,
@@ -336,6 +344,7 @@ class _MessageView extends StatelessWidget {
 
   final _Message message;
   final AppToastPlacement? placement;
+  final ({double above, double below})? room;
 
   /// The main button or the page, or null for the whole window.
   final Rect? place;
@@ -364,6 +373,7 @@ class _MessageView extends StatelessWidget {
         place: place,
         placement: placement,
         textDirection: direction,
+        room: room,
       ),
       child: ListenableBuilder(
         listenable: AppToastLayer.instance,

@@ -20,7 +20,11 @@ class AppToastLayout extends SingleChildLayoutDelegate {
     required this.place,
     required this.placement,
     required this.textDirection,
+    this.room,
   });
+
+  /// Width of the rim that sets a message off from what it covers.
+  static const double rim = 4;
 
   /// Space between the edge of the window and a message.
   static const double _margin = 20;
@@ -42,7 +46,25 @@ class AppToastLayout extends SingleChildLayoutDelegate {
   /// On which side of the button a message stands.
   final TextDirection textDirection;
 
+  /// How far from the middle of the button there is nothing to cover, or null
+  /// when nothing stands around it.
+  final ({double above, double below})? room;
+
   Rect _placeIn(Size window) => place ?? Offset.zero & window;
+
+  /// The top of a message beside a button with this [middle]. It stands in the
+  /// middle too, but a message of several lines moves down into its [room]. One
+  /// that is higher than this room comes back.
+  double _topBeside(double middle, double height) => math.max(
+    middle - height / 2,
+    switch (room) {
+      (:final above, :final below) => math.min(
+        middle - above + rim,
+        middle + below - rim - height,
+      ),
+      null => double.negativeInfinity,
+    },
+  );
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
@@ -80,7 +102,7 @@ class AppToastLayout extends SingleChildLayoutDelegate {
           TextDirection.ltr => middle.dx + _fromButton,
           TextDirection.rtl => middle.dx - _fromButton - childSize.width,
         },
-        middle.dy - childSize.height / 2,
+        _topBeside(middle.dy, childSize.height),
       ),
       _ => Offset(
         middle.dx - childSize.width / 2,
@@ -93,5 +115,6 @@ class AppToastLayout extends SingleChildLayoutDelegate {
   bool shouldRelayout(AppToastLayout oldDelegate) =>
       place != oldDelegate.place ||
       placement != oldDelegate.placement ||
+      room != oldDelegate.room ||
       textDirection != oldDelegate.textDirection;
 }

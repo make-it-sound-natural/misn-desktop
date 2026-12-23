@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/constants/shortcut_status.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
+import 'package:make_it_sound_natural/screens/home/rewrite_field.dart';
 import 'package:make_it_sound_natural/screens/home_screen.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
@@ -13,6 +14,7 @@ import 'package:make_it_sound_natural/utils/reading_direction.dart';
 import 'package:make_it_sound_natural/widgets/app_menu.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_page.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
+import 'package:make_it_sound_natural/widgets/app_toast_layout.dart';
 import 'package:make_it_sound_natural/widgets/app_tone_select.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -283,6 +285,22 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(appToastMessage.value, startsWith('Error: '));
+    });
+
+    testWidgets('about a failure covers no field when it has several lines', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+      await native.report(MethodChannelMethods.onRewriteFailed, {
+        'reason': 'other',
+        'message': 'No such model. ' * 9,
+      });
+      await tester.pumpAndSettle();
+
+      final message = tester.getRect(find.byType(AppToast));
+      final field = tester.getRect(find.byType(RewriteField).last);
+      expect(message.height, greaterThan(36));
+      expect(message.top, field.bottom + AppToastLayout.rim);
     });
 
     testWidgets('keeps the words of the provider together in an Arabic app', (

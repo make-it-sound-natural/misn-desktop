@@ -181,6 +181,7 @@ class _RewriteWorkspaceState extends State<RewriteWorkspace>
           final hint = _EmptyHint(shortcut: widget.settings.shortcut);
           final run = AppToastTarget(
             placement: AppToastPlacement.beside,
+            room: aimed.messageRoom,
             child: Center(
               child: ListenableBuilder(
                 listenable: widget.source,
