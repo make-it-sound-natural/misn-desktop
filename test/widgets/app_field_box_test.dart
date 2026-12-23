@@ -1,10 +1,12 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_field_box.dart';
 import 'package:make_it_sound_natural/widgets/app_field_frame.dart';
+import 'package:make_it_sound_natural/widgets/app_field_note.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 
 void main() {
@@ -119,6 +121,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getSize(box), size);
     expect(tester.getRect(find.byType(EditableText)), place);
+  });
+
+  testWidgets('the line below takes the same room when it is empty', (
+    tester,
+  ) async {
+    for (
+      var menuFontSize = AppDefaults.menuFontSizeMin;
+      menuFontSize <= AppDefaults.menuFontSizeMax;
+      menuFontSize += AppDefaults.menuFontSizeStep
+    ) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(menuFontSize: menuFontSize),
+          home: const Column(
+            children: [
+              AppFieldNote(),
+              AppFieldNote(text: 'Required'),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final [empty, full] = [
+        for (final note in find.byType(AppFieldNote).evaluate())
+          note.size!.height,
+      ];
+
+      expect(empty, full, reason: 'menu font $menuFontSize');
+    }
   });
 
   testWidgets('a frame shows where one types', (tester) async {

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart' show Bidi;
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_field_frame.dart';
+import 'package:make_it_sound_natural/widgets/app_field_note.dart';
 
 /// A text field of a dialog with its name inside the box.
 ///
@@ -107,7 +108,7 @@ class AppFieldBox extends StatelessWidget {
             ],
           ),
         ),
-        _Note(
+        AppFieldNote(
           text: error ?? alert ?? note,
           color: error != null
               ? palette.red.ink
@@ -194,39 +195,6 @@ class _Input extends StatelessWidget {
         onEditingComplete: box.controller.clearComposing,
         onSubmitted: box.onSubmitted,
       ),
-    );
-  }
-}
-
-class _Note extends StatelessWidget {
-  const _Note({required this.text, required this.color, required this.isNews});
-
-  final String? text;
-
-  /// Colour of a line that must not be missed.
-  final Color? color;
-
-  /// Whether VoiceOver reads the line when it appears.
-  final bool isNews;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = this.text;
-    final style = AppTextStyles.smallOf(context);
-    return Container(
-      constraints: BoxConstraints(minHeight: style.fontSize! * 1.45 + 8),
-      padding: const EdgeInsetsDirectional.fromSTEB(20, 4, 0, 4),
-      child: text == null
-          ? null
-          : Semantics(
-              liveRegion: isNews,
-              child: Text(
-                text,
-                style: color == null
-                    ? style
-                    : style.copyWith(color: color, fontWeight: FontWeight.w500),
-              ),
-            ),
     );
   }
 }
