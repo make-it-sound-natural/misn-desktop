@@ -83,6 +83,18 @@ final class StyleSwapperTests: XCTestCase {
         XCTAssertEqual(replaced, ["c", "c"])
     }
 
+    func testNobodyHearsOfAnExchangeThatWasStopped() {
+        let swapper = makeSwapper()
+        swapper.take(.casual)
+        swapper.take(.formal)
+
+        swapper.stop()
+        answer(false)
+
+        XCTAssertTrue(taken.isEmpty)
+        XCTAssertEqual(replaced, ["c"])
+    }
+
     func testAStyleWithoutATextDoesNothing() {
         let swapper = makeSwapper()
         swapper.start([.balanced: "b"], current: .balanced)

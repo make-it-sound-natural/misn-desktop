@@ -15,7 +15,8 @@ final class StyleSwapper {
     private var texts: [StyleTone: String] = [:]
     private var current: StyleTone?
     private var next: StyleTone?
-    /// Counts the pastes, so that the end of an old exchange is recognised.
+    /// Counts the pastes and the stops, so that the end of an old exchange is
+    /// recognised.
     private var paste = 0
     private var isBusy = false
 
@@ -29,6 +30,11 @@ final class StyleSwapper {
     func start(_ texts: [StyleTone: String], current: StyleTone) {
         self.texts = texts
         self.current = current
+        stop()
+    }
+
+    /// Nobody hears any more of an exchange that still runs.
+    func stop() {
         next = nil
         paste += 1
         isBusy = false

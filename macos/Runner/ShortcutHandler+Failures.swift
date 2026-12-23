@@ -27,9 +27,12 @@ extension ShortcutHandler {
         askForSetup(.noTargetLanguage)
     }
 
-    func handleCaptureFailure() {
+    /// - Parameter hasStoppedRun: Whether the shortcut has ended an earlier
+    ///   run. Our window still shows that one and waits for the new text.
+    func handleCaptureFailure(hasStoppedRun: Bool = false) {
         appLog.log("Error: No text selected or copy failed")
         statusBubble.hide()
+        if hasStoppedRun { methodChannelHandler?.sendRewriteStopped() }
         report(.noSelection)
     }
 

@@ -102,4 +102,68 @@ final class TextReplacerTests: XCTestCase {
         XCTAssertTrue(outcome.replaced)
         XCTAssertEqual(outcome.replacementCalls, ["replacement"])
     }
+
+    // MARK: - A newer run
+
+    /// The verification takes a while. Then the user presses the shortcut again
+    /// or takes another style.
+    private func replaceTwice(
+        _ next: @escaping (TextReplacer) -> Void
+    ) -> (first: Bool?, sent: [String]) {
+        var sent: [String] = []
+        var replacer: TextReplacer?
+        var isFirst = true
+        let made = TextReplacer(
+            verifyPaste: { _, _ in
+                DispatchQueue.main.sync {
+                    guard isFirst, let replacer else { return }
+                    isFirst = false
+                    next(replacer)
+                }
+                return true
+            },
+            performReplacement: { sent.append($0) }
+        )
+        replacer = made
+        var first: Bool?
+        let done = expectation(description: "the first one has ended")
+        made.replaceTextInOriginalApp(
+            "first",
+            lastActiveAppBundleId: ownBundleId,
+            previouslyPastedText: "hello",
+            source: .bubble
+        ) {
+            first = $0
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 5)
+        return (first, sent)
+    }
+
+    func testANewRunStopsAReplacementThatHasSentNothingYet() {
+        let outcome = replaceTwice { $0.cancel() }
+
+        XCTAssertEqual(outcome.first, false)
+        XCTAssertTrue(outcome.sent.isEmpty, "must not send Cmd+Z")
+    }
+
+    func testOfTwoReplacementsOnlyTheNewestSendsKeys() {
+        let done = expectation(description: "the second one has ended")
+
+        let outcome = replaceTwice {
+            $0.replaceTextInOriginalApp(
+                "second",
+                lastActiveAppBundleId: self.ownBundleId,
+                previouslyPastedText: "hello",
+                source: .bubble
+            ) { isReplaced in
+                XCTAssertTrue(isReplaced)
+                done.fulfill()
+            }
+        }
+        wait(for: [done], timeout: 5)
+
+        XCTAssertEqual(outcome.first, false)
+        XCTAssertEqual(outcome.sent.filter { $0 == "first" }, [])
+    }
 }

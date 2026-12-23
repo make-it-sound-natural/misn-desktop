@@ -14,7 +14,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     let statusBubble: StatusBubbleControlling
     private(set) lazy var styleSwapper = StyleSwapper(
         replace: { [weak self] in
-            self?.replaceTextInOriginalApp($0, keepsClipboard: true, completion: $1)
+            self?.replaceTextInOriginalApp($0, source: .bubble, completion: $1)
         },
         onTaken: { [weak self] in self?.styleTaken($0, $1) }
     )
@@ -169,7 +169,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
     func replaceTextInOriginalApp(
         _ text: String,
-        keepsClipboard: Bool = false,
+        source: TextReplacer.Source = .window,
         completion: @escaping (Bool) -> Void
     ) {
         // The paste record is owned by the main queue, so read it there.
@@ -188,7 +188,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                 text,
                 lastActiveAppBundleId: target,
                 previouslyPastedText: pasted,
-                keepsClipboard: keepsClipboard
+                source: source
             ) { [weak self] replaced in
                 // TextReplacer reports on the main queue.
                 if let self = self {
@@ -224,11 +224,15 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         comeForward.cancel()
         // The last run would paste through the same clipboard that now takes
         // the next text.
-        rewrites.cancelShortcutRun()
+        let hasStoppedRun = rewrites.cancelShortcutRun()
         // Started before Cmd+C so the read overlaps the clipboard poll.
         let accessibilityCapture = startAccessibilityContextCapture()
         trackActiveApplication()
-        performTextCaptureAndProcess(config: config, accessibilityCapture: accessibilityCapture)
+        performTextCaptureAndProcess(
+            config: config,
+            accessibilityCapture: accessibilityCapture,
+            hasStoppedRun: hasStoppedRun
+        )
     }
 
     private func startAccessibilityContextCapture()
@@ -295,7 +299,8 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
     private func performTextCaptureAndProcess(
         config: LLMService.Configuration,
-        accessibilityCapture: PendingAccessibilityContextCapture?
+        accessibilityCapture: PendingAccessibilityContextCapture?,
+        hasStoppedRun: Bool
     ) {
         appLog.log("Starting text capture sequence")
 
@@ -307,7 +312,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                 guard let self = self else { return }
 
                 guard let selectedText = capturedText, !selectedText.isEmpty else {
-                    self.handleCaptureFailure()
+                    self.handleCaptureFailure(hasStoppedRun: hasStoppedRun)
                     return
                 }
 
@@ -360,8 +365,6 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
             guard task.isRunning else { return }
             task.screenshotWarning = collected.screenshot.warning
 
-            let defaultVariant = self.methodChannelHandler?
-                .getDefaultVariant() ?? AppDefaults.variant
             var request = config
             request.screenshotAttachment = collected.screenshot.attachment
             request.accessibilityContext = collected.accessibilityContext
@@ -369,7 +372,8 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
             self.startLlmProcessing(
                 selectedText: selectedText,
-                defaultVariant: defaultVariant,
+                defaultVariant: self.methodChannelHandler?
+                    .getDefaultVariant() ?? AppDefaults.variant,
                 config: request,
                 capture: collected.capture,
                 task: task
@@ -378,9 +382,13 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     }
 
     /// Sends the captured selection and pastes the variant if focus permits.
+    ///
+    /// - Parameter defaultVariant: The style to paste. It is read when the
+    ///   answer is there, because the user may choose another one until then,
+    ///   and the window marks the one that is the default at that moment.
     func startLlmProcessing(
         selectedText: String,
-        defaultVariant: String,
+        defaultVariant: @escaping @autoclosure () -> String,
         config: LLMService.Configuration,
         capture: RequestCapture?,
         task: RewriteTask? = nil
@@ -390,9 +398,10 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
             selectedText, config: config, origin: .shortcut(capture: capture),
             task: task
         ) { fullContent, _, record in
+            let style = defaultVariant()
             guard let fullContent, let variant = self.llmService.pasteableVariant(
                 from: fullContent,
-                variant: defaultVariant
+                variant: style
             ) else {
                 let failure = fullContent == nil
                     ? task.failure ?? .unknown
@@ -418,7 +427,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                 log: self.appLog.log
             )
 
-            self.offerStyles(of: fullContent, pasted: defaultVariant)
+            self.offerStyles(of: fullContent, pasted: style)
             let isPasted = self.variantHandler.handleProcessingResult(processingContext)
             // Only now, our window must not get in the way of the paste. And
             // without a paste the window has more important news.
@@ -448,6 +457,10 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         if let tone = StyleTone(shortcutID: id) {
             styleSwapper.take(tone)
         } else {
+            // A style that is being taken would paste into the text that the
+            // next run copies.
+            styleSwapper.stop()
+            textReplacer?.cancel()
             dispatcher.dispatch(shortcutID: id)
         }
     }
@@ -502,6 +515,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
     func variantHandler(_ handler: VariantHandler, didFailWithError error: String) {
         appLog.log("Variant handler error: \(error)")
+        methodChannelHandler?.sendRewriteStopped()
         report(RewriteFailure(reason: .other, message: error))
     }
 

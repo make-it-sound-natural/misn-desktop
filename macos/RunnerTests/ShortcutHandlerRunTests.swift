@@ -68,11 +68,14 @@ final class ShortcutHandlerRunTests: XCTestCase {
 
     /// Waits until the bubble has shown an error.
     private func waitForError() {
-        let isShown = expectation(
-            for: NSPredicate { _, _ in self.bubble.updatedState != nil },
-            evaluatedWith: nil
+        waitUntil { self.bubble.updatedState != nil }
+    }
+
+    private func waitUntil(_ condition: @escaping () -> Bool) {
+        let isTrue = expectation(
+            for: NSPredicate { _, _ in condition() }, evaluatedWith: nil
         )
-        wait(for: [isShown], timeout: 3)
+        wait(for: [isTrue], timeout: 3)
     }
 
     // MARK: - Before the copy
@@ -127,6 +130,15 @@ final class ShortcutHandlerRunTests: XCTestCase {
             dart.arguments(of: "onRewriteFailed") as? [String: String],
             RewriteFailure.noSelection.arguments
         )
+    }
+
+    func testNothingSelectedAfterAnotherRunWasStopped() {
+        let handler = makeHandler()
+
+        handler.handleCaptureFailure(hasStoppedRun: true)
+        drainMainQueue()
+
+        XCTAssertEqual(dart.names, ["onRewriteStopped", "onRewriteFailed"])
     }
 
     // MARK: - After the copy
@@ -190,6 +202,47 @@ final class ShortcutHandlerRunTests: XCTestCase {
             },
             ["access"]
         )
+    }
+
+    /// The window goes on showing the run, so that it can still be stopped.
+    func testAContextWithoutASelectionDoesNotEndTheRun() {
+        let handler = makeHandler()
+        copyText(for: handler)
+
+        handler.contextCapturer(ContextCapturer(), didFailWithError: "Empty")
+        drainMainQueue()
+        XCTAssertEqual(dart.names, ["onTextCaptured", "onRewriteFailed"])
+
+        dart.call("cancelRewrite")
+        drainMainQueue()
+        XCTAssertEqual(dart.names.last, "onRewriteStopped")
+    }
+
+    /// The window marks the style that is the default when the result comes.
+    func testPastesTheStyleThatIsTheDefaultWhenTheAnswerComes() {
+        let text = #"{\"balanced\":\"b\",\"casual\":\"c\",\"formal\":\"f\",\"concise\":\"n\"}"#
+        let body = #"{"status":"completed","output":[{"type":"message","#
+            + #""content":[{"type":"output_text","text":"\#(text)"}]}]}"#
+        var style = StyleTone.balanced
+        answer(200, body)
+        ScriptedURLProtocol.handler = { _ in
+            style = .formal
+            return (200, body)
+        }
+        let task = RewriteTask(isFromShortcut: true)
+        // It is never in front, so nothing is pasted here.
+        task.appBundleId = "com.example.no-app"
+
+        makeHandler().startLlmProcessing(
+            selectedText: "text",
+            defaultVariant: style.rawValue,
+            config: bridge.rewriteConfiguration(),
+            capture: nil,
+            task: task
+        )
+        waitUntil { self.bubble.offeredStyle != nil }
+
+        XCTAssertEqual(bubble.offeredStyle, .formal)
     }
 
     // MARK: - Stopping

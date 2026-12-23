@@ -10,6 +10,8 @@ final class MockStatusBubble: StatusBubbleControlling {
     var updateStateCallCount = 0
     var updatedState: StatusBubble.State?
     var explained: [RewriteFailureReason] = []
+    /// The style that was pasted, if the bubble has offered others for it.
+    var offeredStyle: StyleTone?
 
     func show(at position: NSPoint, state: StatusBubble.State) {
         showCallCount += 1
@@ -27,6 +29,10 @@ final class MockStatusBubble: StatusBubbleControlling {
 
     func explain(_ reason: RewriteFailureReason) {
         explained.append(reason)
+    }
+
+    func offer(_ words: BubbleWords) {
+        if case .styles(let offer) = words { offeredStyle = offer.current }
     }
 }
 

@@ -46,6 +46,8 @@
 		SCMANAGERSTYLEKEYS01 /* ShortcutManager+StyleKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = SCMANAGERSTYLEKEYS02 /* ShortcutManager+StyleKeys.swift */; };
 		BUBBLETEXTS01 /* BubbleTexts.swift in Sources */ = {isa = PBXBuildFile; fileRef = BUBBLETEXTS02 /* BubbleTexts.swift */; };
 		STYLESWAPPER01 /* StyleSwapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = STYLESWAPPER02 /* StyleSwapper.swift */; };
+		PASTEEXCHANGE01 /* PasteExchange.swift in Sources */ = {isa = PBXBuildFile; fileRef = PASTEEXCHANGE02 /* PasteExchange.swift */; };
+		CLIPSNAPSHOT01 /* ClipboardSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = CLIPSNAPSHOT02 /* ClipboardSnapshot.swift */; };
 		REWRITETASK01 /* RewriteTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = REWRITETASK02 /* RewriteTask.swift */; };
 		STYLEMOTION01 /* StyleMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = STYLEMOTION02 /* StyleMotion.swift */; };
 		STATUSBUBBLESPEECH01 /* StatusBubble+Speech.swift in Sources */ = {isa = PBXBuildFile; fileRef = STATUSBUBBLESPEECH02 /* StatusBubble+Speech.swift */; };
@@ -78,6 +80,7 @@
 		BUBBLETEXTSTESTS01 /* BubbleTextsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BUBBLETEXTSTESTS02 /* BubbleTextsTests.swift */; };
 		BUBBLEVIEWTESTS01 /* BubbleViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BUBBLEVIEWTESTS02 /* BubbleViewTests.swift */; };
 		STYLESWAPPERTESTS01 /* StyleSwapperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = STYLESWAPPERTESTS02 /* StyleSwapperTests.swift */; };
+		PASTEEXCHTESTS01 /* PasteExchangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = PASTEEXCHTESTS02 /* PasteExchangeTests.swift */; };
 		TEXTBLOCKTESTS01 /* TextBlockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TEXTBLOCKTESTS02 /* TextBlockTests.swift */; };
 		REWRITETASKTESTS01 /* RewriteTaskTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = REWRITETASKTESTS02 /* RewriteTaskTests.swift */; };
 		STATUSBUBBLESPEECHTESTS01 /* StatusBubbleSpeechTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = STATUSBUBBLESPEECHTESTS02 /* StatusBubbleSpeechTests.swift */; };
@@ -89,6 +92,7 @@
 		DARTSIDESTUB01 /* DartSideStub.swift in Sources */ = {isa = PBXBuildFile; fileRef = DARTSIDESTUB02 /* DartSideStub.swift */; };
 		STATUSBUBBLEOFFERTESTS01 /* StatusBubbleOfferTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = STATUSBUBBLEOFFERTESTS02 /* StatusBubbleOfferTests.swift */; };
 		CLIPTEST0001 /* ClipboardServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CLIPTEST0002 /* ClipboardServiceTests.swift */; };
+		CLIPCOPYTESTS01 /* ClipboardCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CLIPCOPYTESTS02 /* ClipboardCopyTests.swift */; };
 		VARHTEST0001 /* VariantHandlerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = VARHTEST0002 /* VariantHandlerTests.swift */; };
 		335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335BBD1A22A9A15E00E9071D /* GeneratedPluginRegistrant.swift */; };
 		33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC10F02044A3C60003C045 /* AppDelegate.swift */; };
@@ -240,6 +244,7 @@
 		BUBBLETEXTSTESTS02 /* BubbleTextsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BubbleTextsTests.swift; sourceTree = "<group>"; };
 		BUBBLEVIEWTESTS02 /* BubbleViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BubbleViewTests.swift; sourceTree = "<group>"; };
 		STYLESWAPPERTESTS02 /* StyleSwapperTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StyleSwapperTests.swift; sourceTree = "<group>"; };
+		PASTEEXCHTESTS02 /* PasteExchangeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasteExchangeTests.swift; sourceTree = "<group>"; };
 		TEXTBLOCKTESTS02 /* TextBlockTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TextBlockTests.swift; sourceTree = "<group>"; };
 		REWRITETASKTESTS02 /* RewriteTaskTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RewriteTaskTests.swift; sourceTree = "<group>"; };
 		STATUSBUBBLESPEECHTESTS02 /* StatusBubbleSpeechTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatusBubbleSpeechTests.swift; sourceTree = "<group>"; };
@@ -251,6 +256,7 @@
 		DARTSIDESTUB02 /* DartSideStub.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DartSideStub.swift; sourceTree = "<group>"; };
 		STATUSBUBBLEOFFERTESTS02 /* StatusBubbleOfferTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatusBubbleOfferTests.swift; sourceTree = "<group>"; };
 		CLIPTEST0002 /* ClipboardServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClipboardServiceTests.swift; sourceTree = "<group>"; };
+		CLIPCOPYTESTS02 /* ClipboardCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClipboardCopyTests.swift; sourceTree = "<group>"; };
 		VARHTEST0002 /* VariantHandlerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VariantHandlerTests.swift; sourceTree = "<group>"; };
 		333000ED22D3DE5D00554162 /* Warnings.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Warnings.xcconfig; sourceTree = "<group>"; };
 		335BBD1A22A9A15E00E9071D /* GeneratedPluginRegistrant.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GeneratedPluginRegistrant.swift; sourceTree = "<group>"; };
@@ -300,6 +306,8 @@
 		SCMANAGERSTYLEKEYS02 /* ShortcutManager+StyleKeys.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ShortcutManager+StyleKeys.swift"; sourceTree = "<group>"; };
 		BUBBLETEXTS02 /* BubbleTexts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BubbleTexts.swift; sourceTree = "<group>"; };
 		STYLESWAPPER02 /* StyleSwapper.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StyleSwapper.swift; sourceTree = "<group>"; };
+		PASTEEXCHANGE02 /* PasteExchange.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasteExchange.swift; sourceTree = "<group>"; };
+		CLIPSNAPSHOT02 /* ClipboardSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClipboardSnapshot.swift; sourceTree = "<group>"; };
 		REWRITETASK02 /* RewriteTask.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RewriteTask.swift; sourceTree = "<group>"; };
 		STYLEMOTION02 /* StyleMotion.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StyleMotion.swift; sourceTree = "<group>"; };
 		STATUSBUBBLESPEECH02 /* StatusBubble+Speech.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "StatusBubble+Speech.swift"; sourceTree = "<group>"; };
@@ -476,6 +484,7 @@
 				BUBBLETEXTSTESTS02 /* BubbleTextsTests.swift */,
 				BUBBLEVIEWTESTS02 /* BubbleViewTests.swift */,
 				STYLESWAPPERTESTS02 /* StyleSwapperTests.swift */,
+				PASTEEXCHTESTS02 /* PasteExchangeTests.swift */,
 				TEXTBLOCKTESTS02 /* TextBlockTests.swift */,
 				REWRITETASKTESTS02 /* RewriteTaskTests.swift */,
 				STATUSBUBBLESPEECHTESTS02 /* StatusBubbleSpeechTests.swift */,
@@ -487,6 +496,7 @@
 				DARTSIDESTUB02 /* DartSideStub.swift */,
 				STATUSBUBBLEOFFERTESTS02 /* StatusBubbleOfferTests.swift */,
 				CLIPTEST0002 /* ClipboardServiceTests.swift */,
+				CLIPCOPYTESTS02 /* ClipboardCopyTests.swift */,
 				VARHTEST0002 /* VariantHandlerTests.swift */,
 				APPWINLIFETEST02 /* AppWindowLifecycleControllerTests.swift */,
 				APPFONTTESTS02 /* AppFontTests.swift */,
@@ -613,6 +623,8 @@
 				SCMANAGERSTYLEKEYS02 /* ShortcutManager+StyleKeys.swift */,
 				BUBBLETEXTS02 /* BubbleTexts.swift */,
 				STYLESWAPPER02 /* StyleSwapper.swift */,
+				PASTEEXCHANGE02 /* PasteExchange.swift */,
+				CLIPSNAPSHOT02 /* ClipboardSnapshot.swift */,
 				REWRITETASK02 /* RewriteTask.swift */,
 				STYLEMOTION02 /* StyleMotion.swift */,
 				STATUSBUBBLESPEECH02 /* StatusBubble+Speech.swift */,
@@ -953,6 +965,7 @@
 				BUBBLETEXTSTESTS01 /* BubbleTextsTests.swift in Sources */,
 				BUBBLEVIEWTESTS01 /* BubbleViewTests.swift in Sources */,
 				STYLESWAPPERTESTS01 /* StyleSwapperTests.swift in Sources */,
+				PASTEEXCHTESTS01 /* PasteExchangeTests.swift in Sources */,
 				TEXTBLOCKTESTS01 /* TextBlockTests.swift in Sources */,
 				REWRITETASKTESTS01 /* RewriteTaskTests.swift in Sources */,
 				STATUSBUBBLESPEECHTESTS01 /* StatusBubbleSpeechTests.swift in Sources */,
@@ -964,6 +977,7 @@
 				DARTSIDESTUB01 /* DartSideStub.swift in Sources */,
 				STATUSBUBBLEOFFERTESTS01 /* StatusBubbleOfferTests.swift in Sources */,
 				CLIPTEST0001 /* ClipboardServiceTests.swift in Sources */,
+				CLIPCOPYTESTS01 /* ClipboardCopyTests.swift in Sources */,
 				VARHTEST0001 /* VariantHandlerTests.swift in Sources */,
 				APPWINLIFETEST01 /* AppWindowLifecycleControllerTests.swift in Sources */,
 				APPFONTTESTS01 /* AppFontTests.swift in Sources */,
@@ -1032,6 +1046,8 @@
 				SCMANAGERSTYLEKEYS01 /* ShortcutManager+StyleKeys.swift in Sources */,
 				BUBBLETEXTS01 /* BubbleTexts.swift in Sources */,
 				STYLESWAPPER01 /* StyleSwapper.swift in Sources */,
+				PASTEEXCHANGE01 /* PasteExchange.swift in Sources */,
+				CLIPSNAPSHOT01 /* ClipboardSnapshot.swift in Sources */,
 				REWRITETASK01 /* RewriteTask.swift in Sources */,
 				STYLEMOTION01 /* StyleMotion.swift in Sources */,
 				STATUSBUBBLESPEECH01 /* StatusBubble+Speech.swift in Sources */,
