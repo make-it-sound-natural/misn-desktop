@@ -158,7 +158,7 @@ void main() {
           find
               .descendant(
                 of: find.byType(AppKeySentence),
-                matching: find.byType(RichText),
+                matching: find.bySubtype<RichText>(),
               )
               .first,
         );
@@ -296,6 +296,58 @@ void main() {
         tester.getSemantics(find.byType(AppKeySentence)).label,
         'حدد النص واضغط ⌘⇧J، لاستبداله.',
       );
+    });
+
+    testWidgets('names the keys in the order of a right-to-left sentence', (
+      tester,
+    ) async {
+      const sentence = AppKeySentence(
+        parts: [
+          AppKeySentencePart.words('المفاتيح من'),
+          AppKeySentencePart.keys(['1']),
+          AppKeySentencePart.words('إلى'),
+          AppKeySentencePart.keys(['Esc']),
+          AppKeySentencePart.words('تغيّر الأسلوب'),
+        ],
+      );
+
+      for (var width = 100.0; width <= 600; width += 20) {
+        await pump(
+          tester,
+          sentence,
+          width: width,
+          textDirection: TextDirection.rtl,
+        );
+
+        final first = tester.getRect(capOf('1'));
+        final second = tester.getRect(capOf('Esc'));
+        final isSameLine = second.top < first.bottom;
+        expect(
+          isSameLine ? first.left >= second.right : first.top < second.top,
+          isTrue,
+          reason: 'in $width px, 1 is at $first and Esc at $second',
+        );
+        expect(boxOf(tester, 'م').right, greaterThan(first.left));
+      }
+    });
+
+    testWidgets('a key with its modifier reads from left to right', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const AppKeyCaps(keys: ['⌥1']),
+        textDirection: TextDirection.rtl,
+      );
+
+      final letters = tester.renderObject<RenderParagraph>(find.text('⌥1'));
+      double leftOf(int at) => letters
+          .getBoxesForSelection(
+            TextSelection(baseOffset: at, extentOffset: at + 1),
+          )
+          .single
+          .left;
+      expect(leftOf(0), lessThan(leftOf(1)));
     });
 
     testWidgets('has the style and the caps of the place it stands in', (
