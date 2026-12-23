@@ -47,15 +47,16 @@ class MarkedText {
     return MarkedText._(pieces.done());
   }
 
-  const MarkedText._(this.pieces);
+  MarkedText._(this.pieces);
 
   /// All of the text, in order.
   final List<MarkedPiece> pieces;
 
-  /// Where the rewritten text begins to be read: at the side of its first
-  /// letter, whatever the language of the app is.
-  TextDirection get direction =>
-      Bidi.startsWithRtl(rewritten()) ? TextDirection.rtl : TextDirection.ltr;
+  /// The direction in which most of the rewritten text is read, whatever the
+  /// language of the app is.
+  late final TextDirection direction = Bidi.detectRtlDirectionality(rewritten())
+      ? TextDirection.rtl
+      : TextDirection.ltr;
 
   /// The rewritten text, or what of it stands in a [part] of this text.
   String rewritten([TextRange? part]) {

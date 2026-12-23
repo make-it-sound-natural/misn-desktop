@@ -99,12 +99,12 @@ void main() {
     expect(_edgesOf('我想去，明天', '我想去玩，明天'), [' ', edge]);
   });
 
-  test('is read from the side of its first letter', () {
+  test('is read in the direction of most of its words', () {
     TextDirection directionOf(String text) =>
         MarkedText.of(TextCorrections.between(text, text)).direction;
 
-    expect(directionOf('«Hi», مرحبًا'), TextDirection.ltr);
-    expect(directionOf('12. مرحبًا, Hi'), TextDirection.rtl);
+    expect(directionOf('Hi, مرحبًا, how are you?'), TextDirection.ltr);
+    expect(directionOf('GitHub: مرحبًا يا فريق'), TextDirection.rtl);
     expect(directionOf('12.'), TextDirection.ltr);
   });
 
