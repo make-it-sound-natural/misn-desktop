@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/target_profile.dart';
 import 'package:make_it_sound_natural/services/target_profile_service.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
@@ -251,7 +252,9 @@ void main() {
       expect(
         tester.getSemantics(field),
         containsSemantics(
-          label: 'Search languages and dialects...',
+          label: lookupAppLocalizations(
+            const Locale('en'),
+          ).searchTargetProfiles,
           value: 'klingon',
           isTextField: true,
         ),
