@@ -1,5 +1,6 @@
 import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/models/rewrite_failure.dart';
+import 'package:make_it_sound_natural/models/screenshot_skip_reason.dart';
 
 /// Something that has happened and that the main screen tells the user.
 sealed class HomeNews {
@@ -32,6 +33,16 @@ class RunFailed extends HomeNews {
 class ResultNotPasted extends HomeNews {
   /// Creates the news.
   const ResultNotPasted();
+}
+
+/// The shortcut has pasted a result, but the model did not see the screenshot
+/// that the user wants to send.
+class ScreenshotSkipped extends HomeNews {
+  /// Creates the news.
+  const ScreenshotSkipped(this.reason);
+
+  /// Why there was none.
+  final ScreenshotSkipReason reason;
 }
 
 /// The user has applied a variant.
@@ -67,13 +78,14 @@ class TextNotEditable extends HomeNews {
   const TextNotEditable();
 }
 
-/// The settings are wanted: from the menu of the app, or because nothing can be
-/// rewritten before a provider is set up.
+/// Nothing can be rewritten before the user has set up a provider.
+class SetupNeeded extends HomeNews {
+  /// Creates the news.
+  const SetupNeeded();
+}
+
+/// The user wants the settings, for example from the menu of the app.
 class SettingsRequested extends HomeNews {
   /// Creates the news.
-  const SettingsRequested({required this.isFromOutside});
-
-  /// Whether another app may be in front, so that the window has to come
-  /// forward.
-  final bool isFromOutside;
+  const SettingsRequested();
 }

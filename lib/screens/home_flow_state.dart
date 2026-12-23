@@ -109,6 +109,13 @@ class HomeFlowState {
   /// Whether generated variants are available.
   bool get hasVariants => variants.isNotEmpty;
 
+  /// Where the variant in the style [kind] is, or null when the model has left
+  /// that style out.
+  int? indexOf(CorrectionVariantKind kind) {
+    final index = variants.indexWhere((variant) => variant.kind == kind);
+    return index == -1 ? null : index;
+  }
+
   /// Moves into processing while preserving any visible variants.
   HomeFlowState startProcessing({
     String text = '',

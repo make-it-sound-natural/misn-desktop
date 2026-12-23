@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
+import 'package:make_it_sound_natural/models/rewrite_failure.dart';
+import 'package:make_it_sound_natural/models/screenshot_skip_reason.dart';
 import 'package:make_it_sound_natural/screens/home/home_news.dart';
 import 'package:make_it_sound_natural/screens/home/home_settings.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_controller.dart';
@@ -122,8 +124,20 @@ void main() {
       source.text = 'one';
       await controller.toggle();
 
-      expect(news.single, isA<SettingsRequested>());
+      expect(news.single, isA<SetupNeeded>());
       expect(controller.state.isProcessing, isFalse);
+    });
+
+    test('waits until the provider is known', () async {
+      final check = settings.refresh();
+      source.text = 'one';
+      final run = controller.toggle();
+      expect(controller.state.isProcessing, isFalse);
+
+      await check;
+      await run;
+      expect(controller.state.sourceText, 'one');
+      expect(news.single, isA<RunStarted>());
     });
 
     test('can be stopped, and its answer comes too late', () async {
@@ -160,6 +174,47 @@ void main() {
         (news.last as RunFailed).failure.message,
         contains('No more requests today'),
       );
+    });
+
+    test('tells the reason of a failure once', () async {
+      generate = (_) => throw PlatformException(
+        code: 'API_ERROR',
+        message: 'The connection is off',
+        details: const {
+          'reason': 'offline',
+          'message': 'The connection is off',
+          'provider': 'openrouter',
+        },
+      );
+      source.text = 'one';
+      await controller.toggle();
+      await pumpEventQueue();
+
+      final failure = news.whereType<RunFailed>().single.failure;
+      expect(failure.reason, RewriteFailureReason.offline);
+      expect(failure.providerName, 'OpenRouter');
+    });
+
+    test('opens the settings when the native side misses something', () async {
+      generate = (_) => throw PlatformException(
+        code: 'API_ERROR',
+        details: const {'reason': 'setup', 'message': 'No model'},
+      );
+      source.text = 'one';
+      await controller.toggle();
+
+      expect(news.last, isA<SetupNeeded>());
+      expect(controller.state.isProcessing, isFalse);
+    });
+
+    test('ends without a word when it was stopped elsewhere', () async {
+      generate = (_) => throw PlatformException(code: 'CANCELLED');
+      source.text = 'one';
+      await controller.toggle();
+      await pumpEventQueue();
+
+      expect(news.single, isA<RunStarted>());
+      expect(controller.state.isProcessing, isFalse);
     });
 
     test('shows a rejected key in the place of the variants', () async {
@@ -231,6 +286,34 @@ void main() {
       expect(controller.state.selectedIndex, isNull);
       expect(controller.state.appliedIndex, isNull);
       expect(news.last, isA<ResultNotPasted>());
+    });
+
+    test('ends in the window before the reason of a failure comes', () async {
+      await runShortcut(word: 'old');
+      await report(MethodChannelMethods.onTextCaptured, 'chat');
+      await report(MethodChannelMethods.onRewriteStopped);
+      expect(controller.state.isProcessing, isFalse);
+      expect(controller.state.sourceText, 'old');
+      expect(news.last, isA<RunStarted>());
+
+      await report(MethodChannelMethods.onRewriteFailed, {
+        'reason': 'offline',
+        'message': 'The connection is off',
+      });
+      final failure = (news.last as RunFailed).failure;
+      expect(failure.reason, RewriteFailureReason.offline);
+      expect(controller.state.variants.first.text, 'old balanced');
+    });
+
+    test('says that the model did not see a screenshot', () async {
+      await runShortcut(word: 'chat');
+      await report(MethodChannelMethods.onScreenshotSkipped, 'permission');
+
+      expect(
+        (news.last as ScreenshotSkipped).reason,
+        ScreenshotSkipReason.permission,
+      );
+      expect(controller.state.variants.first.text, 'chat balanced');
     });
 
     test('can be stopped in the window', () async {
@@ -312,6 +395,33 @@ void main() {
     });
   });
 
+  test('applies the chosen style, or the default one when none is', () async {
+    await report(MethodChannelMethods.onTextCaptured, 'one');
+    await report(MethodChannelMethods.onVariantsGenerated, marked('one'));
+    controller
+      ..choose(1)
+      ..applyChosen();
+    await pumpEventQueue();
+    expect(controller.state.appliedIndex, 1);
+
+    await report(MethodChannelMethods.onStatusChanged, 'window_changed');
+    expect(controller.state.selectedIndex, isNull);
+    controller.applyChosen();
+    await pumpEventQueue();
+    expect(controller.state.appliedIndex, 2);
+  });
+
+  test('knows that the user writes on until new results come', () async {
+    await runShortcut(word: 'one');
+    expect(controller.isWritingOn, isFalse);
+
+    controller.noteTyping();
+    expect(controller.isWritingOn, isTrue);
+
+    await runShortcut(word: 'two');
+    expect(controller.isWritingOn, isFalse);
+  });
+
   test('goes from style to style in a circle', () async {
     await runShortcut(word: 'chat');
     controller.chooseBeside(1);
@@ -334,6 +444,6 @@ void main() {
     expect(news.last, isA<TextNotEditable>());
 
     await report(MethodChannelMethods.openSettings);
-    expect((news.last as SettingsRequested).isFromOutside, isTrue);
+    expect(news.last, isA<SettingsRequested>());
   });
 }

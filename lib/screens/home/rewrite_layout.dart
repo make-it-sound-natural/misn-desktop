@@ -74,6 +74,9 @@ class RewriteLayout {
   /// Height of the row with the ring button.
   double get middleHeight => 28 + 28 * scale + 14 * lift;
 
+  /// Distance of the middle of the ring button from the fields above it.
+  double get buttonCentre => (middleHeight - 8 - 14 * lift) / 2;
+
   /// Height of the cards when they are unfolded.
   double get cardHeight {
     final rest = size.height - middleHeight;
@@ -113,9 +116,19 @@ class RewriteLayout {
   /// Width of the other cards while one shows its corrections.
   double get slimWidth => 38 + 7.2 * nameSize;
 
+  /// Width of what stands in one of these cards.
+  double get slimTextWidth => math.max(0, slimWidth - 2 * cardPadding);
+
   /// Width of the card that shows its corrections.
   double get wideWidth =>
       math.max(cardWidth, size.width - 3 * gap - 3 * slimWidth);
+
+  /// Width of a card on its way between its three widths. [open] is 1 when it
+  /// shows its corrections, [slim] is 1 when another card does.
+  double widthOf({required double open, required double slim}) =>
+      cardWidth +
+      open * (wideWidth - cardWidth) +
+      slim * (slimWidth - cardWidth);
 
   /// Height of the wave in a card. [rise] is 1 while the card waits for its
   /// text, [read] is 1 when the text is there.

@@ -6,6 +6,7 @@ import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/constants/shortcut_status.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/models/rewrite_failure.dart';
+import 'package:make_it_sound_natural/models/style_taken.dart';
 import 'package:make_it_sound_natural/screens/home/home_news.dart';
 import 'package:make_it_sound_natural/screens/home/home_settings.dart';
 import 'package:make_it_sound_natural/screens/home_flow_state.dart';
@@ -50,6 +51,9 @@ class RewriteController extends ChangeNotifier {
   /// is thrown away.
   int _run = 0;
 
+  /// How many texts of this window the native side has not answered yet.
+  int _openRequests = 0;
+
   /// Counts what was put into the other app, for the same reason.
   int _paste = 0;
 
@@ -62,9 +66,13 @@ class RewriteController extends ChangeNotifier {
 
   Timer? _flashTimer;
   int? _flashIndex;
+  bool _isWritingOn = false;
 
   /// The results, the run that goes on, and what is chosen.
   HomeFlowState get state => _state;
+
+  /// Whether the user has typed something since the last results came.
+  bool get isWritingOn => _isWritingOn;
 
   /// The variant that the user has applied a moment ago.
   int? get flashIndex => _flashIndex;
@@ -80,10 +88,14 @@ class RewriteController extends ChangeNotifier {
       service.statusStream.listen(_handleStatus),
       service.failureStream.listen(_handleFailure),
       service.rewriteCancelledStream.listen((_) => _handleCancelled()),
+      service.errorStream.listen(_handleError),
       service.styleTakenStream.listen(_handleStyleTaken),
+      service.screenshotSkippedStream.listen(
+        (reason) => _tell(ScreenshotSkipped(reason)),
+      ),
       service.notEditableStream.listen((_) => _tell(const TextNotEditable())),
       service.openSettingsStream.listen(
-        (_) => _tell(const SettingsRequested(isFromOutside: true)),
+        (_) => _tell(const SettingsRequested()),
       ),
     ]);
     _capturedText = service.lastCapturedText ?? '';
@@ -91,6 +103,9 @@ class RewriteController extends ChangeNotifier {
     final variants = service.lastVariants ?? '';
     if (variants.isNotEmpty) _showResultOfShortcut(variants);
   }
+
+  /// Must hear of everything that the user types in the window.
+  void noteTyping() => _isWritingOn = true;
 
   /// Rewrites the text of the source field, or stops the run that goes on.
   Future<void> toggle() async {
@@ -100,8 +115,10 @@ class RewriteController extends ChangeNotifier {
     }
     final text = _source.text.trim();
     if (text.isEmpty) return;
+    if (_settings.setup == ProviderSetup.checking) await _settings.checked;
+    if (_isDisposed || _state.isProcessing) return;
     if (_settings.setup != ProviderSetup.ready) {
-      _tell(const SettingsRequested(isFromOutside: false));
+      _tell(const SetupNeeded());
       return;
     }
     await _rewrite(text);
@@ -129,18 +146,26 @@ class RewriteController extends ChangeNotifier {
     final startedAt = DateTime.now().toUtc();
     _tell(const RunStarted());
     _show(_state.startProcessing(text: text));
+    _openRequests++;
     try {
       final variants = await _openAIService.generateVariants(text);
       final selected = await _settings.preferredVariantIndex(variants);
       if (run != _run) return;
-      _show(_state.withVariants(variants, selectedIndex: selected));
+      _showResults(_state, variants, selected);
+    } on RewriteCancelledException {
+      // A newer run has taken its place, or somebody has stopped it.
+      if (run == _run) _show(_state.stopProcessing());
     } on RewriteException catch (error) {
       _log.warning('Rewrite failed: ${error.failure.reason.name}', error);
       final rejected = await _settings.authFailureSince(startedAt);
       if (run != _run) return;
       if (rejected == null) {
         _show(_state.stopProcessing());
-        _tell(RunFailed(error.failure));
+        _tell(
+          error.failure.reason == RewriteFailureReason.setup
+              ? const SetupNeeded()
+              : RunFailed(error.failure),
+        );
       } else {
         _show(
           _state.failWithAuthFailure(
@@ -149,6 +174,8 @@ class RewriteController extends ChangeNotifier {
           ),
         );
       }
+    } finally {
+      _openRequests--;
     }
   }
 
@@ -176,8 +203,17 @@ class RewriteController extends ChangeNotifier {
               text: _capturedText,
               starter: RewriteStarter.shortcut,
             );
-      _show(state.withVariants(variants, selectedIndex: selected));
+      _showResults(state, variants, selected);
     });
+  }
+
+  void _showResults(
+    HomeFlowState state,
+    List<CorrectionVariant> variants,
+    int selected,
+  ) {
+    _isWritingOn = false;
+    _show(state.withVariants(variants, selectedIndex: selected));
   }
 
   Future<void> _handleStatus(ShortcutStatus status) async {
@@ -208,6 +244,22 @@ class RewriteController extends ChangeNotifier {
 
   void _handleFailure(RewriteFailure failure) {
     _stopRunOfShortcut();
+    _tell(
+      failure.reason == RewriteFailureReason.setup
+          ? const SetupNeeded()
+          : RunFailed(failure),
+    );
+  }
+
+  /// Something went wrong for which there is only a [message], for example
+  /// macOS has refused a shortcut.
+  void _handleError(String message) {
+    // The same failure is on its way to [_rewrite], with its reason.
+    if (_openRequests > 0) return;
+    final failure = RewriteFailure(
+      reason: RewriteFailureReason.other,
+      message: message,
+    );
     _tell(RunFailed(failure));
   }
 
@@ -249,12 +301,12 @@ class RewriteController extends ChangeNotifier {
   void openCorrections(int? index) => _show(_state.openCorrections(index));
 
   /// The variant of the style that the shortcut pastes.
-  int? get defaultIndex {
-    final kind = CorrectionVariantKind.tryParseLabel(
-      _settings.autoApplyVariant,
-    );
-    final index = _state.variants.indexWhere((v) => v.kind == kind);
-    return index == -1 ? null : index;
+  int? get defaultIndex => _state.indexOf(_settings.defaultVariant);
+
+  /// Applies the highlighted variant, or the default one when none is.
+  void applyChosen() {
+    final index = _state.selectedIndex ?? defaultIndex;
+    if (index != null) unawaited(apply(index));
   }
 
   /// Copies a variant and puts it into the other app in the place of what the

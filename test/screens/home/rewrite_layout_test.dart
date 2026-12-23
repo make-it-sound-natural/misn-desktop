@@ -59,6 +59,14 @@ void main() {
     );
   });
 
+  test('the ring stands in the middle of its row, above its keys', () {
+    final sizes = layout();
+    expect(sizes.buttonCentre, 24);
+    expect(sizes.buttonCentre * 2, sizes.middleHeight - 8);
+    // An open card pushes the row down, not the ring.
+    expect(layout(lift: 1).buttonCentre, 24);
+  });
+
   test('nothing gets a negative size in a tiny window', () {
     final sizes = layout(size: const Size(60, 80), scale: 1.4, unfold: 1);
 
