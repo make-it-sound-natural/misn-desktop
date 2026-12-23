@@ -82,10 +82,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SettingsSidebar(
-              selected: section,
-              onSelected: (section) => _openSection.value = section,
-              onClose: _close,
+            // Tab goes down the list before it enters the page. It would jump
+            // from side to side otherwise.
+            FocusTraversalGroup(
+              child: SettingsSidebar(
+                selected: section,
+                onSelected: (section) => _openSection.value = section,
+                onClose: _close,
+              ),
             ),
             Expanded(
               child: AppToastTarget(

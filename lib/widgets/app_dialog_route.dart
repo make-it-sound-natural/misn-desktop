@@ -8,6 +8,7 @@ import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
+import 'package:make_it_sound_natural/utils/double_click_guard.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 
 /// How much of a panel can be seen, and how large.
@@ -128,6 +129,7 @@ class AppDialogRoute<T> extends PopupRoute<T> {
 
   @override
   TickerFuture didPush() {
+    DoubleClickGuard.screenChanges();
     _lookBefore = _drawn[navigator!]?._look ?? _lookBefore;
     _takeOver();
     return super.didPush();
@@ -135,6 +137,7 @@ class AppDialogRoute<T> extends PopupRoute<T> {
 
   @override
   bool didPop(T? result) {
+    DoubleClickGuard.screenChanges();
     _lookBefore = _look;
     _veilBefore = _veil;
     _isLeaving = true;
@@ -211,14 +214,18 @@ class AppDialogRoute<T> extends PopupRoute<T> {
     if (isCurrent) unawaited(navigator!.maybePop());
   }
 
+  /// The press closes the dialog. It does not wait for the release.
+  void _pressVeil(PointerDownEvent event) {
+    if (!DoubleClickGuard.isSecondPress(event)) _dismiss();
+  }
+
   @override
   Widget buildModalBarrier() {
     if (offstage) return const SizedBox.shrink();
     return ListenableBuilder(
       listenable: Listenable.merge([controller, _swap]),
       builder: (context, _) => Listener(
-        // The press closes the dialog. It does not wait for the release.
-        onPointerDown: barrierDismissible ? (_) => _dismiss() : null,
+        onPointerDown: barrierDismissible ? _pressVeil : null,
         child: ModalBarrier(
           color: _veil = _veilIn(AppPalette.of(context)),
           dismissible: barrierDismissible,

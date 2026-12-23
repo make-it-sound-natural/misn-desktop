@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
+import 'package:make_it_sound_natural/widgets/app_overhang.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
 import 'package:make_it_sound_natural/widgets/window_drag_area.dart';
@@ -113,9 +114,11 @@ class _PageColumn extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(maxWidth: _width + 2 * _margin),
         padding: EdgeInsets.fromLTRB(_margin, top, _margin, bottom),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
+        child: AppOverhangArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
         ),
       ),
     );

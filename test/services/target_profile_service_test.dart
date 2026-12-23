@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/models/target_profile.dart';
 import 'package:make_it_sound_natural/services/target_profile_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -34,6 +37,31 @@ void main() {
 
       expect(results.single.name, equals('British English'));
     });
+
+    test(
+      'search finds a profile by its name in the language of the app too',
+      () async {
+        final service = TargetProfileService();
+        String? localNameOf(TargetProfile profile) =>
+            profile.id == 'german' ? 'Немецкий' : null;
+
+        Future<List<String>> search(String query) async => [
+          for (final profile in await service.searchProfiles(
+            query,
+            localNameOf: localNameOf,
+          ))
+            profile.id,
+        ];
+
+        expect(await search(' НЕМЕЦ '), ['german']);
+        expect(await search('germ'), ['german']);
+        expect(await search('клингон'), isEmpty);
+        expect(
+          await search(''),
+          hasLength(TargetProfileService.builtInProfiles.length),
+        );
+      },
+    );
 
     test('non-English built-in profiles translate every variant', () {
       final profilesById = {
@@ -184,6 +212,33 @@ void main() {
         expect(selected?.instruction, 'Rewrite in natural American English.');
       },
     );
+
+    test('broken saved profiles do not hide the others', () async {
+      const good = {
+        'id': 'custom_1',
+        'name': 'Team English',
+        'instruction': 'Rewrite for this team.',
+        'source': 'custom',
+      };
+      SharedPreferences.setMockInitialValues({
+        'target_profile_custom_profiles': jsonEncode([
+          {...good, 'id': 7},
+          {...good, 'name': null},
+          {...good, 'instruction': '  '},
+          {
+            ...good,
+            'source': ['custom'],
+          },
+          'custom',
+          {...good, 'description': 7},
+        ]),
+      });
+
+      final profiles = await TargetProfileService().getCustomProfiles();
+
+      expect(profiles.single.name, 'Team English');
+      expect(profiles.single.description, isNull);
+    });
 
     test('invalid stored selected profile recovers to default', () async {
       SharedPreferences.setMockInitialValues({
