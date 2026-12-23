@@ -123,7 +123,7 @@ final class StyleKeysView: NSView {
             let left = isMirrored ? bounds.width - edge - text.size().width : edge
             text.draw(from: left, inMiddleOf: Metrics.height)
         }
-        let option = Metrics.text("⌥", metrics.nameFont, palette.dim)
+        let option = Metrics.text("⌥", metrics.optionFont, palette.dim)
         option.draw(
             from: optionLeft + (Metrics.optionWidth - option.size().width) / 2,
             inMiddleOf: Metrics.height
@@ -172,6 +172,9 @@ extension StyleKeysView {
         static let nameGap: CGFloat = 14
 
         let nameFont: NSFont
+        /// Rubik has no sign for this key. As a stand-in AppKit would take one
+        /// that is much thinner than the names and the digits.
+        let optionFont: NSFont
         let digitFont: NSFont
         let key: CGFloat
         let keysLeft: CGFloat
@@ -182,6 +185,7 @@ extension StyleKeysView {
             let grown = min(scale, 1.3)
             let size = 13.5 * grown
             nameFont = AppFont.of(size: size, weight: .medium)
+            optionFont = .systemFont(ofSize: size, weight: .medium)
             digitFont = AppFont.of(size: size, weight: .semibold)
             key = 10 + 14 * grown
             let font = nameFont
