@@ -37,6 +37,12 @@ class SettingsStatus extends ChangeNotifier {
     _authFailures = SettingsService.authFailureChanges.listen(
       (_) => unawaited(refresh()),
     );
+    _lifecycle = AppLifecycleListener(
+      onHide: _stopAsking,
+      onShow: () {
+        if (hasAccess == false) unawaited(checkAccess());
+      },
+    );
   }
 
   /// How often a missing Accessibility permission is looked up again. The
@@ -46,6 +52,7 @@ class SettingsStatus extends ChangeNotifier {
   final SettingsService _settingsService;
   final ShortcutService _shortcutService;
   late final StreamSubscription<void> _authFailures;
+  late final AppLifecycleListener _lifecycle;
   int _generation = 0;
   Timer? _accessTimer;
   bool _isDisposed = false;
@@ -79,14 +86,13 @@ class SettingsStatus extends ChangeNotifier {
     await checkAccess();
   }
 
-  /// Asks macOS for the Accessibility permission. While it is missing, this
-  /// goes on by itself.
+  /// Asks macOS for the Accessibility permission. While it is missing and the
+  /// window can be seen, this goes on by itself.
   Future<bool> checkAccess() async {
     final isTrusted = await _shortcutService.checkAccessibilityPermissions();
     if (_isDisposed) return isTrusted;
-    if (isTrusted) {
-      _accessTimer?.cancel();
-      _accessTimer = null;
+    if (isTrusted || _isHidden) {
+      _stopAsking();
     } else {
       _accessTimer ??= Timer.periodic(
         accessInterval,
@@ -98,6 +104,15 @@ class SettingsStatus extends ChangeNotifier {
       notifyListeners();
     }
     return isTrusted;
+  }
+
+  /// A closed window is only hidden, and the settings stay open in it.
+  bool get _isHidden =>
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.hidden;
+
+  void _stopAsking() {
+    _accessTimer?.cancel();
+    _accessTimer = null;
   }
 
   Future<AiProviderProblem?> _readProviderProblem() async {
@@ -120,7 +135,8 @@ class SettingsStatus extends ChangeNotifier {
   void dispose() {
     _isDisposed = true;
     unawaited(_authFailures.cancel());
-    _accessTimer?.cancel();
+    _lifecycle.dispose();
+    _stopAsking();
     super.dispose();
   }
 }
