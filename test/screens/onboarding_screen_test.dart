@@ -6,9 +6,10 @@ import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
+import 'package:make_it_sound_natural/screens/onboarding/onboarding_context_controller.dart';
+import 'package:make_it_sound_natural/screens/onboarding/onboarding_picture.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_screen.dart';
-import 'package:make_it_sound_natural/screens/onboarding/onboarding_screenshot_context_choice.dart';
-import 'package:make_it_sound_natural/widgets/app_panel.dart';
+import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
 
 void main() {
   Future<void> pumpOnboarding(
@@ -98,28 +99,40 @@ void main() {
     expect(find.text('Continue'), findsOneWidget);
   });
 
-  testWidgets('keeps the setup panel centered as the window resizes', (
+  testWidgets('keeps the words beside the picture as the window resizes', (
     tester,
   ) async {
     await pumpOnboarding(tester);
 
-    void expectCentered() {
+    void expectSideBySide(Key button) {
       final window = tester.getRect(find.byType(OnboardingScreen));
-      final panel = tester.getRect(find.byType(AppPanel));
-      expect(panel.center, offsetMoreOrLessEquals(window.center, epsilon: 1));
+      final picture = tester.getRect(find.byType(OnboardingPicture));
+      expect(picture.left, window.left);
+      expect(picture.top, window.top);
+      expect(picture.bottom, window.bottom);
+      for (final words in [
+        find.text('Set up Make It Sound Natural'),
+        find.byKey(button),
+      ]) {
+        final place = tester.getRect(words);
+        expect(place.left, greaterThan(picture.right));
+        expect(place.right, lessThan(window.right));
+        expect(place.top, greaterThan(window.top));
+        expect(place.bottom, lessThan(window.bottom));
+      }
     }
 
-    expectCentered();
+    expectSideBySide(const Key('onboarding-continue'));
     tester.view.physicalSize = const Size(960, 700);
     await tester.pumpAndSettle();
-    expectCentered();
+    expectSideBySide(const Key('onboarding-continue'));
 
     await tester.tap(find.byKey(const Key('onboarding-continue')));
     await tester.pumpAndSettle();
-    expectCentered();
+    expectSideBySide(const Key('onboarding-accessibility-grant'));
   });
 
-  testWidgets('can scroll to Continue in a short window with large text', (
+  testWidgets('keeps Continue in reach in a short window with large text', (
     tester,
   ) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.5;
@@ -129,9 +142,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final next = find.byKey(const Key('onboarding-continue'));
-    expect(next.hitTestable(), findsNothing);
-    await tester.scrollUntilVisible(next, 120);
-    await tester.pumpAndSettle();
+    expect(next.hitTestable(), findsOneWidget);
     await tester.tap(next);
     await tester.pumpAndSettle();
     expect(
@@ -662,10 +673,10 @@ void main() {
           ScreenRecordingPermissionStatus.manualGrantRequired,
     );
 
-    final control = tester.widget<SegmentedButton<ScreenshotContextMode>>(
+    final control = tester.widget<AppSegmentedControl<ScreenshotContextMode>>(
       find.byKey(const Key('onboarding-screenshot-mode-control')),
     );
-    expect(control.selected, {ScreenshotContextMode.fullScreen});
+    expect(control.selected, ScreenshotContextMode.fullScreen);
     expect(
       find.textContaining('Screen Recording is not granted yet'),
       findsOneWidget,
@@ -684,10 +695,10 @@ void main() {
           ScreenRecordingPermissionStatus.granted,
     );
 
-    final control = tester.widget<SegmentedButton<ScreenshotContextMode>>(
+    final control = tester.widget<AppSegmentedControl<ScreenshotContextMode>>(
       find.byKey(const Key('onboarding-screenshot-mode-control')),
     );
-    expect(control.selected, {ScreenshotContextMode.activeApplication});
+    expect(control.selected, ScreenshotContextMode.activeApplication);
     expect(find.text('Screenshot context is enabled.'), findsOneWidget);
     expect(
       find.byKey(const Key('onboarding-screenshot-check-again')),

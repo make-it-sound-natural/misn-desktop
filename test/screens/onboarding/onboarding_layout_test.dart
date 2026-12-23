@@ -1,0 +1,284 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
+import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
+import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
+import 'package:make_it_sound_natural/screens/onboarding/onboarding_layout.dart';
+import 'package:make_it_sound_natural/screens/onboarding/onboarding_look.dart';
+import 'package:make_it_sound_natural/screens/onboarding/onboarding_picture.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/theme/app_theme.dart';
+
+import '../../widgets/control_harness.dart';
+import 'onboarding_test_support.dart';
+
+void main() {
+  late FakeSetup setup;
+
+  setUp(() => setup = FakeSetup());
+
+  ScrollPosition wordsOf(WidgetTester tester, Finder word) =>
+      Scrollable.of(tester.element(word)).position;
+
+  /// Everything at once: the warning, a choice, and an [answer] of macOS.
+  Future<void> pumpContext(
+    WidgetTester tester, {
+    ScreenRecordingPermissionStatus? answer =
+        ScreenRecordingPermissionStatus.manualGrantRequired,
+    Size window = const Size(980, 600),
+    double menuFontSize = 20,
+    Locale locale = const Locale('en'),
+    bool reducesMotion = false,
+  }) => pumpOnboarding(
+    tester,
+    setup,
+    step: OnboardingStep.screenshotContext,
+    isAccessSkipped: true,
+    mode: ScreenshotContextMode.activeApplication,
+    status: answer,
+    window: window,
+    menuFontSize: menuFontSize,
+    locale: locale,
+    reducesMotion: reducesMotion,
+  );
+
+  for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('all words and buttons can be reached in $locale', (
+      tester,
+    ) async {
+      for (final (window, menuFontSize) in const [
+        (Size(1180, 720), 14.0),
+        (Size(980, 600), 20.0),
+        (Size(800, 600), 20.0),
+      ]) {
+        final place = Offset.zero & window;
+
+        /// Scrolls to [last], the end of the words. The buttons stand below it.
+        Future<void> showEnd(String last, {required String button}) async {
+          final reason = '$last in $window';
+          expect(tester.takeException(), isNull, reason: reason);
+          final words = wordsOf(tester, controlOf(last));
+          words.jumpTo(words.maxScrollExtent);
+          await tester.pump();
+          final main = tester.getRect(controlOf(button));
+          expect(place.inflate(-8).expandToInclude(main), place.inflate(-8));
+          expect(
+            tester.getRect(controlOf(last)).bottom,
+            lessThanOrEqualTo(main.top),
+            reason: reason,
+          );
+        }
+
+        await pumpOnboarding(
+          tester,
+          setup,
+          step: OnboardingStep.accessibility,
+          window: window,
+          menuFontSize: menuFontSize,
+          locale: locale,
+        );
+        await showEnd(
+          'accessibility-check-again',
+          button: 'accessibility-skip',
+        );
+        for (final answer in [
+          null,
+          ...ScreenRecordingPermissionStatus.values,
+        ]) {
+          await pumpContext(
+            tester,
+            answer: answer,
+            window: window,
+            menuFontSize: menuFontSize,
+            locale: locale,
+          );
+          await showEnd(
+            (answer?.isPending ?? false)
+                ? 'screenshot-check-again'
+                : 'screenshot-status',
+            button: 'skip-optional',
+          );
+        }
+      }
+    });
+  }
+
+  testWidgets('words and buttons begin at the side where one reads from', (
+    tester,
+  ) async {
+    for (final locale in const [Locale('en'), Locale('ar')]) {
+      await pumpOnboarding(
+        tester,
+        setup,
+        step: OnboardingStep.accessibility,
+        locale: locale,
+      );
+
+      final title = lookupAppLocalizations(locale).onboardingAccessibilityTitle;
+      final words = tester.getRect(find.text(title));
+      final button = tester.getRect(controlOf('accessibility-grant'));
+      final picture = tester.getRect(find.byType(OnboardingPicture));
+      if (locale.languageCode == 'ar') {
+        expect(button.right, words.right);
+      } else {
+        expect(button.left, words.left);
+      }
+      expect(picture.left, 0, reason: 'the picture is not mirrored');
+    }
+  });
+
+  testWidgets('the words stay in their place when an answer comes', (
+    tester,
+  ) async {
+    const locale = Locale('fr');
+    await pumpContext(
+      tester,
+      answer: null,
+      window: const Size(1180, 720),
+      menuFontSize: 14,
+      locale: locale,
+    );
+    final title = find.text(
+      lookupAppLocalizations(locale).onboardingScreenshotTitle,
+    );
+    final words = wordsOf(tester, title);
+    final before = tester.getTopLeft(title);
+    expect(words.maxScrollExtent, 0);
+
+    await click(tester, 'continue');
+
+    expect(words.maxScrollExtent, greaterThan(0));
+    expect(words.pixels, words.maxScrollExtent);
+    expect(
+      tester.getTopLeft(title) + Offset(0, words.pixels),
+      offsetMoreOrLessEquals(before, epsilon: 0.01),
+    );
+  });
+
+  testWidgets('a small window shows the answer', (tester) async {
+    await pumpContext(tester, answer: null);
+    final words = wordsOf(tester, controlOf('screenshot-status'));
+    expect(words.pixels, 0);
+
+    await tester.tap(controlOf('continue'));
+    await pass(tester, const Duration(milliseconds: 120));
+    expect(words.pixels, inExclusiveRange(0, words.maxScrollExtent));
+
+    await pass(tester, const Duration(milliseconds: 300));
+    expect(words.pixels, words.maxScrollExtent);
+  });
+
+  testWidgets('a resumed step begins with the answer', (tester) async {
+    await pumpContext(tester);
+
+    final words = wordsOf(tester, controlOf('screenshot-status'));
+    expect(words.pixels, greaterThan(0));
+    expect(words.pixels, words.maxScrollExtent);
+  });
+
+  for (final platform in [TargetPlatform.macOS, TargetPlatform.android]) {
+    testWidgets(
+      'words that get shorter slide back',
+      variant: TargetPlatformVariant.only(platform),
+      (tester) async {
+        await pumpContext(tester);
+        final words = wordsOf(tester, controlOf('screenshot-status'));
+        final longest = words.maxScrollExtent;
+
+        await tester.tap(controlOf('screenshot-mode-full-screen'));
+        await tester.pump();
+        await tester.pump();
+
+        final end = words.maxScrollExtent;
+        expect(end, lessThan(longest - 50));
+        expect(words.pixels, greaterThan(end + 40));
+
+        await pass(tester, const Duration(seconds: 1));
+        expect(words.pixels, closeTo(end, 0.5));
+      },
+    );
+  }
+
+  testWidgets('with less motion the words are in their place at once', (
+    tester,
+  ) async {
+    await pumpContext(tester, reducesMotion: true);
+    final words = wordsOf(tester, controlOf('screenshot-status'));
+
+    await tester.tap(controlOf('screenshot-mode-full-screen'));
+    await tester.pump();
+    expect(words.pixels, words.maxScrollExtent);
+
+    await tester.tap(controlOf('continue'));
+    await tester.pump();
+    await tester.pump();
+    expect(controlOf('screenshot-open-settings'), findsOneWidget);
+    expect(words.pixels, words.maxScrollExtent);
+  });
+
+  group('The colour of a step', () {
+    Color ground(WidgetTester tester) => tester
+        .widgetList<ColoredBox>(
+          find.descendant(
+            of: find.byKey(const Key('onboarding-screen')),
+            matching: find.byType(ColoredBox),
+          ),
+        )
+        .first
+        .color;
+
+    testWidgets('goes over to that of the next one', (tester) async {
+      const palette = AppPalette.light;
+      await pumpOnboarding(tester, setup);
+      expect(ground(tester), palette.blue.field);
+
+      await tester.tap(controlOf('continue'));
+      await tester.pump();
+      await tester.pump(onboardingRecolor * 0.5);
+      expect(ground(tester), isNot(palette.blue.field));
+      expect(ground(tester), isNot(palette.orange.field));
+
+      await tester.pump(onboardingRecolor * 0.5);
+      expect(ground(tester), palette.orange.field);
+    });
+
+    testWidgets('comes at once with less motion', (tester) async {
+      await pumpOnboarding(tester, setup, reducesMotion: true);
+
+      await tester.tap(controlOf('continue'));
+      await tester.pump();
+
+      expect(ground(tester), AppPalette.light.orange.field);
+    });
+
+    testWidgets('changes with the theme at once', (tester) async {
+      final theme = ValueNotifier(AppTheme.light(menuFontSize: 14));
+      addTearDown(theme.dispose);
+      await pumpControl(
+        tester,
+        ValueListenableBuilder(
+          valueListenable: theme,
+          builder: (context, data, page) => Theme(data: data, child: page!),
+          child: const OnboardingLayout(
+            step: OnboardingStep.done,
+            picture: SizedBox(),
+            page: SizedBox(),
+          ),
+        ),
+      );
+      Color words() => tester
+          .widget<Text>(find.text('Set up Make It Sound Natural'))
+          .style!
+          .color!;
+      expect(ground(tester), AppPalette.light.green.field);
+      expect(words(), AppPalette.light.green.ink);
+
+      theme.value = AppTheme.dark(menuFontSize: 14);
+      await tester.pump();
+
+      expect(ground(tester), AppPalette.dark.green.field);
+      expect(words(), AppPalette.dark.green.ink);
+    });
+  });
+}

@@ -12,6 +12,7 @@ import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/screens/home_screen.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_gate.dart';
 import 'package:make_it_sound_natural/services/onboarding_service.dart';
+import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Knows nothing and keeps nothing.
@@ -381,10 +382,10 @@ void main() {
 
     await pumpGate(tester);
 
-    final control = tester.widget<SegmentedButton<ScreenshotContextMode>>(
+    final control = tester.widget<AppSegmentedControl<ScreenshotContextMode>>(
       find.byKey(const Key('onboarding-screenshot-mode-control')),
     );
-    expect(control.selected, {ScreenshotContextMode.fullScreen});
+    expect(control.selected, ScreenshotContextMode.fullScreen);
     expect(
       find.textContaining('Screen Recording is not granted yet'),
       findsOneWidget,
