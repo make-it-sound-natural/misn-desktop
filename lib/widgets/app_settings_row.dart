@@ -43,12 +43,10 @@ class AppSettingsRow extends StatelessWidget {
     super.key,
     this.leading,
     this.subtitle,
-    this.titleWidget,
     this.subtitleWidget,
     this.trailing,
     this.trailingWidth,
     this.onTap,
-    this.minHeight = 0,
     this.isWide = false,
     this.isLive = false,
   });
@@ -61,10 +59,6 @@ class AppSettingsRow extends StatelessWidget {
 
   /// Optional row subtitle.
   final String? subtitle;
-
-  /// Rich title, used when the row mixes fonts (for example a model slug).
-  /// Wins over [title], which stays required for semantics.
-  final Widget? titleWidget;
 
   /// Rich subtitle, used when parts of the line carry their own style.
   /// Wins over [subtitle].
@@ -79,9 +73,6 @@ class AppSettingsRow extends StatelessWidget {
 
   /// Optional row tap action.
   final VoidCallback? onTap;
-
-  /// Minimum row height.
-  final double minHeight;
 
   /// Whether the control always stands below the words, as wide as the row.
   final bool isWide;
@@ -100,34 +91,30 @@ class AppSettingsRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        titleWidget ??
-            AppParagraph(title, style: AppTextStyles.rowTitleOf(context)),
+        AppParagraph(title, style: AppTextStyles.rowTitleOf(context)),
         if (below != null) ...[
           const SizedBox(height: 2),
           AppSettingsNote(child: below),
         ],
       ],
     );
-    return ConstrainedBox(
-      constraints: BoxConstraints(minHeight: minHeight),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        child: AppWrappingRow(
-          leading: leading,
-          leadingGap: 18,
-          words: isLive
-              ? AppLiveRegion.status(
-                  message: [title, ?subtitle].join('\n'),
-                  child: words,
-                )
-              : words,
-          minWordsWidth: 230 * AppTextStyles.scaleOf(context),
-          spacing: 32,
-          runSpacing: 14,
-          trailing: [?trailing],
-          trailingWidth: trailingWidth,
-          isWide: isWide,
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      child: AppWrappingRow(
+        leading: leading,
+        leadingGap: 18,
+        words: isLive
+            ? AppLiveRegion.status(
+                message: [title, ?subtitle].join('\n'),
+                child: words,
+              )
+            : words,
+        minWordsWidth: 230 * AppTextStyles.scaleOf(context),
+        spacing: 32,
+        runSpacing: 14,
+        trailing: [?trailing],
+        trailingWidth: trailingWidth,
+        isWide: isWide,
       ),
     );
   }
@@ -176,8 +163,6 @@ class _LinkWords extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = row.titleWidget;
-    final style = AppTextStyles.strongOf(context).copyWith(color: color);
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 52),
       child: Padding(
@@ -193,7 +178,12 @@ class _LinkWords extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    title ?? AppParagraph(row.title, style: style),
+                    AppParagraph(
+                      row.title,
+                      style: AppTextStyles.strongOf(
+                        context,
+                      ).copyWith(color: color),
+                    ),
                     if (row.subtitle case final subtitle?)
                       AppParagraph(
                         subtitle,

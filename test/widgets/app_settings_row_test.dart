@@ -156,21 +156,16 @@ void main() {
       }
     });
 
-    testWidgets('a rich title and a rich note win over the plain ones', (
-      tester,
-    ) async {
+    testWidgets('a rich note wins over the plain one', (tester) async {
       await pump(
         tester,
         const AppSettingsRow(
           title: 'gpt-5',
-          titleWidget: Text('gpt-5 mini'),
           subtitle: 'plain',
           subtitleWidget: Text('rich'),
         ),
       );
 
-      expect(find.text('gpt-5 mini'), findsOneWidget);
-      expect(find.text('gpt-5'), findsNothing);
       expect(find.text('rich'), findsOneWidget);
       expect(find.text('plain'), findsNothing);
       final note = tester.element(find.text('rich'));
@@ -195,12 +190,6 @@ void main() {
         tester.getSemantics(find.text('Up to date')),
         matchesSemantics(label: 'Up to date\nJust now', isLiveRegion: true),
       );
-    });
-
-    testWidgets('keeps the height that a caller asks for', (tester) async {
-      await pump(tester, const AppSettingsRow(title: 'Build', minHeight: 120));
-
-      expect(tester.getSize(find.byType(AppSettingsRow)).height, 120);
     });
   });
 
