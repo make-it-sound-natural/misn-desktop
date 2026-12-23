@@ -1,0 +1,140 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/constants/app_defaults.dart';
+import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
+import 'package:make_it_sound_natural/services/shortcut_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'native_side_stub.dart';
+
+/// Registers the shortcuts as macOS does: it refuses keys that another
+/// shortcut of the app still has.
+class _HotKeys {
+  _HotKeys(NativeSideStub native) {
+    native.answers.addAll({
+      MethodChannelMethods.registerShortcut: _registerAll,
+      MethodChannelMethods.disableShortcuts: _working.clear,
+      MethodChannelMethods.enableShortcuts: _registerAll,
+      for (final shortcut in _keys.keys)
+        shortcut: () {
+          _keys[shortcut] = native.calls.last.arguments as String;
+          _register(shortcut);
+          return null;
+        },
+    });
+  }
+
+  /// The keys that the shortcuts should have, by the method that changes them.
+  final Map<String, String> _keys = {
+    MethodChannelMethods.updateShortcut: AppDefaults.correctionShortcut,
+    MethodChannelMethods.updateReplaceShortcut: AppDefaults.replaceShortcut,
+    MethodChannelMethods.updateAppendShortcut: AppDefaults.appendShortcut,
+  };
+
+  final Map<String, String> _working = {};
+
+  /// The keys that work for Correction, Replace Context and Append Context.
+  /// Null stands for a shortcut that is off.
+  List<String?> get working => [
+    for (final shortcut in _keys.keys) _working[shortcut],
+  ];
+
+  void _registerAll() => _keys.keys.forEach(_register);
+
+  void _register(String shortcut) {
+    _working.remove(shortcut);
+    final keys = _keys[shortcut]!;
+    if (!_working.containsValue(keys)) _working[shortcut] = keys;
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  const correction = AppDefaults.correctionShortcut;
+  const replace = AppDefaults.replaceShortcut;
+  const append = AppDefaults.appendShortcut;
+
+  final service = ShortcutService();
+  late NativeSideStub native;
+  late _HotKeys hotKeys;
+
+  setUp(() {
+    native = NativeSideStub();
+    hotKeys = _HotKeys(native);
+  });
+
+  /// The shortcuts that work when the app has started with [saved] settings.
+  Future<List<String?>> start(Map<String, Object> saved) async {
+    SharedPreferences.setMockInitialValues(saved);
+    await service.initialize();
+    await service.loadAndSyncSettings();
+    return hotKeys.working;
+  }
+
+  test('a shortcut can have the default keys of another one', () async {
+    expect(
+      await start({
+        'app_shortcut': replace,
+        'app_shortcut_replace': 'cmd+shift+x',
+      }),
+      [replace, 'cmd+shift+x', append],
+    );
+  });
+
+  test('the shortcuts can have changed places', () async {
+    expect(
+      await start({
+        'app_shortcut': replace,
+        'app_shortcut_replace': append,
+        'app_shortcut_append': correction,
+      }),
+      [replace, append, correction],
+    );
+  });
+
+  test('an empty shortcut has its default keys', () async {
+    expect(
+      await start({
+        'app_shortcut': '',
+        'app_shortcut_replace': append,
+        'app_shortcut_append': replace,
+      }),
+      [correction, append, replace],
+    );
+  });
+
+  for (final method in const [
+    MethodChannelMethods.disableShortcuts,
+    MethodChannelMethods.updateShortcut,
+    MethodChannelMethods.updateReplaceShortcut,
+    MethodChannelMethods.updateAppendShortcut,
+    MethodChannelMethods.enableShortcuts,
+  ]) {
+    test('no shortcut is off when $method fails', () async {
+      native.answers[method] = () => throw PlatformException(code: 'ERROR');
+
+      expect(
+        await start({
+          'app_shortcut': 'cmd+shift+x',
+          'app_shortcut_replace': 'cmd+shift+y',
+          'app_shortcut_append': 'cmd+shift+z',
+        }),
+        everyElement(isNotNull),
+      );
+    });
+  }
+
+  test('an unexpected error leaves no shortcut off either', () async {
+    SharedPreferences.setMockInitialValues({});
+    await service.initialize();
+    native.answers[MethodChannelMethods.updateShortcut] = () =>
+        throw MissingPluginException();
+
+    await expectLater(
+      service.syncShortcuts(),
+      throwsA(isA<MissingPluginException>()),
+    );
+    expect(hotKeys.working, [correction, replace, append]);
+  });
+}

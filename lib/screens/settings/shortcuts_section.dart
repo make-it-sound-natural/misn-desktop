@@ -119,12 +119,7 @@ class _ShortcutsSettingsSectionState extends State<ShortcutsSettingsSection> {
     );
     if (!isSure) return;
     await _settings.resetShortcutsToDefaults();
-    // macOS does not give keys to a shortcut while another one of the app
-    // still has them. So all of them let go first.
-    await _service.disableShortcuts();
-    for (final shortcut in _Shortcut.values) {
-      await _register(shortcut, shortcut.defaultKeys);
-    }
+    await _service.syncShortcuts();
     if (!mounted) return;
     setState(() {
       for (final shortcut in _Shortcut.values) {

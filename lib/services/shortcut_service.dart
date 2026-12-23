@@ -185,23 +185,7 @@ class ShortcutService {
       );
     }
 
-    // Load and sync shortcut
-    final shortcut = await settings.getShortcut();
-    if (shortcut.isNotEmpty) {
-      await updateShortcut(shortcut);
-    }
-
-    // Load and sync replace shortcut
-    final replaceShortcut = await settings.getReplaceShortcut();
-    if (replaceShortcut.isNotEmpty) {
-      await updateReplaceShortcut(replaceShortcut);
-    }
-
-    // Load and sync append shortcut
-    final appendShortcut = await settings.getAppendShortcut();
-    if (appendShortcut.isNotEmpty) {
-      await updateAppendShortcut(appendShortcut);
-    }
+    await syncShortcuts();
 
     // Load and sync default variant
     final defaultVariant = await settings.getDefaultVariant();
@@ -233,6 +217,25 @@ class ShortcutService {
       selectedProfile ?? fallbackProfile,
       selectionRequired: selectionRequired,
     );
+  }
+
+  /// Registers the saved shortcuts. An empty one keeps the keys that it has.
+  Future<void> syncShortcuts() async {
+    final settings = SettingsService();
+    final correction = await settings.getShortcut();
+    final replace = await settings.getReplaceShortcut();
+    final append = await settings.getAppendShortcut();
+    // macOS does not give keys to a shortcut while another one of the app
+    // still has them. So all of them let go first.
+    await disableShortcuts();
+    try {
+      if (correction.isNotEmpty) await updateShortcut(correction);
+      if (replace.isNotEmpty) await updateReplaceShortcut(replace);
+      if (append.isNotEmpty) await updateAppendShortcut(append);
+    } finally {
+      // A shortcut that has got no new keys gets its old ones back.
+      await enableShortcuts();
+    }
   }
 
   /// Checks the saved screenshot context mode without prompting, saves the

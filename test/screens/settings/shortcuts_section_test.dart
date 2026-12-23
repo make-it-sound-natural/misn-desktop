@@ -234,6 +234,20 @@ void main() {
     expect(appToastMessage.value, 'Shortcuts reset to default');
   });
 
+  testWidgets('a reset leaves no shortcut off when a call fails', (
+    tester,
+  ) async {
+    native.answers[MethodChannelMethods.updateReplaceShortcut] = () =>
+        throw PlatformException(code: 'ERROR');
+    await pumpPage(tester);
+    await tap(tester, reset);
+    native.calls.clear();
+    await tap(tester, find.widgetWithText(FilledButton, 'Reset Shortcuts'));
+
+    expect(changesOf(native), hasLength(4));
+    expect(native.calls.last.method, MethodChannelMethods.enableShortcuts);
+  });
+
   testWidgets('a cancelled reset changes nothing', (tester) async {
     await pumpPage(tester);
     native.calls.clear();
