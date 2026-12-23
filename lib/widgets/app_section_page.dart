@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
+import 'package:make_it_sound_natural/widgets/app_overhang.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
 
@@ -61,7 +62,7 @@ class AppSettingsPage extends StatelessWidget {
               maxWidth: _columnWidth + 2 * _margin,
             ),
             padding: const EdgeInsets.fromLTRB(_margin, _top, _margin, 56),
-            child: _buildColumn(context),
+            child: AppOverhangArea(child: _buildColumn(context)),
           ),
         ),
       ),
