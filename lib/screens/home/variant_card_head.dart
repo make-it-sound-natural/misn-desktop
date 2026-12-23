@@ -407,6 +407,8 @@ class _EditsButton extends StatelessWidget {
   final FocusNode focusNode;
   final VoidCallback onTap;
 
+  static const double _arrowSize = 14;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -425,11 +427,14 @@ class _EditsButton extends StatelessWidget {
             focusNode: focusNode,
             // The whole slim card is one button.
             onTap: isSlim ? null : onTap,
-            // Without a fill the words themselves stand beside the key.
-            padding: EdgeInsetsDirectional.only(start: isSlim ? 0 : 9, end: 6),
+            // Without a fill the words themselves stand beside the key. They
+            // have all the room in a slim card, so that they keep their size.
+            padding: isSlim
+                ? EdgeInsets.zero
+                : const EdgeInsetsDirectional.only(start: 9, end: 6),
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              spacing: 3,
+              spacing: isSlim ? 0 : 3,
               children: [
                 Text(
                   corrections.isNewText
@@ -438,18 +443,25 @@ class _EditsButton extends StatelessWidget {
                   softWrap: false,
                   style: _chipStyle(context),
                 ),
-                AnimatedOpacity(
-                  opacity: isSlim ? 0 : 1,
-                  duration: AppMotion.of(context, AppMotion.fast),
-                  child: AnimatedRotation(
-                    turns: isOpen ? 0.5 : 0,
-                    duration: AppMotion.of(context, AppMotion.move),
-                    curve: AppMotion.curve,
-                    child: AppIcon(
-                      AppIcons.chevronRight,
-                      size: 14,
-                      stroke: 2.6,
-                      color: AppHueScope.of(context).ink,
+                SizedBox(
+                  width: isSlim ? 0 : _arrowSize,
+                  child: OverflowBox(
+                    maxWidth: _arrowSize,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: AnimatedOpacity(
+                      opacity: isSlim ? 0 : 1,
+                      duration: AppMotion.of(context, AppMotion.fast),
+                      child: AnimatedRotation(
+                        turns: isOpen ? 0.5 : 0,
+                        duration: AppMotion.of(context, AppMotion.move),
+                        curve: AppMotion.curve,
+                        child: AppIcon(
+                          AppIcons.chevronRight,
+                          size: _arrowSize,
+                          stroke: 2.6,
+                          color: AppHueScope.of(context).ink,
+                        ),
+                      ),
                     ),
                   ),
                 ),

@@ -976,6 +976,26 @@ void main() {
     });
   });
 
+  for (final language in ['ru', 'fr']) {
+    testWidgets('the words below a name have one size in $language', (
+      tester,
+    ) async {
+      await pumpRow(tester, locale: Locale(language));
+      // Hardly a word is kept: «New text» stands there instead of a number.
+      await run(tester, 'x');
+      double heightOf(CorrectionVariantKind kind) =>
+          tester.getRect(inCard(kind, find.byType(AppKeyCaps))).height;
+      final before = heightOf(balanced);
+
+      test.controller.openCorrections(0);
+      await tester.pumpAndSettle();
+
+      for (final kind in CorrectionVariantKind.values) {
+        expect(heightOf(kind), moreOrLessEquals(before), reason: '$kind');
+      }
+    });
+  }
+
   testWidgets('the default style is marked, also after another is applied', (
     tester,
   ) async {
