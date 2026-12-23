@@ -31,6 +31,7 @@
 		WINDOWCHANNEL01 /* WindowChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = WINDOWCHANNEL02 /* WindowChannel.swift */; };
 		WINDOWGROUND01 /* WindowGround.swift in Sources */ = {isa = PBXBuildFile; fileRef = WINDOWGROUND02 /* WindowGround.swift */; };
 		APPWINLIFETEST01 /* AppWindowLifecycleControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = APPWINLIFETEST02 /* AppWindowLifecycleControllerTests.swift */; };
+		APPFONTTESTS01 /* AppFontTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = APPFONTTESTS02 /* AppFontTests.swift */; };
 		WINDOWTESTSUPPORT01 /* WindowTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = WINDOWTESTSUPPORT02 /* WindowTestSupport.swift */; };
 		WINDOWDRAGGERTESTS01 /* WindowDraggerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WINDOWDRAGGERTESTS02 /* WindowDraggerTests.swift */; };
 		WINDOWFADERTESTS01 /* WindowFaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WINDOWFADERTESTS02 /* WindowFaderTests.swift */; };
@@ -250,6 +251,7 @@
 		WINDOWCHANNEL02 /* WindowChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowChannel.swift; sourceTree = "<group>"; };
 		WINDOWGROUND02 /* WindowGround.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowGround.swift; sourceTree = "<group>"; };
 		APPWINLIFETEST02 /* AppWindowLifecycleControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppWindowLifecycleControllerTests.swift; sourceTree = "<group>"; };
+		APPFONTTESTS02 /* AppFontTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppFontTests.swift; sourceTree = "<group>"; };
 		WINDOWTESTSUPPORT02 /* WindowTestSupport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowTestSupport.swift; sourceTree = "<group>"; };
 		WINDOWDRAGGERTESTS02 /* WindowDraggerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowDraggerTests.swift; sourceTree = "<group>"; };
 		WINDOWFADERTESTS02 /* WindowFaderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowFaderTests.swift; sourceTree = "<group>"; };
@@ -428,6 +430,7 @@
 				CLIPTEST0002 /* ClipboardServiceTests.swift */,
 				VARHTEST0002 /* VariantHandlerTests.swift */,
 				APPWINLIFETEST02 /* AppWindowLifecycleControllerTests.swift */,
+				APPFONTTESTS02 /* AppFontTests.swift */,
 				WINDOWTESTSUPPORT02 /* WindowTestSupport.swift */,
 				WINDOWDRAGGERTESTS02 /* WindowDraggerTests.swift */,
 				WINDOWFADERTESTS02 /* WindowFaderTests.swift */,
@@ -879,6 +882,7 @@
 				CLIPTEST0001 /* ClipboardServiceTests.swift in Sources */,
 				VARHTEST0001 /* VariantHandlerTests.swift in Sources */,
 				APPWINLIFETEST01 /* AppWindowLifecycleControllerTests.swift in Sources */,
+				APPFONTTESTS01 /* AppFontTests.swift in Sources */,
 				WINDOWTESTSUPPORT01 /* WindowTestSupport.swift in Sources */,
 				WINDOWDRAGGERTESTS01 /* WindowDraggerTests.swift in Sources */,
 				WINDOWFADERTESTS01 /* WindowFaderTests.swift in Sources */,
