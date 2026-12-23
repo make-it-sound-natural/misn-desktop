@@ -9,6 +9,7 @@ import 'package:make_it_sound_natural/models/target_profile.dart';
 import 'package:make_it_sound_natural/screens/home/home_header.dart';
 import 'package:make_it_sound_natural/screens/home/home_news.dart';
 import 'package:make_it_sound_natural/screens/home/home_settings.dart';
+import 'package:make_it_sound_natural/screens/home/passing_part.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_controller.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_keys.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_workspace.dart';
@@ -22,6 +23,7 @@ import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
 import 'package:make_it_sound_natural/widgets/app_fold.dart';
+import 'package:make_it_sound_natural/widgets/app_menu.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:make_it_sound_natural/widgets/target_profile_picker_dialog.dart';
 
@@ -199,8 +201,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   /// Opens a [section] of the settings, or the one that was open last. When
-  /// the settings are open already, they turn to it.
+  /// the settings are open already, they turn to it. A dialog has to be closed
+  /// first.
   void _openSettings([SettingsSectionId? section]) {
+    closeAppMenu(context);
     if (section != null) _section.value = section;
     if (ModalRoute.of(context)?.isCurrent != true) return;
     final page = AppPalette.of(context).page;
@@ -249,9 +253,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       listenable: _settings,
                       builder: (context, _) => AppFold(
                         child: _settings.showsSetupPrompt
-                            ? SetupBar(
-                                onConfigure: _checkKey,
-                                onDismiss: _settings.dismissSetup,
+                            ? PassingPart(
+                                child: SetupBar(
+                                  onConfigure: _checkKey,
+                                  onDismiss: _settings.dismissSetup,
+                                ),
                               )
                             : null,
                       ),

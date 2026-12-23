@@ -194,6 +194,41 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('tells once where a movement has ended', (tester) async {
+    final ends = <double>[];
+    await pumpControl(tester, _Fields(onChangeEnd: ends.add));
+    final mouse = await tester.startGesture(
+      tester.getCenter(find.byType(AppSplitter)),
+      kind: PointerDeviceKind.mouse,
+    );
+    for (var i = 0; i < 20; i++) {
+      await mouse.moveBy(const Offset(-5, 0));
+      await tester.pump();
+    }
+    // The last movement and the end come in the same frame.
+    await mouse.moveBy(const Offset(-5, 0));
+    expect(ends, isEmpty);
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(ends, [moreOrLessEquals(0.495)]);
+
+    await tester.tap(find.byType(AppSplitter), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(ends, hasLength(1), reason: 'a click moves nothing');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(ends.last, moreOrLessEquals(0.525));
+
+    await tester.tap(find.byType(AppSplitter), kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.tap(find.byType(AppSplitter), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(ends.last, 0.6);
+    expect(ends, hasLength(3));
+  });
+
   testWidgets('can go away while it is being dragged', (tester) async {
     await pumpControl(tester, const _Fields());
     final finger = await tester.startGesture(
@@ -219,9 +254,10 @@ MouseCursor? get _cursor =>
 
 /// Two fields with the handle between them.
 class _Fields extends StatefulWidget {
-  const _Fields({this.initial = 0.6});
+  const _Fields({this.initial = 0.6, this.onChangeEnd});
 
   final double initial;
+  final ValueChanged<double>? onChangeEnd;
 
   @override
   State<_Fields> createState() => _FieldsState();
@@ -265,6 +301,7 @@ class _FieldsState extends State<_Fields> {
                 extent: extent,
                 semanticLabel: 'Resize fields',
                 onChanged: (value) => setState(() => _share = value),
+                onChangeEnd: widget.onChangeEnd,
               ),
             ),
           ],

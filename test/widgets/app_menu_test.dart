@@ -178,6 +178,61 @@ void main() {
       });
     }
 
+    testWidgets('a key with ⌘ belongs to the page below', (tester) async {
+      final results = <String?>[];
+      final keys = <LogicalKeyboardKey>[];
+      await pumpControl(
+        tester,
+        Focus(
+          onKeyEvent: (_, event) {
+            if (event.logicalKey != LogicalKeyboardKey.enter) {
+              return KeyEventResult.ignored;
+            }
+            keys.add(event.logicalKey);
+            return KeyEventResult.handled;
+          },
+          child: _Opener(selected: 'luna', onClosed: results.add),
+        ),
+      );
+      await _open(tester);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+      await tester.pumpAndSettle();
+      expect(_isOpen, isTrue, reason: 'nobody knows ⌘C');
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+      await tester.pumpAndSettle();
+
+      expect(_isOpen, isFalse);
+      expect(results, [null]);
+      expect(keys.first, LogicalKeyboardKey.enter);
+    });
+
+    testWidgets('⌥↵ and ⌃↵ choose nothing', (tester) async {
+      final results = <String?>[];
+      await pumpControl(
+        tester,
+        _Opener(selected: 'luna', onClosed: results.add),
+      );
+      await _open(tester);
+
+      for (final other in [
+        LogicalKeyboardKey.altLeft,
+        LogicalKeyboardKey.controlLeft,
+      ]) {
+        await tester.sendKeyDownEvent(other);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.sendKeyUpEvent(other);
+      }
+      await tester.pumpAndSettle();
+
+      expect(results, isEmpty);
+      expect(_isOpen, isTrue);
+    });
+
     for (final key in [LogicalKeyboardKey.escape, LogicalKeyboardKey.tab]) {
       testWidgets('${key.keyLabel} closes the menu', (tester) async {
         final results = <String?>[];

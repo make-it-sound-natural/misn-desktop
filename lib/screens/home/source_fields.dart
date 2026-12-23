@@ -75,76 +75,80 @@ class _SourceFieldsState extends State<SourceFields> {
     if (mounted) setState(() => _share = share);
   }
 
-  void _setShare(double share) {
-    setState(() => _share = share);
-    unawaited(_settings.setSourceFieldShare(share));
-  }
+  void _setShare(double share) => setState(() => _share = share);
+
+  void _saveShare(double share) =>
+      unawaited(_settings.setSourceFieldShare(share));
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final extent = constraints.maxWidth - AppSplitter.width;
-        final first = extent * _share;
-        return Stack(
-          children: [
-            PositionedDirectional(
-              start: 0,
-              top: 0,
-              bottom: 0,
-              width: first,
-              child: RewriteField(
-                key: const Key('rewrite-source'),
-                label: l10n.textToImprove,
-                placeholder: l10n.textToImproveHint,
-                controller: widget.source,
-                onChanged: (_) => widget.onSourceChanged(),
-                onClear: widget.source.clear,
-                isReading: widget.isReading,
-                isCovered: _share > 0.5 - _ringShare,
-              ),
-            ),
-            PositionedDirectional(
-              end: 0,
-              top: 0,
-              bottom: 0,
-              width: extent - first,
-              child: RewriteField(
-                key: const Key('rewrite-context'),
-                label: l10n.contextOptional,
-                labelWithText: l10n.contextLabel,
-                placeholder: l10n.addContextHint,
-                controller: widget.contextText,
-                onChanged: (_) => widget.onContextChanged(),
-                onClear: widget.onClearContext,
-                isCovered: _share < 0.5 + _ringShare,
-                isTailAtEnd: true,
-                note: _ContextNote(
-                  replaceShortcut: widget.replaceShortcut,
-                  appendShortcut: widget.appendShortcut,
+    // The ring button stands between the fields. Tab goes there after both.
+    return FocusTraversalGroup(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final extent = constraints.maxWidth - AppSplitter.width;
+          final first = extent * _share;
+          return Stack(
+            children: [
+              PositionedDirectional(
+                start: 0,
+                top: 0,
+                bottom: 0,
+                width: first,
+                child: RewriteField(
+                  key: const Key('rewrite-source'),
+                  label: l10n.textToImprove,
+                  placeholder: l10n.textToImproveHint,
+                  controller: widget.source,
+                  onChanged: (_) => widget.onSourceChanged(),
+                  onClear: widget.source.clear,
+                  isReading: widget.isReading,
+                  isCovered: _share > 0.5 - _ringShare,
                 ),
               ),
-            ),
-            // The last one, so that it can also be taken a little beside it.
-            PositionedDirectional(
-              start: first,
-              top: 0,
-              bottom: 0,
-              child: AppSplitter(
-                key: const Key('rewrite-splitter'),
-                value: _share,
-                min: AppDefaults.sourceFieldShareMin,
-                max: AppDefaults.sourceFieldShareMax,
-                initialValue: AppDefaults.sourceFieldShare,
-                extent: extent,
-                onChanged: _setShare,
-                semanticLabel: l10n.resizeFields,
+              PositionedDirectional(
+                end: 0,
+                top: 0,
+                bottom: 0,
+                width: extent - first,
+                child: RewriteField(
+                  key: const Key('rewrite-context'),
+                  label: l10n.contextOptional,
+                  labelWithText: l10n.contextLabel,
+                  placeholder: l10n.addContextHint,
+                  controller: widget.contextText,
+                  onChanged: (_) => widget.onContextChanged(),
+                  onClear: widget.onClearContext,
+                  isCovered: _share < 0.5 + _ringShare,
+                  isTailAtEnd: true,
+                  note: _ContextNote(
+                    replaceShortcut: widget.replaceShortcut,
+                    appendShortcut: widget.appendShortcut,
+                  ),
+                ),
               ),
-            ),
-          ],
-        );
-      },
+              // The last one, so that it can also be taken a little beside it.
+              PositionedDirectional(
+                start: first,
+                top: 0,
+                bottom: 0,
+                child: AppSplitter(
+                  key: const Key('rewrite-splitter'),
+                  value: _share,
+                  min: AppDefaults.sourceFieldShareMin,
+                  max: AppDefaults.sourceFieldShareMax,
+                  initialValue: AppDefaults.sourceFieldShare,
+                  extent: extent,
+                  onChanged: _setShare,
+                  onChangeEnd: _saveShare,
+                  semanticLabel: l10n.resizeFields,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

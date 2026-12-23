@@ -300,6 +300,19 @@ void main() {
     expect(fixture.strokes, isEmpty);
   });
 
+  testWidgets('two runs may end shortly after each other', (tester) async {
+    final fixture = _Fixture(tester);
+    for (var run = 0; run < 3; run++) {
+      await fixture.pump();
+      await fixture.wait(20);
+      await fixture.pump(isRunning: false);
+      await fixture.wait(20);
+      expect(tester.takeException(), isNull);
+    }
+    await tester.pumpAndSettle();
+    expect(fixture.strokes, isEmpty);
+  });
+
   testWidgets('shows quiet lines with less motion', (tester) async {
     final fixture = _Fixture(tester);
     await fixture.pump(hasLessMotion: true);

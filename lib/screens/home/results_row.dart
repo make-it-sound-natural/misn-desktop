@@ -80,8 +80,10 @@ class _ResultsRowState extends State<ResultsRow>
   void didUpdateWidget(ResultsRow oldWidget) {
     super.didUpdateWidget(oldWidget);
     final flow = widget.flow;
-    if (!identical(flow.variants, oldWidget.flow.variants) ||
-        flow.sourceText != oldWidget.flow.sourceText) {
+    final hasNewTexts = !identical(flow.variants, oldWidget.flow.variants);
+    // Nothing is selected in them, and nobody says so.
+    if (hasNewTexts) _selected.clear();
+    if (hasNewTexts || flow.sourceText != oldWidget.flow.sourceText) {
       _corrections = _correctionsIn(flow);
     }
     final opened = _openedIn(flow);

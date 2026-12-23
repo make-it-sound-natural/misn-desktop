@@ -97,48 +97,51 @@ class _RewriteFieldState extends State<RewriteField> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    // Screen readers read the name of the field and its text together.
+    // Screen readers read the name of the field and its text together. Tab
+    // goes to both before it goes on to what stands beside them.
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(end: _focus.hasFocus ? 1 : 0),
-        duration: AppMotion.of(context, AppMotion.fast),
-        builder: (context, focus, child) => CustomPaint(
-          painter: _SpeechBubblePainter(
-            fill: palette.mute,
-            ink: palette.ink,
-            focus: focus,
-            isTailOnRight:
-                widget.isTailAtEnd ==
-                (Directionality.of(context) == TextDirection.ltr),
+      child: FocusTraversalGroup(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: _focus.hasFocus ? 1 : 0),
+          duration: AppMotion.of(context, AppMotion.fast),
+          builder: (context, focus, child) => CustomPaint(
+            painter: _SpeechBubblePainter(
+              fill: palette.mute,
+              ink: palette.ink,
+              focus: focus,
+              isTailOnRight:
+                  widget.isTailAtEnd ==
+                  (Directionality.of(context) == TextDirection.ltr),
+            ),
+            child: child,
           ),
-          child: child,
-        ),
-        child: Padding(
-          padding: EdgeInsetsDirectional.fromSTEB(
-            22 - _cursorRoom,
-            16,
-            10,
-            widget.isCovered ? 28 : 14,
-          ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              // Eleven lines of the menu font.
-              final hasRoomForNote =
-                  constraints.maxHeight >
-                  148.5 * AppTextStyles.scaleOf(context);
-              final note = hasRoomForNote ? widget.note : null;
-              const inset = EdgeInsetsDirectional.only(start: _cursorRoom);
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(padding: inset, child: _buildTop()),
-                  Expanded(child: _buildText(context)),
-                  if (note != null) Padding(padding: inset, child: note),
-                ],
-              );
-            },
+          child: Padding(
+            padding: EdgeInsetsDirectional.fromSTEB(
+              22 - _cursorRoom,
+              16,
+              10,
+              widget.isCovered ? 28 : 14,
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Eleven lines of the menu font.
+                final hasRoomForNote =
+                    constraints.maxHeight >
+                    148.5 * AppTextStyles.scaleOf(context);
+                final note = hasRoomForNote ? widget.note : null;
+                const inset = EdgeInsetsDirectional.only(start: _cursorRoom);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(padding: inset, child: _buildTop()),
+                    Expanded(child: _buildText(context)),
+                    if (note != null) Padding(padding: inset, child: note),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),

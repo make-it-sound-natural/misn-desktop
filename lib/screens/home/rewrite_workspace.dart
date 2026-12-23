@@ -5,6 +5,7 @@ import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/screens/home/auth_failure_panel.dart';
 import 'package:make_it_sound_natural/screens/home/home_settings.dart';
+import 'package:make_it_sound_natural/screens/home/passing_part.dart';
 import 'package:make_it_sound_natural/screens/home/results_row.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_controller.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_layout.dart';
@@ -317,17 +318,20 @@ class _Results extends StatelessWidget {
         ),
         AnimatedSwitcher(
           duration: duration,
+          transitionBuilder: AppMotion.fade,
           // The message covers the cards and gets lower together with them.
           layoutBuilder: (panel, leaving) =>
               Stack(fit: StackFit.expand, children: [...leaving, ?panel]),
           child: failedProvider == null
               ? null
-              : AuthFailurePanel(
-                  providerName: failedProvider,
-                  message: flow.errorMessage,
-                  onCheckKey: onCheckKey,
-                  onRetry: rewrite.retry,
-                  onHeight: onFailureHeight,
+              : PassingPart(
+                  child: AuthFailurePanel(
+                    providerName: failedProvider,
+                    message: flow.errorMessage,
+                    onCheckKey: onCheckKey,
+                    onRetry: rewrite.retry,
+                    onHeight: onFailureHeight,
+                  ),
                 ),
         ),
       ],
@@ -357,8 +361,8 @@ class _Fading extends StatelessWidget {
       offstage: opacity == 0 && !isShown,
       child: IgnorePointer(
         ignoring: !isShown,
-        child: ExcludeFocus(
-          excluding: !isShown,
+        child: PassingPart(
+          isShown: isShown,
           child: Opacity(opacity: opacity, child: child),
         ),
       ),

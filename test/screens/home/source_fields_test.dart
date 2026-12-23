@@ -81,6 +81,23 @@ void main() {
     expect(sourceWidth(tester), moreOrLessEquals(moved, epsilon: 1));
   });
 
+  testWidgets('save the border only when it has come to rest', (tester) async {
+    await pumpFields(tester);
+    final before = await SettingsService().getSourceFieldShare();
+    final mouse = await tester.startGesture(
+      tester.getCenter(find.byKey(const Key('rewrite-splitter'))),
+      kind: PointerDeviceKind.mouse,
+    );
+    await mouse.moveBy(const Offset(-100, 0));
+    await tester.pumpAndSettle();
+    expect(sourceWidth(tester), lessThan(550));
+    expect(await SettingsService().getSourceFieldShare(), before);
+
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(await SettingsService().getSourceFieldShare(), lessThan(before));
+  });
+
   testWidgets('keep a sensible width on both sides', (tester) async {
     await pumpFields(tester);
     await moveBorder(tester, -900);

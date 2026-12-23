@@ -215,6 +215,7 @@ class _ApplyLabel extends StatelessWidget {
         ),
         AnimatedSwitcher(
           duration: AppMotion.of(context, AppMotion.fast),
+          transitionBuilder: AppMotion.fade,
           child: isApplied
               ? _withCheck(Text(l10n.applied, softWrap: false))
               : Text(l10n.apply, softWrap: false),

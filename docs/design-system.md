@@ -136,6 +136,8 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
   travel, lines are underlined one after another. It ends with the work.
 - What is there from the start does not move in. A changed window size starts
   no movement.
+- What takes the place of something else fades over it. Give every
+  `AnimatedSwitcher` the transition `AppMotion.fade`.
 - Every movement asks `AppMotion.of(context, …)`. When macOS asks for less
   motion, everything is in its final state at once.
 
@@ -169,11 +171,13 @@ runs. `AppTap` is the base of every control with a look of its own.
 - `AppSegmentedControl`: two to four choices side by side. Prefer it to a
   menu when the choices fit.
 - `AppPopupSelect`: longer lists. `AppMenuButton` and `showAppMenu` for a
-  button with another look.
+  button with another look. A shortcut with ⌘ still works while a menu is
+  open: the menu closes and the page gets the key.
 - `AppTonePicker`, `AppToneSelect`: one of the four styles.
 - `AppSwitch`: on or off. `AppWaveSlider`: a number.
 - `AppSplitter`: the border between two fields. It is the last child of a
-  `Stack`, so that it also reacts a little beside itself.
+  `Stack`, so that it also reacts a little beside itself. Save its place in
+  `onChangeEnd`, not with every movement.
 - A tooltip stands 6 px below a button. For a target of another height give it
   `verticalOffset: height / 2 + 10`. `AppTip` is a tooltip that can have
   nothing to say without its target losing the focus.

@@ -31,15 +31,31 @@ class AppTip extends StatefulWidget {
 class _AppTipState extends State<AppTip> {
   final GlobalKey _child = GlobalKey();
 
+  /// The last message. It still fades when there is nothing to say any more.
+  late String _message = widget.message ?? '';
+
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: widget.message ?? '',
-    // The child has a name. This would only put an empty group around it.
-    excludeFromSemantics: true,
-    verticalOffset: switch (widget.childHeight) {
-      null => null,
-      final height => height / 2 + 10,
-    },
-    child: KeyedSubtree(key: _child, child: widget.child),
+  void didUpdateWidget(AppTip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.message case final message?) {
+      _message = message;
+    } else if (oldWidget.message != null) {
+      Tooltip.dismissAllToolTips();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => TooltipVisibility(
+    visible: widget.message != null,
+    child: Tooltip(
+      message: _message,
+      // The child has a name. This would only put an empty group around it.
+      excludeFromSemantics: true,
+      verticalOffset: switch (widget.childHeight) {
+        null => null,
+        final height => height / 2 + 10,
+      },
+      child: KeyedSubtree(key: _child, child: widget.child),
+    ),
   );
 }

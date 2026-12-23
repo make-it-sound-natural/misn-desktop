@@ -28,6 +28,7 @@ class AppSplitter extends StatefulWidget {
     required this.extent,
     required this.semanticLabel,
     super.key,
+    this.onChangeEnd,
   });
 
   /// Room that the handle takes between the fields.
@@ -47,6 +48,9 @@ class AppSplitter extends StatefulWidget {
 
   /// Called with every new share.
   final ValueChanged<double> onChanged;
+
+  /// Called with the last one when the handle has come to rest.
+  final ValueChanged<double>? onChangeEnd;
 
   /// The room that both fields share, without the handle.
   final double extent;
@@ -75,8 +79,24 @@ class _AppSplitterState extends State<AppSplitter> {
 
   double _inside(double value) => clampDouble(value, widget.min, widget.max);
 
+  /// The last share, until its end has been told.
+  double? _moved;
+
   void _set(double value) {
-    if (value != widget.value) widget.onChanged(value);
+    if (value == (_moved ?? widget.value)) return;
+    _moved = value;
+    widget.onChanged(value);
+  }
+
+  void _finish() {
+    if (_moved case final value?) widget.onChangeEnd?.call(value);
+    _moved = null;
+  }
+
+  /// Moves the handle at once, not along with the pointer.
+  void _jump(double value) {
+    _set(value);
+    _finish();
   }
 
   void _startDrag(DragDownDetails details) {
@@ -96,6 +116,7 @@ class _AppSplitterState extends State<AppSplitter> {
   void _endDrag() {
     _cursor.hide();
     setState(() => _drag = null);
+    _finish();
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -108,7 +129,7 @@ class _AppSplitterState extends State<AppSplitter> {
       _ => null,
     };
     if (direction == null) return KeyEventResult.ignored;
-    _set(_inside(widget.value + _step * direction));
+    _jump(_inside(widget.value + _step * direction));
     return KeyEventResult.handled;
   }
 
@@ -126,8 +147,8 @@ class _AppSplitterState extends State<AppSplitter> {
         value: _percent(widget.value),
         decreasedValue: _percent(less),
         increasedValue: _percent(more),
-        onDecrease: () => _set(less),
-        onIncrease: () => _set(more),
+        onDecrease: () => _jump(less),
+        onIncrease: () => _jump(more),
         child: OverlayPortal(
           controller: _cursor,
           // A quick pointer runs ahead of the handle. It must not turn into the
@@ -150,7 +171,7 @@ class _AppSplitterState extends State<AppSplitter> {
                 onHorizontalDragUpdate: _moveDrag,
                 onHorizontalDragEnd: (_) => _endDrag(),
                 onHorizontalDragCancel: _endDrag,
-                onDoubleTap: () => _set(widget.initialValue),
+                onDoubleTap: () => _jump(widget.initialValue),
                 child: _Grip(
                   isActive: _isHovered || _drag != null,
                   hasRing: _isFocused && InputModality.isKeyboard,

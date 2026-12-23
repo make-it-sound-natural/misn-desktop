@@ -21,4 +21,12 @@ abstract final class AppMotion {
   /// [duration], or no time at all when macOS asks for less motion.
   static Duration of(BuildContext context, Duration duration) =>
       isReduced(context) ? Duration.zero : duration;
+
+  /// The transition for every [AnimatedSwitcher].
+  ///
+  /// Its own one tells the children apart by their keys. Of children without a
+  /// key it drops the one that leaves, and two that leave at the same time are
+  /// an error.
+  static Widget fade(Widget child, Animation<double> animation) =>
+      FadeTransition(opacity: animation, child: child);
 }

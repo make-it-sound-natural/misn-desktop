@@ -8,8 +8,11 @@ import 'package:make_it_sound_natural/constants/shortcut_status.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/screens/home_screen.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
+import 'package:make_it_sound_natural/services/settings_service.dart';
+import 'package:make_it_sound_natural/widgets/app_menu.dart';
 import 'package:make_it_sound_natural/widgets/app_section_page.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
+import 'package:make_it_sound_natural/widgets/app_tone_select.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'home_test_support.dart';
@@ -77,6 +80,19 @@ void main() {
       expect(find.byType(SettingsScreen, skipOffstage: false), findsOneWidget);
     });
 
+    testWidgets('open although the style menu is open', (tester) async {
+      await pumpHome(tester);
+      await tester.tap(find.byType(AppToneSelect));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppMenuRow<CorrectionVariantKind>), findsWidgets);
+
+      await native.report(MethodChannelMethods.openSettings);
+      await tester.pumpAndSettle();
+
+      expect(openPage(tester), 'AI Provider');
+      expect(find.byType(AppMenuRow<CorrectionVariantKind>), findsNothing);
+    });
+
     testWidgets('turn to the provider when a rewrite needs one', (
       tester,
     ) async {
@@ -98,6 +114,24 @@ void main() {
 
       expect(openPage(tester), 'AI Provider');
     });
+  });
+
+  testWidgets('⌘↵ starts a run also from the open style menu', (tester) async {
+    await pumpHome(tester);
+    await tester.enterText(find.byKey(const Key('rewrite-source')), 'one');
+    await tester.tap(find.byType(AppToneSelect));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await pressWith(
+      tester,
+      LogicalKeyboardKey.metaLeft,
+      LogicalKeyboardKey.enter,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AppMenuRow<CorrectionVariantKind>), findsNothing);
+    expect(find.text('one balanced'), findsOneWidget);
+    expect(await SettingsService().getDefaultVariant(), 'Balanced');
   });
 
   group('The setup bar', () {

@@ -58,6 +58,7 @@ class ReadingUnderline extends StatelessWidget {
         Positioned.fill(
           child: IgnorePointer(
             child: AnimatedSwitcher(
+              transitionBuilder: AppMotion.fade,
               duration: Duration.zero,
               reverseDuration: AppMotion.of(context, _leaving),
               switchOutCurve: Curves.ease.flipped,

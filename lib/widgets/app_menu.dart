@@ -35,6 +35,7 @@ Future<T?> showAppMenu<T>({
   return Navigator.of(context).push(
     _MenuRoute<T>(
       button: context.findRenderObject()! as RenderBox,
+      below: Focus.maybeOf(context, scopeOk: true, createDependency: false),
       entries: entries,
       semanticLabel: semanticLabel,
       selected: selected,
@@ -49,9 +50,15 @@ Future<T?> showAppMenu<T>({
   );
 }
 
+/// Closes the menu above the page of [context] if one is open. Nothing is
+/// chosen in it.
+void closeAppMenu(BuildContext context) =>
+    Navigator.of(context).popUntil((route) => route is! _MenuRoute);
+
 class _MenuRoute<T> extends PopupRoute<T> {
   _MenuRoute({
     required this.button,
+    required this.below,
     required this.entries,
     required this.semanticLabel,
     required this.selected,
@@ -62,6 +69,9 @@ class _MenuRoute<T> extends PopupRoute<T> {
   });
 
   final RenderBox button;
+
+  /// Where the button stands among what can have the focus.
+  final FocusNode? below;
   final List<AppMenuEntry<T>> entries;
   final String semanticLabel;
   final T? selected;
@@ -223,6 +233,24 @@ class _MenuState<T> extends State<_Menu<T>> {
   void _pick(int choice) =>
       Navigator.of(context).pop(_itemAt(_choices[choice]).value);
 
+  /// With ⌘ a key is not meant for the menu. What lies below may know it, and
+  /// then the menu is in its way.
+  KeyEventResult _leaveToPage(FocusNode menu, KeyEvent event) {
+    // They get the key anyway when nobody has a use for it.
+    final others = menu.ancestors.toSet();
+    for (
+      var node = widget.route.below;
+      node != null && !others.contains(node);
+      node = node.parent
+    ) {
+      final result = node.onKeyEvent?.call(node, event);
+      if (result == null || result == KeyEventResult.ignored) continue;
+      widget.route.close();
+      return result;
+    }
+    return KeyEventResult.ignored;
+  }
+
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final last = _choices.length - 1;
@@ -237,13 +265,18 @@ class _MenuState<T> extends State<_Menu<T>> {
       if (last >= 0) _goTo(to);
       return KeyEventResult.handled;
     }
+    if (HardwareKeyboard.instance.isMetaPressed) {
+      return _leaveToPage(node, event);
+    }
     // The key that has opened the menu may still be held. It chooses nothing.
     if (event is! KeyDownEvent) return KeyEventResult.handled;
     switch (event.logicalKey) {
       case LogicalKeyboardKey.enter ||
           LogicalKeyboardKey.numpadEnter ||
           LogicalKeyboardKey.space:
-        if (_active >= 0) _pick(_active);
+        final keyboard = HardwareKeyboard.instance;
+        final isOther = keyboard.isAltPressed || keyboard.isControlPressed;
+        if (_active >= 0 && !isOther) _pick(_active);
       case LogicalKeyboardKey.tab || LogicalKeyboardKey.escape:
         widget.route.close();
       default:
@@ -255,10 +288,7 @@ class _MenuState<T> extends State<_Menu<T>> {
   /// Goes to the first row that begins with the letters typed so far.
   KeyEventResult _type(String? letter) {
     final keyboard = HardwareKeyboard.instance;
-    if (letter == null ||
-        letter.isEmpty ||
-        keyboard.isMetaPressed ||
-        keyboard.isControlPressed) {
+    if (letter == null || letter.isEmpty || keyboard.isControlPressed) {
       return KeyEventResult.ignored;
     }
     _typed += letter.toLowerCase();

@@ -296,6 +296,30 @@ void main() {
       expect(applied, isEmpty);
     });
 
+    Future<void> selectIn(WidgetTester tester, String text) async {
+      final words = tester.getRect(find.text(text));
+      final mouse = await tester.startGesture(
+        words.centerLeft + const Offset(1, 0),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      await mouse.moveTo(words.centerLeft + const Offset(40, 0));
+      await mouse.moveTo(words.centerLeft + const Offset(80, 0));
+      await mouse.up();
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> clickBeside(
+      WidgetTester tester,
+      CorrectionVariantKind kind,
+    ) async {
+      await tester.tapAt(
+        besideText(tester, kind),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+    }
+
     for (final (place, kind) in [
       ('the same card', casual),
       ('another card', formal),
@@ -303,32 +327,48 @@ void main() {
       testWidgets('only takes a selection away in $place', (tester) async {
         await pumpRow(tester);
         await run(tester);
-        final words = tester.getRect(find.text('one two casual'));
-        final mouse = await tester.startGesture(
-          words.centerLeft + const Offset(1, 0),
-          kind: PointerDeviceKind.mouse,
-        );
-        await tester.pump();
-        await mouse.moveTo(words.centerLeft + const Offset(40, 0));
-        await mouse.moveTo(words.centerLeft + const Offset(80, 0));
-        await mouse.up();
-        await tester.pumpAndSettle();
+        await selectIn(tester, 'one two casual');
 
-        Future<void> click() async {
-          await tester.tapAt(
-            besideText(tester, kind),
-            kind: PointerDeviceKind.mouse,
-          );
-          await tester.pumpAndSettle();
-        }
-
-        await click();
+        await clickBeside(tester, kind);
         expect(applied, isEmpty);
 
-        await click();
+        await clickBeside(tester, kind);
         expect(applied, [kind.index]);
       });
     }
+
+    testWidgets('applies newer texts, although an older one was selected', (
+      tester,
+    ) async {
+      await pumpRow(tester);
+      await run(tester);
+      await selectIn(tester, 'one two casual');
+      await run(tester, 'three four');
+
+      await clickBeside(tester, formal);
+
+      expect(applied, [formal.index]);
+    });
+
+    testWidgets('applies also after a refused key has taken a selected text', (
+      tester,
+    ) async {
+      await pumpRow(tester);
+      await run(tester);
+      await selectIn(tester, 'one two casual');
+      test.native.generate = (_) async => throw PlatformException(
+        code: 'API_ERROR',
+        details: {'reason': 'auth', 'provider': 'openrouter', 'message': ''},
+      );
+      await run(tester);
+      expect(test.controller.state.hasVariants, isFalse);
+      test.native.generate = (text) async => markedVariants(text);
+      await run(tester);
+
+      await clickBeside(tester, casual);
+
+      expect(applied, [casual.index]);
+    });
 
     testWidgets('waits while a run goes on', (tester) async {
       await pumpRow(tester);
@@ -542,6 +582,30 @@ void main() {
       expect(inCard(casual, find.text(l10n.apply)), findsNothing);
       expect(inCard(balanced, find.text(l10n.apply)), findsOneWidget);
       expect(tester.getRect(button), before);
+    });
+
+    testWidgets('fades from one word to the other', (tester) async {
+      await pumpRow(tester);
+      await run(tester);
+      double opacityOf(String word) => tester
+          .widget<FadeTransition>(
+            find
+                .ancestor(
+                  of: inCard(casual, find.text(word)),
+                  matching: find.byType(FadeTransition),
+                )
+                .first,
+          )
+          .opacity
+          .value;
+
+      await test.controller.apply(1);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+
+      expect(opacityOf(l10n.apply), inExclusiveRange(0.2, 0.8));
+      expect(opacityOf(l10n.applied), inExclusiveRange(0.2, 0.8));
+      await tester.pumpAndSettle();
     });
 
     testWidgets('can be applied and copied once more', (tester) async {
