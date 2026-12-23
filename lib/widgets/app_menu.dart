@@ -149,6 +149,10 @@ class _MenuState<T> extends State<_Menu<T>> {
     (at) => _itemAt(at).value == widget.route.selected,
   );
 
+  /// As a menu of macOS, it does not wait for somebody who has gone to another
+  /// app.
+  late final AppLifecycleListener _app;
+
   final ScrollController _scroll = ScrollController();
   Rect _button = Rect.zero;
   bool _isPlaced = false;
@@ -160,6 +164,7 @@ class _MenuState<T> extends State<_Menu<T>> {
   @override
   void initState() {
     super.initState();
+    _app = AppLifecycleListener(onInactive: widget.route.close);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _reveal();
@@ -170,6 +175,7 @@ class _MenuState<T> extends State<_Menu<T>> {
 
   @override
   void dispose() {
+    _app.dispose();
     _typingTimer?.cancel();
     _scroll.dispose();
     super.dispose();

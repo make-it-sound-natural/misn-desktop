@@ -116,6 +116,26 @@ void main() {
       expect(_menu(tester).topLeft, button.bottomLeft + const Offset(0, 8));
     });
 
+    testWidgets('closes when another app comes to the front', (tester) async {
+      final results = <String?>[];
+      await pumpControl(
+        tester,
+        _Opener(selected: 'luna', onClosed: results.add),
+      );
+      await _open(tester);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      addTearDown(
+        () => tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_isOpen, isFalse);
+      expect(results, [null]);
+    });
+
     testWidgets('closes when the button goes away', (tester) async {
       await pumpControl(tester, const _Opener());
       await _open(tester);
