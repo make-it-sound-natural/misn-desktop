@@ -172,41 +172,45 @@ class _Choice extends StatelessWidget {
                   : hue.field.withValues(alpha: state.isHovered ? 1 : 0),
               borderRadius: BorderRadius.circular(_radius),
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              spacing: 10,
-              children: [
-                SizedBox(
-                  width: 26,
-                  height: strong.fontSize! * strong.height!,
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: isChosen
-                        ? AppIcon(
-                            AppIcons.check,
-                            size: 18,
-                            stroke: 2.8,
-                            color: hue.line,
-                          )
-                        : null,
-                  ),
-                ),
-                if (isNarrow)
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [name, details],
-                    ),
-                  )
-                else ...[
+            // One line of words is lower than the row.
+            child: Align(
+              heightFactor: 1,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                spacing: 10,
+                children: [
                   SizedBox(
-                    width: _nameWidth * AppTextStyles.scaleOf(context),
-                    child: name,
+                    width: 26,
+                    height: strong.fontSize! * strong.height!,
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: isChosen
+                          ? AppIcon(
+                              AppIcons.check,
+                              size: 18,
+                              stroke: 2.8,
+                              color: hue.line,
+                            )
+                          : null,
+                    ),
                   ),
-                  Expanded(child: details),
+                  if (isNarrow)
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [name, details],
+                      ),
+                    )
+                  else ...[
+                    SizedBox(
+                      width: _nameWidth * AppTextStyles.scaleOf(context),
+                      child: name,
+                    ),
+                    Expanded(child: details),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

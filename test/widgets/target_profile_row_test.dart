@@ -76,6 +76,16 @@ void main() {
     expect(tester.getRect(find.text('Support voice')), name);
   });
 
+  testWidgets('one line of words stands in the middle of the row', (
+    tester,
+  ) async {
+    await pumpRow(tester, french);
+
+    final row = tester.getRect(find.byType(TargetProfileRow));
+    expect(row.height, 44);
+    expect(tester.getCenter(find.text('French')).dy, row.center.dy);
+  });
+
   testWidgets('it says what the language of the app calls the profile', (
     tester,
   ) async {
