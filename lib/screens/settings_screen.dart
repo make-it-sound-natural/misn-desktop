@@ -8,6 +8,7 @@ import 'package:make_it_sound_natural/screens/settings/api_provider_section.dart
 import 'package:make_it_sound_natural/screens/settings/appearance_section.dart';
 import 'package:make_it_sound_natural/screens/settings/permissions_section.dart';
 import 'package:make_it_sound_natural/screens/settings/preferences_section.dart';
+import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
 import 'package:make_it_sound_natural/screens/settings/shortcuts_section.dart';
 import 'package:make_it_sound_natural/screens/settings/target_profile_section.dart';
 import 'package:make_it_sound_natural/screens/settings/updates_section.dart';
@@ -16,29 +17,27 @@ import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
 import 'package:make_it_sound_natural/widgets/app_window_header.dart';
 
-enum _SettingsDestination {
-  aiProvider,
-  appearance,
-  writing,
-  language,
-  shortcuts,
-  permissions,
-  updates,
-  advanced,
-  about,
-}
-
 /// Main settings screen that orchestrates all settings sections.
 class SettingsScreen extends StatefulWidget {
   /// Creates the settings screen widget.
-  const SettingsScreen({super.key});
+  const SettingsScreen({
+    super.key,
+    this.initialSection = SettingsSectionId.aiProvider,
+    this.onSectionChanged,
+  });
+
+  /// The section that is open at first.
+  final SettingsSectionId initialSection;
+
+  /// Hears which section the user opens, so that Settings can come back to it.
+  final ValueChanged<SettingsSectionId>? onSectionChanged;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  _SettingsDestination _selectedDestination = _SettingsDestination.aiProvider;
+  late SettingsSectionId _selectedDestination = widget.initialSection;
 
   @override
   void initState() {
@@ -64,6 +63,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   selected: _selectedDestination,
                   onSelected: (destination) {
                     setState(() => _selectedDestination = destination);
+                    widget.onSectionChanged?.call(destination);
                   },
                 ),
                 Expanded(
@@ -84,33 +84,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Widget _buildSettingsContent(_SettingsDestination destination) {
+  Widget _buildSettingsContent(SettingsSectionId destination) {
     return switch (destination) {
-      _SettingsDestination.shortcuts => const _SettingsContentFrame(
+      SettingsSectionId.shortcuts => const _SettingsContentFrame(
         child: ShortcutsSettingsSection(),
       ),
-      _SettingsDestination.writing => const _SettingsContentFrame(
+      SettingsSectionId.writing => const _SettingsContentFrame(
         child: PreferencesSettingsSection(),
       ),
-      _SettingsDestination.language => const _SettingsContentFrame(
+      SettingsSectionId.language => const _SettingsContentFrame(
         child: _LanguageSettingsContent(),
       ),
-      _SettingsDestination.aiProvider => const _SettingsContentFrame(
+      SettingsSectionId.aiProvider => const _SettingsContentFrame(
         child: ApiProviderSection(),
       ),
-      _SettingsDestination.appearance => const _SettingsContentFrame(
+      SettingsSectionId.appearance => const _SettingsContentFrame(
         child: AppearanceSettingsSection(),
       ),
-      _SettingsDestination.permissions => const _SettingsContentFrame(
+      SettingsSectionId.permissions => const _SettingsContentFrame(
         child: PermissionsSettingsSection(),
       ),
-      _SettingsDestination.updates => const _SettingsContentFrame(
+      SettingsSectionId.updates => const _SettingsContentFrame(
         child: UpdatesSettingsSection(),
       ),
-      _SettingsDestination.advanced => const _SettingsContentFrame(
+      SettingsSectionId.advanced => const _SettingsContentFrame(
         child: AdvancedSettingsSection(),
       ),
-      _SettingsDestination.about => const _SettingsContentFrame(
+      SettingsSectionId.about => const _SettingsContentFrame(
         child: AboutSettingsSection(),
       ),
     };
@@ -136,63 +136,63 @@ class _SettingsSidebar extends StatelessWidget {
     required this.onSelected,
   });
 
-  final _SettingsDestination selected;
-  final ValueChanged<_SettingsDestination> onSelected;
+  final SettingsSectionId selected;
+  final ValueChanged<SettingsSectionId> onSelected;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final items = [
       (
-        destination: _SettingsDestination.aiProvider,
+        destination: SettingsSectionId.aiProvider,
         label: l10n.apiProvider,
         icon: Icons.auto_awesome_rounded,
         key: 'aiProvider',
       ),
       (
-        destination: _SettingsDestination.appearance,
+        destination: SettingsSectionId.appearance,
         label: l10n.appearance,
         icon: Icons.palette_rounded,
         key: 'appearance',
       ),
       (
-        destination: _SettingsDestination.writing,
+        destination: SettingsSectionId.writing,
         label: l10n.settingsNavWriting,
         icon: Icons.edit_rounded,
         key: 'writing',
       ),
       (
-        destination: _SettingsDestination.language,
+        destination: SettingsSectionId.language,
         label: l10n.settingsNavLanguage,
         icon: Icons.language_rounded,
         key: 'language',
       ),
       (
-        destination: _SettingsDestination.shortcuts,
+        destination: SettingsSectionId.shortcuts,
         label: l10n.settingsNavShortcuts,
         icon: Icons.keyboard_rounded,
         key: 'shortcuts',
       ),
       (
-        destination: _SettingsDestination.permissions,
+        destination: SettingsSectionId.permissions,
         label: l10n.permissions,
         icon: Icons.shield_outlined,
         key: 'permissions',
       ),
       (
-        destination: _SettingsDestination.updates,
+        destination: SettingsSectionId.updates,
         label: l10n.updates,
         icon: Icons.update_rounded,
         key: 'updates',
       ),
       (
-        destination: _SettingsDestination.advanced,
+        destination: SettingsSectionId.advanced,
         label: l10n.advancedSettings,
         icon: Icons.tune_rounded,
         key: 'advanced',
       ),
       (
-        destination: _SettingsDestination.about,
+        destination: SettingsSectionId.about,
         label: l10n.settingsNavAbout,
         icon: Icons.info_outline_rounded,
         key: 'about',
