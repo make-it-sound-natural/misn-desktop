@@ -179,11 +179,11 @@ class _IconPainter extends CustomPainter {
 }
 
 Path _arrowLeft() => Path()
-  ..moveTo(19, 12)
-  ..lineTo(5, 12)
-  ..moveTo(11, 6)
-  ..lineTo(5, 12)
-  ..lineTo(11, 18);
+  ..moveTo(20.5, 12)
+  ..lineTo(6.5, 12)
+  ..moveTo(12.5, 6)
+  ..lineTo(6.5, 12)
+  ..lineTo(12.5, 18);
 
 Path _check() => Path()
   ..moveTo(5, 12.6)

@@ -11,6 +11,9 @@ import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/utils/input_modality.dart';
+import 'package:make_it_sound_natural/widgets/app_icon.dart';
+import 'package:make_it_sound_natural/widgets/app_mark.dart';
+import 'package:make_it_sound_natural/widgets/tone_wave.dart';
 
 void main() {
   late SettingsStatus status;
@@ -76,6 +79,15 @@ void main() {
       expect(entry(section.name), findsOneWidget);
     }
     expect(find.text('Permissions'), findsOneWidget);
+  });
+
+  testWidgets('every sign stands in the middle of one column', (tester) async {
+    await pumpSidebar(tester);
+
+    double middleOf(Type sign) => tester.getCenter(find.byType(sign).first).dx;
+
+    expect(middleOf(ToneWave), middleOf(AppIcon));
+    expect(middleOf(AppMark), middleOf(AppIcon));
   });
 
   testWidgets('opens a section and goes back', (tester) async {

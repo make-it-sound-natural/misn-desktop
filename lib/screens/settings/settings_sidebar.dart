@@ -279,7 +279,6 @@ class _Entry extends StatelessWidget {
           SizedBox.square(
             dimension: 20,
             child: OverflowBox(
-              alignment: AlignmentDirectional.centerStart,
               minWidth: 0,
               minHeight: 0,
               maxWidth: 22,
