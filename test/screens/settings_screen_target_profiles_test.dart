@@ -72,6 +72,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  // The page lists all profiles, so a name stands there more than once.
+  Finder inRow(String text) => find.descendant(
+    of: find.byKey(const Key('targetProfileSettingsRow')),
+    matching: find.text(text),
+  );
+  Finder inDialog(String text) => find.descendant(
+    of: find.byType(Dialog),
+    matching: find.text(text),
+  );
+
   testWidgets('selects built-in target profile from searchable picker', (
     tester,
   ) async {
@@ -80,7 +90,7 @@ void main() {
     await openLanguage(tester);
 
     expect(find.text('Target Language'), findsOneWidget);
-    expect(find.text('American English'), findsOneWidget);
+    expect(inRow('American English'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('targetProfilePickerButton')));
     await tester.pumpAndSettle();
@@ -90,12 +100,12 @@ void main() {
       'british',
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('British English'));
+    await tester.tap(inDialog('British English'));
     await tester.pumpAndSettle();
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('target_profile_selected_id'), 'britishEnglish');
-    expect(find.text('British English'), findsOneWidget);
+    expect(inRow('British English'), findsOneWidget);
     expect(
       methodCalls.where(
         (call) => call.method == MethodChannelMethods.setTargetProfile,
@@ -233,14 +243,19 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Canadian English'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.delete_outline_rounded));
+    expect(inRow('Canadian English'), findsOneWidget);
+    await tester.tap(find.byTooltip('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(inDialog('Delete'));
     await tester.pumpAndSettle();
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('target_profile_selected_id'), 'americanEnglish');
-    expect(find.text('American English'), findsOneWidget);
-    expect(find.text('Target profile reset to default'), findsOneWidget);
+    expect(inRow('American English'), findsOneWidget);
+    expect(
+      find.text('Profile deleted. Target profile reset to default'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('edits selected custom profile and syncs updated instruction', (
@@ -280,7 +295,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Rewrite in natural Canadian English.'), findsOneWidget);
+    expect(inDialog('Rewrite in natural Canadian English.'), findsOneWidget);
 
     await tester.enterText(
       find.byKey(const Key('targetProfileNameField')),
@@ -294,7 +309,7 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Canadian Workplace English'), findsOneWidget);
+    expect(inRow('Canadian Workplace English'), findsOneWidget);
     final targetProfileCalls = methodCalls
         .where((call) => call.method == MethodChannelMethods.setTargetProfile)
         .toList();
