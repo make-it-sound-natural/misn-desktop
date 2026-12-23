@@ -3,7 +3,7 @@ import Foundation
 /// Parses LLM HTTP error bodies into short user-visible strings.
 enum LLMErrorMessageParser {
     struct ErrorInfo {
-        /// Cut to `maxUserErrorLength` for the bubble and SnackBar.
+        /// Cut to `maxUserErrorLength` for the window of the app.
         let message: String
         /// The whole text, for the request record.
         let fullMessage: String
@@ -12,7 +12,7 @@ enum LLMErrorMessageParser {
         var isAuthenticationFailure: Bool { reason == .auth }
     }
 
-    /// Maximum length for user-visible API error text (bubble and SnackBar).
+    /// Maximum length for API error text that the window of the app shows.
     static let maxUserErrorLength = 200
 
     static func errorInfo(from data: Data?, statusCode: Int) -> ErrorInfo {
