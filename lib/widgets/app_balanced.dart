@@ -34,26 +34,32 @@ class AppBalanced extends SingleChildRenderObjectWidget {
 class _RenderBalanced extends RenderAligningShiftedBox {
   _RenderBalanced({required super.alignment, required super.textDirection});
 
-  /// Lays the text out until its room fits. Returns the size that it has when
-  /// it may take all of the width, because the box around it keeps this size.
+  /// Lays the text out until its room fits. Returns the size of the box around
+  /// it, which is as wide as the text would be without this.
   Size _balance(
     BoxConstraints constraints,
     Size Function(BoxConstraints constraints) layOut,
   ) {
+    final oneLine = layOut(const BoxConstraints()).height;
     final room = constraints.loosen();
     final widest = layOut(room);
+    if (widest.height <= oneLine) return constraints.constrain(widest);
+
+    // A line with key caps in it is a little taller than the others, so only
+    // much more height means one line more.
+    final limit = widest.height + oneLine / 2;
     var tooNarrow = 0.0;
     var width = widest.width;
     while (width - tooNarrow > 1) {
       final middle = (width + tooNarrow) / 2;
-      if (layOut(room.copyWith(maxWidth: middle)).height > widest.height) {
+      if (layOut(room.copyWith(maxWidth: middle)).height > limit) {
         tooNarrow = middle;
       } else {
         width = middle;
       }
     }
-    layOut(room.copyWith(maxWidth: width));
-    return constraints.constrain(widest);
+    final height = layOut(room.copyWith(maxWidth: width)).height;
+    return constraints.constrain(Size(widest.width, height));
   }
 
   @override
@@ -74,6 +80,6 @@ class _RenderBalanced extends RenderAligningShiftedBox {
   Size computeDryLayout(BoxConstraints constraints) {
     final child = this.child;
     if (child == null) return constraints.smallest;
-    return constraints.constrain(child.getDryLayout(constraints.loosen()));
+    return _balance(constraints, child.getDryLayout);
   }
 }

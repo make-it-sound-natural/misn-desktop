@@ -61,6 +61,55 @@ void main() {
     expect(even.width, closeTo(usual.width, 1));
   });
 
+  testWidgets('does not take a taller line for one line more', (tester) async {
+    // At first both boxes stand in the first line, which is taller than the
+    // second. Then every line has one, so the text gets a little higher.
+    const box = WidgetSpan(child: SizedBox(width: 30, height: 20));
+    const words = Text.rich(
+      TextSpan(
+        children: [
+          box,
+          TextSpan(text: ' one two three four five six seven '),
+          box,
+          TextSpan(text: ' eight'),
+        ],
+      ),
+    );
+    Future<Size> sizeIn(double width, {required bool isBalanced}) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: width,
+              child: DefaultTextStyle(
+                style: const TextStyle(
+                  fontFamily: AppFonts.family,
+                  fontSize: 14,
+                ),
+                child: isBalanced
+                    ? const AppBalanced(child: words)
+                    : const Align(alignment: Alignment.topLeft, child: words),
+              ),
+            ),
+          ),
+        ),
+      );
+      return tester.getSize(find.byType(RichText));
+    }
+
+    final usual = await sizeIn(310, isBalanced: false);
+    expect(usual.height, 20 + 17);
+    final even = await sizeIn(310, isBalanced: true);
+    expect(even.height, 20 + 20);
+    expect(even.width, lessThan(usual.width * 0.7));
+
+    final around = tester.renderObject<RenderBox>(find.byType(AppBalanced));
+    expect(around.size, Size(310, even.height));
+    expect(around.getDryLayout(around.constraints), around.size);
+  });
+
   testWidgets('puts the lines where they are wanted', (tester) async {
     await pump(tester, long, width: 555);
     expect(tester.getTopLeft(find.text(long)), Offset.zero);
