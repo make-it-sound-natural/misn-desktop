@@ -33,11 +33,10 @@ extension ShortcutHandler {
         report(.noSelection)
     }
 
-    /// Opens the settings, where the user adds what is missing.
+    /// The window opens the settings, where the user adds what is missing.
     func askForSetup(_ failure: RewriteFailure) {
         comeForward.start(after: Self.setupPause) {
             self.methodChannelHandler?.sendRewriteFailed(failure)
-            self.methodChannelHandler?.sendOpenSettings()
         }
     }
 
@@ -45,14 +44,7 @@ extension ShortcutHandler {
     /// time is no news any more.
     func report(_ failure: RewriteFailure) {
         comeForward.cancel()
-        guard let bridge = methodChannelHandler else { return }
-        bridge.sendRewriteFailed(failure)
-        bridge.sendError(failure.message)
-        if failure.reason == .auth, let provider = failure.provider {
-            bridge.sendProviderAuthFailure(
-                provider: provider, message: failure.message
-            )
-        }
+        methodChannelHandler?.sendRewriteFailed(failure)
     }
 
     /// The bubble, and our window if it is open, stop showing a run.

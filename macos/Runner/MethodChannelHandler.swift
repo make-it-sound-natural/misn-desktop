@@ -682,10 +682,6 @@ extension MethodChannelHandler {
         messageSender.sendScreenshotSkipped(warning)
     }
     func sendSuccess() { messageSender.sendSuccess() }
-    func sendError(_ error: String) { messageSender.sendError(error) }
-    func sendProviderAuthFailure(provider: String, message: String) {
-        messageSender.sendProviderAuthFailure(provider: provider, message: message)
-    }
     func sendNotEditable(_ reason: String) { messageSender.sendNotEditable(reason) }
     func sendOpenSettings() { messageSender.sendOpenSettings() }
     func sendStyleTaken(_ style: String, isReplaced: Bool) {
