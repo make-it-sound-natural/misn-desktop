@@ -488,6 +488,53 @@ void main() {
       expect(find.text('First'), findsOneWidget);
     });
 
+    testWidgets('comes back when the two above it close at once', (
+      tester,
+    ) async {
+      await showFirst(tester);
+      final first = tester.getSize(panel);
+      final page = tester.element(find.text('open', skipOffstage: false));
+      openNote(page);
+      await tester.pumpAndSettle();
+      openSecond(page);
+      await tester.pumpAndSettle();
+      final last = tester.getSize(panel);
+
+      Navigator.of(page)
+        ..pop()
+        ..pop();
+      await tester.pump();
+      expect(find.text('First'), findsOneWidget);
+      expect(tester.getSize(panel), last);
+      expect(veilsOf(tester).single, isSameColorAs(red));
+
+      await tester.pumpAndSettle();
+      expect(tester.getSize(panel), first);
+      expect(veilsOf(tester).single, isSameColorAs(green));
+    });
+
+    testWidgets('comes back from below a dialog of another kind', (
+      tester,
+    ) async {
+      await showFirst(tester);
+      final page = tester.element(find.text('open', skipOffstage: false));
+      unawaited(
+        showDialog<void>(
+          context: page,
+          builder: (_) => const AlertDialog(title: Text('Plain')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      openSecond(page);
+      await tester.pumpAndSettle();
+      Navigator.of(page).pop();
+      await tester.pumpAndSettle();
+      Navigator.of(page).pop();
+      await tester.pumpAndSettle();
+
+      expect(find.text('First'), findsOneWidget);
+    });
+
     testWidgets('does not flicker when it comes a little later', (
       tester,
     ) async {
@@ -507,6 +554,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(opacityOfPanel(tester), 1);
       expect(veilsOf(tester).single, isSameColorAs(red));
+    });
+
+    testWidgets('may close before it was ever drawn', (tester) async {
+      await showFirst(tester, reducesMotion: true);
+      final page = tester.element(find.text('open', skipOffstage: false));
+      openSecond(page);
+      Navigator.of(page).pop();
+      await tester.pump();
+
+      expect(find.text('First'), findsOneWidget);
+      expect(veilsOf(tester).single, isSameColorAs(green));
     });
 
     testWidgets('is there at once when macOS asks for less motion', (

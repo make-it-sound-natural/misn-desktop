@@ -128,12 +128,8 @@ class AppDialogRoute<T> extends PopupRoute<T> {
 
   @override
   TickerFuture didPush() {
-    final before = _drawn[navigator!];
-    if (before != null) {
-      _lookBefore = before._look;
-      _takeOver(before);
-    }
-    _drawn[navigator!] = this;
+    _lookBefore = _drawn[navigator!]?._look ?? _lookBefore;
+    _takeOver();
     return super.didPush();
   }
 
@@ -150,22 +146,23 @@ class AppDialogRoute<T> extends PopupRoute<T> {
   @override
   void didPopNext(Route<dynamic> nextRoute) {
     super.didPopNext(nextRoute);
-    if (nextRoute is! AppDialogRoute) return;
     // Whoever has closed the dialog above may close this one as well, or open
     // the next one. When the next frame begins this is known.
     SchedulerBinding.instance.scheduleFrameCallback((_) {
-      if (!isCurrent || !offstage) return;
-      _takeOver(nextRoute);
-      _drawn[navigator!] = this;
+      if (isCurrent && offstage) _takeOver();
     });
   }
 
-  void _takeOver(AppDialogRoute<dynamic> other) {
-    final panel = other.panelKey.currentContext?.findRenderObject();
-    _replacedSize = panel is RenderBox && panel.hasSize ? panel.size : null;
-    _veilBefore = other._veil;
-    other.offstage = true;
+  /// Becomes the dialog that is drawn, in the place of the last one.
+  void _takeOver() {
+    final last = _drawn[navigator!];
+    _drawn[navigator!] = this;
     offstage = false;
+    if (last == null) return;
+    final panel = last.panelKey.currentContext?.findRenderObject();
+    _replacedSize = panel is RenderBox && panel.hasSize ? panel.size : null;
+    _veilBefore = last._veil;
+    last.offstage = true;
     if (!AppMotion.isReduced(navigator!.context)) {
       unawaited(_swap.forward(from: 0));
     }
