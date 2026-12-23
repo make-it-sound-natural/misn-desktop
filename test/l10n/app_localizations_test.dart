@@ -54,6 +54,31 @@ void main() {
     'ja': {1: '1日前'},
     'zh': {1: '1 天前'},
   };
+  const edits = {
+    'en': {0: 'No edits', 1: '1 edit', 4: '4 edits'},
+    'ru': {
+      0: 'Без правок',
+      1: '1 правка',
+      2: '2 правки',
+      5: '5 правок',
+      12: '12 правок',
+      21: '21 правка',
+    },
+    'de': {0: 'Keine Änderungen', 1: '1 Änderung', 2: '2 Änderungen'},
+    'es': {0: 'Sin cambios', 1: '1 cambio', 2: '2 cambios'},
+    'fr': {0: 'Aucune retouche', 1: '1 retouche', 2: '2 retouches'},
+    'pt': {0: 'Sem alterações', 1: '1 alteração', 2: '2 alterações'},
+    'ar': {
+      0: 'بلا تعديلات',
+      1: 'تعديل واحد',
+      2: 'تعديلان',
+      5: '5 تعديلات',
+      15: '15 تعديلًا',
+      100: '100 تعديل',
+    },
+    'ja': {0: '変更なし', 3: '3か所を変更'},
+    'zh': {0: '无修改', 3: '3 处修改'},
+  };
 
   for (final locale in AppLocalizations.supportedLocales) {
     final language = locale.languageCode;
@@ -69,6 +94,12 @@ void main() {
         });
         days[language]!.forEach((count, text) {
           expect(l10n.lastCheckedDaysAgo(count), endsWith(text));
+        });
+      });
+
+      test('count the edits of a style', () {
+        edits[language]!.forEach((count, text) {
+          expect(l10n.editsCount(count), text);
         });
       });
     });
