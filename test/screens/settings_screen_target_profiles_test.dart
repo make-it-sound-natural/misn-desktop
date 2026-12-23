@@ -8,6 +8,7 @@ import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -144,7 +145,7 @@ void main() {
     );
     final title = tester.widget<Text>(titleFinder);
 
-    expect(title.style?.color, isNot(AppColors.textPrimary));
+    expect(title.style?.color, isNot(AppPalette.light.ink));
     expect(title.style?.color?.computeLuminance(), greaterThan(0.7));
   });
 
@@ -177,7 +178,7 @@ void main() {
     );
     final title = tester.widget<Text>(titleFinder);
 
-    expect(title.style?.color, isNot(AppColors.textPrimary));
+    expect(title.style?.color, isNot(AppPalette.light.ink));
     expect(title.style?.color?.computeLuminance(), greaterThan(0.7));
   });
 

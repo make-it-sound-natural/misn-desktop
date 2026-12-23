@@ -6,7 +6,7 @@ import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/main.dart';
 import 'package:make_it_sound_natural/services/onboarding_service.dart';
-import 'package:make_it_sound_natural/theme/app_theme.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -85,12 +85,9 @@ void main() {
         final dark =
             mode == ThemeMode.dark ||
             (mode == ThemeMode.system && system == Brightness.dark);
-        final background = dark
-            ? AppColors.darkBackground
-            : AppColors.background;
-        final muted = dark
-            ? AppColors.darkTextSecondary
-            : AppColors.textSecondary;
+        final palette = dark ? AppPalette.dark : AppPalette.light;
+        final background = palette.page;
+        final muted = palette.dim;
         await expectLater(tester, meetsGuideline(textContrastGuideline));
         await _expectLabelColors(
           tester,
@@ -106,8 +103,8 @@ void main() {
         await _expectLabelColors(
           tester,
           '⌘↵',
-          dark ? AppColors.darkTextPrimary : AppColors.textPrimary,
-          dark ? AppColors.darkField : AppColors.field,
+          palette.ink,
+          palette.mute,
         );
       });
     }
