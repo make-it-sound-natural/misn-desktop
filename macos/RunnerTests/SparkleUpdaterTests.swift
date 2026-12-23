@@ -72,6 +72,48 @@ final class SparkleUpdaterTests: XCTestCase {
         XCTAssertEqual(outcomes, [.failed("The feed is broken.")])
     }
 
+    // MARK: - An update that is known already
+
+    func testBringsAnUpdateThatIsShownToTheFront() {
+        var starts = 0
+        updater = SparkleUpdater(
+            startCheck: { starts += 1 },
+            canCheckForUpdates: { true }
+        )
+        check()
+        updater.updater(sparkle, didFindValidUpdate: .empty())
+
+        check()
+        XCTAssertEqual(starts, 2, "Sparkle shows its window then")
+        XCTAssertEqual(outcomes, [.found, .found])
+
+        updater.updater(sparkle, didFinishUpdateCycleFor: .updates, error: nil)
+        check()
+        XCTAssertEqual(outcomes, [.found, .found], "It is a new check")
+    }
+
+    /// Sparkle listens to the user during a check as well. That one answers.
+    func testWaitsForACheckThatIsStillGoingOn() {
+        updater = SparkleUpdater(startCheck: {}, canCheckForUpdates: { true })
+        check()
+
+        check()
+        XCTAssertEqual(outcomes, [.stopped], "The second one has replaced it")
+
+        updater.updaterDidNotFindUpdate(sparkle, error: nothingFound)
+        XCTAssertEqual(outcomes, [.stopped, .upToDate])
+    }
+
+    func testWaitsWhileAnUpdateIsLoadedUnseen() {
+        updater.updater(sparkle, didFindValidUpdate: .empty())
+
+        check()
+
+        XCTAssertEqual(outcomes, [], "There is no window that could be shown")
+    }
+
+    // MARK: - The end of a check
+
     func testEndsWhenTheUserClosesTheWindowOfSparkle() {
         check()
 

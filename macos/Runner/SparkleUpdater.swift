@@ -42,15 +42,27 @@ final class SparkleUpdater: NSObject, SPUUpdaterDelegate {
     private let appLog = AppLog(category: "SparkleUpdater")
     private var updaterController: SPUStandardUpdaterController?
 
-    /// Lets Sparkle look for updates and show what it finds. Without an
-    /// updater, as in debug builds, it is nil.
+    /// Lets Sparkle look for updates and show what it finds. While it shows an
+    /// update, this only brings its window to the front. Without an updater, as
+    /// in debug builds, it is nil.
     private var startCheck: (() -> Void)?
+
+    /// Whether the user can ask Sparkle for something now. That is so while it
+    /// shows an update, but not while it loads one unseen.
+    private var canCheckForUpdates: () -> Bool
 
     /// Waits for the outcome of the check that the user has asked for.
     private var onOutcome: ((UpdateCheckOutcome) -> Void)?
 
-    init(startCheck: (() -> Void)? = nil) {
+    /// Whether Sparkle has found an update and is not done with it yet.
+    private var hasUpdate = false
+
+    init(
+        startCheck: (() -> Void)? = nil,
+        canCheckForUpdates: @escaping () -> Bool = { false }
+    ) {
         self.startCheck = startCheck
+        self.canCheckForUpdates = canCheckForUpdates
         super.init()
     }
 
@@ -67,6 +79,7 @@ final class SparkleUpdater: NSObject, SPUUpdaterDelegate {
         )
         updaterController = controller
         startCheck = { controller.checkForUpdates(nil) }
+        canCheckForUpdates = { controller.updater.canCheckForUpdates }
 
         // Manually start the updater, silently ignoring any errors
         // This prevents scary dialogs on first launch when appcast is empty
@@ -90,22 +103,17 @@ final class SparkleUpdater: NSObject, SPUUpdaterDelegate {
         finishCheck(.stopped)
         onOutcome = completion
         guard let startCheck = startCheck else { return finishCheck(.stopped) }
+        // Sparkle calls none of the methods below when it only brings the
+        // window with an update to the front.
+        let isUpdateShown = hasUpdate && canCheckForUpdates()
         startCheck()
+        if isUpdateShown { finishCheck(.found) }
     }
 
     private func finishCheck(_ outcome: UpdateCheckOutcome) {
         let completion = onOutcome
         onOutcome = nil
         completion?(outcome)
-    }
-
-    /// Check if the updater can check for updates.
-    var canCheckForUpdates: Bool {
-        #if DEBUG
-        return false
-        #else
-        return updaterController?.updater.canCheckForUpdates ?? false
-        #endif
     }
 
     /// Get the last update check date.
@@ -136,6 +144,7 @@ final class SparkleUpdater: NSObject, SPUUpdaterDelegate {
         didFindValidUpdate item: SUAppcastItem
     ) {
         appLog.log("Update check has found a newer version")
+        hasUpdate = true
         finishCheck(.found)
     }
 
@@ -167,6 +176,7 @@ final class SparkleUpdater: NSObject, SPUUpdaterDelegate {
         didFinishUpdateCycleFor updateCheck: SPUUpdateCheck,
         error: Error?
     ) {
+        hasUpdate = false
         finishCheck(.stopped)
     }
 }
