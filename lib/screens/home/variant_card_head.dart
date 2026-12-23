@@ -454,7 +454,8 @@ class _CloseButton extends StatelessWidget {
                 borderRadius: BorderRadius.circular(99),
               ),
               // Without room the key wraps into a second line, and that one is
-              // cut off.
+              // cut off. During a run it goes there, too: the button keeps its
+              // size, and the words stand in the middle.
               child: Wrap(
                 alignment: WrapAlignment.center,
                 crossAxisAlignment: WrapCrossAlignment.center,
@@ -469,26 +470,23 @@ class _CloseButton extends StatelessWidget {
                       style: _chipStyle(context),
                     ),
                   ),
+                  // With the padding as much room as at the start.
+                  const SizedBox(width: 7),
+                  if (!showsKey) const SizedBox(width: double.infinity),
                   ExcludeSemantics(
-                    child: Visibility.maintain(
-                      visible: showsKey,
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.only(start: 7),
-                        child: Container(
-                          constraints: BoxConstraints(
-                            minWidth: 20 * AppTextStyles.scaleOf(context),
-                          ),
-                          padding: const EdgeInsets.symmetric(horizontal: 5),
-                          decoration: BoxDecoration(
-                            color: AppHueScope.of(context).field,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Text(
-                            'Esc',
-                            textAlign: TextAlign.center,
-                            style: _chipStyle(context).copyWith(height: 1.5),
-                          ),
-                        ),
+                    child: Container(
+                      constraints: BoxConstraints(
+                        minWidth: 20 * AppTextStyles.scaleOf(context),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      decoration: BoxDecoration(
+                        color: AppHueScope.of(context).field,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        'Esc',
+                        textAlign: TextAlign.center,
+                        style: _chipStyle(context).copyWith(height: 1.5),
                       ),
                     ),
                   ),

@@ -740,6 +740,40 @@ void main() {
     expect(tester.getSize(words).width, isNot(tester.getRect(words).width));
   });
 
+  group('the small buttons below the name', () {
+    /// The coloured part of a button with [words].
+    Finder pillOf(Finder words) => find
+        .ancestor(of: words, matching: find.byType(AnimatedContainer))
+        .first;
+
+    testWidgets('the way back leaves no hole where its key was', (
+      tester,
+    ) async {
+      await pumpRow(tester);
+      await run(tester);
+      await tester.tap(editsOf(balanced));
+      await tester.pumpAndSettle();
+      final words = find.text(l10n.allStyles);
+      final before = tester.getRect(pillOf(words));
+
+      // Escape stops the run first.
+      final answer = Completer<String>();
+      test.native.generate = (_) => answer.future;
+      unawaited(test.run('three'));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      final pill = tester.getRect(pillOf(words));
+      expect(pill, before);
+      expect(tester.getRect(find.text('Esc')).overlaps(pill), isFalse);
+      expect(
+        tester.getCenter(words).dx,
+        moreOrLessEquals(pill.center.dx, epsilon: 0.1),
+      );
+      answer.complete(markedVariants('three'));
+      await tester.pumpAndSettle();
+    });
+  });
+
   testWidgets('the default style is marked, also after another is applied', (
     tester,
   ) async {
