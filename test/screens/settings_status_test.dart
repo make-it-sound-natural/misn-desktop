@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_status.dart';
+import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -87,6 +88,22 @@ void main() {
     await status.refresh();
 
     expect(status.aiProviderProblem, AiProviderProblem.keyRejected);
+  });
+
+  test('hears of a refused key while the settings are open', () async {
+    await status.refresh();
+    final problems = <AiProviderProblem?>[];
+    status.addListener(() => problems.add(status.aiProviderProblem));
+
+    await SettingsService().recordProviderAuthFailure(
+      provider: 'openrouter',
+      message: 'No auth',
+    );
+    await pumpEventQueue();
+    await SettingsService().clearAuthFailureForActiveProvider();
+    await pumpEventQueue();
+
+    expect(problems, [AiProviderProblem.keyRejected, null]);
   });
 
   test('knows a waiting screenshot mode and the default style', () async {

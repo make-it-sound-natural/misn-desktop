@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -48,6 +49,13 @@ class SettingsService {
   static const MethodChannel _channel = MethodChannel(
     MethodChannelMethods.channelName,
   );
+
+  static final StreamController<void> _authFailureChanges =
+      StreamController.broadcast();
+
+  /// Emits when a provider has refused its key, and when that is over. It
+  /// happens at the end of a rewrite, whatever screen is open.
+  static Stream<void> get authFailureChanges => _authFailureChanges.stream;
 
   /// Migrates settings schema if needed.
   /// Call this on app startup before accessing settings.
@@ -341,6 +349,7 @@ class SettingsService {
       _providerAuthFailureKey(provider),
       jsonEncode(failure.toJson()),
     );
+    _authFailureChanges.add(null);
   }
 
   /// Gets recorded auth-failure metadata for [provider], if any.
@@ -363,7 +372,10 @@ class SettingsService {
   /// Clears recorded auth-failure metadata for [provider].
   Future<void> clearProviderAuthFailure(String provider) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_providerAuthFailureKey(provider));
+    final key = _providerAuthFailureKey(provider);
+    if (!prefs.containsKey(key)) return;
+    await prefs.remove(key);
+    _authFailureChanges.add(null);
   }
 
   /// Clears recorded auth-failure metadata for the active provider.

@@ -25,14 +25,19 @@ enum AiProviderProblem {
 /// What the list of sections shows about them: their problems and the colour
 /// of the default style.
 ///
-/// Every section saves its own settings and calls [refresh] afterwards.
+/// Every section saves its own settings and calls [refresh] afterwards. That a
+/// rewrite has brought to light a refused key, or a good one, it hears itself.
 class SettingsStatus extends ChangeNotifier {
   /// Nothing is known before the first [refresh].
   SettingsStatus({
     SettingsService? settingsService,
     ShortcutService? shortcutService,
   }) : _settingsService = settingsService ?? SettingsService(),
-       _shortcutService = shortcutService ?? ShortcutService();
+       _shortcutService = shortcutService ?? ShortcutService() {
+    _authFailures = SettingsService.authFailureChanges.listen(
+      (_) => unawaited(refresh()),
+    );
+  }
 
   /// How often a missing Accessibility permission is looked up again. The
   /// user gives it in System Settings, and macOS tells nobody about it.
@@ -40,6 +45,7 @@ class SettingsStatus extends ChangeNotifier {
 
   final SettingsService _settingsService;
   final ShortcutService _shortcutService;
+  late final StreamSubscription<void> _authFailures;
   int _generation = 0;
   Timer? _accessTimer;
   bool _isDisposed = false;
@@ -113,6 +119,7 @@ class SettingsStatus extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
+    unawaited(_authFailures.cancel());
     _accessTimer?.cancel();
     super.dispose();
   }
