@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
@@ -48,6 +49,34 @@ void main() {
       await tester.tap(find.byTooltip('Settings'));
 
       expect(calls, ['settings']);
+    });
+
+    testWidgets('the tip of the gear ends with it at the edge of the window', (
+      tester,
+    ) async {
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      for (final direction in TextDirection.values) {
+        await pumpHeader(tester, textDirection: direction);
+        final gear = tester.getRect(find.byKey(const Key('home-openSettings')));
+        await mouse.moveTo(gear.center);
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+
+        final words = tester.getRect(find.text('Settings'));
+        if (direction == TextDirection.ltr) {
+          // It has 12 px beside its words.
+          expect(words.right + 12, moreOrLessEquals(gear.right, epsilon: 0.5));
+        } else {
+          expect(
+            words.center.dx,
+            moreOrLessEquals(gear.center.dx, epsilon: 0.5),
+          );
+        }
+        await mouse.moveTo(const Offset(490, 400));
+        await tester.pumpAndSettle();
+      }
     });
 
     testWidgets('leaves the lights of the window free in every language', (

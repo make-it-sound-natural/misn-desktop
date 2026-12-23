@@ -58,16 +58,40 @@ class HomeHeader extends StatelessWidget {
                 value: defaultVariant,
                 onChanged: onDefaultVariantChanged,
               ),
-              IconButton(
-                key: const Key('home-openSettings'),
-                onPressed: onOpenSettings,
-                tooltip: l10n.settings,
-                style: AppHueScope.buttonsOf(context).softRound,
-                icon: AppIcon(AppIcons.gear, semanticLabel: l10n.settings),
-              ),
+              _SettingsButton(onPressed: onOpenSettings),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _SettingsButton extends StatelessWidget {
+  const _SettingsButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = AppLocalizations.of(context)!.settings;
+    final tips = TooltipTheme.of(context);
+    // From left to right the button stands at the edge of the window, where a
+    // tip has no room in the middle below it. So it ends with the button.
+    final isAtEdge = Directionality.of(context) == TextDirection.ltr;
+    return TooltipTheme(
+      data: isAtEdge
+          ? tips.copyWith(
+              margin: const EdgeInsets.only(right: 14),
+              constraints: tips.constraints?.copyWith(minWidth: 56),
+            )
+          : tips,
+      child: IconButton(
+        key: const Key('home-openSettings'),
+        onPressed: onPressed,
+        tooltip: name,
+        style: AppHueScope.buttonsOf(context).softRound,
+        icon: AppIcon(AppIcons.gear, semanticLabel: name),
       ),
     );
   }
