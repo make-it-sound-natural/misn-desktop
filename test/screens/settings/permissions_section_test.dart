@@ -202,6 +202,34 @@ void main() {
     expectInTheMiddle();
   });
 
+  testWidgets('the sign stands beside the words that are there, whatever their '
+      'length', (tester) async {
+    double middleOf(String words) => tester
+        .getRect(find.text('Accessibility'))
+        .expandToInclude(tester.getRect(find.text(words)))
+        .center
+        .dy;
+    for (var size = 12.0; size <= 20; size++) {
+      isTrusted = false;
+      await pumpPage(tester, menuFontSize: size);
+      final sign = find.byType(AppStateSign);
+      expect(
+        tester.getCenter(sign).dy,
+        moreOrLessEquals(middleOf(missing)),
+        reason: 'missing at $size',
+      );
+
+      isTrusted = true;
+      await waitForAccess(tester);
+      expect(
+        tester.getCenter(sign).dy,
+        moreOrLessEquals(middleOf(given)),
+        reason: 'given at $size',
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('a check that finds nothing new says so and shakes', (
     tester,
   ) async {

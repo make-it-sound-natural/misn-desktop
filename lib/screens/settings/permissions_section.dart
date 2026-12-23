@@ -147,7 +147,10 @@ class _PermissionsSettingsSectionState
       subtitleWidget: _wasMissing
           ? AppShake(
               misses: _misses,
-              child: _FadingWords(shown: words, usual: [given, missing]),
+              child: _FadingWords(
+                shown: words,
+                usual: hasAccess ?? false ? given : missing,
+              ),
             )
           : words,
       longestSubtitle: _wasMissing
@@ -185,7 +188,7 @@ class _Words extends StatelessWidget {
   }
 }
 
-/// One of several texts, in a place that is as high as the [usual] ones.
+/// One of several texts, in a place that is as high as the [usual] one.
 ///
 /// The sign and the buttons stand in the middle of this place. A longer text
 /// goes on below it, where the row has free room.
@@ -193,7 +196,7 @@ class _FadingWords extends StatelessWidget {
   const _FadingWords({required this.shown, required this.usual});
 
   final _Words shown;
-  final List<_Words> usual;
+  final _Words usual;
 
   @override
   Widget build(BuildContext context) {
@@ -202,8 +205,8 @@ class _FadingWords extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // Shows none of them, it only takes their room.
-          IndexedStack(index: null, children: usual),
+          // It is not shown, it only takes its room.
+          IndexedStack(index: null, children: [usual]),
           Positioned(
             top: 0,
             left: 0,
