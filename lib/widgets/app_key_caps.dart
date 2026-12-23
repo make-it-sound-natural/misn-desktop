@@ -1,0 +1,318 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/widgets/app_balanced.dart';
+
+/// How large key caps are, which depends on the words around them.
+enum AppKeyCapSize {
+  /// In a sentence.
+  sentence,
+
+  /// In a small note.
+  note,
+
+  /// In a large title: they follow the size of its letters.
+  title,
+
+  /// Beside the main button.
+  action,
+
+  /// Beside the name of a style.
+  name,
+
+  /// The value of a setting.
+  value,
+}
+
+/// The keys of a shortcut, each on a cap of its own.
+///
+/// Screen readers hear them as one word.
+class AppKeyCaps extends StatelessWidget {
+  /// Creates the caps of a shortcut.
+  const AppKeyCaps({
+    required this.keys,
+    super.key,
+    this.isBig = false,
+    this.size,
+    this.color,
+    this.ink,
+  });
+
+  /// What stands on the caps, for example `['⌘', '⇧', 'J']`.
+  final List<String> keys;
+
+  /// Whether this is the value of a setting, short for
+  /// [AppKeyCapSize.value].
+  final bool isBig;
+
+  /// How large the caps are, by default as in a sentence.
+  final AppKeyCapSize? size;
+
+  /// Fill of the caps.
+  final Color? color;
+
+  /// Colour of the letters.
+  final Color? ink;
+
+  static const String _modifiers = '⌘⇧⌥⌃';
+
+  /// The keys in a shortcut that is written as one word, such as `⌘⇧J`.
+  static List<String> keysOf(String shortcut) {
+    var i = 0;
+    while (i < shortcut.length && _modifiers.contains(shortcut[i])) {
+      i++;
+    }
+    return [
+      ...shortcut.substring(0, i).split(''),
+      if (i < shortcut.length) shortcut.substring(i),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final look = _CapLook.of(
+      context,
+      size ?? (isBig ? AppKeyCapSize.value : AppKeyCapSize.sentence),
+    );
+    return Semantics(
+      label: keys.join(),
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: look.gap,
+        children: [
+          for (final key in keys)
+            Container(
+              constraints: BoxConstraints(minWidth: look.minWidth),
+              padding: look.padding,
+              decoration: BoxDecoration(
+                color: color ?? palette.mute,
+                borderRadius: BorderRadius.circular(look.radius),
+              ),
+              child: Text(
+                key,
+                textAlign: TextAlign.center,
+                style: look.style.copyWith(color: ink ?? palette.ink),
+                // The symbols come from another font than the letters. All
+                // of them stand on the same line.
+                strutStyle: StrutStyle.fromTextStyle(
+                  look.style,
+                  forceStrutHeight: true,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The measures of one [AppKeyCapSize].
+class _CapLook {
+  const _CapLook({
+    required this.style,
+    required this.minWidth,
+    required this.padding,
+    required this.radius,
+    this.gap = 3,
+  });
+
+  factory _CapLook.of(BuildContext context, AppKeyCapSize size) {
+    final k = AppTextStyles.scaleOf(context);
+    TextStyle text(double size, [double height = 1.5]) =>
+        AppTextStyles.strongOf(
+          context,
+        ).copyWith(fontSize: size, height: height);
+
+    switch (size) {
+      case AppKeyCapSize.sentence:
+      case AppKeyCapSize.note:
+        final letters = size == AppKeyCapSize.note ? 11 : 12;
+        return _CapLook(
+          style: text(math.max(11, letters * k)),
+          minWidth: 20 * k,
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+          radius: 7,
+        );
+      case AppKeyCapSize.title:
+        final title = DefaultTextStyle.of(context).style.fontSize ?? 36 * k;
+        final em = 0.62 * title;
+        return _CapLook(
+          style: text(em, 1.3),
+          minWidth: 1.8 * em,
+          padding: EdgeInsets.symmetric(
+            horizontal: 0.45 * em,
+            vertical: 0.2 * em,
+          ),
+          radius: 0.45 * em,
+        );
+      case AppKeyCapSize.action:
+        return _CapLook(
+          style: text(13 * k),
+          minWidth: 28 * k,
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+          radius: 9,
+        );
+      case AppKeyCapSize.name:
+        return _CapLook(
+          style: text(14 * k),
+          minWidth: 20 * k,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          radius: 11,
+        );
+      case AppKeyCapSize.value:
+        return _CapLook(
+          style: text(18 * k, 1.45),
+          minWidth: 46 * k,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          radius: 14,
+          gap: 6,
+        );
+    }
+  }
+
+  final TextStyle style;
+  final double minWidth;
+  final EdgeInsets padding;
+  final double radius;
+  final double gap;
+}
+
+/// A part of an [AppKeySentence].
+sealed class AppKeySentencePart {
+  const AppKeySentencePart();
+
+  /// Words of the sentence, without a space at their ends.
+  const factory AppKeySentencePart.words(String words) = _Words;
+
+  /// The keys to press, for example `['⌘', '⇧', 'J']`.
+  const factory AppKeySentencePart.keys(List<String> keys) = _Keys;
+}
+
+class _Words extends AppKeySentencePart {
+  const _Words(this.words);
+
+  final String words;
+}
+
+class _Keys extends AppKeySentencePart {
+  const _Keys(this.keys);
+
+  final List<String> keys;
+}
+
+/// A sentence that names keys: «Select text and press ⌘⇧J to replace it».
+///
+/// The caps stand in the running text. When it breaks into lines, a comma
+/// stays with the caps before it. Screen readers hear one sentence.
+class AppKeySentence extends StatelessWidget {
+  /// Creates a sentence of [parts]. There is a space between two parts.
+  const AppKeySentence({
+    required this.parts,
+    super.key,
+    this.style,
+    this.textAlign,
+    this.capColor,
+    this.capSize = AppKeyCapSize.sentence,
+    this.isBalanced = false,
+  });
+
+  /// Words and keys in the order in which they are read.
+  final List<AppKeySentencePart> parts;
+
+  /// Style of the words, by default that of the text around the sentence.
+  final TextStyle? style;
+
+  /// How the lines are aligned.
+  final TextAlign? textAlign;
+
+  /// Fill of the caps.
+  final Color? capColor;
+
+  /// Size of the caps.
+  final AppKeyCapSize capSize;
+
+  /// Whether all lines are about equally long, for a sentence that stands on
+  /// its own.
+  final bool isBalanced;
+
+  /// Punctuation that follows the keys without a space.
+  static final RegExp _punctuation = RegExp('^[,.;:!?،؛؟。、，…)»”]+');
+
+  /// The words of a part with the space before them.
+  String _spaced(int index, String words) =>
+      index == 0 || _punctuation.hasMatch(words) ? words : ' $words';
+
+  String get _sentence => [
+    for (final (i, part) in parts.indexed)
+      _spaced(i, switch (part) {
+        _Words(:final words) => words,
+        _Keys(:final keys) => keys.join(),
+      }),
+  ].join();
+
+  /// The punctuation right behind the keys at [index].
+  String _punctuationAfter(int index) => switch (parts.elementAtOrNull(
+    index + 1,
+  )) {
+    _Words(:final words) => _punctuation.stringMatch(words) ?? '',
+    _ => '',
+  };
+
+  List<InlineSpan> _spansOf(int index) {
+    switch (parts[index]) {
+      case _Words(:final words):
+        // The keys have taken it along.
+        final taken = index == 0 ? 0 : _punctuationAfter(index - 1).length;
+        return [TextSpan(text: _spaced(index, words).substring(taken))];
+      case _Keys(:final keys):
+        final caps = AppKeyCaps(keys: keys, color: capColor, size: capSize);
+        final punctuation = _punctuationAfter(index);
+        return [
+          if (index > 0) const TextSpan(text: ' '),
+          WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            // A line could break between caps and a comma that are only
+            // neighbours in the text.
+            child: punctuation.isEmpty
+                ? caps
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [caps, Text(punctuation)],
+                  ),
+          ),
+        ];
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final words = Text.rich(
+      TextSpan(
+        children: [for (var i = 0; i < parts.length; i++) ..._spansOf(i)],
+      ),
+      textAlign: textAlign,
+    );
+    return Semantics(
+      label: _sentence,
+      excludeSemantics: true,
+      child: DefaultTextStyle.merge(
+        style: style,
+        child: isBalanced
+            ? AppBalanced(
+                alignment: textAlign == TextAlign.center
+                    ? Alignment.topCenter
+                    : AlignmentDirectional.topStart,
+                child: words,
+              )
+            : words,
+      ),
+    );
+  }
+}
