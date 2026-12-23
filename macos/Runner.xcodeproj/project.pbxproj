@@ -33,6 +33,8 @@
 		BUBBLETEXTS01 /* BubbleTexts.swift in Sources */ = {isa = PBXBuildFile; fileRef = BUBBLETEXTS02 /* BubbleTexts.swift */; };
 		STYLESWAPPER01 /* StyleSwapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = STYLESWAPPER02 /* StyleSwapper.swift */; };
 		REWRITETASK01 /* RewriteTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = REWRITETASK02 /* RewriteTask.swift */; };
+		REDUCEMOTIONOBSERVER01 /* ReduceMotionObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = REDUCEMOTIONOBSERVER02 /* ReduceMotionObserver.swift */; };
+		METHODCHANNELHANDLERWINDOW01 /* MethodChannelHandler+Window.swift in Sources */ = {isa = PBXBuildFile; fileRef = METHODCHANNELHANDLERWINDOW02 /* MethodChannelHandler+Window.swift */; };
 		STYLETONE01 /* StyleTone.swift in Sources */ = {isa = PBXBuildFile; fileRef = STYLETONE02 /* StyleTone.swift */; };
 		STYLEKEYSVIEW01 /* StyleKeysView.swift in Sources */ = {isa = PBXBuildFile; fileRef = STYLEKEYSVIEW02 /* StyleKeysView.swift */; };
 		STYLEKEYBUTTON01 /* StyleKeyButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = STYLEKEYBUTTON02 /* StyleKeyButton.swift */; };
@@ -56,6 +58,9 @@
 		BUBBLEVIEWTESTS01 /* BubbleViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BUBBLEVIEWTESTS02 /* BubbleViewTests.swift */; };
 		STYLESWAPPERTESTS01 /* StyleSwapperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = STYLESWAPPERTESTS02 /* StyleSwapperTests.swift */; };
 		REWRITETASKTESTS01 /* RewriteTaskTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = REWRITETASKTESTS02 /* RewriteTaskTests.swift */; };
+		REDUCEMOTIONOBSERVERTESTS01 /* ReduceMotionObserverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = REDUCEMOTIONOBSERVERTESTS02 /* ReduceMotionObserverTests.swift */; };
+		METHODCHANNELHANDLERTESTS01 /* MethodChannelHandlerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = METHODCHANNELHANDLERTESTS02 /* MethodChannelHandlerTests.swift */; };
+		DARTSIDESTUB01 /* DartSideStub.swift in Sources */ = {isa = PBXBuildFile; fileRef = DARTSIDESTUB02 /* DartSideStub.swift */; };
 		STATUSBUBBLEOFFERTESTS01 /* StatusBubbleOfferTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = STATUSBUBBLEOFFERTESTS02 /* StatusBubbleOfferTests.swift */; };
 		CLIPTEST0001 /* ClipboardServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CLIPTEST0002 /* ClipboardServiceTests.swift */; };
 		VARHTEST0001 /* VariantHandlerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = VARHTEST0002 /* VariantHandlerTests.swift */; };
@@ -202,6 +207,9 @@
 		BUBBLEVIEWTESTS02 /* BubbleViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BubbleViewTests.swift; sourceTree = "<group>"; };
 		STYLESWAPPERTESTS02 /* StyleSwapperTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StyleSwapperTests.swift; sourceTree = "<group>"; };
 		REWRITETASKTESTS02 /* RewriteTaskTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RewriteTaskTests.swift; sourceTree = "<group>"; };
+		REDUCEMOTIONOBSERVERTESTS02 /* ReduceMotionObserverTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReduceMotionObserverTests.swift; sourceTree = "<group>"; };
+		METHODCHANNELHANDLERTESTS02 /* MethodChannelHandlerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MethodChannelHandlerTests.swift; sourceTree = "<group>"; };
+		DARTSIDESTUB02 /* DartSideStub.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DartSideStub.swift; sourceTree = "<group>"; };
 		STATUSBUBBLEOFFERTESTS02 /* StatusBubbleOfferTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatusBubbleOfferTests.swift; sourceTree = "<group>"; };
 		CLIPTEST0002 /* ClipboardServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClipboardServiceTests.swift; sourceTree = "<group>"; };
 		VARHTEST0002 /* VariantHandlerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VariantHandlerTests.swift; sourceTree = "<group>"; };
@@ -240,6 +248,8 @@
 		BUBBLETEXTS02 /* BubbleTexts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BubbleTexts.swift; sourceTree = "<group>"; };
 		STYLESWAPPER02 /* StyleSwapper.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StyleSwapper.swift; sourceTree = "<group>"; };
 		REWRITETASK02 /* RewriteTask.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RewriteTask.swift; sourceTree = "<group>"; };
+		REDUCEMOTIONOBSERVER02 /* ReduceMotionObserver.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReduceMotionObserver.swift; sourceTree = "<group>"; };
+		METHODCHANNELHANDLERWINDOW02 /* MethodChannelHandler+Window.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "MethodChannelHandler+Window.swift"; sourceTree = "<group>"; };
 		STYLETONE02 /* StyleTone.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StyleTone.swift; sourceTree = "<group>"; };
 		STYLEKEYSVIEW02 /* StyleKeysView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StyleKeysView.swift; sourceTree = "<group>"; };
 		STYLEKEYBUTTON02 /* StyleKeyButton.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StyleKeyButton.swift; sourceTree = "<group>"; };
@@ -400,6 +410,9 @@
 				BUBBLEVIEWTESTS02 /* BubbleViewTests.swift */,
 				STYLESWAPPERTESTS02 /* StyleSwapperTests.swift */,
 				REWRITETASKTESTS02 /* RewriteTaskTests.swift */,
+				REDUCEMOTIONOBSERVERTESTS02 /* ReduceMotionObserverTests.swift */,
+				METHODCHANNELHANDLERTESTS02 /* MethodChannelHandlerTests.swift */,
+				DARTSIDESTUB02 /* DartSideStub.swift */,
 				STATUSBUBBLEOFFERTESTS02 /* StatusBubbleOfferTests.swift */,
 				CLIPTEST0002 /* ClipboardServiceTests.swift */,
 				VARHTEST0002 /* VariantHandlerTests.swift */,
@@ -515,6 +528,8 @@
 				BUBBLETEXTS02 /* BubbleTexts.swift */,
 				STYLESWAPPER02 /* StyleSwapper.swift */,
 				REWRITETASK02 /* RewriteTask.swift */,
+				REDUCEMOTIONOBSERVER02 /* ReduceMotionObserver.swift */,
+				METHODCHANNELHANDLERWINDOW02 /* MethodChannelHandler+Window.swift */,
 				STYLETONE02 /* StyleTone.swift */,
 				STYLEKEYSVIEW02 /* StyleKeysView.swift */,
 				STYLEKEYBUTTON02 /* StyleKeyButton.swift */,
@@ -839,6 +854,9 @@
 				BUBBLEVIEWTESTS01 /* BubbleViewTests.swift in Sources */,
 				STYLESWAPPERTESTS01 /* StyleSwapperTests.swift in Sources */,
 				REWRITETASKTESTS01 /* RewriteTaskTests.swift in Sources */,
+				REDUCEMOTIONOBSERVERTESTS01 /* ReduceMotionObserverTests.swift in Sources */,
+				METHODCHANNELHANDLERTESTS01 /* MethodChannelHandlerTests.swift in Sources */,
+				DARTSIDESTUB01 /* DartSideStub.swift in Sources */,
 				STATUSBUBBLEOFFERTESTS01 /* StatusBubbleOfferTests.swift in Sources */,
 				CLIPTEST0001 /* ClipboardServiceTests.swift in Sources */,
 				VARHTEST0001 /* VariantHandlerTests.swift in Sources */,
@@ -896,6 +914,8 @@
 				BUBBLETEXTS01 /* BubbleTexts.swift in Sources */,
 				STYLESWAPPER01 /* StyleSwapper.swift in Sources */,
 				REWRITETASK01 /* RewriteTask.swift in Sources */,
+				REDUCEMOTIONOBSERVER01 /* ReduceMotionObserver.swift in Sources */,
+				METHODCHANNELHANDLERWINDOW01 /* MethodChannelHandler+Window.swift in Sources */,
 				STYLETONE01 /* StyleTone.swift in Sources */,
 				STYLEKEYSVIEW01 /* StyleKeysView.swift in Sources */,
 				STYLEKEYBUTTON01 /* StyleKeyButton.swift in Sources */,

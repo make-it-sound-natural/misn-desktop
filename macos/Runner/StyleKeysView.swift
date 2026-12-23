@@ -70,7 +70,7 @@ final class StyleKeysView: NSView {
         } else if hovered == tone {
             hovered = nil
         }
-        settle(animated: true)
+        settle(animated: !ReduceMotionObserver.isReduced)
     }
 
     private func settle(animated: Bool) {

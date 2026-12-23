@@ -1,0 +1,85 @@
+import FlutterMacOS
+import XCTest
+@testable import Make_It_Sound_Natural
+
+/// Stands in for the Dart side of the method channel: remembers what the native
+/// side sends and calls its methods. Nothing here needs a Flutter engine.
+final class DartSideStub: NSObject, FlutterBinaryMessenger {
+    private(set) var messages: [FlutterMethodCall] = []
+    private var handler: FlutterBinaryMessageHandler?
+    private let codec = FlutterStandardMethodCodec.sharedInstance()
+
+    var names: [String] { messages.map(\.method) }
+
+    func arguments(of name: String) -> Any? {
+        messages.last { $0.method == name }?.arguments
+    }
+
+    /// Calls a native method as `ShortcutService` does.
+    func call(
+        _ method: String,
+        _ arguments: Any? = nil,
+        reply: @escaping (Any?) -> Void = { _ in }
+    ) {
+        let call = FlutterMethodCall(methodName: method, arguments: arguments)
+        handler?(codec.encode(call)) { [codec] data in
+            reply(data.flatMap(codec.decodeEnvelope))
+        }
+    }
+
+    // MARK: - FlutterBinaryMessenger
+
+    func send(onChannel channel: String, message: Data?) {
+        if let message { messages.append(codec.decodeMethodCall(message)) }
+    }
+
+    func send(
+        onChannel channel: String,
+        message: Data?,
+        binaryReply callback: FlutterBinaryReply? = nil
+    ) {
+        send(onChannel: channel, message: message)
+        callback?(nil)
+    }
+
+    func setMessageHandlerOnChannel(
+        _ channel: String,
+        binaryMessageHandler handler: FlutterBinaryMessageHandler? = nil
+    ) -> FlutterBinaryMessengerConnection {
+        self.handler = handler
+        return 1
+    }
+
+    func cleanUpConnection(_ connection: FlutterBinaryMessengerConnection) {}
+}
+
+extension MethodChannelHandler {
+    /// A handler that talks to `dart` and keeps its files in `directory`.
+    static func forTests(
+        dart: DartSideStub,
+        directory: URL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    ) -> MethodChannelHandler {
+        let settings = DiagnosticsSettings(
+            environment: [:], isDebugBuild: false, rootDirectory: directory
+        )
+        return MethodChannelHandler(
+            binaryMessenger: dart,
+            diagnosticsSettings: settings,
+            requestRecorder: RequestRecorder(settings: settings),
+            logFileSink: LogFileSink(settings: settings)
+        )
+    }
+}
+
+extension XCTestCase {
+    /// Runs everything that waits on the main queue, also what is put there
+    /// meanwhile.
+    func drainMainQueue() {
+        for _ in 0..<3 {
+            let isDrained = expectation(description: "the main queue is empty")
+            DispatchQueue.main.async { isDrained.fulfill() }
+            wait(for: [isDrained], timeout: 1)
+        }
+    }
+}

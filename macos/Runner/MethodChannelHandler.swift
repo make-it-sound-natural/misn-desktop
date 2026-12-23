@@ -47,6 +47,7 @@ class MethodChannelHandler {
     var accessibilityContextMode: AccessibilityContextMode = .off
     private let keychain = KeychainService.shared
     var keyboardDiagnostics: KeyboardInputDiagnostics?
+    private var motionObserver: ReduceMotionObserver?
     var bubbleTexts = BubbleTexts()
 
     // Delegate or callback to ShortcutHandler
@@ -75,6 +76,7 @@ class MethodChannelHandler {
             binaryMessenger: binaryMessenger
         )
         messageSender = FlutterMessageSender(channel: channel)
+        motionObserver = ReduceMotionObserver(onChange: messageSender.sendReduceMotion)
         setupMethodCallHandler()
     }
 
@@ -131,6 +133,7 @@ class MethodChannelHandler {
         "presentScreenRecordingPermissionGuide":
             handlePresentScreenRecordingPermissionGuide,
         "bringToForeground": handleBringToForeground,
+        "getReduceMotion": handleGetReduceMotion,
         "setAppearance": handleSetAppearance,
         "setBubbleTexts": handleSetBubbleTexts,
         "updateShortcut": handleUpdateShortcut,
@@ -143,6 +146,7 @@ class MethodChannelHandler {
         "getDiagnosticsEnabled": handleGetDiagnosticsEnabled,
         "setDiagnosticsEnabled": handleSetDiagnosticsEnabled,
         "showDiagnosticsFolder": handleShowDiagnosticsFolder,
+        "hasDiagnostics": handleHasDiagnostics,
         "deleteDiagnostics": handleDeleteDiagnostics,
         "appendLog": handleAppendLog,
         "acknowledgeKeyEvents": handleAcknowledgeKeyEvents,
@@ -493,23 +497,6 @@ class MethodChannelHandler {
             )
             result(guide.presentModal())
         }
-    }
-
-    private func handleBringToForeground(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        appLog.log("bringToForeground called")
-        DispatchQueue.main.async { [appLog] in
-            NSApp.activate(ignoringOtherApps: true)
-            if let window = NSApp.mainWindow {
-                window.makeKeyAndOrderFront(nil)
-                appLog.log("Window brought to front")
-            } else if let window = NSApp.windows.first {
-                window.makeKeyAndOrderFront(nil)
-                appLog.log("First window brought to front")
-            } else {
-                appLog.log("No window found")
-            }
-        }
-        result(nil)
     }
 
     private func handleUpdateShortcut(_ call: FlutterMethodCall, result: @escaping FlutterResult) {

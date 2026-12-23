@@ -53,6 +53,14 @@ extension MethodChannelHandler {
         }
     }
 
+    /// Without any file there is nothing to delete.
+    func handleHasDiagnostics(
+        _ call: FlutterMethodCall,
+        result: @escaping FlutterResult
+    ) {
+        result(diagnosticsSettings.hasFiles)
+    }
+
     /// Attempts both deletions before replying with the first error, if any.
     func handleDeleteDiagnostics(
         _ call: FlutterMethodCall,

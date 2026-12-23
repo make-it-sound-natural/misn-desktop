@@ -83,4 +83,13 @@ class FlutterMessageSender {
             self.channel.invokeMethod("onTimingData", arguments: args)
         }
     }
+
+    /// The user has turned "Reduce motion" of macOS on or off.
+    func sendReduceMotion(_ isReduced: Bool) {
+        DispatchQueue.main.async {
+            self.channel.invokeMethod(
+                "onReduceMotionChanged", arguments: isReduced
+            )
+        }
+    }
 }
