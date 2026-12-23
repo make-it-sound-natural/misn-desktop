@@ -89,10 +89,16 @@ rewrites.
 ### Rewrite selected text
 
 1. Select text in any editable macOS app.
-2. Press the configured rewrite shortcut.
-3. Wait for the status bubble to show generated variants.
-4. Choose a variant.
-5. The chosen text replaces the original selection.
+2. Press the configured rewrite shortcut. A bubble beside the pointer shows
+   that the model is working.
+3. Your default variant replaces the selection, and the bubble opens for a few
+   seconds.
+4. To take another variant, press `⌥1` to `⌥4` or click its number in the
+   bubble. If an app does not let its text be replaced again, the variant is
+   copied, and you can paste it yourself.
+
+The app window keeps all four variants. There you can compare them, see what
+each one has changed, and rewrite text that you type or paste in.
 
 ### Use context
 
