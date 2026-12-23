@@ -261,20 +261,19 @@ Future<T?> showAppDialog<T>({
 /// Asks before something happens, and returns true only for a yes.
 ///
 /// When it [isDestructive] the dialog is red and Enter cancels, because the
-/// focus is on that button. Otherwise the focus is on the main button, and
-/// without a [hue] the dialog has the colour of the place that opens it.
+/// focus is on that button. Otherwise the focus is on the main button, and the
+/// dialog has the colour of the place that opens it.
 Future<bool> showAppConfirmDialog({
   required BuildContext context,
   required String title,
   required Widget message,
   required String confirmLabel,
   required String cancelLabel,
-  AppHue? hue,
   bool isDestructive = true,
 }) async {
   final confirmed = await showAppDialog<bool>(
     context: context,
-    hue: hue ?? (isDestructive ? AppPalette.of(context).red : null),
+    hue: isDestructive ? AppPalette.of(context).red : null,
     builder: (context) => AppDialogShell(
       title: title,
       content: DefaultTextStyle(
@@ -307,7 +306,6 @@ Future<bool> showAppConsentDialog({
   required String message,
   required String confirmLabel,
   required String cancelLabel,
-  AppHue? hue,
 }) {
   return showAppConfirmDialog(
     context: context,
@@ -315,7 +313,6 @@ Future<bool> showAppConsentDialog({
     message: AppParagraph(message),
     confirmLabel: confirmLabel,
     cancelLabel: cancelLabel,
-    hue: hue,
     isDestructive: false,
   );
 }
