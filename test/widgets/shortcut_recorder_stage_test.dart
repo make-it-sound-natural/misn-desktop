@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
+import 'package:make_it_sound_natural/widgets/shortcut_recorder_caps.dart';
 import 'package:make_it_sound_natural/widgets/shortcut_recorder_stage.dart';
 import 'package:make_it_sound_natural/widgets/shortcut_recording.dart';
 import 'package:make_it_sound_natural/widgets/tone_wave.dart';
@@ -122,6 +123,43 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the wave runs through the middle of the caps', (tester) async {
+    await pumpStage(tester);
+    await go(tester, ShortcutRecordingState.valid, 'cmd+j');
+
+    expect(
+      tester.getCenter(find.byType(ToneWave)).dy,
+      moreOrLessEquals(tester.getCenter(find.text('J')).dy, epsilon: 0.5),
+    );
+  });
+
+  testWidgets('the wave fades out beside the caps', (tester) async {
+    final fades = find.byWidgetPredicate(
+      (widget) =>
+          widget is DecoratedBox &&
+          widget.decoration is BoxDecoration &&
+          (widget.decoration as BoxDecoration).gradient is LinearGradient,
+    );
+    double opacityOf(Finder fade) => tester
+        .widget<Opacity>(
+          find.ancestor(of: fade, matching: find.byType(Opacity)).first,
+        )
+        .opacity;
+
+    await pumpStage(tester);
+    expect(opacityOf(fades.first), 0, reason: 'there is no cap');
+
+    await go(tester, ShortcutRecordingState.valid, 'cmd+j');
+    expect(opacityOf(fades.first), 1);
+    final caps = tester.getRect(find.byType(ShortcutRecorderCaps));
+    final middle = tester.getCenter(stage).dx;
+    final before = tester.getRect(fades.first);
+    final after = tester.getRect(fades.last);
+    expect(before.right, lessThan(middleOf(tester, '⌘') - caps.height / 2));
+    expect(after.left, greaterThan(middleOf(tester, 'J') + caps.height / 2));
+    expect(middle - before.right, moreOrLessEquals(after.left - middle));
   });
 
   testWidgets('stays the same from the left to the right in Arabic', (

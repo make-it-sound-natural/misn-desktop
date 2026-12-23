@@ -102,6 +102,12 @@ class _ShortcutRecorderCapsState extends State<ShortcutRecorderCaps>
         fit: BoxFit.scaleDown,
         child: Row(
           children: [
+            _WaveFade(
+              side: Alignment.centerLeft,
+              caps: _row,
+              height: widget.size,
+              ground: widget.hue.field,
+            ),
             for (final cap in _row)
               _Cell(
                 key: ObjectKey(cap),
@@ -114,6 +120,12 @@ class _ShortcutRecorderCapsState extends State<ShortcutRecorderCaps>
                   hue: widget.hue,
                 ),
               ),
+            _WaveFade(
+              side: Alignment.centerRight,
+              caps: _row,
+              height: widget.size,
+              ground: widget.hue.field,
+            ),
           ],
         ),
       ),
@@ -139,6 +151,58 @@ class _Cap {
   void dispose() {
     share.dispose();
     time.dispose();
+  }
+}
+
+/// Lets the wave fade out before the first cap and in again behind the last
+/// one. It takes no room in the row, and is as visible as the caps are.
+class _WaveFade extends StatelessWidget {
+  const _WaveFade({
+    required this.side,
+    required this.caps,
+    required this.height,
+    required this.ground,
+  });
+
+  /// The end of the row where it stands.
+  final Alignment side;
+  final List<_Cap> caps;
+  final double height;
+  final Color ground;
+
+  static const double _width = 16;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([for (final cap in caps) cap.share]),
+      builder: (context, child) => Opacity(
+        opacity: caps.fold(0, (most, cap) => math.max(most, cap.share.value)),
+        child: child,
+      ),
+      child: SizedBox(
+        width: 0,
+        height: height,
+        child: OverflowBox(
+          alignment: -side,
+          minWidth: _width,
+          maxWidth: _width,
+          // The wave is a little higher than the caps.
+          minHeight: height + 6,
+          maxHeight: height + 6,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: side,
+                end: -side,
+                colors: [ground.withValues(alpha: 0), ground],
+                stops: const [0, 0.75],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

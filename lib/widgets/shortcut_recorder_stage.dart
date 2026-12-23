@@ -114,10 +114,11 @@ class ShortcutRecorderStage extends StatelessWidget {
                   .floorToDouble();
               return Stack(
                 children: [
+                  // It runs through the middle of the caps that stand out.
                   Positioned(
                     left: -12,
                     right: -12,
-                    top: middle - 46,
+                    top: middle - 51,
                     height: 52,
                     child: wave,
                   ),
