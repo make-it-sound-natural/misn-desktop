@@ -380,7 +380,11 @@ class _EditsButton extends StatelessWidget {
             builder: (context, state) => AnimatedContainer(
               duration: fast,
               height: _chipHeight(context),
-              padding: const EdgeInsetsDirectional.only(start: 9, end: 6),
+              // Without a fill the words themselves stand beside the key.
+              padding: EdgeInsetsDirectional.only(
+                start: isSlim ? 0 : 9,
+                end: 6,
+              ),
               decoration: BoxDecoration(
                 color: isSlim
                     ? colors.fill.withValues(alpha: 0)

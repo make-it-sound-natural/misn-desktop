@@ -13,6 +13,7 @@ import 'package:make_it_sound_natural/screens/home/rewrite_layout.dart';
 import 'package:make_it_sound_natural/screens/home/variant_card.dart';
 import 'package:make_it_sound_natural/screens/home/variant_card_mode.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
+import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
 import 'package:make_it_sound_natural/widgets/app_tap.dart';
 import 'package:make_it_sound_natural/widgets/corrected_text.dart';
 
@@ -803,6 +804,25 @@ void main() {
         expect(fillAround(find.text('Esc')), card);
         expect(fillAround(find.text(l10n.allStyles)), isNot(card));
         lastCard = card;
+      }
+    });
+
+    testWidgets('the words of a slim card stand as near to the key as a '
+        'button', (tester) async {
+      await pumpRow(tester);
+      await run(tester);
+      await tester.tap(editsOf(balanced));
+      await tester.pumpAndSettle();
+
+      double endOfKey(CorrectionVariantKind kind) =>
+          tester.getRect(inCard(kind, find.byType(AppKeyCaps))).right;
+      final gap =
+          tester.getRect(pillOf(editsOf(balanced))).left - endOfKey(balanced);
+      for (final kind in [casual, formal, concise]) {
+        expect(
+          tester.getRect(editsOf(kind)).left - endOfKey(kind),
+          moreOrLessEquals(gap),
+        );
       }
     });
   });
