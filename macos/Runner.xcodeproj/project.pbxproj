@@ -77,6 +77,7 @@
 		PASTETEST01 /* PasteVerificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = PASTETEST02 /* PasteVerificationTests.swift */; };
 		PILLBUTTONTESTS01 /* PillButtonTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = PILLBUTTONTESTS02 /* PillButtonTests.swift */; };
 		TXTREPTEST01 /* TextReplacerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TXTREPTEST02 /* TextReplacerTests.swift */; };
+		B9A701 /* SparkleUpdaterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A702 /* SparkleUpdaterTests.swift */; };
 		BUBBLETEXTSTESTS01 /* BubbleTextsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BUBBLETEXTSTESTS02 /* BubbleTextsTests.swift */; };
 		BUBBLEVIEWTESTS01 /* BubbleViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BUBBLEVIEWTESTS02 /* BubbleViewTests.swift */; };
 		STYLESWAPPERTESTS01 /* StyleSwapperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = STYLESWAPPERTESTS02 /* StyleSwapperTests.swift */; };
@@ -241,6 +242,7 @@
 		PASTETEST02 /* PasteVerificationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasteVerificationTests.swift; sourceTree = "<group>"; };
 		PILLBUTTONTESTS02 /* PillButtonTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PillButtonTests.swift; sourceTree = "<group>"; };
 		TXTREPTEST02 /* TextReplacerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TextReplacerTests.swift; sourceTree = "<group>"; };
+		B9A702 /* SparkleUpdaterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SparkleUpdaterTests.swift; sourceTree = "<group>"; };
 		BUBBLETEXTSTESTS02 /* BubbleTextsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BubbleTextsTests.swift; sourceTree = "<group>"; };
 		BUBBLEVIEWTESTS02 /* BubbleViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BubbleViewTests.swift; sourceTree = "<group>"; };
 		STYLESWAPPERTESTS02 /* StyleSwapperTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StyleSwapperTests.swift; sourceTree = "<group>"; };
@@ -481,6 +483,7 @@
 				PASTETEST02 /* PasteVerificationTests.swift */,
 				PILLBUTTONTESTS02 /* PillButtonTests.swift */,
 				TXTREPTEST02 /* TextReplacerTests.swift */,
+				B9A702 /* SparkleUpdaterTests.swift */,
 				BUBBLETEXTSTESTS02 /* BubbleTextsTests.swift */,
 				BUBBLEVIEWTESTS02 /* BubbleViewTests.swift */,
 				STYLESWAPPERTESTS02 /* StyleSwapperTests.swift */,
@@ -962,6 +965,7 @@
 				PASTETEST01 /* PasteVerificationTests.swift in Sources */,
 				PILLBUTTONTESTS01 /* PillButtonTests.swift in Sources */,
 				TXTREPTEST01 /* TextReplacerTests.swift in Sources */,
+				B9A701 /* SparkleUpdaterTests.swift in Sources */,
 				BUBBLETEXTSTESTS01 /* BubbleTextsTests.swift in Sources */,
 				BUBBLEVIEWTESTS01 /* BubbleViewTests.swift in Sources */,
 				STYLESWAPPERTESTS01 /* StyleSwapperTests.swift in Sources */,

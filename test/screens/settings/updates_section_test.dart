@@ -137,7 +137,6 @@ void main() {
     });
 
     for (final (name, answer) in <(String, Object? Function())>[
-      ('no reason', () => {'success': false, 'error': 'Unknown error'}),
       ('an empty reason', () => {'success': false, 'error': ' '}),
       ('a reason that is missing', () => {'success': false, 'error': null}),
       ('no answer', () => null),
@@ -154,6 +153,33 @@ void main() {
       });
     }
   });
+
+  for (final (outcome, isSuccess, lastCheck) in [
+    ('found', true, 'Just now'),
+    ('stopped', false, 'Never'),
+  ]) {
+    testWidgets('says nothing when the window of the updater has said that '
+        'the check is $outcome', (tester) async {
+      final page = harnessOf(tester);
+      final answer = Completer<Object?>();
+      page.native.answers['checkForUpdates'] = () => answer.future;
+      await page.pump();
+      await tester.tap(_checkButton);
+      await tester.pump();
+      expect(pose(tester), AppMarkPose.running);
+
+      answer.complete({
+        'outcome': outcome,
+        'success': isSuccess,
+        'error': null,
+      });
+      await tester.pumpAndSettle();
+
+      expect(find.text('Check for Updates'), findsOneWidget);
+      expect(find.text('Last checked: $lastCheck'), findsOneWidget);
+      expect(pose(tester), AppMarkPose.rest);
+    });
+  }
 
   testWidgets('a check that nobody answers ends by itself', (tester) async {
     final page = harnessOf(tester);

@@ -1,6 +1,35 @@
 import Foundation
 import Sparkle
 
+/// How a check for updates has ended that the user has asked for.
+enum UpdateCheckOutcome: Equatable {
+    /// There is no newer version for this Mac.
+    case upToDate
+
+    /// There is one. Sparkle shows it in a window of its own.
+    case found
+
+    /// The user has closed the window of Sparkle before there was an answer.
+    case stopped
+
+    /// Sparkle could not find out, for this reason.
+    case failed(String)
+
+    /// What Flutter gets.
+    var message: [String: Any] {
+        switch self {
+        case .upToDate:
+            return ["outcome": "upToDate", "success": true, "error": NSNull()]
+        case .found:
+            return ["outcome": "found", "success": true, "error": NSNull()]
+        case .stopped:
+            return ["outcome": "stopped", "success": false, "error": NSNull()]
+        case .failed(let reason):
+            return ["outcome": "failed", "success": false, "error": reason]
+        }
+    }
+}
+
 /// Manages Sparkle auto-updates for the application.
 /// Sparkle checks for updates from the appcast.xml hosted on GitHub.
 ///
@@ -13,15 +42,15 @@ final class SparkleUpdater: NSObject, SPUUpdaterDelegate {
     private let appLog = AppLog(category: "SparkleUpdater")
     private var updaterController: SPUStandardUpdaterController?
 
-    /// Tracks whether the current update check was initiated by the user.
-    /// Used to determine whether to show error dialogs.
-    private var isUserInitiatedCheck = false
+    /// Lets Sparkle look for updates and show what it finds. Without an
+    /// updater, as in debug builds, it is nil.
+    private var startCheck: (() -> Void)?
 
-    /// Callback to notify Flutter when an update check completes.
-    /// Parameters: (success: Bool, error: String?)
-    var onUpdateCheckComplete: ((Bool, String?) -> Void)?
+    /// Waits for the outcome of the check that the user has asked for.
+    private var onOutcome: ((UpdateCheckOutcome) -> Void)?
 
-    private override init() {
+    init(startCheck: (() -> Void)? = nil) {
+        self.startCheck = startCheck
         super.init()
     }
 
@@ -31,16 +60,18 @@ final class SparkleUpdater: NSObject, SPUUpdaterDelegate {
         #if !DEBUG
         // Create the updater controller without auto-starting
         // This allows us to handle startup errors gracefully
-        updaterController = SPUStandardUpdaterController(
+        let controller = SPUStandardUpdaterController(
             startingUpdater: false,
             updaterDelegate: self,
             userDriverDelegate: nil
         )
+        updaterController = controller
+        startCheck = { controller.checkForUpdates(nil) }
 
         // Manually start the updater, silently ignoring any errors
         // This prevents scary dialogs on first launch when appcast is empty
         do {
-            try updaterController?.updater.start()
+            try controller.updater.start()
         } catch {
             // Silently ignore startup errors (e.g., empty appcast, no EdDSA key)
             appLog.log(
@@ -50,11 +81,22 @@ final class SparkleUpdater: NSObject, SPUUpdaterDelegate {
         #endif
     }
 
-    /// Manually check for updates (e.g., from Settings UI).
-    /// This will show errors to the user since they explicitly requested the check.
-    func checkForUpdates() {
-        isUserInitiatedCheck = true
-        updaterController?.checkForUpdates(nil)
+    /// Checks for updates because the user wants to know (e.g., in Settings).
+    /// - Parameter completion: Is called once, as soon as it is known whether
+    ///   there is an update. Sparkle may show more after that.
+    func checkForUpdates(
+        completion: @escaping (UpdateCheckOutcome) -> Void
+    ) {
+        finishCheck(.stopped)
+        onOutcome = completion
+        guard let startCheck = startCheck else { return finishCheck(.stopped) }
+        startCheck()
+    }
+
+    private func finishCheck(_ outcome: UpdateCheckOutcome) {
+        let completion = onOutcome
+        onOutcome = nil
+        completion?(outcome)
     }
 
     /// Check if the updater can check for updates.
@@ -89,30 +131,42 @@ final class SparkleUpdater: NSObject, SPUUpdaterDelegate {
 
     // MARK: - SPUUpdaterDelegate
 
-    /// Called when the updater encounters an error.
+    func updater(
+        _ updater: SPUUpdater,
+        didFindValidUpdate item: SUAppcastItem
+    ) {
+        appLog.log("Update check has found a newer version")
+        finishCheck(.found)
+    }
+
+    func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: Error) {
+        appLog.log("Update check has found nothing newer")
+        finishCheck(.upToDate)
+    }
+
+    /// Called when the updater encounters an error, and also when it has found
+    /// nothing.
     /// We only show errors for user-initiated checks.
     func updater(_ updater: SPUUpdater, didAbortWithError error: Error) {
         let errorMessage = error.localizedDescription
 
-        if isUserInitiatedCheck {
+        if onOutcome != nil {
             // User explicitly requested a check, so notify them of the error
             appLog.log("User-initiated check failed: \(errorMessage)")
-            onUpdateCheckComplete?(false, errorMessage)
+            finishCheck(.failed(errorMessage))
         } else {
             // Automatic check failed - silently ignore
             appLog.log("Automatic check failed (suppressed): \(errorMessage)")
         }
-
-        isUserInitiatedCheck = false
     }
 
-    /// Called when the updater finishes checking for updates.
-    func updater(_ updater: SPUUpdater, didFinishLoading appcast: SUAppcast) {
-        if isUserInitiatedCheck {
-            // Check completed successfully
-            appLog.log("Update check completed successfully")
-            onUpdateCheckComplete?(true, nil)
-        }
-        isUserInitiatedCheck = false
+    /// Called at the very end. When nothing is known by then, the user has
+    /// stopped the check.
+    func updater(
+        _ updater: SPUUpdater,
+        didFinishUpdateCycleFor updateCheck: SPUUpdateCheck,
+        error: Error?
+    ) {
+        finishCheck(.stopped)
     }
 }

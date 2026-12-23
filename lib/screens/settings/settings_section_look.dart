@@ -1,5 +1,6 @@
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
+import 'package:make_it_sound_natural/services/update_service.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 
 /// How a section of Settings looks, in the list of sections and on its page.
@@ -26,8 +27,10 @@ extension SettingsSectionLook on SettingsSectionId {
     SettingsSectionId.shortcuts => l10n.shortcutsSectionDescription,
     SettingsSectionId.permissions => l10n.permissionsSectionDescription,
     // An empty line keeps the room until the version is known.
-    SettingsSectionId.updates =>
-      version == null ? '' : l10n.versionLabel(version),
+    SettingsSectionId.updates => switch (version) {
+      null || AppVersion.unknown => '',
+      _ => l10n.versionLabel(version),
+    },
     SettingsSectionId.advanced => l10n.advancedSectionDescription,
     SettingsSectionId.about => l10n.aboutSectionDescription,
   };

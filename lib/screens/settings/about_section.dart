@@ -18,9 +18,6 @@ import 'package:url_launcher/url_launcher.dart';
 const _appName = 'Make It Sound Natural';
 const _repository = 'https://github.com/make-it-sound-natural/misn-desktop';
 
-/// What the service says when macOS does not tell a version or a build.
-const _unknown = 'Unknown';
-
 /// Which app this is, and links to the pages about it.
 class AboutSettingsSection extends StatefulWidget {
   /// Creates the rows about the app.
@@ -71,8 +68,8 @@ class _AboutSettingsSectionState extends State<AboutSettingsSection> {
   /// English, so the names of the values are English in every language.
   String _diagnosticsIn(AppLocalizations l10n) => [
     _appName,
-    'Version: ${_app?.version ?? _unknown}',
-    'Build: ${_app?.build ?? _unknown}',
+    'Version: ${_app?.version ?? AppVersion.unknown}',
+    'Build: ${_app?.build ?? AppVersion.unknown}',
     'Channel: ${_channelIn(l10n)}',
   ].join('\n');
 
@@ -124,7 +121,7 @@ class _AboutSettingsSectionState extends State<AboutSettingsSection> {
               subtitle: switch (app?.version) {
                 // An empty line keeps the room until the version is known.
                 null => '',
-                _unknown => null,
+                AppVersion.unknown => null,
                 final version => l10n.versionLabel(version),
               },
               trailing: OutlinedButton(
@@ -141,7 +138,7 @@ class _AboutSettingsSectionState extends State<AboutSettingsSection> {
               name: l10n.aboutBuildLabel,
               value: switch (app?.build) {
                 null => '',
-                _unknown => l10n.releaseChannelUnknown,
+                AppVersion.unknown => l10n.releaseChannelUnknown,
                 final build => build,
               },
             ),

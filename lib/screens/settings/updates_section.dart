@@ -24,11 +24,8 @@ class _UpdatesSettingsSectionState extends State<UpdatesSettingsSection> {
   static const _outcomeTime = Duration(seconds: 3);
 
   /// How long a check may take. The updater gives up after a minute when its
-  /// server is silent, but it never answers when the user closes its window.
+  /// server is silent.
   static const _patience = Duration(seconds: 70);
-
-  /// What the updater says when it knows no reason, in English only.
-  static const _noReasons = {'', 'Unknown error', 'No response from updater'};
 
   final _updateService = UpdateService();
   late final AppLifecycleListener _lifecycle;
@@ -36,7 +33,8 @@ class _UpdatesSettingsSectionState extends State<UpdatesSettingsSection> {
   UpdateCheckState _state = UpdateCheckState.idle;
   Timer? _backToIdle;
 
-  /// Why the last check has failed, in the words of the updater.
+  /// Why the last check has failed, in the words of the updater. Empty when
+  /// it knows no reason.
   String _reason = '';
 
   DateTime? _lastCheck;
@@ -93,12 +91,17 @@ class _UpdatesSettingsSectionState extends State<UpdatesSettingsSection> {
     _show(UpdateCheckState.checking, _patience);
     final result = await _updateService.checkForUpdates();
     if (!mounted) return;
-    if (result.success) {
-      _rememberCheck(DateTime.now());
-      _show(UpdateCheckState.upToDate, _outcomeTime);
-    } else {
-      _reason = result.error?.trim() ?? '';
-      _show(UpdateCheckState.error, _outcomeTime);
+    if (result.success) _rememberCheck(DateTime.now());
+    switch (result.outcome) {
+      case UpdateCheckOutcome.upToDate:
+        _show(UpdateCheckState.upToDate, _outcomeTime);
+      case UpdateCheckOutcome.failed:
+        _reason = result.error?.trim() ?? '';
+        _show(UpdateCheckState.error, _outcomeTime);
+      case UpdateCheckOutcome.found || UpdateCheckOutcome.stopped:
+        // The window of the updater has said everything.
+        _backToIdle?.cancel();
+        setState(() => _state = UpdateCheckState.idle);
     }
   }
 
@@ -161,9 +164,7 @@ class _UpdatesSettingsSectionState extends State<UpdatesSettingsSection> {
 
   String _noteIn(AppLocalizations l10n) {
     if (_state == UpdateCheckState.error) {
-      return _noReasons.contains(_reason)
-          ? l10n.updateServerUnreachable
-          : _reason;
+      return _reason.isEmpty ? l10n.updateServerUnreachable : _reason;
     }
     final lastCheck = _lastCheck;
     if (lastCheck == null) {

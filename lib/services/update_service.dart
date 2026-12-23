@@ -17,16 +17,44 @@ enum UpdateCheckState {
   error,
 }
 
+/// How an update check has ended.
+enum UpdateCheckOutcome {
+  /// There is no newer version.
+  upToDate,
+
+  /// There is one. The updater shows it in a window of its own.
+  found,
+
+  /// The user has closed the window of the updater before there was an answer.
+  stopped,
+
+  /// The updater could not find out.
+  failed;
+
+  /// Parses the native name of an outcome.
+  static UpdateCheckOutcome? fromName(Object? name) =>
+      values.where((outcome) => outcome.name == name).firstOrNull;
+}
+
 /// Result of an update check operation.
 class UpdateCheckResult {
   /// Creates an update check result.
   ///
   /// [success] indicates whether the update check completed successfully.
   /// [error] contains an error message if the check failed.
-  const UpdateCheckResult({required this.success, this.error});
+  const UpdateCheckResult({
+    required this.success,
+    this.error,
+    UpdateCheckOutcome? outcome,
+  }) : outcome =
+           outcome ??
+           (success ? UpdateCheckOutcome.upToDate : UpdateCheckOutcome.failed);
 
   /// Whether the update check completed successfully.
   final bool success;
+
+  /// What it has found.
+  final UpdateCheckOutcome outcome;
 
   /// Error message if the update check failed, null otherwise.
   final String? error;
@@ -81,6 +109,9 @@ class AppVersion {
   final String build;
 
   final AppReleaseChannel? _releaseChannel;
+
+  /// What [version] and [build] say when macOS does not tell them.
+  static const String unknown = 'Unknown';
 
   /// Formatted display string combining version and build.
   String get displayString => '$version ($build)';
@@ -225,17 +256,18 @@ class UpdateService {
       );
 
       if (result == null) {
-        return const UpdateCheckResult(
-          success: false,
-          error: 'No response from updater',
-        );
+        return const UpdateCheckResult(success: false);
       }
 
       final success = result['success'] as bool? ?? false;
       final error = result['error'] as String?;
 
       _log.info('Update check result: success=$success, error=$error');
-      return UpdateCheckResult(success: success, error: error);
+      return UpdateCheckResult(
+        success: success,
+        error: error,
+        outcome: UpdateCheckOutcome.fromName(result['outcome']),
+      );
     } on PlatformException catch (e) {
       _log.warning('Failed to check for updates: ${e.message}');
       return UpdateCheckResult(success: false, error: e.message);
@@ -250,19 +282,25 @@ class UpdateService {
       );
 
       if (result == null) {
-        return const AppVersion(version: 'Unknown', build: 'Unknown');
+        return const AppVersion(
+          version: AppVersion.unknown,
+          build: AppVersion.unknown,
+        );
       }
 
       return AppVersion(
-        version: result['version'] as String? ?? 'Unknown',
-        build: result['build'] as String? ?? 'Unknown',
+        version: result['version'] as String? ?? AppVersion.unknown,
+        build: result['build'] as String? ?? AppVersion.unknown,
         releaseChannel: AppReleaseChannel.fromId(
           result['releaseChannel'] as String?,
         ),
       );
     } on PlatformException catch (e) {
       _log.warning('Failed to get app version: ${e.message}');
-      return const AppVersion(version: 'Unknown', build: 'Unknown');
+      return const AppVersion(
+        version: AppVersion.unknown,
+        build: AppVersion.unknown,
+      );
     }
   }
 
