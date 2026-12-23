@@ -72,6 +72,71 @@ final class SparkleUpdaterTests: XCTestCase {
         XCTAssertEqual(outcomes, [.failed("The feed is broken.")])
     }
 
+    // MARK: - A server that does not answer
+
+    /// Sparkle uses the same code for the list of versions and for an update.
+    private func downloadError(_ words: String, cause: NSError) -> NSError {
+        NSError(
+            domain: SUSparkleErrorDomain,
+            code: Int(SUError.downloadError.rawValue),
+            userInfo: [
+                NSLocalizedDescriptionKey: words,
+                NSUnderlyingErrorKey: cause
+            ]
+        )
+    }
+
+    private let timeout = NSError(
+        domain: NSURLErrorDomain,
+        code: NSURLErrorTimedOut
+    )
+
+    func testASilentServerNeedsNoWordsOfSparkle() {
+        check()
+
+        updater.updater(sparkle, didAbortWithError: downloadError(
+            "No list of versions.",
+            cause: downloadError("No download.", cause: timeout)
+        ))
+
+        XCTAssertEqual(outcomes, [.failed("")])
+    }
+
+    func testAServerThatRefusesKeepsTheWordsOfSparkle() {
+        let refusal = NSError(
+            domain: SUSparkleErrorDomain,
+            code: Int(SUError.downloadError.rawValue)
+        )
+        check()
+
+        updater.updater(sparkle, didAbortWithError: downloadError(
+            "No list of versions.",
+            cause: downloadError("No download.", cause: refusal)
+        ))
+
+        XCTAssertEqual(outcomes, [.failed("No list of versions.")])
+    }
+
+    /// The user can ask while Sparkle loads an update that it has found by
+    /// itself. Then the server with the list of versions has answered.
+    func testAnUpdateThatCannotBeLoadedKeepsTheWordsOfSparkle() {
+        updater.updater(sparkle, didFindValidUpdate: .empty())
+        check()
+
+        let error = downloadError("No download.", cause: timeout)
+        updater.updater(sparkle, didAbortWithError: error)
+        updater.updater(
+            sparkle,
+            didFinishUpdateCycleFor: .updatesInBackground,
+            error: error
+        )
+        XCTAssertEqual(outcomes, [.failed("No download.")])
+
+        check()
+        updater.updater(sparkle, didAbortWithError: error)
+        XCTAssertEqual(outcomes.last, .failed(""), "It is a new check")
+    }
+
     // MARK: - An update that is known already
 
     func testBringsAnUpdateThatIsShownToTheFront() {

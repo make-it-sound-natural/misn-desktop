@@ -12,7 +12,8 @@ enum UpdateCheckOutcome: Equatable {
     /// The user has closed the window of Sparkle before there was an answer.
     case stopped
 
-    /// Sparkle could not find out, for this reason.
+    /// Sparkle could not find out, for this reason. It is empty when the server
+    /// has not answered: the settings have words of their own for that.
     case failed(String)
 
     /// What Flutter gets.
@@ -162,11 +163,21 @@ final class SparkleUpdater: NSObject, SPUUpdaterDelegate {
         if onOutcome != nil {
             // User explicitly requested a check, so notify them of the error
             appLog.log("User-initiated check failed: \(errorMessage)")
-            finishCheck(.failed(errorMessage))
+            finishCheck(.failed(isServerSilent(error) ? "" : errorMessage))
         } else {
             // Automatic check failed - silently ignore
             appLog.log("Automatic check failed (suppressed): \(errorMessage)")
         }
+    }
+
+    /// Whether nobody has answered when Sparkle asked for the newest version.
+    /// It wraps the error of the network several times. After it has found an
+    /// update, the same error means that the update itself did not come.
+    private func isServerSilent(_ error: Error) -> Bool {
+        let causes = sequence(first: error as NSError) {
+            $0.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        return !hasUpdate && causes.contains { $0.domain == NSURLErrorDomain }
     }
 
     /// Called at the very end. When nothing is known by then, the user has

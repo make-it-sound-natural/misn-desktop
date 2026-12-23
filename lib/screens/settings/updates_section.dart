@@ -34,7 +34,7 @@ class _UpdatesSettingsSectionState extends State<UpdatesSettingsSection> {
   Timer? _backToIdle;
 
   /// Why the last check has failed, in the words of the updater. Empty when
-  /// it knows no reason.
+  /// its server did not respond, or when it knows no reason.
   String _reason = '';
 
   DateTime? _lastCheck;

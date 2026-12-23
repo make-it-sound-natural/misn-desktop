@@ -56,7 +56,8 @@ class UpdateCheckResult {
   /// What it has found.
   final UpdateCheckOutcome outcome;
 
-  /// Error message if the update check failed, null otherwise.
+  /// Error message if the update check failed, null otherwise. Empty when the
+  /// update server did not respond.
   final String? error;
 }
 
