@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/correction_variant_localizations.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
+import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
@@ -88,11 +89,14 @@ class _AppToneSelectState extends State<AppToneSelect> {
       // Small letters save little here: the waves keep their size.
       menuWidth: 280 * math.max(1, AppTextStyles.scaleOf(context)),
       alignsEnd: true,
-      builder: (context, state) => _ToneFill(
-        tone: tone,
-        before: _before,
-        isActive: state.isHovered || state.isOpen,
-        child: _ToneName(tone: tone, name: name, width: _nameWidth),
+      builder: (context, state) => AppPressScale(
+        isPressed: state.isPressed,
+        child: _ToneFill(
+          tone: tone,
+          before: _before,
+          isActive: state.isHovered || state.isOpen,
+          child: _ToneName(tone: tone, name: name, width: _nameWidth),
+        ),
       ),
     );
   }

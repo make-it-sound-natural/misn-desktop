@@ -261,9 +261,8 @@ class _ButtonFill extends StatelessWidget {
   Widget build(BuildContext context) {
     final duration = AppMotion.of(context, AppMotion.fast);
     final isDisabled = states.contains(WidgetState.disabled);
-    return AnimatedScale(
-      scale: states.contains(WidgetState.pressed) ? 0.96 : 1,
-      duration: duration,
+    return AppPressScale(
+      isPressed: states.contains(WidgetState.pressed),
       child: AnimatedOpacity(
         opacity: isDisabled ? disabledOpacity : 1,
         duration: duration,
@@ -280,6 +279,30 @@ class _ButtonFill extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Makes the visible part of a button a little smaller while it is pressed.
+/// The place that takes the pointer keeps its size.
+class AppPressScale extends StatelessWidget {
+  /// Shows [child], smaller while [isPressed].
+  const AppPressScale({
+    required this.isPressed,
+    required this.child,
+    super.key,
+  });
+
+  /// Whether the button is pressed right now.
+  final bool isPressed;
+
+  /// The visible part of the button.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedScale(
+    scale: isPressed ? 0.96 : 1,
+    duration: AppMotion.of(context, AppMotion.fast),
+    child: child,
+  );
 }
 
 /// The outline of a control with rounded ends, and the ring around it that

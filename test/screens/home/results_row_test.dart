@@ -881,6 +881,34 @@ void main() {
       expect(ring.top - baselineOf(tester, name), greaterThan(2.9));
     });
 
+    testWidgets('get smaller while they are pressed, as other buttons do', (
+      tester,
+    ) async {
+      await pumpRow(tester);
+      await run(tester);
+      await tester.tap(editsOf(balanced));
+      await tester.pumpAndSettle();
+
+      for (final words in [
+        inCard(balanced, find.text(l10n.apply)),
+        editsOf(balanced),
+        find.text(l10n.allStyles),
+      ]) {
+        final before = tester.getRect(words);
+        final press = await tester.startGesture(before.center);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(words).width,
+          moreOrLessEquals(0.96 * before.width, epsilon: 0.1),
+          reason: '$words',
+        );
+
+        await press.cancel();
+        await tester.pumpAndSettle();
+        expect(tester.getRect(words), before);
+      }
+    });
+
     testWidgets('the words of a slim card stand as near to the key as a '
         'button', (tester) async {
       await pumpRow(tester);

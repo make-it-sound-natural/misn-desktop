@@ -29,6 +29,20 @@ void main() {
     }
   });
 
+  testWidgets('gets smaller while it is pressed', (tester) async {
+    await pumpControl(tester, const _Setting(CorrectionVariantKind.balanced));
+    final name = find.text('Balanced');
+    final before = tester.getRect(name);
+
+    final press = await tester.startGesture(before.center);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(name).width, closeTo(0.96 * before.width, 0.1));
+
+    await press.cancel();
+    await tester.pumpAndSettle();
+    expect(tester.getRect(name), before);
+  });
+
   testWidgets('the menu offers all styles with their waves', (tester) async {
     await pumpControl(
       tester,

@@ -6,6 +6,7 @@ import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_layout.dart';
 import 'package:make_it_sound_natural/screens/home/variant_card_mode.dart';
+import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/utils/text_corrections.dart';
@@ -370,19 +371,22 @@ class _Chip extends StatelessWidget {
     onTap: onTap,
     // The key and the name of the style are close.
     ringGap: 0,
-    builder: (context, state) => AnimatedContainer(
-      duration: AppMotion.of(context, AppMotion.fast),
-      height: _chipHeight(context),
-      padding: padding,
-      decoration: BoxDecoration(
-        color: onTap == null
-            ? colors.fill.withValues(alpha: 0)
-            : state.isHovered
-            ? colors.hover
-            : colors.fill,
-        borderRadius: BorderRadius.circular(99),
+    builder: (context, state) => AppPressScale(
+      isPressed: state.isPressed,
+      child: AnimatedContainer(
+        duration: AppMotion.of(context, AppMotion.fast),
+        height: _chipHeight(context),
+        padding: padding,
+        decoration: BoxDecoration(
+          color: onTap == null
+              ? colors.fill.withValues(alpha: 0)
+              : state.isHovered
+              ? colors.hover
+              : colors.fill,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: child,
       ),
-      child: child,
     ),
   );
 }

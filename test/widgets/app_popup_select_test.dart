@@ -57,6 +57,20 @@ void main() {
     expect(find.text('Pick one'), findsOneWidget);
   });
 
+  testWidgets('gets smaller while it is pressed', (tester) async {
+    await pumpSelect(tester, onChanged: (_) {});
+    final words = find.text('Alpha');
+    final before = tester.getRect(words);
+
+    final press = await tester.startGesture(before.center);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(words).width, closeTo(0.96 * before.width, 0.1));
+
+    await press.cancel();
+    await tester.pumpAndSettle();
+    expect(tester.getRect(words), before);
+  });
+
   testWidgets('picking an option reports its value', (tester) async {
     final picked = <String>[];
     await pumpSelect(tester, onChanged: picked.add);

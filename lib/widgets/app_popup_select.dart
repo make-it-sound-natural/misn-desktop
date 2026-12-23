@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
@@ -81,12 +82,15 @@ class AppPopupSelect<T> extends StatelessWidget {
       isEnabled: enabled,
       radius: label == null ? null : _FieldLook.radius,
       builder: (context, state) => label == null
-          ? _PillLook(
-              words: words,
-              detail: chosen?.detail,
-              isChosen: chosen != null,
-              isEnabled: enabled,
-              isActive: state.isHovered || state.isOpen,
+          ? AppPressScale(
+              isPressed: state.isPressed,
+              child: _PillLook(
+                words: words,
+                detail: chosen?.detail,
+                isChosen: chosen != null,
+                isEnabled: enabled,
+                isActive: state.isHovered || state.isOpen,
+              ),
             )
           : _FieldLook(
               label: label,

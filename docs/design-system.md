@@ -176,7 +176,9 @@ Buttons are the widgets of Flutter with the look of the theme:
 `AppButtonLabel` puts an icon before the words and turns it while the action
 runs. `AppTap` is the base of every control with a look of its own. It draws
 the focus ring with `AppFocusRing`, which reaches 5 px beyond the control.
-Where something would cover that, the ring is drawn above it.
+Where something would cover that, the ring is drawn above it. A control that
+looks like a button stands in an `AppPressScale`, which makes it a little
+smaller while it is pressed, as all buttons.
 
 - A key that is held down presses a button once: `AppSinglePress` around the
   app sees to it.

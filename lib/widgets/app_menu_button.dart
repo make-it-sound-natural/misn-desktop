@@ -6,7 +6,12 @@ import 'package:make_it_sound_natural/widgets/app_menu.dart';
 import 'package:make_it_sound_natural/widgets/app_tap.dart';
 
 /// What happens to an [AppMenuButton] right now.
-typedef AppMenuButtonState = ({bool isHovered, bool isOpen, bool isFocused});
+typedef AppMenuButtonState = ({
+  bool isHovered,
+  bool isPressed,
+  bool isOpen,
+  bool isFocused,
+});
 
 /// A control that shows a choice and opens a menu to change it.
 ///
@@ -125,6 +130,7 @@ class _AppMenuButtonState<T> extends State<AppMenuButton<T>> {
             builder: (context, state) => ExcludeSemantics(
               child: widget.builder(context, (
                 isHovered: isEnabled && state.isHovered,
+                isPressed: isEnabled && state.isPressed,
                 isOpen: _isOpen,
                 isFocused: state.isFocused,
               )),
