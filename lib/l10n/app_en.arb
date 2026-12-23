@@ -517,7 +517,7 @@
   },
   "checkForUpdates": "Check for Updates",
   "@checkForUpdates": {
-    "description": "Row title before the first check for updates; checkButton is the button beside it"
+    "description": "Row title while no check for updates runs and no result is shown; checkButton is the button beside it"
   },
   "checkingUpdates": "Checking…",
   "@checkingUpdates": {
