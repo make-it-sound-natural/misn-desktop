@@ -67,7 +67,9 @@ class _SavedChoiceState<T extends Object> extends State<SavedChoice<T>> {
     setState(() => _isSaving = true);
     try {
       await widget.save(value);
-      if (mounted) setState(() => _saved = value);
+      if (!mounted) return;
+      setState(() => _saved = value);
+      dismissAppToast(message: widget.failure);
     } on Exception catch (error, stackTrace) {
       _log.warning('Could not save ${widget.name}', error, stackTrace);
       if (!mounted) return;

@@ -54,6 +54,35 @@ void main() {
     expect(message.kind, AppToastKind.error);
   });
 
+  testWidgets('takes the message back when the next try is saved', (
+    tester,
+  ) async {
+    final page = _Page(tester);
+    await page.chooseBlue();
+    page.saving.completeError(Exception('full'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppToast), findsOneWidget);
+
+    page.saving = Completer()..complete();
+    await tester.tap(find.text('Blue'));
+    await tester.pumpAndSettle();
+
+    expect(page.shown, 'blue');
+    expect(find.byType(AppToast), findsNothing);
+  });
+
+  testWidgets('leaves a message that is about something else', (tester) async {
+    final page = _Page(tester);
+    await page.chooseBlue();
+    showAppToast(tester.element(find.text('Blue')), 'Copied');
+
+    page.saving.complete();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('Copied'), findsOneWidget);
+  });
+
   testWidgets('is quiet when the page has gone meanwhile', (tester) async {
     final page = _Page(tester);
     await page.chooseBlue();
@@ -71,7 +100,7 @@ class _Page {
 
   final WidgetTester tester;
   final reading = Completer<String>();
-  final saving = Completer<void>();
+  Completer<void> saving = Completer();
   final List<String> calls = [];
 
   String get shown => tester.widget<Text>(find.byKey(const Key('saved'))).data!;

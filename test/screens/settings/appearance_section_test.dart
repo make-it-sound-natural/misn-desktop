@@ -153,6 +153,23 @@ void main() {
     });
   }
 
+  testWidgets('an error goes when the next change is saved', (tester) async {
+    final settings = _SlowSettings();
+    await _Page.pump(tester, settings: settings);
+    final failing = settings.wait();
+    await tester.tap(find.byKey(const Key('appearanceTheme-dark')));
+    failing.completeError(Exception('full'));
+    await tester.pumpAndSettle();
+    expect(appToastMessage.value, isNotNull);
+
+    final working = settings.wait();
+    await tester.tap(find.byKey(const Key('appearanceTheme-light')));
+    working.complete();
+    await tester.pumpAndSettle();
+
+    expect(appToastMessage.value, isNull);
+  });
+
   testWidgets('a size stands before its unit in Arabic, too', (tester) async {
     await _Page.pump(tester, locale: const Locale('ar'));
 

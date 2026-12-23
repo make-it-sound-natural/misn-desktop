@@ -87,7 +87,12 @@ void showAppToast(
 }
 
 /// Lets the message on screen fade away, if there is one.
-void dismissAppToast() => AppToastLayer.instance.dismiss();
+///
+/// With [message] only this one goes: what it says is no longer true.
+void dismissAppToast({String? message}) {
+  if (message != null && message != appToastMessage.value) return;
+  AppToastLayer.instance.dismiss();
+}
 
 /// The text of the message on screen, or null.
 ///
