@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
+import 'package:make_it_sound_natural/screens/settings/settings_sidebar.dart';
+import 'package:make_it_sound_natural/screens/settings/settings_status.dart';
+import 'package:make_it_sound_natural/widgets/app_toast.dart';
 
 import '../widgets/control_harness.dart';
 
@@ -36,6 +40,53 @@ void main() {
       final box = _box(tester);
       expect(box.top, moreOrLessEquals(button.bottom + 6, epsilon: 0.5));
       expect(box.center.dx, moreOrLessEquals(button.center.dx, epsilon: 0.5));
+    });
+  }
+
+  for (final menuFontSize in [14.0, 20.0]) {
+    testWidgets('stands as close to smaller targets at $menuFontSize', (
+      tester,
+    ) async {
+      addTearDown(dismissAppToast);
+      final status = SettingsStatus()..hasAccess = false;
+      addTearDown(status.dispose);
+      await pumpControl(
+        tester,
+        SettingsStatusScope(
+          status: status,
+          child: AppToastTarget(
+            placement: AppToastPlacement.below,
+            child: SettingsSidebar(
+              selected: SettingsSectionId.about,
+              onSelected: (_) {},
+              onClose: () {},
+            ),
+          ),
+        ),
+        menuFontSize: menuFontSize,
+        alignment: Alignment.topLeft,
+      );
+      showAppToast(
+        tester.element(find.byType(SettingsSidebar)),
+        'No connection',
+        kind: AppToastKind.error,
+      );
+      await tester.pumpAndSettle();
+      final mouse = await addMouse(tester);
+      Future<Rect> boxAt(Finder target, String words) async {
+        await mouse.moveTo(tester.getCenter(target));
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+        return _boxOf(tester, words);
+      }
+
+      final mark = find.byTooltip('Accessibility Required').first;
+      final below = await boxAt(mark, 'Accessibility Required');
+      expect(below.top - tester.getRect(mark).bottom, closeTo(6, 0.5));
+
+      final close = find.byType(IconButton);
+      final above = await boxAt(close, 'Close');
+      expect(tester.getRect(close).top - above.bottom, closeTo(6, 0.5));
     });
   }
 
@@ -97,12 +148,12 @@ Future<void> _rest(WidgetTester tester) async {
 }
 
 /// The box as it looks. A part of it is painted as its shadow.
-Rect _box(WidgetTester tester) {
+Rect _box(WidgetTester tester) =>
+    _boxOf(tester, tester.widget<_Button>(find.byType(_Button)).words);
+
+Rect _boxOf(WidgetTester tester, String words) {
   final box = find
-      .ancestor(
-        of: find.text(tester.widget<_Button>(find.byType(_Button)).words),
-        matching: find.byType(DecoratedBox),
-      )
+      .ancestor(of: find.text(words), matching: find.byType(DecoratedBox))
       .first;
   final decoration =
       tester.widget<DecoratedBox>(box).decoration as BoxDecoration;

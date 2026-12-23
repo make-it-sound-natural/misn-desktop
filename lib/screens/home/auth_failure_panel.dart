@@ -5,6 +5,7 @@ import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
+import 'package:make_it_sound_natural/widgets/app_live_region.dart';
 import 'package:make_it_sound_natural/widgets/app_mark.dart';
 import 'package:make_it_sound_natural/widgets/app_mark_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_wrapping_row.dart';
@@ -41,9 +42,11 @@ class AuthFailurePanel extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final red = AppPalette.of(context).red;
     final body = AppTextStyles.bodyOf(context).copyWith(color: red.ink);
-    return Semantics(
-      container: true,
-      liveRegion: true,
+    return AppLiveRegion.alert(
+      message: [
+        l10n.authFailureBannerTitle,
+        if (message.isNotEmpty) message,
+      ].join('\n'),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(26),
         child: ColoredBox(

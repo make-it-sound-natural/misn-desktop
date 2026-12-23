@@ -206,70 +206,74 @@ class _VariantCardState extends State<VariantCard>
       hue: hue,
       ground: widget.isApplied ? AppGround.deep : AppGround.tint,
       disabledOpacity: 1,
-      // Tab goes through one card after the other.
-      child: FocusTraversalGroup(
-        child: MouseRegion(
-          onEnter: (_) => setState(() => _isHovered = true),
-          onExit: (_) => setState(() => _isHovered = false),
-          child: Stack(
-            fit: StackFit.expand,
-            clipBehavior: Clip.none,
-            children: [
-              _Field(
-                hue: hue,
-                isDeep: widget.isApplied,
-                isSelected: widget.isSelected,
-                hover: !_isHovered || !hasText
-                    ? null
-                    : _isSlim
-                    ? _Hover.opens
-                    : _canApply
-                    ? _Hover.applies
-                    : null,
-                child: Listener(
-                  onPointerDown: (_) =>
-                      _clearsSelection = widget.hasSelection(),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    // Screen readers find the button.
-                    excludeFromSemantics: true,
-                    onTap: _canApply ? _onTapBeside : null,
-                    child: ExcludeSemantics(
-                      excluding: _isSlim && hasText,
-                      child: ListenableBuilder(
-                        listenable: _slides,
-                        builder: (context, _) => _buildContent(),
+      // Tab and screen readers go through one card after the other.
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        child: FocusTraversalGroup(
+          child: MouseRegion(
+            onEnter: (_) => setState(() => _isHovered = true),
+            onExit: (_) => setState(() => _isHovered = false),
+            child: Stack(
+              fit: StackFit.expand,
+              clipBehavior: Clip.none,
+              children: [
+                _Field(
+                  hue: hue,
+                  isDeep: widget.isApplied,
+                  isSelected: widget.isSelected,
+                  hover: !_isHovered || !hasText
+                      ? null
+                      : _isSlim
+                      ? _Hover.opens
+                      : _canApply
+                      ? _Hover.applies
+                      : null,
+                  child: Listener(
+                    onPointerDown: (_) =>
+                        _clearsSelection = widget.hasSelection(),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      // Screen readers find the button.
+                      excludeFromSemantics: true,
+                      onTap: _canApply ? _onTapBeside : null,
+                      child: ExcludeSemantics(
+                        excluding: _isSlim && hasText,
+                        child: ListenableBuilder(
+                          listenable: _slides,
+                          builder: (context, _) => _buildContent(),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              if (_isSlim && hasText)
-                MergeSemantics(
-                  child: Semantics(
-                    button: true,
-                    label: l10n.showEditsOf(
-                      l10n.correctionVariantLabel(widget.kind),
-                    ),
-                    child: AppTap(
-                      radius: _Field.radius,
-                      focusNode: _slimFocus,
-                      onTap: widget.onOpen,
-                      builder: (context, _) => const SizedBox.expand(),
+                if (_isSlim && hasText)
+                  MergeSemantics(
+                    child: Semantics(
+                      button: true,
+                      label: l10n.showEditsOf(
+                        l10n.correctionVariantLabel(widget.kind),
+                      ),
+                      child: AppTap(
+                        radius: _Field.radius,
+                        focusNode: _slimFocus,
+                        onTap: widget.onOpen,
+                        builder: (context, _) => const SizedBox.expand(),
+                      ),
                     ),
                   ),
-                ),
-              if (widget.isDefault && hasText)
-                PositionedDirectional(
-                  start: 0,
-                  top: 0,
-                  width: widget.layout.cardWidth,
-                  child: _DefaultTag(
-                    isShown: widget.mode == VariantCardMode.four,
-                    isOnSelected: widget.isSelected,
+                if (widget.isDefault && hasText)
+                  PositionedDirectional(
+                    start: 0,
+                    top: 0,
+                    width: widget.layout.cardWidth,
+                    child: _DefaultTag(
+                      isShown: widget.mode == VariantCardMode.four,
+                      isOnSelected: widget.isSelected,
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
@@ -48,8 +49,9 @@ class _SettingsSidebarState extends State<SettingsSidebar> {
   static const double _gap = 2;
 
   // The button that led here is gone, so the keyboard goes on from the open
-  // section.
-  final bool _takesFocus = InputModality.isKeyboard;
+  // section. Command is still held when ⌘, has opened the settings.
+  final bool _takesFocus =
+      InputModality.isKeyboard || HardwareKeyboard.instance.isMetaPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -137,10 +139,13 @@ class _EntryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final isWayBack = section == null;
     return MergeSemantics(
       child: Semantics(
-        button: true,
-        selected: isSelected,
+        // Of a button macOS would not hear that it is the open section.
+        button: isWayBack,
+        inMutuallyExclusiveGroup: !isWayBack,
+        checked: isWayBack ? null : isSelected,
         child: AppTap(
           onTap: onTap,
           autofocus: autofocus,
@@ -418,6 +423,8 @@ class _ProblemMark extends StatelessWidget {
     required this.isInverted,
   });
 
+  static const double _size = 16;
+
   final String words;
   final AppHue hue;
   final bool isInverted;
@@ -429,8 +436,10 @@ class _ProblemMark extends StatelessWidget {
       child: Tooltip(
         message: words,
         excludeFromSemantics: true,
+        // The same 6 px from the mark as from every button.
+        verticalOffset: _size / 2 + 10,
         child: CustomPaint(
-          size: const Size.square(16),
+          size: const Size.square(_size),
           painter: _ProblemPainter(
             disc: isInverted ? hue.onSolid : hue.solid,
             sign: isInverted ? hue.solid : hue.onSolid,

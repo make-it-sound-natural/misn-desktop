@@ -50,7 +50,7 @@ class SetupBar extends StatelessWidget {
             IconButton(
               onPressed: onDismiss,
               tooltip: l10n.close,
-              icon: const AppIcon(AppIcons.x),
+              icon: AppIcon(AppIcons.x, semanticLabel: l10n.close),
             ),
           ],
         ),

@@ -16,7 +16,8 @@ built as a shared widget or token, then used on a screen.
 - **Nothing jumps.** What is on screen keeps its size and place. A pointer
   that rests anywhere never moves the layout. Text is laid out at its final
   width, so no line breaks anew while something grows.
-- **One thing moves at a time**, for a reason, and comes to rest.
+- **One thing moves at a time**, for a reason, and comes to rest. A movement
+  that goes on under a pointer has `Patience` and ends after ten seconds.
 - **The truth.** A message says what has really happened. Nothing is shown
   that is not wired to real state.
 - **One thing, one name, one widget.** Compare a new surface with the nearest
@@ -147,20 +148,21 @@ Buttons are the widgets of Flutter with the look of the theme:
 | `FilledButton` | the main action, at most one in a place |
 | `OutlinedButton` | an ordinary action |
 | `TextButton` | a quiet action |
-| `IconButton` | a round quiet action, always with a tooltip |
+| `IconButton` | a round quiet action, with a tooltip and a spoken name |
 
 `AppButtonLabel` puts an icon before the words and turns it while the action
 runs. `AppTap` is the base of every control with a look of its own.
 
 **Signs**
 
-- `AppIcon`: the line icons of the app. No Material icons.
+- `AppIcon`: the line icons of the app. No Material icons. The only thing in a
+  button carries its name as `semanticLabel`.
 - `ToneWave`: the wave of a style. It runs while a style works or lies under
   the pointer.
 - `AppMark`: the ring of the logo as a living sign with the poses rest,
   running, success, cancelled, and error. `AppStateSign` shows it in a row.
 - `AppKeyCaps`, `AppKeySentence`: keys, alone or inside a sentence. Every key
-  has a cap of its own.
+  has a cap of its own. Shortcuts run from left to right in every language.
 
 **Choices**
 
@@ -271,7 +273,11 @@ The bubble in other programs is drawn by AppKit in the same colors
 
 - Everything is reached with Tab, and with arrows inside a group. The focus
   ring is 3 px wide and shows only when the keyboard is used.
-- Every control has a name, a role, and its state. Messages are live regions.
+- Every control has a name, a role, and its state. Flutter does not hand
+  tooltips, hints, `selected` and `liveRegion` over to macOS. Use a label,
+  `checked`, and for words that come by themselves `AppLiveRegion`.
+- What belongs together is read together: every card and every field is a
+  container of its own.
 - Color is never the only sign: styles have names and waves, problems have
   words.
 - When something that has the focus disappears, the focus goes to its

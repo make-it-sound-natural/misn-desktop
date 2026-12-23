@@ -88,6 +88,7 @@ class AppIcon extends StatelessWidget {
     this.size,
     this.stroke = 2,
     this.color,
+    this.semanticLabel,
   });
 
   /// What is drawn.
@@ -102,16 +103,23 @@ class AppIcon extends StatelessWidget {
   /// Colour of the line. By default the colour of the icon theme.
   final Color? color;
 
+  /// What screen readers say. A button that shows nothing but an icon needs it:
+  /// Flutter does not hand the tooltip of the button over to macOS.
+  final String? semanticLabel;
+
   @override
   Widget build(BuildContext context) {
     final theme = IconTheme.of(context);
-    return ExcludeSemantics(
-      child: CustomPaint(
-        size: Size.square(size ?? theme.size ?? 18),
-        painter: _IconPainter(
-          icon,
-          color: color ?? theme.color ?? const Color(0xFF000000),
-          stroke: stroke,
+    return Semantics(
+      label: semanticLabel,
+      child: ExcludeSemantics(
+        child: CustomPaint(
+          size: Size.square(size ?? theme.size ?? 18),
+          painter: _IconPainter(
+            icon,
+            color: color ?? theme.color ?? const Color(0xFF000000),
+            stroke: stroke,
+          ),
         ),
       ),
     );

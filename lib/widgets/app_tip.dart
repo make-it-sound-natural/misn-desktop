@@ -34,6 +34,8 @@ class _AppTipState extends State<AppTip> {
   @override
   Widget build(BuildContext context) => Tooltip(
     message: widget.message ?? '',
+    // The child has a name. This would only put an empty group around it.
+    excludeFromSemantics: true,
     verticalOffset: switch (widget.childHeight) {
       null => null,
       final height => height / 2 + 10,

@@ -99,7 +99,7 @@ class _VariantCardFootState extends State<VariantCardFoot> {
                   onPressed: widget.onCopy,
                   style: styles.softRound,
                   tooltip: l10n.copy,
-                  icon: const AppIcon(AppIcons.copy),
+                  icon: AppIcon(AppIcons.copy, semanticLabel: l10n.copy),
                 ),
               ),
               if (widget.hasMarks)
@@ -122,7 +122,10 @@ class _VariantCardFootState extends State<VariantCardFoot> {
                         onPressed: widget.onFurther,
                         style: styles.softRound,
                         tooltip: l10n.scrollFurther,
-                        icon: const AppIcon(AppIcons.chevronDown),
+                        icon: AppIcon(
+                          AppIcons.chevronDown,
+                          semanticLabel: l10n.scrollFurther,
+                        ),
                       ),
                     ),
                   ),

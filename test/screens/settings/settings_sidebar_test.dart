@@ -7,6 +7,7 @@ import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_sidebar.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_status.dart';
+import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/utils/input_modality.dart';
@@ -22,6 +23,7 @@ void main() {
     SettingsSectionId selected = SettingsSectionId.aiProvider,
     double menuFontSize = 14,
     Locale locale = const Locale('en'),
+    bool settles = true,
   }) async {
     final calls = <Object>[];
     await tester.binding.setSurfaceSize(const Size(980, 600));
@@ -50,7 +52,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settles) await tester.pumpAndSettle();
     return calls;
   }
 
@@ -87,11 +89,23 @@ void main() {
 
   testWidgets('the pill slides to the open section', (tester) async {
     await pumpSidebar(tester);
-    expect(pill(tester), tester.getRect(entry('aiProvider')));
+    final first = tester.getRect(entry('aiProvider'));
+    expect(pill(tester), first);
 
-    await tester.pumpWidget(const SizedBox());
-    await pumpSidebar(tester, selected: SettingsSectionId.language);
-    expect(pill(tester), tester.getRect(entry('language')));
+    await pumpSidebar(
+      tester,
+      selected: SettingsSectionId.language,
+      settles: false,
+    );
+    await tester.pump(AppMotion.move ~/ 2);
+    final last = tester.getRect(entry('language'));
+    expect(
+      pill(tester).top,
+      allOf(greaterThan(first.top + 5), lessThan(last.top - 5)),
+    );
+
+    await tester.pumpAndSettle();
+    expect(pill(tester), last);
   });
 
   testWidgets('screen readers hear what is wrong in a section', (tester) async {
@@ -105,8 +119,9 @@ void main() {
       tester.getSemantics(entry('aiProvider')),
       containsSemantics(
         label: 'AI Provider\nNo API key',
-        isButton: true,
-        isSelected: true,
+        isInMutuallyExclusiveGroup: true,
+        hasCheckedState: true,
+        isChecked: true,
         hasTapAction: true,
       ),
     );
@@ -114,8 +129,9 @@ void main() {
       tester.getSemantics(entry('permissions')),
       containsSemantics(
         label: 'Permissions\nAccessibility Required',
-        isButton: true,
-        isSelected: false,
+        isInMutuallyExclusiveGroup: true,
+        hasCheckedState: true,
+        isChecked: false,
       ),
     );
     expect(
@@ -157,6 +173,28 @@ void main() {
     final calls = await pumpSidebar(
       tester,
       selected: SettingsSectionId.shortcuts,
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+
+    expect(calls, [SettingsSectionId.permissions]);
+  });
+
+  testWidgets('the keyboard also goes on after ⌘,', (tester) async {
+    InputModality.ensureListening();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.sendKeyDownEvent(
+      LogicalKeyboardKey.metaLeft,
+      platform: 'macos',
+    );
+    final calls = await pumpSidebar(
+      tester,
+      selected: SettingsSectionId.shortcuts,
+    );
+    await tester.sendKeyUpEvent(
+      LogicalKeyboardKey.metaLeft,
+      platform: 'macos',
     );
 
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);

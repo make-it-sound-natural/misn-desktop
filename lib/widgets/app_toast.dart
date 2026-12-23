@@ -8,6 +8,7 @@ import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
+import 'package:make_it_sound_natural/widgets/app_live_region.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_toast_layer.dart';
 import 'package:make_it_sound_natural/widgets/app_toast_layout.dart';
@@ -68,24 +69,27 @@ void showAppToast(
   AppToastAction? action,
   CorrectionVariantKind? tone,
   Duration? duration,
-}) => AppToastLayer.instance.show(
-  context,
-  text: message,
-  duration:
-      duration ??
-      switch (kind) {
-        AppToastKind.success => const Duration(seconds: 2),
-        AppToastKind.error => const Duration(seconds: 120),
-        _ => const Duration(seconds: 4),
-      },
-  builder: (placement) => AppToast(
-    message: message,
-    kind: kind,
-    action: action,
-    tone: tone,
-    placement: placement,
-  ),
-);
+}) {
+  AppToastLayer.instance.show(
+    context,
+    text: message,
+    duration:
+        duration ??
+        switch (kind) {
+          AppToastKind.success => const Duration(seconds: 2),
+          AppToastKind.error => const Duration(seconds: 120),
+          _ => const Duration(seconds: 4),
+        },
+    builder: (placement) => AppToast(
+      message: message,
+      kind: kind,
+      action: action,
+      tone: tone,
+      placement: placement,
+    ),
+  );
+  announce(context, message, isUrgent: kind == AppToastKind.error);
+}
 
 /// Lets the message on screen fade away, if there is one.
 void dismissAppToast() => AppToastLayer.instance.dismiss();
@@ -318,20 +322,26 @@ class _ToastButton extends StatelessWidget {
 class _ToastClose extends StatelessWidget {
   const _ToastClose({required this.hue});
 
+  static const double _size = 28;
+
   final AppHue hue;
 
   @override
   Widget build(BuildContext context) {
+    final label = MaterialLocalizations.of(context).closeButtonTooltip;
     return TooltipTheme(
-      data: TooltipTheme.of(context).copyWith(preferBelow: false),
+      // The same 6 px from the button as everywhere.
+      data: TooltipTheme.of(
+        context,
+      ).copyWith(preferBelow: false, verticalOffset: _size / 2 + 10),
       child: IconButton(
         onPressed: dismissAppToast,
         style: _buttonStyle(context, hue).copyWith(
-          fixedSize: const WidgetStatePropertyAll(Size.square(28)),
+          fixedSize: const WidgetStatePropertyAll(Size.square(_size)),
           padding: const WidgetStatePropertyAll(EdgeInsets.zero),
         ),
-        tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-        icon: const AppIcon(AppIcons.x),
+        tooltip: label,
+        icon: AppIcon(AppIcons.x, semanticLabel: label),
       ),
     );
   }

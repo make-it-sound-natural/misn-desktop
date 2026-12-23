@@ -3,6 +3,7 @@ import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
+import 'package:make_it_sound_natural/widgets/app_live_region.dart';
 import 'package:make_it_sound_natural/widgets/app_mark.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_state_sign.dart';
@@ -40,9 +41,10 @@ class AppNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = AppTextStyles.bodyOf(context).copyWith(color: hue.ink);
-    return Semantics(
-      container: true,
-      liveRegion: hue == AppPalette.of(context).red,
+    return AppLiveRegion.alert(
+      message: hue == AppPalette.of(context).red
+          ? [?title, message].join('\n')
+          : null,
       child: AppHueScope(
         hue: hue,
         ground: AppGround.tint,

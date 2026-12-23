@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
+import 'package:make_it_sound_natural/widgets/app_live_region.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 
 /// The line below a field of a dialog. `AppFieldBox` has one already, a select
@@ -39,11 +40,11 @@ class AppFieldNote extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(20, 4, 0, 4),
-        child: text == null
-            ? null
-            : Semantics(
-                liveRegion: isNews,
-                child: AppParagraph(
+        child: AppLiveRegion.alert(
+          message: isNews ? text : null,
+          child: text == null
+              ? const SizedBox.shrink()
+              : AppParagraph(
                   text,
                   style: color == null
                       ? style
@@ -52,7 +53,7 @@ class AppFieldNote extends StatelessWidget {
                           fontWeight: FontWeight.w500,
                         ),
                 ),
-              ),
+        ),
       ),
     );
   }

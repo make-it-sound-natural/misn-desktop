@@ -3,6 +3,7 @@ import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
+import 'package:make_it_sound_natural/widgets/app_live_region.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_tap.dart';
 import 'package:make_it_sound_natural/widgets/app_wrapping_row.dart';
@@ -151,7 +152,10 @@ class AppSettingsRow extends StatelessWidget {
           leading: leading,
           leadingGap: 18,
           words: isLive
-              ? Semantics(container: true, liveRegion: true, child: words)
+              ? AppLiveRegion.status(
+                  message: [title, ?subtitle].join('\n'),
+                  child: words,
+                )
               : words,
           minWordsWidth: 230 * AppTextStyles.scaleOf(context),
           spacing: 32,

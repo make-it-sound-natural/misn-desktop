@@ -63,7 +63,7 @@ class HomeHeader extends StatelessWidget {
                 onPressed: onOpenSettings,
                 tooltip: l10n.settings,
                 style: AppHueScope.buttonsOf(context).softRound,
-                icon: const AppIcon(AppIcons.gear),
+                icon: AppIcon(AppIcons.gear, semanticLabel: l10n.settings),
               ),
             ],
           ),
