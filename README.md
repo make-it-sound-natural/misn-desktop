@@ -67,7 +67,7 @@ and [Anthropic's model list](https://platform.claude.com/docs/en/api/models/list
 independently. It checks at launch and when you open **Settings → AI Provider**
 if the last successful check was at least 24 hours ago. It also checks daily
 while running and whenever you save a key. Click **Refresh models** beside
-**Models** to check now. These requests send no rewrite text.
+**Providers and models** to check now. These requests send no rewrite text.
 
 The picker shows the two newest stable versions of each supported family
 (Astra, Sol, Terra, Luna, Opus, Sonnet, Haiku and Fable). Your selected model

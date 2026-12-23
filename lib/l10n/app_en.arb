@@ -298,10 +298,6 @@
   "@changeShortcutNow": {
     "description": "Fragment between the bold name of a shortcut and the key caps of its present combination, in the dialog that changes it: “Correction, now ⌘⇧K”. Starts with the comma that follows the name"
   },
-  "currentShortcut": "Current",
-  "@currentShortcut": {
-    "description": "Label for current shortcut"
-  },
   "newShortcut": "New Shortcut",
   "@newShortcut": {
     "description": "Label for new shortcut"
@@ -759,14 +755,6 @@
         "type": "String"
       }
     }
-  },
-  "builtInModel": "Built-in",
-  "@builtInModel": {
-    "description": "Label for app-shipped model entries"
-  },
-  "customModel": "Custom",
-  "@customModel": {
-    "description": "Label for user-added model entries"
   },
   "deleteModelTitle": "Delete model?",
   "@deleteModelTitle": {
@@ -1357,10 +1345,6 @@
   "@modelRowDescription": {
     "description": "AI Provider settings string"
   },
-  "providersGroupTitle": "Providers",
-  "@providersGroupTitle": {
-    "description": "AI Provider settings string"
-  },
   "providersAndModels": "Providers and models",
   "@providersAndModels": {
     "description": "Title above the list of providers with their models"
@@ -1397,10 +1381,6 @@
       }
     }
   },
-  "discoveredModel": "From provider",
-  "@discoveredModel": {
-    "description": "Origin label for a discovered model"
-  },
   "modelNoteSelected": "selected",
   "@modelNoteSelected": {
     "description": "One of the words below the name of a model, joined by dots: the model that rewrites use"
@@ -1416,10 +1396,6 @@
   "modelNoteCustom": "custom",
   "@modelNoteCustom": {
     "description": "One of the words below the name of a model, joined by dots: the user added the model"
-  },
-  "modelsGroupTitle": "Models",
-  "@modelsGroupTitle": {
-    "description": "AI Provider settings string"
   },
   "builtInProvider": "Built-in provider",
   "@builtInProvider": {
