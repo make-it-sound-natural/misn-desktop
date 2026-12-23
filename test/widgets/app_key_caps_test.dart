@@ -98,6 +98,23 @@ void main() {
       }
     });
 
+    testWidgets('signs that the font draws high go down to the others', (
+      tester,
+    ) async {
+      for (final size in AppKeyCapSize.values) {
+        await pump(
+          tester,
+          AppKeyCaps(keys: const ['⌘', '⌃', 'J', '↵'], size: size),
+        );
+        double topOf(String key) => tester.getTopLeft(find.text(key)).dy;
+
+        expect(topOf('⌘'), topOf('J'), reason: size.name);
+        for (final key in ['⌃', '↵']) {
+          expect(topOf(key), greaterThan(topOf('J') + 0.8), reason: size.name);
+        }
+      }
+    });
+
     testWidgets('the value of a setting has big caps', (tester) async {
       await pump(tester, const AppKeyCaps(keys: ['⌘', 'J']));
       final usual = tester.getSize(capOf('J'));

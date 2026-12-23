@@ -71,6 +71,15 @@ class AppKeyCaps extends StatelessWidget {
     ];
   }
 
+  /// How far down [key] has to go to stand in the middle of its cap, in
+  /// shares of the font size. The fonts of macOS draw these signs at the top
+  /// of a line.
+  static double sinkOf(String key) => switch (key) {
+    '↵' => 0.12,
+    '⌃' => 0.17,
+    _ => 0,
+  };
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
@@ -95,17 +104,20 @@ class AppKeyCaps extends StatelessWidget {
                 color: color ?? palette.mute,
                 borderRadius: BorderRadius.circular(look.radius),
               ),
-              child: Text(
-                key,
-                // ⌥1 is written like this in every language.
-                textDirection: TextDirection.ltr,
-                textAlign: TextAlign.center,
-                style: look.style.copyWith(color: ink ?? palette.ink),
-                // The symbols come from another font than the letters. All
-                // of them stand on the same line.
-                strutStyle: StrutStyle.fromTextStyle(
-                  look.style,
-                  forceStrutHeight: true,
+              child: Transform.translate(
+                offset: Offset(0, sinkOf(key) * look.style.fontSize!),
+                child: Text(
+                  key,
+                  // ⌥1 is written like this in every language.
+                  textDirection: TextDirection.ltr,
+                  textAlign: TextAlign.center,
+                  style: look.style.copyWith(color: ink ?? palette.ink),
+                  // The symbols come from another font than the letters. All
+                  // of them stand on the same line.
+                  strutStyle: StrutStyle.fromTextStyle(
+                    look.style,
+                    forceStrutHeight: true,
+                  ),
                 ),
               ),
             ),
@@ -156,23 +168,23 @@ class _CapLook {
         );
       case AppKeyCapSize.action:
         return _CapLook(
-          style: text(13 * k),
+          style: text(13 * k, 21 / 13),
           minWidth: 28 * k,
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
           radius: 9,
         );
       case AppKeyCapSize.name:
         return _CapLook(
-          style: text(14 * k),
+          style: text(14 * k, 22 / 14),
           minWidth: 20 * k,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5.5),
           radius: 11,
         );
       case AppKeyCapSize.value:
         return _CapLook(
-          style: text(18 * k, 1.45),
+          style: text(18 * k),
           minWidth: 46 * k,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9.5),
           radius: 14,
           gap: 6,
         );
@@ -327,6 +339,7 @@ class AppKeySentence extends StatelessWidget {
         ],
       ),
       textAlign: textAlign,
+      isLineFixed: capSize != AppKeyCapSize.title,
     );
     return Semantics(
       label: _sentence,
@@ -348,21 +361,33 @@ class AppKeySentence extends StatelessWidget {
 
 /// The words of a sentence with the caps between them.
 class _TextWithCaps extends StatelessWidget {
-  const _TextWithCaps(this.words, {required this.textAlign});
+  const _TextWithCaps(
+    this.words, {
+    required this.textAlign,
+    required this.isLineFixed,
+  });
 
   final TextSpan words;
   final TextAlign? textAlign;
 
+  /// Whether a line with caps is as high as one without them. Large caps need
+  /// more room.
+  final bool isLineFixed;
+
   @override
   Widget build(BuildContext context) {
-    if (Directionality.of(context) == TextDirection.ltr) {
-      return Text.rich(words, textAlign: textAlign);
-    }
     final around = DefaultTextStyle.of(context);
+    final strut = isLineFixed
+        ? StrutStyle.fromTextStyle(around.style, forceStrutHeight: true)
+        : null;
+    if (Directionality.of(context) == TextDirection.ltr) {
+      return Text.rich(words, textAlign: textAlign, strutStyle: strut);
+    }
     return _RightToLeftText(
       text: TextSpan(style: around.style, children: [words]),
       textAlign: textAlign ?? around.textAlign ?? TextAlign.start,
       textScaler: MediaQuery.textScalerOf(context),
+      strutStyle: strut,
     );
   }
 }
@@ -375,6 +400,7 @@ class _RightToLeftText extends RichText {
     required super.text,
     required super.textAlign,
     required super.textScaler,
+    required super.strutStyle,
   });
 
   @override
@@ -383,6 +409,7 @@ class _RightToLeftText extends RichText {
         text,
         textAlign: textAlign,
         textScaler: textScaler,
+        strutStyle: strutStyle,
         locale: Localizations.maybeLocaleOf(context),
       );
 }
@@ -392,6 +419,7 @@ class _RenderRightToLeftText extends RenderParagraph {
     super.text, {
     required super.textAlign,
     required super.textScaler,
+    required super.strutStyle,
     required super.locale,
   }) : super(textDirection: TextDirection.rtl);
 

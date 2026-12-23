@@ -84,6 +84,9 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
 - Every size follows the menu font that the user has chosen (12 to 20).
   Anything measured in letters grows with `AppTextStyles.scaleOf(context)`.
 - Editors and results use the editor font size (12 to 24).
+- Every line of a role is a whole number of points high. The engine puts the
+  letters on whole points: in a line of 19.6 they stood a point higher than in
+  the line of 21 beside it.
 - A `TextStyle` made from nothing loses the font. Start from a role.
 - Model names, addresses, and shortcuts are set in Rubik as well.
 - One word for one thing, sentences in plain language, no title case in
@@ -103,6 +106,10 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
   rows, is enough. Menus and dialogs have `palette.shadows`.
 - The gap between neighbors is 8 px, between cards 12 px, around the page
   20 px. A settings row has 20 px above and below.
+- A sign, the words beside it, and the control at the end have one middle.
+  This holds for the words that are there, not for longer ones that can come.
+  Judge it by the ink: an arrow is heavier at its head, so it is drawn a little
+  beside the middle of its box.
 - Targets are at least 36 px high. Buttons in a dialog have 42, chosen
   options 38 to 44. Only a switch is a little lower (34), and the small
   buttons inside of a field, a card, or a message (22 to 28).
@@ -217,8 +224,9 @@ runs. `AppTap` is the base of every control with a look of its own.
   the window.
 - `AppSettingsRows`: rows with hairlines between them. `AppSettingsRow`: name
   and note on one side, the control on the other, or below when there is no
-  room. `AppWrappingRow` is that layout for any other row. `AppSettingsGroup`:
-  title of several rows.
+  room. A note that can get longer names its `longestSubtitle`: the row keeps
+  the room below free, and nothing moves when it comes. `AppWrappingRow` is
+  that layout for any other row. `AppSettingsGroup`: title of several rows.
 - `SettingsSwitchRow`: a row with a switch. The place of the switch stays empty
   until its state is known. `SettingsResetRow`: the button below some rows that
   puts all of them back to what they were at first.

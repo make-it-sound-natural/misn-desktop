@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
 
 /// The keys of a new shortcut on large caps, side by side in the middle.
 ///
@@ -229,12 +230,15 @@ class _CapFace extends StatelessWidget {
           child: child,
         ),
       ),
-      child: Text(
-        label,
-        style: style,
-        // The symbols come from another font than the letters. All of them
-        // stand on the same line.
-        strutStyle: StrutStyle.fromTextStyle(style, forceStrutHeight: true),
+      child: Transform.translate(
+        offset: Offset(0, AppKeyCaps.sinkOf(label) * style.fontSize!),
+        child: Text(
+          label,
+          style: style,
+          // The symbols come from another font than the letters. All of them
+          // stand on the same line.
+          strutStyle: StrutStyle.fromTextStyle(style, forceStrutHeight: true),
+        ),
       ),
     );
   }
