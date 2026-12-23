@@ -4,6 +4,7 @@ import 'package:make_it_sound_natural/models/target_profile.dart';
 import 'package:make_it_sound_natural/services/target_profile_service.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/utils/reading_direction.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 
@@ -28,7 +29,7 @@ Future<TargetProfileRemovalResult?> askToDeleteTargetProfile({
       return AppDialogShell(
         title: l10n.deleteTargetProfileTitle,
         content: AppParagraph(
-          l10n.deleteTargetProfileMessage(profile.name),
+          l10n.deleteTargetProfileMessage(isolated(profile.name)),
           style: AppTextStyles.sayOf(context),
         ),
         actions: [

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/services/target_profile_service.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/utils/reading_direction.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/target_profile_delete_dialog.dart';
 
@@ -66,7 +67,7 @@ void main() {
     await ask(tester);
 
     expect(find.text('Delete profile?'), findsOneWidget);
-    expect(find.textContaining('Support voice'), findsOneWidget);
+    expect(find.textContaining(isolated('Support voice')), findsOneWidget);
     expect(AppHueScope.of(tester.element(delete)), AppPalette.light.red);
   });
 
