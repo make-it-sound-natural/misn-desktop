@@ -305,9 +305,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         appLog.log("Starting text capture sequence")
 
         ClipboardService.captureSelectedText(
-            simulateKeyPress: { [weak self] in
-                self?.simulateKeyPress(keyCode: CGKeyCode(kVK_ANSI_C), flags: .maskCommand)
-            },
+            simulateKeyPress: { CommandKey.press("c") },
             completion: { [weak self] capturedText in
                 guard let self = self else { return }
 
@@ -419,7 +417,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                 correctedText: variant,
                 lastActiveAppBundleId: task.appBundleId,
                 simulateKeyPress: { keyCode, flags in
-                    self.simulateKeyPress(keyCode: keyCode, flags: flags)
+                    CommandKey.press(keyCode, flags)
                     // Recorded where the paste is sent: VariantHandler skips
                     // the paste when the frontmost app changed.
                     record?.setPastedVariant(variant)
@@ -435,19 +433,6 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                 self.methodChannelHandler?.sendScreenshotSkipped(warning)
             }
         }
-    }
-
-    private func simulateKeyPress(keyCode: CGKeyCode, flags: CGEventFlags) {
-        let source = CGEventSource(stateID: .hidSystemState)
-
-        let keyDown = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true)
-        let keyUp = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: false)
-
-        keyDown?.flags = flags
-        keyUp?.flags = flags
-
-        keyDown?.post(tap: .cghidEventTap)
-        keyUp?.post(tap: .cghidEventTap)
     }
 
     // MARK: - ShortcutManagerDelegate

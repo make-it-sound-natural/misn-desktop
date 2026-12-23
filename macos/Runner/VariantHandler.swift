@@ -123,7 +123,7 @@ class VariantHandler {
         usleep(pasteDelayMicroseconds)
 
         log("Simulating Cmd+V")
-        simulateKeyPress(CGKeyCode(kVK_ANSI_V), .maskCommand)
+        simulateKeyPress(CommandKey.code(for: "v"), .maskCommand)
 
         DispatchQueue.main.async {
             self.statusBubble.updateState(.success)

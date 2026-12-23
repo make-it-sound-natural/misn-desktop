@@ -1,4 +1,3 @@
-import Carbon
 import XCTest
 @testable import Make_It_Sound_Natural
 
@@ -49,10 +48,7 @@ final class PasteExchangeTests: XCTestCase {
     func testTakesBackThePasteAndPutsTheOtherTextThere() {
         XCTAssertTrue(exchange(keepsClipboard: true))
 
-        XCTAssertEqual(
-            pressed,
-            ["\(kVK_ANSI_Z): another style", "\(kVK_ANSI_V): another style"]
-        )
+        XCTAssertEqual(pressed, ["z: another style", "v: another style"])
         XCTAssertEqual(clipboard, "on the clipboard before")
     }
 

@@ -83,6 +83,7 @@
 		BUBBLEVIEWTESTS01 /* BubbleViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BUBBLEVIEWTESTS02 /* BubbleViewTests.swift */; };
 		STYLESWAPPERTESTS01 /* StyleSwapperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = STYLESWAPPERTESTS02 /* StyleSwapperTests.swift */; };
 		PASTEEXCHTESTS01 /* PasteExchangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = PASTEEXCHTESTS02 /* PasteExchangeTests.swift */; };
+		7B3A01 /* KeyboardLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B3A02 /* KeyboardLayoutTests.swift */; };
 		TEXTBLOCKTESTS01 /* TextBlockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TEXTBLOCKTESTS02 /* TextBlockTests.swift */; };
 		REWRITETASKTESTS01 /* RewriteTaskTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = REWRITETASKTESTS02 /* RewriteTaskTests.swift */; };
 		STATUSBUBBLESPEECHTESTS01 /* StatusBubbleSpeechTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = STATUSBUBBLESPEECHTESTS02 /* StatusBubbleSpeechTests.swift */; };
@@ -110,6 +111,8 @@
 		CLIPBOARD0001 /* ClipboardService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CLIPBOARD0002 /* ClipboardService.swift */; };
 		CONTEXTCAP001 /* ContextCapturer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CONTEXTCAP002 /* ContextCapturer.swift */; };
 		KEYCODEMAPPER1 /* KeyCodeMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = KEYCODEMAPPER2 /* KeyCodeMapper.swift */; };
+		7B2A01 /* CommandKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2A02 /* CommandKey.swift */; };
+		7B1A01 /* KeyboardLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1A02 /* KeyboardLayout.swift */; };
 		OPENAIPARSE01 /* LLMResponseParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = OPENAIPARSE02 /* LLMResponseParser.swift */; };
 		OPENAISERVIC1 /* LLMService.swift in Sources */ = {isa = PBXBuildFile; fileRef = OPENAISERVIC2 /* LLMService.swift */; };
 		LLMDBGLOG01 /* LLMService+DebugLogging.swift in Sources */ = {isa = PBXBuildFile; fileRef = LLMDBGLOG02 /* LLMService+DebugLogging.swift */; };
@@ -248,6 +251,7 @@
 		BUBBLEVIEWTESTS02 /* BubbleViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BubbleViewTests.swift; sourceTree = "<group>"; };
 		STYLESWAPPERTESTS02 /* StyleSwapperTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StyleSwapperTests.swift; sourceTree = "<group>"; };
 		PASTEEXCHTESTS02 /* PasteExchangeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasteExchangeTests.swift; sourceTree = "<group>"; };
+		7B3A02 /* KeyboardLayoutTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardLayoutTests.swift; sourceTree = "<group>"; };
 		TEXTBLOCKTESTS02 /* TextBlockTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TextBlockTests.swift; sourceTree = "<group>"; };
 		REWRITETASKTESTS02 /* RewriteTaskTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RewriteTaskTests.swift; sourceTree = "<group>"; };
 		STATUSBUBBLESPEECHTESTS02 /* StatusBubbleSpeechTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatusBubbleSpeechTests.swift; sourceTree = "<group>"; };
@@ -349,6 +353,8 @@
 		CLIPBOARD0002 /* ClipboardService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClipboardService.swift; sourceTree = "<group>"; };
 		CONTEXTCAP002 /* ContextCapturer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContextCapturer.swift; sourceTree = "<group>"; };
 		KEYCODEMAPPER2 /* KeyCodeMapper.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyCodeMapper.swift; sourceTree = "<group>"; };
+		7B2A02 /* CommandKey.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CommandKey.swift; sourceTree = "<group>"; };
+		7B1A02 /* KeyboardLayout.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardLayout.swift; sourceTree = "<group>"; };
 		OPENAIPARSE02 /* LLMResponseParser.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LLMResponseParser.swift; sourceTree = "<group>"; };
 		OPENAISERVIC2 /* LLMService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LLMService.swift; sourceTree = "<group>"; };
 		LLMDBGLOG02 /* LLMService+DebugLogging.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "LLMService+DebugLogging.swift"; sourceTree = "<group>"; };
@@ -490,6 +496,7 @@
 				BUBBLEVIEWTESTS02 /* BubbleViewTests.swift */,
 				STYLESWAPPERTESTS02 /* StyleSwapperTests.swift */,
 				PASTEEXCHTESTS02 /* PasteExchangeTests.swift */,
+				7B3A02 /* KeyboardLayoutTests.swift */,
 				TEXTBLOCKTESTS02 /* TextBlockTests.swift */,
 				REWRITETASKTESTS02 /* RewriteTaskTests.swift */,
 				STATUSBUBBLESPEECHTESTS02 /* StatusBubbleSpeechTests.swift */,
@@ -664,6 +671,8 @@
 				CLIPBOARD0002 /* ClipboardService.swift */,
 				CONTEXTCAP002 /* ContextCapturer.swift */,
 				KEYCODEMAPPER2 /* KeyCodeMapper.swift */,
+				7B2A02 /* CommandKey.swift */,
+				7B1A02 /* KeyboardLayout.swift */,
 				OPENAIPARSE02 /* LLMResponseParser.swift */,
 				LLMERRPARS02 /* LLMErrorMessageParser.swift */,
 				OPENAISERVIC2 /* LLMService.swift */,
@@ -973,6 +982,7 @@
 				BUBBLEVIEWTESTS01 /* BubbleViewTests.swift in Sources */,
 				STYLESWAPPERTESTS01 /* StyleSwapperTests.swift in Sources */,
 				PASTEEXCHTESTS01 /* PasteExchangeTests.swift in Sources */,
+				7B3A01 /* KeyboardLayoutTests.swift in Sources */,
 				TEXTBLOCKTESTS01 /* TextBlockTests.swift in Sources */,
 				REWRITETASKTESTS01 /* RewriteTaskTests.swift in Sources */,
 				STATUSBUBBLESPEECHTESTS01 /* StatusBubbleSpeechTests.swift in Sources */,
@@ -1089,6 +1099,8 @@
 				CLIPBOARD0001 /* ClipboardService.swift in Sources */,
 				CONTEXTCAP001 /* ContextCapturer.swift in Sources */,
 				KEYCODEMAPPER1 /* KeyCodeMapper.swift in Sources */,
+				7B2A01 /* CommandKey.swift in Sources */,
+				7B1A01 /* KeyboardLayout.swift in Sources */,
 				OPENAIPARSE01 /* LLMResponseParser.swift in Sources */,
 				LLMERRPARS01 /* LLMErrorMessageParser.swift in Sources */,
 				OPENAISERVIC1 /* LLMService.swift in Sources */,

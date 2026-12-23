@@ -38,9 +38,7 @@ class ContextCapturer {
 
     private func performCapture(replace: Bool) {
         ClipboardService.captureSelectedText(
-            simulateKeyPress: { [weak self] in
-                self?.simulateKeyPress(keyCode: CGKeyCode(kVK_ANSI_C), flags: .maskCommand)
-            },
+            simulateKeyPress: { CommandKey.press("c") },
             completion: { [weak self] capturedText in
                 guard let self = self else { return }
 
@@ -62,19 +60,6 @@ class ContextCapturer {
                 StatusBubble.shared.updateState(.success)
             }
         )
-    }
-
-    private func simulateKeyPress(keyCode: CGKeyCode, flags: CGEventFlags) {
-        let source = CGEventSource(stateID: .hidSystemState)
-
-        let keyDown = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true)
-        let keyUp = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: false)
-
-        keyDown?.flags = flags
-        keyUp?.flags = flags
-
-        keyDown?.post(tap: .cghidEventTap)
-        keyUp?.post(tap: .cghidEventTap)
     }
 }
 

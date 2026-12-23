@@ -1,5 +1,4 @@
 import Cocoa
-import Carbon
 
 /// Takes back our own paste and puts another text in its place, with ⌘Z and ⌘V.
 ///
@@ -8,15 +7,16 @@ import Carbon
 final class PasteExchange {
     private let appLog = AppLog(category: "PasteExchange")
     private let pasteboard: NSPasteboard
-    private let press: (Int) -> Void
+    private let press: (Character) -> Void
     private let restoreDelay: (ClipboardSnapshot) -> TimeInterval
 
     /// - Parameters:
-    ///   - press: Presses a key together with ⌘. The default is the real one.
+    ///   - press: Presses a letter together with ⌘. The default is the real
+    ///     one.
     ///   - restoreDelay: How long the other app may take to read the clipboard.
     init(
         pasteboard: NSPasteboard = .general,
-        press: @escaping (Int) -> Void = PasteExchange.pressWithCommand,
+        press: @escaping (Character) -> Void = CommandKey.press,
         restoreDelay: @escaping (ClipboardSnapshot) -> TimeInterval =
             VariantHandler.defaultRestoreDelay
     ) {
@@ -49,14 +49,14 @@ final class PasteExchange {
             }
             appLog.log("Clipboard updated with new text")
             appLog.log("Simulating Cmd+Z (Undo)")
-            press(kVK_ANSI_Z)
+            press("z")
             return true
         }
         guard isStarted else { return false }
 
         usleep(50_000)
         appLog.log("Simulating Cmd+V (Paste)")
-        press(kVK_ANSI_V)
+        press("v")
         if let last { restore(last.snapshot, last.changeCount) }
         return true
     }
@@ -67,19 +67,6 @@ final class PasteExchange {
             ClipboardService.restore(
                 snapshot, expectedChangeCount: changeCount, pasteboard: pasteboard
             )
-        }
-    }
-
-    static func pressWithCommand(_ keyCode: Int) {
-        let source = CGEventSource(stateID: .hidSystemState)
-        for isDown in [true, false] {
-            let event = CGEvent(
-                keyboardEventSource: source,
-                virtualKey: CGKeyCode(keyCode),
-                keyDown: isDown
-            )
-            event?.flags = .maskCommand
-            event?.post(tap: .cghidEventTap)
         }
     }
 }
