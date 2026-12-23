@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_field.dart';
 
@@ -61,6 +62,33 @@ void main() {
 
     expect(fieldOf(tester).focusNode!.hasFocus, isTrue);
   });
+
+  for (final (direction, text) in [
+    (TextDirection.ltr, 'For a client'),
+    (TextDirection.rtl, 'لعميل'),
+  ]) {
+    testWidgets('its text starts below its name, ${direction.name}', (
+      tester,
+    ) async {
+      await pumpField(tester, text: text, textDirection: direction);
+
+      final field = tester.allRenderObjects.whereType<RenderEditable>().single;
+      final letter = field
+          .getBoxesForSelection(
+            const TextSelection(baseOffset: 0, extentOffset: 1),
+          )
+          .single;
+      final start = field.localToGlobal(Offset(letter.start, 0)).dx;
+      final name = tester.getRect(find.text('Context'));
+      expect(
+        start,
+        moreOrLessEquals(
+          direction == TextDirection.ltr ? name.left : name.right,
+          epsilon: 0.01,
+        ),
+      );
+    });
+  }
 
   testWidgets('drops the note when it is low', (tester) async {
     await pumpField(tester);

@@ -62,14 +62,14 @@ class RewriteField extends StatefulWidget {
 }
 
 class _RewriteFieldState extends State<RewriteField> {
-  static const EdgeInsetsDirectional _textPadding =
-      EdgeInsetsDirectional.fromSTEB(0, 4, 12, 6);
+  /// A text field keeps this much free on the right of its lines, so that the
+  /// cursor has room there. It counts as a part of the padding. In a
+  /// right-to-left app this is where the lines start, so there is room for it
+  /// at both ends.
+  static const double _cursorRoom = 3;
 
-  /// A text field keeps this much free at the end of its lines, so that the
-  /// cursor has room there. It counts as a part of the padding.
-  static const EdgeInsetsDirectional _cursorRoom = EdgeInsetsDirectional.only(
-    end: 3,
-  );
+  static const EdgeInsetsDirectional _textPadding =
+      EdgeInsetsDirectional.fromSTEB(_cursorRoom, 4, 12, 6);
 
   final _focus = FocusNode();
   final _scroll = ScrollController();
@@ -113,7 +113,7 @@ class _RewriteFieldState extends State<RewriteField> {
       ),
       child: Padding(
         padding: EdgeInsetsDirectional.fromSTEB(
-          22,
+          22 - _cursorRoom,
           16,
           10,
           widget.isCovered ? 28 : 14,
@@ -123,23 +123,14 @@ class _RewriteFieldState extends State<RewriteField> {
             // Eleven lines of the menu font.
             final hasRoomForNote =
                 constraints.maxHeight > 148.5 * AppTextStyles.scaleOf(context);
+            final note = hasRoomForNote ? widget.note : null;
+            const inset = EdgeInsetsDirectional.only(start: _cursorRoom);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ListenableBuilder(
-                  listenable: widget.controller,
-                  builder: (context, _) {
-                    final hasText = widget.controller.text.isNotEmpty;
-                    final label = widget.label;
-                    return _FieldTop(
-                      label: hasText ? widget.labelWithText ?? label : label,
-                      onLabelTap: _focus.requestFocus,
-                      onClear: hasText ? _clear : null,
-                    );
-                  },
-                ),
+                Padding(padding: inset, child: _buildTop()),
                 Expanded(child: _buildText(context)),
-                if (hasRoomForNote) ?widget.note,
+                if (note != null) Padding(padding: inset, child: note),
               ],
             );
           },
@@ -147,6 +138,19 @@ class _RewriteFieldState extends State<RewriteField> {
       ),
     );
   }
+
+  Widget _buildTop() => ListenableBuilder(
+    listenable: widget.controller,
+    builder: (context, _) {
+      final hasText = widget.controller.text.isNotEmpty;
+      final label = widget.label;
+      return _FieldTop(
+        label: hasText ? widget.labelWithText ?? label : label,
+        onLabelTap: _focus.requestFocus,
+        onClear: hasText ? _clear : null,
+      );
+    },
+  );
 
   Widget _buildText(BuildContext context) {
     final style = AppTextStyles.bodyOf(context).copyWith(
@@ -180,7 +184,9 @@ class _RewriteFieldState extends State<RewriteField> {
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
-              contentPadding: _textPadding.subtract(_cursorRoom),
+              contentPadding: _textPadding.subtract(
+                const EdgeInsets.only(right: _cursorRoom),
+              ),
               hintText: widget.placeholder,
               hintStyle: style.copyWith(color: AppPalette.of(context).dim),
             ),
