@@ -26,7 +26,7 @@ class OnboardingHeader extends StatelessWidget {
       builder: (context, ink, _) {
         final words = AppTextStyles.strongOf(context).copyWith(color: ink);
         return Row(
-          spacing: 12,
+          spacing: 14,
           children: [
             _Progress(step: step, style: words),
             Expanded(
@@ -116,7 +116,7 @@ class _ArcPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     const degree = math.pi / 180;
     canvas.drawArc(
-      Rect.fromCircle(center: size.center(Offset.zero), radius: 18),
+      Rect.fromCircle(center: size.center(Offset.zero), radius: 19.5),
       (quarter * 90 - 90 + _gap) * degree,
       (90 - 2 * _gap) * degree,
       false,

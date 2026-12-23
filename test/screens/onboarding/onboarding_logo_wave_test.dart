@@ -35,6 +35,21 @@ void main() {
     expect(heights.length, greaterThan(3));
   });
 
+  test('has no corner that is seen in its size', () {
+    final wave = OnboardingLogoWave(isShown: true);
+
+    for (var i = 0; i < 6; i++) {
+      final line = wave.path.computeMetrics().single;
+      var before = line.getTangentForOffset(0)!.angle;
+      for (var place = 0.05; place < line.length; place += 0.05) {
+        final now = line.getTangentForOffset(place)!.angle;
+        expect((now - before).abs(), lessThan(6 * math.pi / 180));
+        before = now;
+      }
+      run(wave, 0.4);
+    }
+  });
+
   test('comes to rest without haste', () {
     final wave = OnboardingLogoWave(isShown: true);
 

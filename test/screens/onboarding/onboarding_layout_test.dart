@@ -7,6 +7,7 @@ import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_layout.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_look.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_picture.dart';
+import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_instant_look.dart';
@@ -226,6 +227,46 @@ void main() {
     expect(
       tester.getTopLeft(title) + Offset(0, words.pixels),
       offsetMoreOrLessEquals(before, epsilon: 0.01),
+    );
+  });
+
+  testWidgets('words that need more room take the space above them first', (
+    tester,
+  ) async {
+    const locale = Locale('ru');
+    await pumpOnboarding(
+      tester,
+      setup,
+      step: OnboardingStep.screenshotContext,
+      mode: ScreenshotContextMode.activeApplication,
+      status: ScreenRecordingPermissionStatus.manualGrantRequired,
+      locale: locale,
+    );
+
+    final title = find.text(
+      lookupAppLocalizations(locale).onboardingScreenshotTitle,
+    );
+    final words = find.ancestor(
+      of: title,
+      matching: find.byType(CustomScrollView),
+    );
+    expect(wordsOf(tester, title).pixels, greaterThan(0));
+    expect(
+      tester.getTopLeft(title).dy,
+      greaterThan(tester.getTopLeft(words).dy),
+      reason: 'nothing of the title is cut off',
+    );
+  });
+
+  testWidgets('a focus ring fits between the buttons', (tester) async {
+    await pumpContext(tester, window: const Size(1180, 720), menuFontSize: 14);
+
+    final main = tester.getRect(find.byType(FilledButton).last);
+    final quiet = tester.getRect(find.byType(TextButton).last);
+    expect(quiet.center.dy, main.center.dy);
+    expect(
+      quiet.left - main.right,
+      greaterThan(AppRingShape.gap + AppRingShape.width),
     );
   });
 

@@ -34,7 +34,8 @@ class OnboardingAction {
 ///
 /// The buttons always stand at the bottom of the window. The words stand below
 /// the header with some space above them. When they need more room they take
-/// this space first and scroll then.
+/// this space first and scroll then. In a low window the space scrolls away
+/// with them, so that nothing jumps when another line comes.
 class OnboardingPage extends StatefulWidget {
   /// Creates the page of a step.
   const OnboardingPage({
@@ -132,8 +133,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       controller: _scrolling,
       child: CustomMultiChildLayout(
         delegate: _PageLayout(
-          space: savesRoom ? measures.lowSpace : measures.space,
-          keepsSpace: savesRoom,
+          space: savesRoom ? 0 : measures.space,
         ),
         children: [
           LayoutId(
@@ -147,9 +147,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     : const _SlidingBackPhysics(),
                 slivers: [
                   SliverPadding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: OnboardingMeasures.overhang,
-                      vertical: 6,
+                    padding: EdgeInsets.fromLTRB(
+                      OnboardingMeasures.overhang,
+                      6 + (savesRoom ? measures.lowSpace : 0),
+                      OnboardingMeasures.overhang,
+                      6,
                     ),
                     sliver: SliverToBoxAdapter(
                       child: _Words(widget, savesRoom: savesRoom),
@@ -241,7 +243,7 @@ class _Buttons extends StatelessWidget {
         top: 14,
       ),
       child: Wrap(
-        spacing: 4,
+        spacing: 8,
         runSpacing: 4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
@@ -300,13 +302,10 @@ class OnboardingFarewell extends StatelessWidget {
 enum _Part { words, buttons }
 
 class _PageLayout extends MultiChildLayoutDelegate {
-  _PageLayout({required this.space, required this.keepsSpace});
+  _PageLayout({required this.space});
 
-  /// Space above the words.
+  /// Space above the words. They take it before they scroll.
   final double space;
-
-  /// Whether the words scroll before the space gets smaller.
-  final bool keepsSpace;
 
   @override
   void performLayout(Size size) {
@@ -317,8 +316,7 @@ class _PageLayout extends MultiChildLayoutDelegate {
     );
     final buttons = layoutChild(_Part.buttons, upTo(size.height));
     final room = math.max<double>(0, size.height - buttons.height);
-    final kept = keepsSpace ? math.min(space, room) : 0.0;
-    final words = layoutChild(_Part.words, upTo(room - kept));
+    final words = layoutChild(_Part.words, upTo(room));
     positionChild(
       _Part.words,
       Offset(0, math.min(space, room - words.height)),
@@ -327,8 +325,7 @@ class _PageLayout extends MultiChildLayoutDelegate {
   }
 
   @override
-  bool shouldRelayout(_PageLayout oldDelegate) =>
-      oldDelegate.space != space || oldDelegate.keepsSpace != keepsSpace;
+  bool shouldRelayout(_PageLayout oldDelegate) => oldDelegate.space != space;
 }
 
 /// When the words get shorter while they are scrolled, they slide to their new

@@ -7,6 +7,26 @@ import 'package:make_it_sound_natural/theme/app_palette.dart';
 import '../../widgets/control_harness.dart';
 
 void main() {
+  testWidgets('its ring is as large as the signs in the steps below', (
+    tester,
+  ) async {
+    await pumpControl(
+      tester,
+      const OnboardingHeader(step: OnboardingStep.accessibility),
+    );
+
+    final header = tester.getTopLeft(find.byType(OnboardingHeader));
+    final words = tester.getTopLeft(find.text('Set up Make It Sound Natural'));
+    expect(words.dx - header.dx, 44 + 14);
+    expect(
+      find.byType(CustomPaint).last,
+      paints..arc(
+        rect: const Rect.fromLTRB(2.5, 2.5, 41.5, 41.5),
+        strokeWidth: 5,
+      ),
+    );
+  });
+
   testWidgets('shows and says how far the setup is', (tester) async {
     final semantics = tester.ensureSemantics();
     const palette = AppPalette.light;

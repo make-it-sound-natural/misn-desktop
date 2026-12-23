@@ -16,7 +16,9 @@ class OnboardingLogoWave extends ChangeNotifier {
   static const double _shownHeight = 1.32;
   static const double _shownFlow = 0.55;
   static const double _turn = 2 * math.pi;
-  static const int _points = 80;
+
+  /// So many that no corner is seen in a line that is this large.
+  static const int _points = 320;
 
   late double _height;
 
