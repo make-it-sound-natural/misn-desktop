@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
+import 'package:make_it_sound_natural/utils/line_geometry.dart';
 import 'package:make_it_sound_natural/utils/marked_text.dart';
 import 'package:make_it_sound_natural/widgets/pen_stroke.dart';
 
@@ -160,13 +161,7 @@ class _RenderMarks extends RenderProxyBox {
     for (final (index, (:path, :start)) in strokes.indexed) {
       final share = _shareOf(index / strokes.length, drawn);
       if (share == 0) break;
-      over
-        ..save()
-        ..translate(start, 0)
-        ..scale(share, 1)
-        ..translate(-start, 0)
-        ..drawPath(path, pen)
-        ..restore();
+      drawPenStroke(over, path, pen, start: start, share: share);
     }
     over.restore();
   }
@@ -177,10 +172,10 @@ class _RenderMarks extends RenderProxyBox {
     final above = 0.08 * fontSize;
     final radius = Radius.circular(0.35 * fontSize);
     return [
-      for (final (:kind, :start, :text) in text.pieces)
+      for (final (:kind, :start, text: word) in text.pieces)
         if (kind == MarkedKind.added)
-          for (final line in _linesOf(start, start + text.length))
-            if (_lettersIn(line) case final letters)
+          for (final line in _linesOf(start, start + word.length))
+            if (lettersOfLine(line, fontSize) case final letters)
               RRect.fromLTRBR(
                 letters.left - beside,
                 letters.top - above,
@@ -195,13 +190,13 @@ class _RenderMarks extends RenderProxyBox {
   List<_Stroke> _placeStrokes() {
     final isRtl = _paragraph.textDirection == TextDirection.rtl;
     final strokes = <_Stroke>[];
-    for (final (:kind, :start, :text) in text.pieces) {
+    for (final (:kind, :start, text: word) in text.pieces) {
       if (kind != MarkedKind.removed) continue;
       // In Arabic the joins of the letters lie lower than the middle, and a
       // line through them would hide the word.
-      final height = _arabic.hasMatch(text) ? 0.52 : 0.58;
-      for (final line in _linesOf(start, start + text.length)) {
-        final letters = _lettersIn(line);
+      final height = _arabic.hasMatch(word) ? 0.52 : 0.58;
+      for (final line in _linesOf(start, start + word.length)) {
+        final letters = lettersOfLine(line, fontSize);
         final left = letters.left - _strokeBeside;
         final right = letters.right + _strokeBeside;
         final seed = strokes.length.toDouble();
@@ -235,15 +230,15 @@ class _RenderMarks extends RenderProxyBox {
       if (from >= end) return;
       for (final line in _linesOf(from, end)) {
         places.add(
-          Rect.fromLTRB(line.left, _topOf(line), line.right, line.bottom),
+          Rect.fromLTRB(line.left, topOfLine(line), line.right, line.bottom),
         );
       }
     }
 
-    for (final (:kind, :start, :text) in text.pieces) {
+    for (final (:kind, :start, text: word) in text.pieces) {
       if (kind != MarkedKind.removed && kind != MarkedKind.gap) continue;
       selectTo(math.min(start, selected.end));
-      from = math.max(from, start + text.length);
+      from = math.max(from, start + word.length);
     }
     selectTo(selected.end);
     return places;
@@ -271,27 +266,6 @@ class _RenderMarks extends RenderProxyBox {
     }
     return lines;
   }
-
-  /// Where [line] really begins. Every line is made a whole number of pixels
-  /// high, and the boxes leave out what is added for that above the letters.
-  double _topOf(Rect line) => line.bottom - line.height.roundToDouble();
-
-  /// The part of [line] from the top of the tallest letters to the bottom of
-  /// the lowest ones.
-  Rect _lettersIn(Rect line) {
-    final above = _lettersAbove * fontSize;
-    final below = _lettersBelow * fontSize;
-    // Letters stand on whole pixels, counted from the top of their line. The
-    // marks have to do the same, or they lie beside the letters.
-    final leading = (line.height - above - below) / 2;
-    final baseline = _topOf(line) + (leading + above).roundToDouble();
-    return Rect.fromLTRB(
-      line.left,
-      baseline - above,
-      line.right,
-      baseline + below,
-    );
-  }
 }
 
 int _inReadingOrder(Rect a, Rect b) =>
@@ -311,11 +285,6 @@ double _shareOf(double turn, double drawn) {
 const Duration _untilFirst = AppMotion.move;
 const Duration _untilLast = Duration(milliseconds: 300);
 const Duration _oneStroke = Duration(milliseconds: 160);
-
-/// How far the letters of the font reach above and below the line on which they
-/// stand, as shares of the font size.
-const double _lettersAbove = 0.935;
-const double _lettersBelow = 0.25;
 
 /// How far a stroke goes beyond the word at both ends.
 const double _strokeBeside = 1.5;

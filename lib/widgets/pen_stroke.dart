@@ -66,6 +66,24 @@ Path penStroke(List<Offset> points, double width) {
   return path..close();
 }
 
+/// Paints a [stroke] as far as the pen has come: [share] of the way, seen from
+/// [start], where it begins.
+void drawPenStroke(
+  Canvas canvas,
+  Path stroke,
+  Paint ink, {
+  required double start,
+  required double share,
+}) {
+  canvas
+    ..save()
+    ..translate(start, 0)
+    ..scale(share, 1)
+    ..translate(-start, 0)
+    ..drawPath(stroke, ink)
+    ..restore();
+}
+
 /// Goes on along [points], from the first to the last one, without corners.
 void _addCurve(Path path, List<Offset> points) {
   Offset middle(int i) => (points[i] + points[i + 1]) / 2;

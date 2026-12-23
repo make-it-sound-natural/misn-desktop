@@ -166,7 +166,8 @@ void main() {
     expect(field.left, moreOrLessEquals(word.left - 0.2 * _fontSize));
     expect(field.right, moreOrLessEquals(word.right + 0.2 * _fontSize));
     expect(field.center.dy, moreOrLessEquals(word.center.dy, epsilon: 0.5));
-    expect(field.height, moreOrLessEquals((1.185 + 0.16) * _fontSize));
+    // Letters of this size are 24 px high.
+    expect(field.height, moreOrLessEquals(24 + 0.16 * _fontSize));
     expect(field.tlRadiusX, 0.35 * _fontSize);
     // The field stays clear of the words beside it.
     expect(field.left, greaterThan(_placeOf(tester, 'asked').right));
