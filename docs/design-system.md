@@ -271,6 +271,8 @@ runs. `AppTap` is the base of every control with a look of its own.
   slider for that font must not move under the pointer. A pink or red mark
   shows where something is missing.
 - A section fills its page from the top edge. Its title scrolls away with it.
+  In right-to-left languages the page is on the left, so it begins below the
+  buttons of the window.
 - A problem has a button beside it that leads to the solution.
 - Settings opens on the section that was open last.
 
