@@ -104,6 +104,43 @@ void main() {
       }
     });
 
+    test('finds the few corrections of a very long text', () {
+      final words = [for (var i = 0; i < 6000; i++) _wordNumber(i)];
+      final source = words.join(' ');
+      words[20] = 'here';
+      words[5900] = 'there';
+
+      final corrections = TextCorrections.between(source, words.join(' '));
+
+      expect(corrections.count, 2);
+      expect(corrections.isNewText, isFalse);
+      expect(_source(corrections), source);
+      expect(_rewritten(corrections), words.join(' '));
+    });
+
+    test('compares long texts as well as short ones', () {
+      final random = math.Random(3);
+      final source = [for (var i = 0; i < 2400; i++) _wordNumber(i)];
+      final rewritten = [
+        for (final (i, word) in source.indexed)
+          if (i % 9 != 4) word else if (random.nextBool()) 'other$i',
+      ];
+
+      final corrections = TextCorrections.between(
+        source.join(' '),
+        rewritten.join(' '),
+      );
+
+      expect(corrections.isNewText, isFalse);
+      expect(_source(corrections), source.join(' '));
+      expect(_rewritten(corrections), rewritten.join(' '));
+      final kept = corrections.spans.whereType<KeptSpan>();
+      expect(
+        kept.map((span) => span.text).join(' ').split(RegExp(' +')).length,
+        greaterThan(0.85 * source.length),
+      );
+    });
+
     test('shows a very long changed text as one replacement', () {
       final source = 'one two three '.padRight(14 * 1500, 'one two three ');
       final rewritten = 'six five four '.padRight(14 * 1500, 'six five four ');
@@ -115,6 +152,13 @@ void main() {
     });
   });
 }
+
+/// Some words come again and again, most of them only once in a while.
+String _wordNumber(int i) => switch (i % 5) {
+  0 => 'the',
+  1 => 'and',
+  _ => 'word${i * 7919 % 4001}',
+};
 
 /// The corrections as one line: `(-removed+added)`, spaces at the edges aside.
 String _marked(TextCorrections corrections) => corrections.spans.map((span) {

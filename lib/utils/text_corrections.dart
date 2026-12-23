@@ -1,5 +1,6 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
+
+import 'package:make_it_sound_natural/utils/word_diff.dart';
 
 /// A stretch of a rewritten text: kept as it was, or changed.
 sealed class CorrectedSpan {
@@ -39,14 +40,15 @@ class TextCorrections {
   factory TextCorrections.between(String source, String rewritten) {
     final spans = <CorrectedSpan>[];
     var kept = 0;
-    for (final edit in _foldSpaces(_diff(_words(source), _words(rewritten)))) {
+    final edits = compareWords(_words(source), _words(rewritten));
+    for (final edit in _foldSpaces(edits)) {
       switch (edit.kind) {
-        case _EditKind.keep:
+        case WordEditKind.keep:
           kept += _letters(edit.text);
           spans.add(KeptSpan(edit.text));
-        case _EditKind.remove:
+        case WordEditKind.remove:
           _addRemoved(spans, edit.text);
-        case _EditKind.add:
+        case WordEditKind.add:
           _addAdded(spans, edit.text);
       }
     }
@@ -125,107 +127,27 @@ List<String> _words(String text) => [
   for (final match in _word.allMatches(text)) match[0]!,
 ];
 
-enum _EditKind { keep, remove, add }
-
-typedef _Edit = ({_EditKind kind, String text});
-
-/// Collects edits and joins neighbours of the same kind.
-class _Edits {
-  final List<_Edit> list = [];
-
-  void push(_EditKind kind, String text) {
-    if (text.isEmpty) return;
-    if (list.isNotEmpty && list.last.kind == kind) {
-      list.last = (kind: kind, text: list.last.text + text);
-    } else {
-      list.add((kind: kind, text: text));
-    }
-  }
-}
-
-/// The table below grows with the product of both lengths. Above this size,
-/// about two thousand words, the changed part is shown as one replacement.
-const int _maxCells = 16 * 1024 * 1024;
-
-/// Longest common subsequence of the words [a] and [b].
-List<_Edit> _diff(List<String> a, List<String> b) {
-  var start = 0;
-  final shorter = math.min(a.length, b.length);
-  while (start < shorter && a[start] == b[start]) {
-    start++;
-  }
-  var end = 0;
-  while (end < shorter - start &&
-      a[a.length - 1 - end] == b[b.length - 1 - end]) {
-    end++;
-  }
-
-  final edits = _Edits()..push(_EditKind.keep, a.take(start).join());
-  final n = a.length - start - end;
-  final m = b.length - start - end;
-  if ((n + 1) * (m + 1) > _maxCells) {
-    edits
-      ..push(_EditKind.remove, a.sublist(start, start + n).join())
-      ..push(_EditKind.add, b.sublist(start, start + m).join());
-  } else {
-    _pushChanged(
-      edits,
-      a.sublist(start, start + n),
-      b.sublist(start, start + m),
-    );
-  }
-  return (edits..push(_EditKind.keep, a.skip(a.length - end).join())).list;
-}
-
-void _pushChanged(_Edits edits, List<String> a, List<String> b) {
-  final width = b.length + 1;
-  // common[i * width + j]: how many words a[i…] and b[j…] share at best.
-  final common = Uint16List((a.length + 1) * width);
-  for (var i = a.length - 1; i >= 0; i--) {
-    for (var j = b.length - 1; j >= 0; j--) {
-      common[i * width + j] = a[i] == b[j]
-          ? common[(i + 1) * width + j + 1] + 1
-          : math.max(common[(i + 1) * width + j], common[i * width + j + 1]);
-    }
-  }
-  var i = 0;
-  var j = 0;
-  while (i < a.length || j < b.length) {
-    if (i < a.length && j < b.length && a[i] == b[j]) {
-      edits.push(_EditKind.keep, a[i]);
-      i++;
-      j++;
-    } else if (i < a.length &&
-        (j >= b.length ||
-            common[(i + 1) * width + j] >= common[i * width + j + 1])) {
-      edits.push(_EditKind.remove, a[i++]);
-    } else {
-      edits.push(_EditKind.add, b[j++]);
-    }
-  }
-}
-
 /// Lone spaces between two changes only add noise: they join the changes. What
 /// was removed always comes before what replaced it.
-List<_Edit> _foldSpaces(List<_Edit> edits) {
-  final folded = _Edits();
+List<WordEdit> _foldSpaces(List<WordEdit> edits) {
+  final folded = WordEdits();
   var removed = '';
   var added = '';
   void flush() {
     folded
-      ..push(_EditKind.remove, removed)
-      ..push(_EditKind.add, added);
+      ..push(WordEditKind.remove, removed)
+      ..push(WordEditKind.add, added);
     removed = '';
     added = '';
   }
 
   for (final (index, edit) in edits.indexed) {
     switch (edit.kind) {
-      case _EditKind.remove:
+      case WordEditKind.remove:
         removed += edit.text;
-      case _EditKind.add:
+      case WordEditKind.add:
         added += edit.text;
-      case _EditKind.keep:
+      case WordEditKind.keep:
         final isSpace = edit.text.trim().isEmpty && !edit.text.contains('\n');
         final isBetween = index > 0 && index < edits.length - 1;
         if (isSpace && isBetween && (removed + added).isNotEmpty) {
@@ -233,7 +155,7 @@ List<_Edit> _foldSpaces(List<_Edit> edits) {
           added += edit.text;
         } else {
           flush();
-          folded.push(_EditKind.keep, edit.text);
+          folded.push(WordEditKind.keep, edit.text);
         }
     }
   }
