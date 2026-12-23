@@ -163,7 +163,7 @@ final class ScreenRecordingPermissionGuideView: NSView {
                 .priority: NSAccessibilityPriorityLevel.high.rawValue
             ]
         )
-        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        guard !ReduceMotionObserver.isReduced else { return }
         if isNew {
             let fade = CABasicAnimation(keyPath: "opacity")
             fade.fromValue = 0

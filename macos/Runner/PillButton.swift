@@ -118,7 +118,7 @@ final class PillButton: NSButton {
     // MARK: - Drawing
 
     private func move() {
-        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+        if ReduceMotionObserver.isReduced {
             _ = advance(.infinity)
         } else {
             clock.start()

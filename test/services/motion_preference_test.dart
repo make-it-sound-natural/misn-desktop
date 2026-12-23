@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/services/motion_preference.dart';
@@ -28,5 +30,19 @@ void main() {
     await motion.load();
 
     expect(motion.value, isFalse);
+  });
+
+  test('all native parts ask macOS in the same place', () {
+    final askers = [
+      for (final file in Directory('macos/Runner').listSync())
+        if (file is File &&
+            file.path.endsWith('.swift') &&
+            file.readAsStringSync().contains(
+              'accessibilityDisplayShouldReduceMotion',
+            ))
+          file.uri.pathSegments.last,
+    ];
+
+    expect(askers, ['ReduceMotionObserver.swift']);
   });
 }

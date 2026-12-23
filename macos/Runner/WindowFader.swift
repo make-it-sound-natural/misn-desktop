@@ -14,9 +14,7 @@ final class WindowFader {
 
     init(
         window: NSWindow,
-        isCalm: @escaping () -> Bool = {
-            NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        }
+        isCalm: @escaping () -> Bool = { ReduceMotionObserver.isReduced }
     ) {
         self.window = window
         self.isCalm = isCalm
