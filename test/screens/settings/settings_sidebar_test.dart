@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,6 +71,25 @@ void main() {
         .getClip(box.size)
         .outerRect
         .shift(box.localToGlobal(Offset.zero));
+  }
+
+  /// What one sees at [place].
+  Future<Color> colorAt(WidgetTester tester, Offset place) async {
+    RenderObject? page = tester.renderObject(find.byType(SettingsSidebar));
+    while (page is! RenderRepaintBoundary) {
+      page = page!.parent;
+    }
+    final boundary = page;
+    return (await tester.runAsync(() async {
+      final image = await boundary.toImage();
+      final pixels = (await image.toByteData())!;
+      final at = (place.dy.floor() * image.width + place.dx.floor()) * 4;
+      image.dispose();
+      final [red, green, blue, alpha] = [
+        for (var i = 0; i < 4; i++) pixels.getUint8(at + i),
+      ];
+      return Color.fromARGB(alpha, red, green, blue);
+    }))!;
   }
 
   testWidgets('every section stands there once', (tester) async {
@@ -191,6 +211,24 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
 
     expect(calls, [SettingsSectionId.permissions]);
+  });
+
+  testWidgets('the pill cuts nothing off the ring beside it', (tester) async {
+    InputModality.ensureListening();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await pumpSidebar(tester, selected: SettingsSectionId.writing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    final ink = AppPalette.light.ink;
+    final place = tester.getRect(entry('language'));
+    const toRing = Offset(0, 4);
+
+    expect(await colorAt(tester, place.topCenter - toRing), ink);
+    expect(pill(tester).bottom, greaterThan(place.top - toRing.dy));
+
+    await pumpSidebar(tester, selected: SettingsSectionId.shortcuts);
+    expect(await colorAt(tester, place.bottomCenter + toRing), ink);
+    expect(pill(tester).top, lessThan(place.bottom + toRing.dy));
   });
 
   testWidgets('the keyboard also goes on after ⌘,', (tester) async {

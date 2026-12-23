@@ -9,6 +9,7 @@ import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/input_modality.dart';
+import 'package:make_it_sound_natural/widgets/app_focus_ring.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_mark.dart';
 import 'package:make_it_sound_natural/widgets/app_mark_theme.dart';
@@ -53,6 +54,14 @@ class _SettingsSidebarState extends State<SettingsSidebar> {
   final bool _takesFocus =
       InputModality.isKeyboard || HardwareKeyboard.instance.isMetaPressed;
 
+  /// The section whose entry has the focus.
+  SettingsSectionId? _focused;
+
+  void _moveFocus(SettingsSectionId section, {required bool isHere}) {
+    if (!isHere && _focused != section) return;
+    setState(() => _focused = isHere ? section : null);
+  }
+
   @override
   Widget build(BuildContext context) {
     final height = 14 + 24 * AppTextStyles.scaleOf(context);
@@ -94,6 +103,8 @@ class _SettingsSidebarState extends State<SettingsSidebar> {
                               autofocus:
                                   _takesFocus && section == widget.selected,
                               onTap: () => widget.onSelected(section),
+                              onFocusChange: (isHere) =>
+                                  _moveFocus(section, isHere: isHere),
                             ),
                         ],
                       ),
@@ -107,6 +118,20 @@ class _SettingsSidebarState extends State<SettingsSidebar> {
                           gap: _gap,
                         ),
                       ),
+                      // The entries stand so close to each other that the pill
+                      // would cover a side of the ring next to it.
+                      if (_focused case final section?)
+                        Positioned(
+                          top: section.index * (height + _gap),
+                          left: 0,
+                          right: 0,
+                          height: height,
+                          child: IgnorePointer(
+                            child: AppFocusRing(
+                              isShown: InputModality.isKeyboard,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ],
@@ -127,6 +152,7 @@ class _EntryButton extends StatelessWidget {
     super.key,
     this.isSelected = false,
     this.autofocus = false,
+    this.onFocusChange,
   });
 
   final SettingsSectionId? section;
@@ -134,6 +160,9 @@ class _EntryButton extends StatelessWidget {
   final VoidCallback onTap;
   final bool isSelected;
   final bool autofocus;
+
+  /// Whoever asks for this draws the ring.
+  final ValueChanged<bool>? onFocusChange;
 
   @override
   Widget build(BuildContext context) {
@@ -148,6 +177,8 @@ class _EntryButton extends StatelessWidget {
         child: AppTap(
           onTap: onTap,
           autofocus: autofocus,
+          showsRing: onFocusChange == null,
+          onFocusChange: onFocusChange,
           builder: (context, state) => AnimatedContainer(
             duration: AppMotion.of(context, AppMotion.fast),
             height: height,

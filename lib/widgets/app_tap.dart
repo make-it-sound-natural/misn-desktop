@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:make_it_sound_natural/theme/app_button_styles.dart';
-import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/input_modality.dart';
+import 'package:make_it_sound_natural/widgets/app_focus_ring.dart';
 
 /// What the pointer and the keyboard do to a control right now.
 typedef AppTapState = ({bool isHovered, bool isPressed, bool isFocused});
@@ -22,6 +21,8 @@ class AppTap extends StatefulWidget {
     this.focusNode,
     this.autofocus = false,
     this.isTraversable = true,
+    this.showsRing = true,
+    this.onFocusChange,
   });
 
   /// What a click, Enter, or Space does. Null turns the control off.
@@ -42,6 +43,13 @@ class AppTap extends StatefulWidget {
   /// Whether Tab reaches the control. Of a row of choices only one is reached.
   final bool isTraversable;
 
+  /// Whether the control draws the focus ring. Where something would cover
+  /// it, the ring has to be drawn above that.
+  final bool showsRing;
+
+  /// Is told when the control gets or loses the focus.
+  final ValueChanged<bool>? onFocusChange;
+
   @override
   State<AppTap> createState() => _AppTapState();
 }
@@ -58,9 +66,13 @@ class _AppTapState extends State<AppTap> {
     setState(() => _isPressed = isPressed);
   }
 
+  void _focus(bool isFocused) {
+    setState(() => _isFocused = isFocused);
+    widget.onFocusChange?.call(isFocused);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final showsRing = _isFocused && InputModality.isKeyboard;
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
@@ -81,26 +93,17 @@ class _AppTapState extends State<AppTap> {
           // focus, otherwise the keyboard would have to start anew.
           canRequestFocus: _isEnabled || _isFocused,
           skipTraversal: !widget.isTraversable,
-          onFocusChange: (value) => setState(() => _isFocused = value),
+          onFocusChange: _focus,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: widget.onTap,
             onTapDown: _isEnabled ? (_) => _press(true) : null,
             onTapUp: _isEnabled ? (_) => _press(false) : null,
             onTapCancel: _isEnabled ? () => _press(false) : null,
-            child: DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: ShapeDecoration(
-                shape: AppRingShape(
-                  radius: widget.radius,
-                  side: showsRing
-                      ? BorderSide(
-                          color: AppPalette.of(context).ink,
-                          width: AppRingShape.width,
-                        )
-                      : BorderSide.none,
-                ),
-              ),
+            child: AppFocusRing(
+              isShown:
+                  widget.showsRing && _isFocused && InputModality.isKeyboard,
+              radius: widget.radius,
               child: widget.builder(context, (
                 isHovered: _isHovered && _isEnabled,
                 isPressed: _isPressed && _isEnabled,
