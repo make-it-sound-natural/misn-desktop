@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -11,6 +13,25 @@ import 'package:make_it_sound_natural/screens/home_screen.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_gate.dart';
 import 'package:make_it_sound_natural/services/onboarding_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Knows nothing and keeps nothing.
+class _BrokenService extends OnboardingService {
+  _BrokenService({this.canRead = false});
+
+  final bool canRead;
+
+  Never _fail() => throw PlatformException(code: 'broken');
+
+  @override
+  Future<bool> shouldShowOnboarding() async => true;
+
+  @override
+  Future<OnboardingSetupState> loadState() async =>
+      canRead ? const OnboardingSetupState.initial() : _fail();
+
+  @override
+  Future<void> saveState(OnboardingSetupState state) async => _fail();
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -42,7 +63,10 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
-  Future<void> pumpGate(WidgetTester tester) async {
+  Future<void> pumpGate(
+    WidgetTester tester, {
+    OnboardingService? service,
+  }) async {
     // The Ahem test font is much wider than the system font. Use a tall
     // window so the App context step keeps its buttons on screen.
     tester.view
@@ -51,15 +75,15 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      const MaterialApp(
-        localizationsDelegates: [
+      MaterialApp(
+        localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        home: OnboardingGate(),
+        home: OnboardingGate(service: service),
       ),
     );
     await tester.pumpAndSettle();
@@ -544,5 +568,61 @@ void main() {
       find.byKey(const Key('onboarding-screenshot-check-again')),
       findsNothing,
     );
+  });
+
+  testWidgets('the window waits for the first real page', (tester) async {
+    setScreenshotOnboardingState(
+      extraValues: {
+        'pending_screenshot_context_mode':
+            ScreenshotContextMode.fullScreen.value,
+      },
+    );
+    final answer = Completer<Map<String, String>>();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          channel,
+          (call) async =>
+              call.method == MethodChannelMethods.checkScreenRecordingPermission
+              ? answer.future
+              : null,
+        );
+    tester.binding.resetFirstFrameSent();
+
+    await pumpGate(tester);
+
+    expect(tester.binding.sendFramesToEngine, isFalse);
+    expect(find.byKey(const Key('onboarding-screen')), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    answer.complete({'status': 'manualGrantRequired'});
+    await tester.pumpAndSettle();
+
+    expect(tester.binding.sendFramesToEngine, isTrue);
+    expect(find.byKey(const Key('onboarding-screen')), findsOneWidget);
+  });
+
+  testWidgets('starts at the first step when the progress cannot be read', (
+    tester,
+  ) async {
+    await pumpGate(tester, service: _BrokenService());
+
+    expect(find.byKey(const Key('onboarding-continue')), findsOneWidget);
+    expect(find.text('AI Provider'), findsOneWidget);
+  });
+
+  testWidgets('goes on when the progress cannot be stored', (tester) async {
+    await pumpGate(tester, service: _BrokenService(canRead: true));
+
+    for (final button in [
+      'continue',
+      'accessibility-skip',
+      'skip-optional',
+      'complete',
+    ]) {
+      await tester.tap(find.byKey(Key('onboarding-$button')));
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 }
