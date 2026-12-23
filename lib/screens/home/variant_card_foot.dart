@@ -202,26 +202,29 @@ class _ApplyLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        // Keeps the place of the label that is not there.
-        ExcludeSemantics(
-          child: Visibility.maintain(
-            visible: false,
-            child: isApplied
-                ? _words(context, l10n.apply)
-                : _withCheck(_words(context, l10n.applied)),
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Keeps the place of the label that is not there.
+          ExcludeSemantics(
+            child: Visibility.maintain(
+              visible: false,
+              child: isApplied
+                  ? _words(context, l10n.apply)
+                  : _withCheck(_words(context, l10n.applied)),
+            ),
           ),
-        ),
-        AnimatedSwitcher(
-          duration: AppMotion.of(context, AppMotion.fast),
-          transitionBuilder: AppMotion.fade,
-          child: isApplied
-              ? _withCheck(Text(l10n.applied, softWrap: false))
-              : Text(l10n.apply, softWrap: false),
-        ),
-      ],
+          AnimatedSwitcher(
+            duration: AppMotion.of(context, AppMotion.fast),
+            transitionBuilder: AppMotion.fade,
+            child: isApplied
+                ? _withCheck(Text(l10n.applied, softWrap: false))
+                : Text(l10n.apply, softWrap: false),
+          ),
+        ],
+      ),
     );
   }
 
@@ -300,7 +303,7 @@ class _Legend extends StatelessWidget {
 }
 
 /// Keeps the usual space of a button beside its label as long as there is room
-/// for it. A label that is too long takes that space.
+/// for it. A label that is too long takes most of that space.
 class _Snug extends SingleChildRenderObjectWidget {
   const _Snug({required super.child});
 
@@ -313,13 +316,17 @@ class _RenderSnug extends RenderShiftedBox {
 
   static const double _space = 18;
 
+  /// The rounded ends of the button stay free.
+  static const double _leastSpace = 8;
+
+  static BoxConstraints _roomIn(BoxConstraints constraints) => BoxConstraints(
+    maxWidth: math.max(0, constraints.maxWidth - 2 * _leastSpace),
+    maxHeight: constraints.maxHeight,
+  );
+
   @override
   void performLayout() {
-    final label = child!
-      ..layout(
-        BoxConstraints(maxHeight: constraints.maxHeight),
-        parentUsesSize: true,
-      );
+    final label = child!..layout(_roomIn(constraints), parentUsesSize: true);
     size = constraints.constrain(
       Size(label.size.width + 2 * _space, label.size.height),
     );
@@ -329,9 +336,7 @@ class _RenderSnug extends RenderShiftedBox {
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {
-    final label = child!.getDryLayout(
-      BoxConstraints(maxHeight: constraints.maxHeight),
-    );
+    final label = child!.getDryLayout(_roomIn(constraints));
     return constraints.constrain(
       Size(label.width + 2 * _space, label.height),
     );

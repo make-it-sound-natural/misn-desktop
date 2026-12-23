@@ -15,6 +15,7 @@ import 'package:make_it_sound_natural/widgets/app_animated_rows.dart';
 import 'package:make_it_sound_natural/widgets/app_button_label.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
+import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_wrapping_row.dart';
 import 'package:make_it_sound_natural/widgets/name_text.dart';
 
@@ -121,26 +122,14 @@ class _ProviderHeader extends StatelessWidget {
               style: AppTextStyles.rowTitleOf(context),
             ),
           ),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: _keyTextIn(l10n),
-                  style: alarm == null
-                      ? null
-                      : dim.copyWith(
-                          color: alarm.ink,
-                          fontWeight: FontWeight.w500,
-                        ),
-                ),
-                const TextSpan(text: ' · '),
-                TextSpan(
-                  text: entry.isBuiltIn
-                      ? l10n.builtInProvider
-                      : isolated(entry.baseUrl),
-                ),
-              ],
-            ),
+          AppParagraph.led(
+            _keyTextIn(l10n),
+            entry.isBuiltIn
+                ? ' · ${l10n.builtInProvider}'
+                : ' · ${isolated(entry.baseUrl)}',
+            leadStyle: alarm == null
+                ? null
+                : TextStyle(color: alarm.ink, fontWeight: FontWeight.w500),
             style: dim,
           ),
         ],

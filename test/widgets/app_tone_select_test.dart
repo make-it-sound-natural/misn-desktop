@@ -56,6 +56,28 @@ void main() {
     expect(tester.getRect(_rows.first).width, 280 - 2 * 6);
   });
 
+  testWidgets('the menu has room for every name on one line', (tester) async {
+    for (final locale in AppLocalizations.supportedLocales) {
+      for (final size in <double>[12, 13, 14, 20]) {
+        await pumpControl(
+          tester,
+          const _Setting(CorrectionVariantKind.balanced),
+          alignment: Alignment.topRight,
+          locale: locale,
+          menuFontSize: size,
+        );
+        await tester.tap(find.byType(AppToneSelect));
+        await tester.pumpAndSettle();
+
+        final heights = {
+          for (final row in _rows.evaluate()) row.size!.height,
+        };
+        expect(heights, hasLength(1), reason: '$locale, $size');
+        await tester.pumpWidget(const SizedBox());
+      }
+    }
+  });
+
   testWidgets('the wave of the row below the pointer travels', (tester) async {
     await pumpControl(tester, const _Setting(CorrectionVariantKind.balanced));
     await tester.tap(find.byType(AppToneSelect));

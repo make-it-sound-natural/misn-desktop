@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/screens/home/auth_failure_panel.dart';
+import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 
 import 'home_test_support.dart';
 
@@ -50,6 +51,20 @@ void main() {
     expect(find.text('The provider rejected your API key.'), findsOneWidget);
     expect(find.textContaining('Check the key for OpenAI'), findsOneWidget);
     expect(find.text('OpenAI: Incorrect API key provided'), findsOneWidget);
+  });
+
+  testWidgets('its sentences do not end with one short word', (tester) async {
+    await pumpPanel(tester);
+
+    expect(
+      tester
+          .widgetList<AppParagraph>(find.byType(AppParagraph))
+          .map((words) => words.data),
+      [
+        'The provider rejected your API key.',
+        startsWith('Check the key for OpenAI'),
+      ],
+    );
   });
 
   testWidgets('lets the words of the provider run in their own direction', (

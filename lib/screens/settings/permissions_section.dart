@@ -179,16 +179,10 @@ class _Words extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = this.state;
     if (state == null) return AppParagraph(why);
-    return Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(
-            text: state,
-            style: const TextStyle(fontWeight: FontWeight.w500),
-          ),
-          TextSpan(text: ' · $why'),
-        ],
-      ),
+    return AppParagraph.led(
+      state,
+      ' · $why',
+      leadStyle: const TextStyle(fontWeight: FontWeight.w500),
     );
   }
 }

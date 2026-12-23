@@ -12,6 +12,7 @@ import 'package:make_it_sound_natural/screens/home/results_row.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_layout.dart';
 import 'package:make_it_sound_natural/screens/home/variant_card.dart';
 import 'package:make_it_sound_natural/screens/home/variant_card_mode.dart';
+import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_tap.dart';
 import 'package:make_it_sound_natural/widgets/corrected_text.dart';
 
@@ -34,6 +35,7 @@ void main() {
     double scale = 1,
     double editorFontSize = 16,
     TextDirection? textDirection,
+    Locale? locale,
     bool isMotionReduced = false,
   }) async {
     test = await TestRewrite.create();
@@ -72,6 +74,7 @@ void main() {
       size: window,
       menuFontSize: 14 * scale,
       textDirection: textDirection,
+      locale: locale,
       isMotionReduced: isMotionReduced,
     );
   }
@@ -646,6 +649,34 @@ void main() {
       expect(inCard(casual, find.text(l10n.apply)), findsNothing);
       expect(inCard(balanced, find.text(l10n.apply)), findsOneWidget);
       expect(tester.getRect(button), before);
+    });
+
+    testWidgets('keeps its longest word inside of the smallest button', (
+      tester,
+    ) async {
+      await pumpRow(
+        tester,
+        window: const Size(980, 600),
+        scale: 20 / 14,
+        locale: const Locale('de'),
+      );
+      await run(tester);
+      await test.controller.apply(1);
+      await tester.pumpAndSettle();
+
+      final button = tester.getRect(inCard(casual, find.byType(FilledButton)));
+      final word = tester.getRect(inCard(casual, find.text('Angewendet')));
+      final check = tester.getRect(
+        find
+            .descendant(
+              of: inCard(casual, find.byType(FilledButton)),
+              matching: find.byType(AppIcon),
+            )
+            .last,
+      );
+      expect(word.right, lessThan(button.right - 7));
+      expect(check.left, greaterThan(button.left + 7));
+      expect(check.right, lessThan(word.left));
     });
 
     testWidgets('fades from one word to the other', (tester) async {

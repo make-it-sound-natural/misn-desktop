@@ -65,7 +65,7 @@ class AppNote extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (title case final title?)
-                  Text(
+                  AppParagraph(
                     title,
                     style: style.copyWith(fontWeight: FontWeight.w500),
                   ),

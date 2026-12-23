@@ -85,7 +85,8 @@ class _AppToneSelectState extends State<AppToneSelect> {
       onSelected: widget.onChanged,
       semanticLabel: l10n.autoApplyVariant,
       semanticValue: name,
-      menuWidth: 280 * AppTextStyles.scaleOf(context),
+      // Small letters save little here: the waves keep their size.
+      menuWidth: 280 * math.max(1, AppTextStyles.scaleOf(context)),
       alignsEnd: true,
       builder: (context, state) => _ToneFill(
         tone: tone,

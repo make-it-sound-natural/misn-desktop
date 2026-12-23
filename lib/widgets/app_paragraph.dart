@@ -7,17 +7,106 @@ import 'package:flutter/rendering.dart';
 /// It is a [Text], so tests and screen readers find the words as usual.
 class AppParagraph extends Text {
   /// Creates a paragraph of [data].
-  const AppParagraph(super.data, {super.key, super.style, super.textAlign});
+  const AppParagraph(super.data, {super.key, super.style, super.textAlign})
+    : _lead = '',
+      leadStyle = null;
+
+  /// Creates a paragraph that begins with [lead] in a style of its own and goes
+  /// on with [rest].
+  const AppParagraph.led(
+    String lead,
+    String rest, {
+    required this.leadStyle,
+    super.key,
+    super.style,
+    super.textAlign,
+  }) : _lead = lead,
+       super('$lead$rest');
+
+  final String _lead;
+
+  /// What is different about the beginning.
+  final TextStyle? leadStyle;
 
   @override
   Widget build(BuildContext context) {
     final around = DefaultTextStyle.of(context);
     return _Lines(
       label: data!,
-      style: around.style.merge(style),
+      text: ParagraphText(
+        _joined(data!),
+        around.style.merge(style),
+        leadEnd: _joined(_lead).length,
+        leadStyle: leadStyle,
+      ),
       textAlign: textAlign ?? around.textAlign ?? TextAlign.start,
     );
   }
+
+  /// An address may break after every slash, but not behind `https://`. An
+  /// invisible sign holds the two parts together there.
+  static String _joined(String text) => text.replaceAll('://', '://\u2060');
+}
+
+/// The letters of a paragraph and their look.
+@visibleForTesting
+@immutable
+class ParagraphText {
+  /// Creates a [text] whose first letters, up to [leadEnd], have the
+  /// [leadStyle].
+  const ParagraphText(
+    this.text,
+    this.style, {
+    this.leadEnd = 0,
+    this.leadStyle,
+  });
+
+  /// All letters.
+  final String text;
+
+  /// The look of the text.
+  final TextStyle style;
+
+  /// Where the beginning with its own look ends.
+  final int leadEnd;
+
+  /// What is different about the beginning.
+  final TextStyle? leadStyle;
+
+  /// What a [TextPainter] draws.
+  TextSpan get span => leadEnd == 0
+      ? TextSpan(text: text, style: style)
+      : TextSpan(
+          style: style,
+          children: [
+            TextSpan(text: text.substring(0, leadEnd), style: leadStyle),
+            TextSpan(text: text.substring(leadEnd)),
+          ],
+        );
+
+  /// The same text with a new line at each of the [starts]. A line break takes
+  /// the place of the space in front of it, if there is one.
+  ParagraphText brokenAt(List<int> starts) {
+    var broken = text;
+    var end = leadEnd;
+    for (final start in starts.reversed) {
+      final isSpace = broken[start - 1] == ' ';
+      broken = broken.replaceRange(isSpace ? start - 1 : start, start, '\n');
+      if (!isSpace && start < end) end++;
+    }
+    return ParagraphText(broken, style, leadEnd: end, leadStyle: leadStyle);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ParagraphText &&
+      other.text == text &&
+      other.style == style &&
+      other.leadEnd == leadEnd &&
+      other.leadStyle == leadStyle;
+
+  @override
+  int get hashCode => Object.hash(text, style, leadEnd, leadStyle);
 }
 
 /// How many lines at the end of a text may change for its last word.
@@ -99,20 +188,16 @@ List<int> _lastLines(TextPainter painter, int length) {
 class _Lines extends LeafRenderObjectWidget {
   const _Lines({
     required this.label,
-    required this.style,
+    required this.text,
     required this.textAlign,
   });
 
   final String label;
-  final TextStyle style;
+  final ParagraphText text;
   final TextAlign textAlign;
 
-  /// An address may break after every slash, but not behind `https://`. An
-  /// invisible sign holds the two parts together there.
-  static String _joined(String text) => text.replaceAll('://', '://\u2060');
-
   TextPainter _painterFor(BuildContext context) => TextPainter(
-    text: TextSpan(text: _joined(label), style: style),
+    text: text.span,
     textAlign: textAlign,
     textDirection: Directionality.of(context),
     textScaler: MediaQuery.textScalerOf(context),
@@ -121,18 +206,21 @@ class _Lines extends LeafRenderObjectWidget {
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderLines(label, _painterFor(context));
+      _RenderLines(label, text, _painterFor(context));
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) =>
-      (renderObject as _RenderLines).update(label, _painterFor(context));
+      (renderObject as _RenderLines).update(label, text, _painterFor(context));
 }
 
 class _RenderLines extends RenderBox with RelayoutWhenSystemFontsChangeMixin {
-  _RenderLines(this._label, this._measure) : _painter = _copyOf(_measure);
+  _RenderLines(this._label, this._text, this._measure)
+    : _painter = _copyOf(_measure);
 
   /// What screen readers say.
   String _label;
+
+  ParagraphText _text;
 
   /// Breaks the text as usual. It answers every question about sizes.
   TextPainter _measure;
@@ -148,8 +236,8 @@ class _RenderLines extends RenderBox with RelayoutWhenSystemFontsChangeMixin {
     locale: painter.locale,
   );
 
-  void update(String label, TextPainter measure) {
-    if (measure.text == _measure.text &&
+  void update(String label, ParagraphText text, TextPainter measure) {
+    if (text == _text &&
         measure.textAlign == _measure.textAlign &&
         measure.textDirection == _measure.textDirection &&
         measure.textScaler == _measure.textScaler &&
@@ -160,6 +248,7 @@ class _RenderLines extends RenderBox with RelayoutWhenSystemFontsChangeMixin {
     _measure.dispose();
     _painter.dispose();
     _label = label;
+    _text = text;
     _measure = measure;
     _painter = _copyOf(measure);
     markNeedsLayout();
@@ -169,15 +258,9 @@ class _RenderLines extends RenderBox with RelayoutWhenSystemFontsChangeMixin {
   @override
   void performLayout() {
     final width = constraints.maxWidth;
-    final style = _measure.text!.style;
-    var text = _measure.plainText;
     final starts = evenBreaks(_measure, width);
-    for (final start in starts?.reversed ?? const <int>[]) {
-      final isSpace = text[start - 1] == ' ';
-      text = text.replaceRange(isSpace ? start - 1 : start, start, '\n');
-    }
     _painter
-      ..text = TextSpan(text: text, style: style)
+      ..text = _text.brokenAt(starts ?? const []).span
       ..layout(
         minWidth: starts == null ? constraints.minWidth : width,
         maxWidth: width,

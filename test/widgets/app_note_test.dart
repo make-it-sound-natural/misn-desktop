@@ -5,6 +5,7 @@ import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_mark.dart';
 import 'package:make_it_sound_natural/widgets/app_note.dart';
+import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_state_sign.dart';
 
 void main() {
@@ -47,6 +48,20 @@ void main() {
     );
     return (box.decoration! as BoxDecoration).color;
   }
+
+  testWidgets('its sentences do not end with one short word', (tester) async {
+    await pump(
+      tester,
+      AppNote(hue: palette.pink, title: 'A title', message: 'A message'),
+    );
+
+    expect(
+      tester
+          .widgetList<AppParagraph>(find.byType(AppParagraph))
+          .map((words) => words.data),
+      ['A title', 'A message'],
+    );
+  });
 
   testWidgets('its words, its fill, and its buttons have one colour', (
     tester,

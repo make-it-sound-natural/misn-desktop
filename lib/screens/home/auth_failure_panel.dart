@@ -9,6 +9,7 @@ import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_live_region.dart';
 import 'package:make_it_sound_natural/widgets/app_mark.dart';
 import 'package:make_it_sound_natural/widgets/app_mark_theme.dart';
+import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_wrapping_row.dart';
 
 /// Says in the place of the cards that the provider has rejected the API key.
@@ -87,7 +88,7 @@ class AuthFailurePanel extends StatelessWidget {
                       children: [
                         Semantics(
                           header: true,
-                          child: Text(
+                          child: AppParagraph(
                             l10n.authFailureBannerTitle,
                             style: AppTextStyles.groupTitleOf(context).copyWith(
                               fontSize: 20 * AppTextStyles.scaleOf(context),
@@ -97,7 +98,7 @@ class AuthFailurePanel extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
+                        AppParagraph(
                           l10n.authFailureBannerBody(providerName),
                           style: body,
                         ),

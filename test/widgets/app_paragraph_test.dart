@@ -265,6 +265,64 @@ void main() {
     );
     expect(tester.getSize(find.text('Save')).height, closeTo(31.5, 1));
   });
+
+  group('a beginning with a look of its own', () {
+    const strong = TextStyle(fontWeight: FontWeight.w600);
+
+    testWidgets('is a part of the same text', (tester) async {
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: AppParagraph.led(
+              'Granted',
+              ' · Reads the text',
+              leadStyle: strong,
+              style: _style,
+            ),
+          ),
+        ),
+      );
+
+      final paragraph = find.text('Granted · Reads the text');
+      expect(paragraph, findsOneWidget);
+      expect(tester.getSemantics(paragraph).label, 'Granted · Reads the text');
+      final painter = TextPainter(
+        text: const TextSpan(
+          style: _style,
+          children: [
+            TextSpan(text: 'Granted', style: strong),
+            TextSpan(text: ' · Reads the text'),
+          ],
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      addTearDown(painter.dispose);
+      expect(tester.getSize(paragraph).width, closeTo(painter.width, 0.5));
+    });
+
+    test('ends where it did after the lines have been broken anew', () {
+      List<String> partsOf(ParagraphText text) => [
+        for (final part in text.span.children!) (part as TextSpan).text!,
+      ];
+      const text = ParagraphText(
+        'Not-granted yet · it needs you',
+        _style,
+        leadEnd: 15,
+        leadStyle: strong,
+      );
+
+      expect(partsOf(text), ['Not-granted yet', ' · it needs you']);
+      expect(partsOf(text.brokenAt([4, 12, 21])), [
+        'Not-\ngranted\nyet',
+        ' · it\nneeds you',
+      ]);
+      expect(partsOf(text.brokenAt([18])), [
+        'Not-granted yet',
+        ' ·\nit needs you',
+      ]);
+    });
+  });
 }
 
 /// How far the letters below [top] reach.

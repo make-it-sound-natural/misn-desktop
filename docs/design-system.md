@@ -42,6 +42,7 @@ No literal colors in widgets.
 | `muteStrong` | `#E3E6EA` | `#30333B` | the same under the pointer |
 | `grey` | `#A5ABB2` | `#757B84` | what is off or cancelled |
 | `bad` | `#B71C1C` | `#FF9D96` | wrong input, risky buttons |
+| `night` | `#2B2E34` | `#3B3F49` | messages and tips without a hue |
 
 An `AppHue` is a color with everything that is drawn in it: `field` (soft
 fill), `ink` (text on it), `solid` (main button, chosen option), `onSolid`
@@ -88,7 +89,8 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
 - One word for one thing, sentences in plain language, no title case in
   running text.
 - `AppParagraph` for every sentence that can need a second line: its last line
-  is never one short word. `AppBalanced` for a title that stands alone.
+  is never one short word. `AppParagraph.led` for one that begins with a few
+  words of another look. `AppBalanced` for a title that stands alone.
 - Text that a user, a provider, or a model wrote runs in its own direction
   (`readingDirectionOf`), names stand in a `NameText`. Inside a sentence of the
   app such words are `isolated`.
@@ -102,7 +104,8 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
 - The gap between neighbors is 8 px, between cards 12 px, around the page
   20 px. A settings row has 20 px above and below.
 - Targets are at least 36 px high. Buttons in a dialog have 42, chosen
-  options 38 to 44.
+  options 38 to 44. Only a switch is a little lower (34), and the small
+  buttons inside of a field, a card, or a message (22 to 28).
 - Layouts work from 980×600 (the smallest window) with a menu font of 20, in
   German and in Arabic. Use directional insets; only the space for the window
   buttons stays on the left.
@@ -180,7 +183,8 @@ runs. `AppTap` is the base of every control with a look of its own.
 - `ToneWave`: the wave of a style. It runs while a style works or lies under
   the pointer.
 - `AppMark`: the ring of the logo as a living sign with the poses rest,
-  running, success, cancelled, and error. `AppStateSign` shows it in a row.
+  hover, running, success, cancelled, error, and off. `AppStateSign` shows it
+  in a row.
 - `AppKeyCaps`, `AppKeySentence`: keys, alone or inside a sentence. Every key
   has a cap of its own. Shortcuts run from left to right in every language. A
   sentence is made of words, keys, and names that stand out.
@@ -293,7 +297,8 @@ runs. `AppTap` is the base of every control with a look of its own.
 
 - One message at a time. A new run removes the old one.
 - A success stays 2 seconds, other news 4, an error 2 minutes unless it is
-  closed.
+  closed. Only a list of models that could not be loaded anew is worth no more
+  than 8 seconds, because the old list still works.
 - An error is red and has a close button, a warning is pink, a message about
   a style has its color and its wave, everything else is dark.
 - A message that knows the way has a button.
