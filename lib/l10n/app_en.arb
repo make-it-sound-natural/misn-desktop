@@ -189,6 +189,42 @@
   "@statusContextAppended": {
     "description": "Status message from service"
   },
+  "bubbleNotReplaced": "Not replaced, text copied",
+  "@bubbleNotReplaced": {
+    "description": "In the bubble beside the pointer: the other app did not take another style, the text is only on the clipboard. Short"
+  },
+  "bubbleRewriting": "Rewriting",
+  "@bubbleRewriting": {
+    "description": "VoiceOver, for the bubble beside the pointer: the text is on its way to the model"
+  },
+  "bubbleCopying": "Copying",
+  "@bubbleCopying": {
+    "description": "VoiceOver, for the bubble beside the pointer: the selected text is being copied as context"
+  },
+  "bubbleDone": "Done",
+  "@bubbleDone": {
+    "description": "VoiceOver, for the bubble beside the pointer: the new text is in its place"
+  },
+  "bubbleWindowChanged": "Window changed",
+  "@bubbleWindowChanged": {
+    "description": "VoiceOver, for the bubble beside the pointer: nothing was pasted because another window has come to the front"
+  },
+  "bubbleSetup": "Set up a provider",
+  "@bubbleSetup": {
+    "description": "VoiceOver, for the bubble beside the pointer: nothing can be rewritten before the user has set up a provider"
+  },
+  "bubbleAuth": "Key rejected",
+  "@bubbleAuth": {
+    "description": "VoiceOver, for the bubble beside the pointer: the provider has rejected the API key"
+  },
+  "bubbleOffline": "No connection",
+  "@bubbleOffline": {
+    "description": "VoiceOver, for the bubble beside the pointer: the Mac has no internet connection"
+  },
+  "bubbleError": "Error",
+  "@bubbleError": {
+    "description": "VoiceOver, for the bubble beside the pointer: anything else has gone wrong"
+  },
   "changeShortcut": "Change",
   "@changeShortcut": {
     "description": "Button text to change shortcut"
@@ -744,6 +780,22 @@
   "@accessibilityContextEnableConfirm": {
     "description": "Confirmation action for enabling nearby App context"
   },
+  "screenshotSkippedUnsupported": "No screenshot attached: it needs macOS 14 or later",
+  "@screenshotSkippedUnsupported": {
+    "description": "Message after a rewrite that went without a screenshot because macOS is too old"
+  },
+  "screenshotSkippedPermission": "No screenshot attached: Screen Recording is not allowed",
+  "@screenshotSkippedPermission": {
+    "description": "Message after a rewrite that went without a screenshot because macOS does not allow Screen Recording"
+  },
+  "screenshotSkippedWindow": "No screenshot attached: the window was not found",
+  "@screenshotSkippedWindow": {
+    "description": "Message after a rewrite that went without a screenshot because the window was not found"
+  },
+  "screenshotSkippedFailed": "No screenshot attached: macOS could not take it",
+  "@screenshotSkippedFailed": {
+    "description": "Message after a rewrite that went without a screenshot because macOS reported an error"
+  },
   "screenRecordingPermissionUnsupported": "Screenshot context requires macOS 14 or later.",
   "@screenRecordingPermissionUnsupported": {
     "description": "Message shown when screenshot context is unsupported"
@@ -935,6 +987,34 @@
   "onboardingComplete": "Finish setup",
   "@onboardingComplete": {
     "description": "Finish onboarding button"
+  },
+  "rewriteFailureSetup": "The setup is not finished yet",
+  "@rewriteFailureSetup": {
+    "description": "Why a rewrite has failed, comes after “Error:”. The provider, the model, the API key, or the target language is missing"
+  },
+  "rewriteFailureAccess": "Accessibility permission is missing",
+  "@rewriteFailureAccess": {
+    "description": "Why a shortcut has failed, comes after “Error:”. macOS does not let the app read and write in other apps"
+  },
+  "rewriteFailureSelection": "No text selected or copy failed",
+  "@rewriteFailureSelection": {
+    "description": "Why a shortcut has failed, comes after “Error:”"
+  },
+  "rewriteFailureAuth": "The provider rejected the API key",
+  "@rewriteFailureAuth": {
+    "description": "Why a rewrite has failed, comes after “Error:”"
+  },
+  "rewriteFailureOffline": "No internet connection",
+  "@rewriteFailureOffline": {
+    "description": "Why a rewrite has failed, comes after “Error:”"
+  },
+  "rewriteFailureLimit": "The provider’s limit has been reached",
+  "@rewriteFailureLimit": {
+    "description": "Why a rewrite has failed, comes after “Error:”. Too many requests, or the paid quota is used up"
+  },
+  "rewriteFailureOther": "The request failed. Try again.",
+  "@rewriteFailureOther": {
+    "description": "Why a rewrite has failed, comes after “Error:”. Only shown when the provider gives no reason"
   },
   "processingCancelled": "Processing cancelled",
   "@processingCancelled": {
