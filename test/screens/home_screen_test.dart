@@ -9,7 +9,9 @@ import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/home_screen.dart';
+import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_inline_banner.dart';
+import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:make_it_sound_natural/widgets/variant_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -796,7 +798,7 @@ Formal output.
     );
   });
 
-  group('HomeScreen LLM error SnackBar (errorStream)', () {
+  group('HomeScreen LLM error message (errorStream)', () {
     setUp(() {
       SharedPreferences.setMockInitialValues({
         'target_profile_selection_confirmed': true,
@@ -827,7 +829,7 @@ Formal output.
     });
 
     testWidgets(
-      'shows long-lived dismissible SnackBar when native sends onError',
+      'shows long-lived dismissible message when native sends onError',
       (
         tester,
       ) async {
@@ -862,13 +864,19 @@ Formal output.
         await tester.pumpAndSettle();
 
         expect(find.textContaining(errorMessage), findsOneWidget);
-        final snackBar = tester.widget<SnackBar>(find.byType(SnackBar));
-        expect(snackBar.showCloseIcon, isTrue);
-        expect(snackBar.closeIconColor, equals(Colors.white));
-        expect(
-          snackBar.duration,
-          equals(const Duration(seconds: 120)),
+        final toast = find.byType(AppToast);
+        final close = find.descendant(
+          of: toast,
+          matching: find.byType(AppIcon),
         );
+        expect(tester.widget<AppIcon>(close).icon, AppIcons.x);
+        expect(IconTheme.of(tester.element(close)).color, Colors.white);
+
+        await tester.pump(const Duration(seconds: 119));
+        expect(toast, findsOneWidget);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(toast, findsNothing);
       },
     );
 

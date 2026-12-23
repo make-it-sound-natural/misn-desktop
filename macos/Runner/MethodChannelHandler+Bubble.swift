@@ -14,6 +14,7 @@ extension MethodChannelHandler {
             return
         }
         bubbleTexts = BubbleTexts(values)
+        StatusBubble.shared.texts = bubbleTexts
         result(nil)
     }
 
@@ -30,6 +31,7 @@ extension MethodChannelHandler {
             return
         }
         NSApp.appearance = Self.appearance(for: theme)
+        LastTheme.keep(theme)
         StatusBubble.shared.textScale = CGFloat(scale)
         result(nil)
     }

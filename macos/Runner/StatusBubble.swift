@@ -47,6 +47,20 @@ class StatusBubble: NSPanel {
     /// What the next success shows beside the check mark.
     var words = BubbleWords.nothing
 
+    /// Why the next error has come.
+    var reason = RewriteFailureReason.other
+
+    /// Whether this run only copies the selected text as context.
+    var isCopying = false
+
+    var texts = BubbleTexts()
+
+    /// Lets VoiceOver say something.
+    lazy var announce: (String) -> Void = { [weak self] in self?.postAnnouncement($0) }
+
+    /// There the user chooses the style in the window itself.
+    var isOwnWindowInFront: () -> Bool = { NSApp.isActive && NSApp.mainWindow != nil }
+
     /// The size of the text in the app divided by its default.
     var textScale: CGFloat = 1
 
@@ -75,6 +89,12 @@ class StatusBubble: NSPanel {
 
         setupPanel()
         setupUI()
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(ownAppCameToFront),
+            name: NSApplication.didBecomeActiveNotification,
+            object: nil
+        )
     }
 
     // MARK: - Public Methods
@@ -90,6 +110,8 @@ class StatusBubble: NSPanel {
         dismissTimer = nil
         endOffer()
         words = .nothing
+        reason = .other
+        isCopying = false
         bubbleView.reset()
 
         // Position bubble near cursor
@@ -143,6 +165,7 @@ class StatusBubble: NSPanel {
                 self.showError(message: message)
                 self.scheduleDismiss()
             }
+            self.speak(state)
         }
     }
 

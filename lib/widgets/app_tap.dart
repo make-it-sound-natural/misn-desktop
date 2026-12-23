@@ -85,7 +85,9 @@ class _AppTapState extends State<AppTap> {
         child: Focus(
           focusNode: widget.focusNode,
           autofocus: widget.autofocus,
-          canRequestFocus: _isEnabled,
+          // A control that is off only while its value is being saved keeps the
+          // focus, otherwise the keyboard would have to start anew.
+          canRequestFocus: _isEnabled || _isFocused,
           skipTraversal: !widget.isTraversable,
           onFocusChange: (value) => setState(() => _isFocused = value),
           child: GestureDetector(

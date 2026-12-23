@@ -86,7 +86,7 @@ class LLMService {
     /// The completion's third argument is this request's record, nil
     /// when requests are not recorded.
     /// - Parameter task: Cancels the rewrite. Then neither the delegate nor
-    ///   the completion hears of it.
+    ///   the completion hears of it. After a failure it knows the reason.
     func processText(
         _ text: String,
         config: Configuration,
@@ -119,9 +119,7 @@ class LLMService {
         }
 
         if let configurationError = config.setupError {
-            reportFailure(
-                configurationError, isAuthenticationFailure: false, for: rewrite
-            )
+            reportFailure(configurationError, reason: .setup, for: rewrite)
             complete(nil, configurationError)
             return
         }
@@ -312,14 +310,9 @@ app_context.
             config: rewrite.config,
             systemInstructions: rewrite.systemInstructions
         ) else {
-            reportErrorResponse(
-                .init(
-                    message: "Failed to encode payload",
-                    isAuthenticationFailure: false
-                ),
-                rewrite: rewrite,
-                completion: completion
-            )
+            let message = "Failed to encode payload"
+            reportFailure(message, for: rewrite)
+            completion(nil, message)
             return
         }
         let startTime = Date()
@@ -350,9 +343,7 @@ app_context.
             guard let httpResponse = response as? HTTPURLResponse else {
                 self.appLog.log("Error: Invalid response type")
                 let message = "Invalid response"
-                self.reportFailure(
-                    message, isAuthenticationFailure: false, for: rewrite
-                )
+                self.reportFailure(message, for: rewrite)
                 completion(nil, message)
                 return
             }
@@ -373,9 +364,7 @@ app_context.
             guard let data = data else {
                 self.appLog.log("Error: No data received")
                 let message = "No response data from AI service."
-                self.reportFailure(
-                    message, isAuthenticationFailure: false, for: rewrite
-                )
+                self.reportFailure(message, for: rewrite)
                 completion(nil, message)
                 return
             }
@@ -435,7 +424,16 @@ app_context.
             "(\(networkError.domain) \(networkError.code))"
         )
         appLog.debugOnly("Error: \(message)")
-        reportFailure(message, isAuthenticationFailure: false, for: rewrite)
+        let provider = rewrite.config.provider
+        reportFailure(
+            message,
+            shownAs: error.localizedDescription,
+            reason: RewriteFailureReason(
+                networkError: error,
+                hasFixedAddress: AppDefaults.builtInProviders.contains(provider)
+            ),
+            for: rewrite
+        )
         completion(nil, message)
     }
 
@@ -447,7 +445,7 @@ app_context.
         reportFailure(
             errorInfo.message,
             recordedAs: errorInfo.fullMessage,
-            isAuthenticationFailure: errorInfo.isAuthenticationFailure,
+            reason: errorInfo.reason,
             for: rewrite
         )
         completion(nil, errorInfo.message)
@@ -457,12 +455,19 @@ app_context.
     ///
     /// `fullMessage` is the text before it was cut for display: the record
     /// keeps all of it, and a key cut in half could not be redacted.
+    /// `shownMessage` is what the window writes behind the word "Error".
     private func reportFailure(
         _ message: String,
         recordedAs fullMessage: String? = nil,
-        isAuthenticationFailure: Bool,
+        shownAs shownMessage: String? = nil,
+        reason: RewriteFailureReason = .other,
         for rewrite: RewriteRequest
     ) {
+        rewrite.task.failure = RewriteFailure(
+            reason: reason,
+            message: shownMessage ?? message,
+            provider: rewrite.config.provider
+        )
         rewrite.record?.finish(
             content: nil,
             error: redactedRecordError(
@@ -472,7 +477,7 @@ app_context.
         delegate?.llmService(
             self,
             didFailWithError: message,
-            isAuthenticationFailure: isAuthenticationFailure,
+            isAuthenticationFailure: reason == .auth,
             provider: rewrite.config.provider
         )
     }
@@ -544,11 +549,7 @@ app_context.
                 "(message length: \(failure.message.count))"
             )
             appLog.debugOnly("Error: \(failure.message)")
-            reportFailure(
-                failure.message,
-                isAuthenticationFailure: false,
-                for: rewrite
-            )
+            reportFailure(failure.message, for: rewrite)
             completion(nil, failure.message)
             return
         }

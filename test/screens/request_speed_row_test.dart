@@ -8,6 +8,7 @@ import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/screens/settings/request_speed_row.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
+import 'package:make_it_sound_natural/widgets/app_menu.dart';
 import 'package:make_it_sound_natural/widgets/app_popup_select.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -150,14 +151,14 @@ void main() {
                 : findsOneWidget;
             expect(
               find.widgetWithText(
-                PopupMenuItem<RequestSpeed>,
+                AppMenuRow<RequestSpeed>,
                 l10n.requestSpeedFastOption,
               ),
               options,
             );
             expect(
               find.widgetWithText(
-                PopupMenuItem<RequestSpeed>,
+                AppMenuRow<RequestSpeed>,
                 l10n.requestSpeedUltrafastOption,
               ),
               options,

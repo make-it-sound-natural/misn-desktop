@@ -7,7 +7,7 @@ import ScreenCaptureKit
 
 struct ScreenshotCaptureResult {
     let attachment: LLMService.ScreenshotAttachment?
-    let warning: String?
+    let warning: ScreenshotCaptureWarning?
 }
 
 @available(macOS 14.0, *)
@@ -16,12 +16,15 @@ struct ScreenshotCaptureTargetCandidate {
     let sourceRect: CGRect?
 }
 
-enum ScreenshotCaptureWarning {
-    case unsupportedMacOS
-    case permissionDenied
-    case activeWindowUnavailable
-    case captureFailed
+/// Why a rewrite goes without a screenshot. Dart reads the raw value, see
+/// `lib/models/screenshot_skip_reason.dart`.
+enum ScreenshotCaptureWarning: String {
+    case unsupportedMacOS = "unsupported"
+    case permissionDenied = "permission"
+    case activeWindowUnavailable = "window"
+    case captureFailed = "failed"
 
+    /// For the log.
     var message: String {
         switch self {
         case .unsupportedMacOS:
@@ -77,14 +80,14 @@ final class ScreenshotCapturer: ScreenshotCapturing {
         guard #available(macOS 14.0, *) else {
             return ScreenshotCaptureResult(
                 attachment: nil,
-                warning: ScreenshotCaptureWarning.unsupportedMacOS.message
+                warning: .unsupportedMacOS
             )
         }
 
         guard ScreenRecordingPermission.hasAccess() else {
             return ScreenshotCaptureResult(
                 attachment: nil,
-                warning: ScreenshotCaptureWarning.permissionDenied.message
+                warning: .permissionDenied
             )
         }
 
@@ -134,7 +137,7 @@ private extension ScreenshotCapturer {
             ) else {
                 return ScreenshotCaptureResult(
                     attachment: nil,
-                    warning: ScreenshotCaptureWarning.captureFailed.message
+                    warning: .captureFailed
                 )
             }
 
@@ -145,13 +148,13 @@ private extension ScreenshotCapturer {
         } catch {
             return ScreenshotCaptureResult(
                 attachment: nil,
-                warning: ScreenshotCaptureWarning.permissionDenied.message
+                warning: .permissionDenied
             )
         }
         #else
         return ScreenshotCaptureResult(
             attachment: nil,
-            warning: ScreenshotCaptureWarning.captureFailed.message
+            warning: .captureFailed
         )
         #endif
     }
@@ -359,10 +362,12 @@ private extension ScreenshotCapturer {
         )
     }
 
-    func missingFilterWarning(for mode: ScreenshotContextMode) -> String {
+    func missingFilterWarning(
+        for mode: ScreenshotContextMode
+    ) -> ScreenshotCaptureWarning {
         mode == .activeApplication || mode == .fieldArea
-            ? ScreenshotCaptureWarning.activeWindowUnavailable.message
-            : ScreenshotCaptureWarning.captureFailed.message
+            ? .activeWindowUnavailable
+            : .captureFailed
     }
 }
 

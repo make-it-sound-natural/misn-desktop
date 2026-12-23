@@ -1,20 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
+import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
+import 'package:make_it_sound_natural/models/rewrite_failure.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
-
-/// Exception thrown when OpenAI API operations fail.
-class OpenAIException implements Exception {
-  /// Creates an OpenAI exception with the given error message.
-  OpenAIException(this.message);
-
-  /// The error message describing what went wrong.
-  final String message;
-  @override
-  String toString() => message;
-}
 
 /// Service for generating text correction variants using LLM APIs.
 class OpenAIService {
@@ -24,6 +16,10 @@ class OpenAIService {
   ///
   /// [text] is the text to improve. [context] is optional user context.
   /// Returns a list of correction variants with different styles.
+  ///
+  /// Throws a [RewriteException] when that fails, and a
+  /// [RewriteCancelledException] when the rewrite was stopped or a newer one
+  /// has taken its place.
   Future<List<CorrectionVariant>> generateVariants(
     String text, {
     String? context,
@@ -40,9 +36,25 @@ class OpenAIService {
 
       final content = await ShortcutService().generateVariants(text);
       return parseVariants(content);
-    } catch (e) {
-      throw OpenAIException('Error generating variants: $e');
+    } on Exception catch (e) {
+      throw _typed(e);
     }
+  }
+
+  /// Turns what [ShortcutService.generateVariants] throws into something that
+  /// a screen can tell the user.
+  RewriteException _typed(Exception error) {
+    if (error is PlatformException) {
+      if (error.code == MethodChannelMethods.cancelledCode) {
+        return const RewriteCancelledException();
+      }
+      final failure = error.details;
+      if (failure is RewriteFailure) return RewriteException(failure);
+    }
+    _log.warning('Rewrite failed: ${error.runtimeType}', error);
+    return const RewriteException(
+      RewriteFailure(reason: RewriteFailureReason.other),
+    );
   }
 
   /// Parses variant markers from LLM response content.
