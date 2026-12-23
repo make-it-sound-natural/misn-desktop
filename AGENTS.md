@@ -52,6 +52,7 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
 ├── appcast.xml               # Sparkle feed – Stable channel
 ├── appcast-beta.xml          # Sparkle feed – Beta channel
 ├── appcast-nightly.xml       # Sparkle feed – Nightly channel
+├── assets/fonts/             # Rubik, the font of the app, and its license
 ├── lib/                      # Flutter/Dart UI and logic
 │   ├── main.dart             # App entry
 │   ├── screens/              # Home, onboarding, settings sections
@@ -101,6 +102,18 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   #   RequestRecorder, RequestRecord, RequestCapture,
     │   #   MethodChannelHandler+Diagnostics
     │   # MethodChannelHandler+Updates handles Sparkle update calls.
+    │   # A rewrite: RewriteTask (one at a time, can be stopped),
+    │   #   RewriteFailure (why it has brought no text),
+    │   #   ShortcutHandler+Failures, ShortcutHandler+Styles and StyleSwapper
+    │   #   (another style for the text that was pasted), DelayedCall
+    │   # The bubble: StatusBubble+*, BubbleView, MarkView, StyleKeysView,
+    │   #   BubbleTexts (its words, sent by lib/services/native_ui_sync.dart),
+    │   #   MarkMotion, PillMotion, StyleMotion, FrameClock
+    │   # The window: WindowTitleBar, WindowGround, WindowFader,
+    │   #   WindowDragger, WindowChannel (the Dart half is
+    │   #   lib/services/window_service.dart), ReduceMotionObserver
+    │   # The look of the app in AppKit: AppFont, BubblePalette,
+    │   #   WindowPalette, TextBlock, TextLine, LineBreaker, PillButton
     │   # Keyboard diagnostics (logs where key presses get lost when
     │   # typing stops working; the Dart half is
     │   # lib/services/keyboard_input_watchdog.dart):
@@ -110,7 +123,8 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
                               # LLMServiceTestSupport holds the scripted
                               # URLProtocol and delegate for LLMService tests;
                               # AppLogTestSupport routes AppLog to a
-                              # temporary app.log
+                              # temporary app.log; DartSideStub stands in
+                              # for the window at the method channel
 ```
 
 ## Build and test commands
