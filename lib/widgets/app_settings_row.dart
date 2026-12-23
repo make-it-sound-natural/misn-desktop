@@ -4,6 +4,7 @@ import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_live_region.dart';
+import 'package:make_it_sound_natural/widgets/app_overhang.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_tap.dart';
 import 'package:make_it_sound_natural/widgets/app_wrapping_row.dart';
@@ -34,8 +35,8 @@ class AppSettingsNote extends StatelessWidget {
 /// One setting: what it is, and the control that changes it.
 ///
 /// The control stands at the end of the row, or below the words when there is
-/// too little room for both. A row with [onTap] is a link: all of it takes a
-/// click.
+/// too little room for both. A row with [onTap] is a link: it takes a click
+/// anywhere between its two sides.
 class AppSettingsRow extends StatelessWidget {
   /// Creates a settings row.
   const AppSettingsRow({
@@ -158,19 +159,25 @@ class _LinkRow extends StatelessWidget {
     return MergeSemantics(
       child: Semantics(
         button: true,
-        child: AppTap(
-          onTap: onTap,
-          radius: 0,
-          builder: (context, state) => TweenAnimationBuilder(
-            tween: ColorTween(
-              end: state.isPressed
-                  ? hue.solid
-                  : state.isHovered
-                  ? hue.ink
-                  : ink,
+        child: Padding(
+          // The focus ring keeps clear of the hairlines.
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: AppOverhang(
+            child: AppTap(
+              onTap: onTap,
+              radius: 16,
+              builder: (context, state) => TweenAnimationBuilder(
+                tween: ColorTween(
+                  end: state.isPressed
+                      ? hue.solid
+                      : state.isHovered
+                      ? hue.ink
+                      : ink,
+                ),
+                duration: AppMotion.of(context, AppMotion.fast),
+                builder: (context, color, _) => _LinkWords(row, color: color),
+              ),
             ),
-            duration: AppMotion.of(context, AppMotion.fast),
-            builder: (context, color, _) => _LinkWords(row, color: color),
           ),
         ),
       ),
@@ -188,9 +195,9 @@ class _LinkWords extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 52),
+      constraints: const BoxConstraints(minHeight: 36),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: AppOverhang.reach),
         child: IconTheme.merge(
           data: IconThemeData(color: color, size: 18),
           child: Row(

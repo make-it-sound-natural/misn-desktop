@@ -2,10 +2,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
+import 'package:make_it_sound_natural/widgets/app_tap.dart';
 
 void main() {
   const palette = AppPalette.light;
@@ -262,6 +264,23 @@ void main() {
       await pump(tester, AppSettingsRow(title: 'License', onTap: () {}));
 
       expect(tester.getSize(find.byType(AppSettingsRow)).height, 52);
+    });
+
+    testWidgets('has a focus ring clear of its words and the hairlines', (
+      tester,
+    ) async {
+      await pumpLink(tester);
+      const ring = AppRingShape.gap + AppRingShape.width;
+
+      final row = tester.getRect(find.byType(AppSettingsRow));
+      final target = tester.getRect(find.byType(AppTap));
+      expect(target.top - ring, greaterThanOrEqualTo(row.top + 3));
+      expect(target.bottom + ring, lessThanOrEqualTo(row.bottom - 3));
+      expect(target.left, row.left - 12);
+      expect(target.right, row.right + 12);
+      expect(target.height, greaterThanOrEqualTo(36));
+      expect(tester.getTopLeft(find.text("What's new")).dx, row.left);
+      expect(tester.getTopRight(find.byKey(control)).dx, row.right);
     });
   });
 

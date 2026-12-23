@@ -176,6 +176,22 @@ void main() {
     );
   });
 
+  testWidgets('a provider has the same distances as the rows below it', (
+    tester,
+  ) async {
+    await world.open(tester);
+    double between(String pen, String bin) =>
+        tester.getTopLeft(part(bin)).dx - tester.getTopRight(part(pen)).dx;
+    expect(
+      between('editProvider-$gateway', 'deleteProvider-$gateway'),
+      between('editModel-$gateway-$llama', 'deleteModel-$gateway-$llama'),
+    );
+
+    final name = tester.getRect(find.text('Gateway'));
+    final note = tester.getRect(find.textContaining('API key set').last);
+    expect(note.top - name.bottom, 2, reason: 'like the title of a setting');
+  });
+
   testWidgets('says that the models are refreshed', (tester) async {
     await world.open(tester);
     world.respond = (_) async => modelList(['gpt-6.2-sol', 'claude-opus-5-5']);

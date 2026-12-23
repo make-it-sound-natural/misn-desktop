@@ -76,22 +76,29 @@ class ProviderModelRow extends StatelessWidget {
                 : null,
           ),
           Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: isolated(model.slug),
-                    style: AppTextStyles.strongOf(
-                      context,
-                    ).copyWith(color: model.isHidden ? dim.color : null),
-                  ),
-                  if (facts.isNotEmpty) ...[
-                    TextSpan(text: ' ', style: dim.copyWith(letterSpacing: 8)),
-                    TextSpan(text: facts),
+            child: Padding(
+              // Two names of several lines must not look like one.
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: isolated(model.slug),
+                      style: AppTextStyles.strongOf(
+                        context,
+                      ).copyWith(color: model.isHidden ? dim.color : null),
+                    ),
+                    if (facts.isNotEmpty) ...[
+                      TextSpan(
+                        text: ' ',
+                        style: dim.copyWith(letterSpacing: 8),
+                      ),
+                      TextSpan(text: facts),
+                    ],
                   ],
-                ],
+                ),
+                style: dim,
               ),
-              style: dim,
             ),
           ),
           _Outwards(

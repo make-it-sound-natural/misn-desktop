@@ -121,6 +121,7 @@ class _ProviderHeader extends StatelessWidget {
               style: AppTextStyles.rowTitleOf(context),
             ),
           ),
+          const SizedBox(height: 2),
           Text.rich(
             TextSpan(
               children: [
@@ -154,27 +155,33 @@ class _ProviderHeader extends StatelessWidget {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            if (!entry.isBuiltIn) ...[
-              IconButton(
-                key: Key('apiProvider-editProvider-${provider.id}'),
-                tooltip: l10n.editProvider,
-                onPressed: () => unawaited(actions.editProvider(provider)),
-                icon: AppIcon(
-                  AppIcons.pen,
-                  semanticLabel: '${l10n.editProvider}, ${provider.name}',
-                ),
+            if (!entry.isBuiltIn)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 4,
+                children: [
+                  IconButton(
+                    key: Key('apiProvider-editProvider-${provider.id}'),
+                    tooltip: l10n.editProvider,
+                    onPressed: () => unawaited(actions.editProvider(provider)),
+                    icon: AppIcon(
+                      AppIcons.pen,
+                      semanticLabel: '${l10n.editProvider}, ${provider.name}',
+                    ),
+                  ),
+                  IconButton(
+                    key: Key('apiProvider-deleteProvider-${provider.id}'),
+                    style: AppHueScope.buttonsOf(context).riskyRound,
+                    tooltip: l10n.deleteProvider,
+                    onPressed: () =>
+                        unawaited(actions.deleteProvider(provider)),
+                    icon: AppIcon(
+                      AppIcons.trash,
+                      semanticLabel: '${l10n.deleteProvider}, ${provider.name}',
+                    ),
+                  ),
+                ],
               ),
-              IconButton(
-                key: Key('apiProvider-deleteProvider-${provider.id}'),
-                style: AppHueScope.buttonsOf(context).riskyRound,
-                tooltip: l10n.deleteProvider,
-                onPressed: () => unawaited(actions.deleteProvider(provider)),
-                icon: AppIcon(
-                  AppIcons.trash,
-                  semanticLabel: '${l10n.deleteProvider}, ${provider.name}',
-                ),
-              ),
-            ],
             AppHueScope(
               hue: alarm ?? AppHueScope.of(context),
               ground: AppGround.section,

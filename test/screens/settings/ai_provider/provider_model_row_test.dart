@@ -145,6 +145,18 @@ void main() {
       }
     }
   });
+
+  testWidgets('names of several lines stay apart', (tester) async {
+    await pumpRow(tester, slug: 'accounts/models/llama-4' * 3, width: 400);
+
+    final words = find.textContaining('accounts', findRichText: true);
+    final row = tester.getSize(find.byType(ProviderModelRow)).height;
+    expect(tester.getSize(words).height, greaterThan(30));
+    expect(row - tester.getSize(words).height, 8);
+
+    await pumpRow(tester);
+    expect(tester.getSize(find.byType(ProviderModelRow)).height, 40);
+  });
 }
 
 bool _isCheck(Widget widget) =>
