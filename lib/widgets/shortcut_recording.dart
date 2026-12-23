@@ -49,8 +49,8 @@ class ShortcutRecording extends ChangeNotifier {
   /// key that is missing cannot be a part of one.
   Map<PhysicalKeyboardKey, String> keyNames = const {};
 
-  /// The keys that are held down with their names. A modifier has none.
-  final Map<PhysicalKeyboardKey, String?> _held = {};
+  /// The keys that are held down, as Flutter calls them.
+  final Map<PhysicalKeyboardKey, LogicalKeyboardKey> _held = {};
 
   /// Whether native knows the key besides the modifiers.
   bool _isKeyKnown = false;
@@ -84,25 +84,23 @@ class ShortcutRecording extends ChangeNotifier {
       _before = _now;
       _held.clear();
     }
-    _held[event.physicalKey] = _nameOf(event);
-    final key = _held.entries.where((key) => key.value != null).lastOrNull;
-    _isKeyKnown = keyNames.containsKey(key?.key);
+    _held[event.physicalKey] = event.logicalKey;
+    final key = _held.entries
+        .where((key) => !ShortcutFormatter.isModifier(key.value))
+        .lastOrNull;
+    // The names can have come after the key went down.
+    final name = keyNames[key?.key];
+    _isKeyKnown = name != null;
     _become((
       state: ShortcutRecordingState.recording,
       shortcut: ShortcutFormatter.shortcutToString(
         HardwareKeyboard.instance,
-        key?.value,
+        // The word of Flutter is only shown and never saved: on many keyboards
+        // native would find it on another key.
+        name ?? key?.value.keyLabel.toLowerCase(),
       ),
       takenBy: null,
     ));
-  }
-
-  /// A key without a name is shown as Flutter calls it. That word is never
-  /// saved: on many keyboards native would find it on another key.
-  String? _nameOf(KeyDownEvent event) {
-    final key = event.logicalKey;
-    if (ShortcutFormatter.isModifier(key)) return null;
-    return keyNames[event.physicalKey] ?? key.keyLabel.toLowerCase();
   }
 
   void _release(KeyUpEvent event) {

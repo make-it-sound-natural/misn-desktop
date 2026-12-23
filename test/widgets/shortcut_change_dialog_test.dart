@@ -239,6 +239,23 @@ void main() {
       expect(inStage(l10n.shortcutRecorded), findsOneWidget);
     });
 
+    testWidgets('names a key as native does now, not as it did when the key '
+        'went down', (tester) async {
+      await open(tester);
+      await press(tester, [cmd, keyJ]);
+
+      // Native answers while the first key of the recording is held already.
+      native.answers[MethodChannelMethods.getKeyNames] = () => {0x26: 'h'};
+      await hold(tester, [keyJ]);
+      await hold(tester, [cmd]);
+      await release(tester, [cmd, keyJ]);
+      expect(capsOf(tester), ['⌘', 'H']);
+
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(answers, ['cmd+h']);
+    });
+
     testWidgets('shows the sign of a key without a character', (tester) async {
       await open(tester);
       await press(tester, [cmd, shift, LogicalKeyboardKey.arrowLeft]);
