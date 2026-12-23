@@ -268,23 +268,19 @@ ButtonStyle _buttonStyle(BuildContext context, AppHue hue, {Color? fill}) {
     padding: const WidgetStatePropertyAll(
       EdgeInsets.symmetric(horizontal: 13, vertical: 3),
     ),
-    backgroundBuilder: (context, states, child) {
-      final duration = AppMotion.of(context, AppMotion.fast);
-      return AnimatedScale(
-        scale: states.contains(WidgetState.pressed) ? 0.96 : 1,
-        duration: duration,
-        child: AnimatedContainer(
-          duration: duration,
-          decoration: ShapeDecoration(
-            color: states.contains(WidgetState.hovered)
-                ? hue.onSolid.withValues(alpha: 0.2)
-                : fill ?? clear,
-            shape: const StadiumBorder(),
-          ),
-          child: child,
+    backgroundBuilder: (context, states, child) => AppPressScale(
+      isPressed: states.contains(WidgetState.pressed),
+      child: AnimatedContainer(
+        duration: AppMotion.of(context, AppMotion.fast),
+        decoration: ShapeDecoration(
+          color: states.contains(WidgetState.hovered)
+              ? hue.onSolid.withValues(alpha: 0.2)
+              : fill ?? clear,
+          shape: const StadiumBorder(),
         ),
-      );
-    },
+        child: child,
+      ),
+    ),
   );
 }
 

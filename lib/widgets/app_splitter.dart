@@ -4,10 +4,10 @@ import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/input_modality.dart';
+import 'package:make_it_sound_natural/widgets/app_focus_ring.dart';
 
 /// The handle between two fields that stand side by side. It gives one of them
 /// more room and the other one less.
@@ -198,15 +198,9 @@ class _Grip extends StatelessWidget {
     return SizedBox(
       width: AppSplitter.width,
       child: Center(
-        child: DecoratedBox(
-          decoration: ShapeDecoration(
-            shape: AppRingShape(
-              radius: 2,
-              side: hasRing
-                  ? BorderSide(color: palette.ink, width: AppRingShape.width)
-                  : BorderSide.none,
-            ),
-          ),
+        child: AppFocusRing(
+          isShown: hasRing,
+          radius: 2,
           child: TweenAnimationBuilder<double>(
             tween: Tween(end: isActive ? 1 : 0),
             duration: AppMotion.of(context, AppMotion.fast),
