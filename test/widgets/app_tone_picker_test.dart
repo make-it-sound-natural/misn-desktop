@@ -184,11 +184,10 @@ void main() {
     Future<List<Rect>> fields(
       WidgetTester tester, {
       required double width,
-      AppTonePickerLayout layout = AppTonePickerLayout.columns,
       double menuFontSize = 14,
     }) async {
       await tester.pumpWidget(
-        _Picker(layout: layout, width: width, menuFontSize: menuFontSize),
+        _Picker(width: width, menuFontSize: menuFontSize),
       );
       await tester.pumpAndSettle();
       return [
@@ -216,22 +215,10 @@ void main() {
       );
     });
 
-    testWidgets('are at most two low fields', (tester) async {
-      Future<List<Rect>> low(double width) =>
-          fields(tester, width: width, layout: AppTonePickerLayout.fields);
-
-      final wide = await low(700);
-      expect(wide, _standInRows(2));
-      expect(wide.first.size, const Size(276, 64));
-      expect(await low(448), _standInRows(2));
-      expect(await low(447), _standInRows(4));
-    });
-
     testWidgets('may change while a field has the focus', (tester) async {
       await tester.pumpWidget(
         const _Picker(
           value: CorrectionVariantKind.formal,
-          layout: AppTonePickerLayout.columns,
           width: 720,
         ),
       );
@@ -241,7 +228,6 @@ void main() {
       await tester.pumpWidget(
         const _Picker(
           value: CorrectionVariantKind.formal,
-          layout: AppTonePickerLayout.columns,
           width: 500,
         ),
       );
@@ -286,14 +272,12 @@ CorrectionVariantKind? _focused(WidgetTester tester) {
 class _Picker extends StatefulWidget {
   const _Picker({
     this.value,
-    this.layout = AppTonePickerLayout.fields,
     this.width = 600,
     this.menuFontSize = 14,
     this.isEnabled = true,
   });
 
   final CorrectionVariantKind? value;
-  final AppTonePickerLayout layout;
   final double width;
   final double menuFontSize;
   final bool isEnabled;
@@ -321,7 +305,6 @@ class _PickerState extends State<_Picker> {
                 AppTonePicker(
                   value: _value,
                   semanticLabel: 'Default style',
-                  layout: widget.layout,
                   onChanged: widget.isEnabled
                       ? (tone) => setState(() => _value = tone)
                       : null,

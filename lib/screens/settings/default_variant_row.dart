@@ -65,7 +65,6 @@ class _DefaultVariantSettingsRowState extends State<DefaultVariantSettingsRow> {
         key: ValueKey(_variant != null),
         child: AppTonePicker(
           key: const Key('preferences-defaultVariant'),
-          layout: AppTonePickerLayout.columns,
           semanticLabel: l10n.defaultVariant,
           value: _variant,
           onChanged: (variant) => unawaited(_choose(variant)),

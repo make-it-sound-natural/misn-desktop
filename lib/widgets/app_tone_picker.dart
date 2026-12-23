@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/correction_variant_localizations.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
@@ -12,20 +10,11 @@ import 'package:make_it_sound_natural/widgets/app_tap.dart';
 import 'package:make_it_sound_natural/widgets/patience.dart';
 import 'package:make_it_sound_natural/widgets/tone_wave.dart';
 
-/// How the four fields of an [AppTonePicker] are arranged.
-enum AppTonePickerLayout {
-  /// Low fields with the wave beside the name: two in a row, or one where
-  /// there is less room. They get at most 560 px wide.
-  fields,
-
-  /// High fields with the wave above the name, over the whole width: four in a
-  /// row, or two where the longest name would not fit.
-  columns,
-}
-
 /// The four styles to choose from, each a field in its colour with its wave.
 ///
-/// The wave of a field runs under the pointer and while the keyboard is on it.
+/// The fields fill the whole width: four in a row, or two where the longest
+/// name would not fit. The wave of a field runs under the pointer and while
+/// the keyboard is on it.
 class AppTonePicker extends StatelessWidget {
   /// Creates the choice. Without [onChanged] nothing can be chosen.
   const AppTonePicker({
@@ -33,7 +22,6 @@ class AppTonePicker extends StatelessWidget {
     required this.onChanged,
     super.key,
     this.semanticLabel,
-    this.layout = AppTonePickerLayout.fields,
   });
 
   /// The chosen style.
@@ -45,17 +33,14 @@ class AppTonePicker extends StatelessWidget {
   /// What is chosen here, for screen readers.
   final String? semanticLabel;
 
-  /// How the fields are arranged.
-  final AppTonePickerLayout layout;
-
   static const double _gap = 8;
 
-  /// [scale] is the size of the letters, see [AppTextStyles.scaleOf].
-  int _columnsIn(double width, double scale) => switch (layout) {
-    AppTonePickerLayout.fields => width >= 440 * scale + _gap ? 2 : 1,
-    // The longest name, the Russian one for balanced, needs this much.
-    AppTonePickerLayout.columns => width >= 532 * scale + 122 ? 4 : 2,
-  };
+  /// How many fields stand in a row. [scale] is the size of the letters, see
+  /// [AppTextStyles.scaleOf].
+  ///
+  /// The longest name, the Russian one for balanced, needs this much.
+  static int _columnsIn(double width, double scale) =>
+      width >= 532 * scale + 122 ? 4 : 2;
 
   @override
   Widget build(BuildContext context) {
@@ -71,13 +56,7 @@ class AppTonePicker extends StatelessWidget {
         },
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final width = switch (layout) {
-              AppTonePickerLayout.fields => math.min<double>(
-                constraints.maxWidth,
-                560,
-              ),
-              AppTonePickerLayout.columns => constraints.maxWidth,
-            };
+            final width = constraints.maxWidth;
             final columns = _columnsIn(width, AppTextStyles.scaleOf(context));
             // The fields stay the same widgets when the number of columns
             // changes, so none of them loses the focus.
@@ -91,7 +70,6 @@ class AppTonePicker extends StatelessWidget {
                     width: (width - _gap * (columns - 1)) / columns,
                     child: _ToneField(
                       tone: tone,
-                      layout: layout,
                       isChosen: tone == value,
                       onTap: onChanged == null ? null : () => onChanged(tone),
                     ),
@@ -108,13 +86,11 @@ class AppTonePicker extends StatelessWidget {
 class _ToneField extends StatefulWidget {
   const _ToneField({
     required this.tone,
-    required this.layout,
     required this.isChosen,
     required this.onTap,
   });
 
   final CorrectionVariantKind tone;
-  final AppTonePickerLayout layout;
   final bool isChosen;
   final VoidCallback? onTap;
 
@@ -172,7 +148,6 @@ class _ToneFieldState extends State<_ToneField>
           radius: _ToneFieldLook.radius,
           builder: (context, state) => _ToneFieldLook(
             tone: widget.tone,
-            layout: widget.layout,
             isChosen: widget.isChosen,
             isEnabled: widget.onTap != null,
             isHovered: state.isHovered,
@@ -190,7 +165,6 @@ class _ToneFieldState extends State<_ToneField>
 class _ToneFieldLook extends StatelessWidget {
   const _ToneFieldLook({
     required this.tone,
-    required this.layout,
     required this.isChosen,
     required this.isEnabled,
     required this.isHovered,
@@ -200,7 +174,6 @@ class _ToneFieldLook extends StatelessWidget {
   static const double radius = 22;
 
   final CorrectionVariantKind tone;
-  final AppTonePickerLayout layout;
   final bool isChosen;
   final bool isEnabled;
   final bool isHovered;
@@ -212,24 +185,12 @@ class _ToneFieldLook extends StatelessWidget {
   Widget build(BuildContext context) {
     final hue = AppPalette.of(context).ofTone(tone);
     final duration = AppMotion.of(context, AppMotion.fast);
-    final isLow = layout == AppTonePickerLayout.fields;
-    final wave = ToneWave(
-      tone: tone,
-      color: isChosen ? hue.onSolid : hue.line,
-      isRunning: isRunning,
-    );
-    final name = Text(
-      AppLocalizations.of(context)!.correctionVariantLabel(tone),
-    );
     return Opacity(
       opacity: isEnabled ? 1 : 0.45,
       child: AnimatedContainer(
         duration: duration,
         curve: Curves.ease,
-        constraints: const BoxConstraints(minHeight: 64),
-        padding: isLow
-            ? const EdgeInsets.symmetric(horizontal: 18, vertical: 10)
-            : const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
         decoration: BoxDecoration(
           color: isChosen
               ? hue.solid
@@ -242,23 +203,23 @@ class _ToneFieldLook extends StatelessWidget {
           style: AppTextStyles.strongOf(
             context,
           ).copyWith(color: isChosen ? hue.onSolid : hue.ink),
-          child: isLow
-              ? Row(
-                  spacing: 16,
-                  children: [
-                    SizedBox(width: 64, height: 24, child: wave),
-                    Flexible(child: name),
-                  ],
-                )
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 12,
-                  children: [
-                    SizedBox(width: double.infinity, height: 28, child: wave),
-                    name,
-                  ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                height: 28,
+                child: ToneWave(
+                  tone: tone,
+                  color: isChosen ? hue.onSolid : hue.line,
+                  isRunning: isRunning,
                 ),
+              ),
+              Text(AppLocalizations.of(context)!.correctionVariantLabel(tone)),
+            ],
+          ),
         ),
       ),
     );
