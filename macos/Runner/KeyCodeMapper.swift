@@ -2,8 +2,7 @@ import Carbon
 
 /// Maps keyboard key strings to their corresponding virtual key codes
 struct KeyCodeMapper {
-    /// The keys by their places on a US keyboard. `ShortcutFormatter.keyNames`
-    /// in Dart is the same list.
+    /// The keys by their places on a US keyboard.
     private static let keyCodeMap: [String: UInt32] = [
         "a": UInt32(kVK_ANSI_A),
         "b": UInt32(kVK_ANSI_B),

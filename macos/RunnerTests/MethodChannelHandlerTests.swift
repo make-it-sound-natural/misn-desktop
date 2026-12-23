@@ -11,6 +11,8 @@ final class MethodChannelHandlerTests: XCTestCase {
         .appendingPathComponent(UUID().uuidString, isDirectory: true)
     private var bridge: MethodChannelHandler!
     private let savedTheme = UserDefaults.standard.string(forKey: LastTheme.key)
+    private let launchSettings = UserDefaults.standard
+        .volatileDomain(forName: UserDefaults.argumentDomain)
 
     override func setUp() {
         super.setUp()
@@ -21,6 +23,10 @@ final class MethodChannelHandlerTests: XCTestCase {
         NSApp.appearance = nil
         // The tests share these settings with the app that is installed here.
         UserDefaults.standard.set(savedTheme, forKey: LastTheme.key)
+        UserDefaults.standard.setVolatileDomain(
+            launchSettings,
+            forName: UserDefaults.argumentDomain
+        )
         StatusBubble.shared.textScale = 1
         StatusBubble.shared.texts = BubbleTexts()
         try? FileManager.default.removeItem(at: directory)
@@ -65,33 +71,35 @@ final class MethodChannelHandlerTests: XCTestCase {
 
     private let ownProvider = "test-\(UUID().uuidString.lowercased())"
 
-    /// A debug build keeps keys in these settings instead of the Keychain. What
-    /// is registered there is only for this run and is never saved.
-    private func registerKey(_ key: String, account: String) {
-        UserDefaults.standard.register(defaults: ["dev_only_\(account)": key])
+    /// A debug build keeps keys in these settings instead of the Keychain. The
+    /// settings of a launch stand above the saved ones, so no test reads a key
+    /// of the developer, and they are never saved.
+    private func putKey(_ key: String, account: String) {
+        let domain = UserDefaults.argumentDomain
+        var settings = UserDefaults.standard.volatileDomain(forName: domain)
+        settings["dev_only_\(account)"] = key
+        UserDefaults.standard.setVolatileDomain(settings, forName: domain)
     }
 
     /// The Keychain can have been locked when the app has started. Dart reads
     /// the keys again later, and then the shortcuts need them as well.
-    func testKeepsAKeyThatDartReads() throws {
+    func testKeepsAKeyThatDartReads() {
         for (provider, account, method) in [
             (AppDefaults.openAiProvider, "openai_api_key", "getStoredApiKey"),
             (AppDefaults.openRouterProvider, "openrouter_api_key", "getStoredOpenRouterApiKey"),
             (AppDefaults.anthropicProvider, "anthropic_api_key", "getStoredAnthropicApiKey")
         ] {
-            registerKey("\(provider)-key", account: account)
+            putKey("\(provider)-key", account: account)
             dart.call("setProvider", provider)
-            XCTAssertTrue(bridge.rewriteConfiguration().activeApiKey.isEmpty)
+            XCTAssertEqual(bridge.rewriteConfiguration().activeApiKey, "")
 
-            let key = try XCTUnwrap(answer(to: method) as? String)
-            XCTAssertFalse(key.isEmpty)
-            // A developer can have a real key here, so no failure may print it.
-            XCTAssertTrue(bridge.rewriteConfiguration().activeApiKey == key, provider)
+            XCTAssertEqual(answer(to: method) as? String, "\(provider)-key")
+            XCTAssertEqual(bridge.rewriteConfiguration().activeApiKey, "\(provider)-key")
         }
     }
 
     func testKeepsTheKeyOfAnOwnProviderAsDartReadsIt() {
-        registerKey(" own-key\n", account: "custom_provider_api_key_\(ownProvider)")
+        putKey(" own-key\n", account: "custom_provider_api_key_\(ownProvider)")
         dart.call("setProvider", ownProvider)
 
         _ = answer(to: "getStoredCustomProviderApiKey", ["provider": ownProvider])
