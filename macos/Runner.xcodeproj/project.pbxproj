@@ -38,6 +38,7 @@
 		WINDOWFADERTESTS01 /* WindowFaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WINDOWFADERTESTS02 /* WindowFaderTests.swift */; };
 		WINDOWCHANNELTESTS01 /* WindowChannelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WINDOWCHANNELTESTS02 /* WindowChannelTests.swift */; };
 		WINDOWTITLEBARTESTS01 /* WindowTitleBarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WINDOWTITLEBARTESTS02 /* WindowTitleBarTests.swift */; };
+		MAINWINDOWTESTS01 /* MainFlutterWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = MAINWINDOWTESTS02 /* MainFlutterWindowTests.swift */; };
 		WINDOWGROUNDTESTS01 /* WindowGroundTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WINDOWGROUNDTESTS02 /* WindowGroundTests.swift */; };
 		A1B2C3D4E5F6789012345678 /* StatusBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6789012345679 /* StatusBubble.swift */; };
 		STATUSCTL001 /* StatusBubbleControlling.swift in Sources */ = {isa = PBXBuildFile; fileRef = STATUSCTL002 /* StatusBubbleControlling.swift */; };
@@ -300,6 +301,7 @@
 		WINDOWFADERTESTS02 /* WindowFaderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowFaderTests.swift; sourceTree = "<group>"; };
 		WINDOWCHANNELTESTS02 /* WindowChannelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowChannelTests.swift; sourceTree = "<group>"; };
 		WINDOWTITLEBARTESTS02 /* WindowTitleBarTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowTitleBarTests.swift; sourceTree = "<group>"; };
+		MAINWINDOWTESTS02 /* MainFlutterWindowTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MainFlutterWindowTests.swift; sourceTree = "<group>"; };
 		WINDOWGROUNDTESTS02 /* WindowGroundTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowGroundTests.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6789012345679 /* StatusBubble.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatusBubble.swift; sourceTree = "<group>"; };
 		STATUSCTL002 /* StatusBubbleControlling.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatusBubbleControlling.swift; sourceTree = "<group>"; };
@@ -509,6 +511,7 @@
 				WINDOWFADERTESTS02 /* WindowFaderTests.swift */,
 				WINDOWCHANNELTESTS02 /* WindowChannelTests.swift */,
 				WINDOWTITLEBARTESTS02 /* WindowTitleBarTests.swift */,
+				MAINWINDOWTESTS02 /* MainFlutterWindowTests.swift */,
 				WINDOWGROUNDTESTS02 /* WindowGroundTests.swift */,
 				NATIVELOCTEST02 /* NativeLocalizationTests.swift */,
 				LLMERRTEST02 /* LLMErrorMessageParserTests.swift */,
@@ -991,6 +994,7 @@
 				WINDOWFADERTESTS01 /* WindowFaderTests.swift in Sources */,
 				WINDOWCHANNELTESTS01 /* WindowChannelTests.swift in Sources */,
 				WINDOWTITLEBARTESTS01 /* WindowTitleBarTests.swift in Sources */,
+				MAINWINDOWTESTS01 /* MainFlutterWindowTests.swift in Sources */,
 				WINDOWGROUNDTESTS01 /* WindowGroundTests.swift in Sources */,
 				NATIVELOCTEST01 /* NativeLocalizationTests.swift in Sources */,
 				LLMERRTEST01 /* LLMErrorMessageParserTests.swift in Sources */,

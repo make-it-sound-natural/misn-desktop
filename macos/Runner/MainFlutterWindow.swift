@@ -9,6 +9,9 @@ class MainFlutterWindow: NSWindow {
   private var windowChannel: WindowChannel?
   private lazy var fader = WindowFader(window: self)
 
+  /// The key that the page has just handed back, because nobody wants it.
+  private var refusedKey: NSEvent?
+
   /// Asks the Flutter side to show Settings.
   ///
   /// Used by the Preferences menu item, which owns the standard Cmd+, key
@@ -30,6 +33,20 @@ class MainFlutterWindow: NSWindow {
   override func sendEvent(_ event: NSEvent) {
     if event.type == .leftMouseDown { dragger?.remember(event) }
     super.sendEvent(event)
+  }
+
+  override func keyDown(with event: NSEvent) {
+    refusedKey = event
+    defer { refusedKey = nil }
+    super.keyDown(with: event)
+  }
+
+  /// After an Escape that nobody wants macOS makes a second one, and asks here
+  /// whether it is a shortcut. Flutter would take it for a new press, hand it
+  /// back as well, and so on: the app would hang.
+  override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    if let refusedKey, refusedKey !== event { return false }
+    return super.performKeyEquivalent(with: event)
   }
 
   override func awakeFromNib() {
