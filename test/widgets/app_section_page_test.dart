@@ -1,5 +1,8 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_section_page.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
@@ -72,6 +75,39 @@ void main() {
       tester.getSemantics(find.text('Shortcuts')),
       matchesSemantics(label: 'Shortcuts', isHeader: true),
     );
+  });
+
+  testWidgets('its top moves the window from edge to edge, its rows do not', (
+    tester,
+  ) async {
+    const channel = MethodChannel(MethodChannelMethods.windowChannelName);
+    final calls = <String>[];
+    final messenger = tester.binding.defaultBinaryMessenger
+      ..setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        return null;
+      });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await pump(tester, width: 1200);
+
+    Future<List<String>> dragFrom(Offset place) async {
+      calls.clear();
+      final gesture = await tester.startGesture(
+        place,
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveBy(const Offset(9, 9));
+      await gesture.up();
+      return calls;
+    }
+
+    final title = tester.getRect(find.text('Shortcuts'));
+    final firstRow = tester.getRect(find.byType(AppSettingsRow).first);
+    const moved = [MethodChannelMethods.startWindowDrag];
+    expect(await dragFrom(const Offset(2, 2)), moved);
+    expect(await dragFrom(title.center), moved);
+    expect(await dragFrom(Offset(1190, firstRow.top - 3)), moved);
+    expect(await dragFrom(firstRow.center), isEmpty);
   });
 
   testWidgets('all of it scrolls, and there is room below the last row', (

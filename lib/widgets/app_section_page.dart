@@ -3,12 +3,14 @@ import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
+import 'package:make_it_sound_natural/widgets/window_drag_area.dart';
 
 /// The page of one section of the settings: its title, a line about it, and
 /// its rows. All of it scrolls.
 ///
-/// The rows stand in a column in the middle. Give every section a key of its
-/// own, then a page always starts at its top.
+/// The rows stand in a column in the middle. The window has no title bar, so
+/// the title and the room around it move the window. Give every section a key
+/// of its own, then a page always starts at its top.
 class AppSettingsPage extends StatelessWidget {
   /// Creates the page of a section.
   const AppSettingsPage({
@@ -32,12 +34,6 @@ class AppSettingsPage extends StatelessWidget {
   /// comes in with a short movement.
   final bool isTurned;
 
-  static const double _columnWidth = 720;
-  static const double _margin = 32;
-
-  /// Leaves the top of the window to its buttons and to dragging it.
-  static const double _top = 53;
-
   static const Duration _turn = Duration(milliseconds: 180);
 
   @override
@@ -54,23 +50,33 @@ class AppSettingsPage extends StatelessWidget {
         ),
       ),
       child: SingleChildScrollView(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: Container(
-            constraints: const BoxConstraints(
-              maxWidth: _columnWidth + 2 * _margin,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            WindowDragArea(
+              child: _PageTitle(title: title, note: note),
             ),
-            padding: const EdgeInsets.fromLTRB(_margin, _top, _margin, 56),
-            child: _buildColumn(context),
-          ),
+            _PageColumn(bottom: 56, children: children),
+          ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildColumn(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+/// The title of the page, and what it is about.
+class _PageTitle extends StatelessWidget {
+  const _PageTitle({required this.title, required this.note});
+
+  final String title;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    return _PageColumn(
+      // Leaves the top of the window to its buttons.
+      top: 53,
+      bottom: 14,
       children: [
         Semantics(
           header: true,
@@ -80,9 +86,38 @@ class AppSettingsPage extends StatelessWidget {
           const SizedBox(height: 4),
           AppSettingsNote(child: AppParagraph(note)),
         ],
-        const SizedBox(height: 14),
-        ...children,
       ],
+    );
+  }
+}
+
+/// A part of the page from edge to edge, with a column in its middle.
+class _PageColumn extends StatelessWidget {
+  const _PageColumn({
+    required this.bottom,
+    required this.children,
+    this.top = 0,
+  });
+
+  final double top;
+  final double bottom;
+  final List<Widget> children;
+
+  static const double _width = 720;
+  static const double _margin = 32;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: _width + 2 * _margin),
+        padding: EdgeInsets.fromLTRB(_margin, top, _margin, bottom),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
     );
   }
 }

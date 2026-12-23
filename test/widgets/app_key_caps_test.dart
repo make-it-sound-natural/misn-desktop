@@ -318,6 +318,28 @@ void main() {
       expect(wordsOf(tester).text.style!.fontSize, 12);
     });
 
+    testWidgets('caps in a large title follow the size of its letters', (
+      tester,
+    ) async {
+      for (final (letters, cap) in const [
+        (36.0, Size(40.2, 37.9)),
+        (33.3, Size(37.2, 35.1)),
+      ]) {
+        await pump(
+          tester,
+          AppKeySentence(
+            parts: parts,
+            style: TextStyle(fontSize: letters),
+            capSize: AppKeyCapSize.title,
+          ),
+        );
+
+        final size = tester.getSize(capOf('J').first);
+        expect(size.width, closeTo(cap.width, 0.6), reason: '$letters px');
+        expect(size.height, closeTo(cap.height, 0.6), reason: '$letters px');
+      }
+    });
+
     testWidgets('lines of a balanced sentence are about equally long', (
       tester,
     ) async {
