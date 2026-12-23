@@ -118,13 +118,14 @@ class AppToast extends StatelessWidget {
   /// Where it stands. Beside the main button it is lower and has no shadow.
   final AppToastPlacement? placement;
 
-  /// Up to this length the letters have their full size.
-  static const int _shortText = 90;
+  /// A message with more characters than this has smaller letters. It needs
+  /// several lines, so it can cover what stands near its place.
+  static const int longText = 90;
 
   /// In a narrower window there is little room beside the main button.
   static const double _wideWindow = 1060;
 
-  bool get _isLong => message.length > _shortText;
+  bool get _isLong => message.length > longText;
 
   bool get _isBeside => placement == AppToastPlacement.beside;
 

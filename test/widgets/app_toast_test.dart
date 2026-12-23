@@ -144,6 +144,13 @@ void main() {
     await pump(tester, const AppToast(message: long));
     expect(sizeOf(long), 12.5);
 
+    // From here on, a screen hides what the message could cover.
+    final edge = 'a' * AppToast.longText;
+    await pump(tester, AppToast(message: edge));
+    expect(sizeOf(edge), 13.5);
+    await pump(tester, AppToast(message: '${edge}a'));
+    expect(sizeOf('${edge}a'), 12.5);
+
     await pump(
       tester,
       const AppToast(message: long, placement: AppToastPlacement.beside),
