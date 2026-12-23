@@ -386,7 +386,7 @@
   "@lastCheckedJustNow": {
     "description": "Status when just checked for updates"
   },
-  "lastCheckedMinutesAgo": "Last checked: {minutes} minutes ago",
+  "lastCheckedMinutesAgo": "Last checked: {minutes, plural, one{{minutes} minute} other{{minutes} minutes}} ago",
   "@lastCheckedMinutesAgo": {
     "description": "Status showing minutes since last check",
     "placeholders": {
@@ -395,7 +395,7 @@
       }
     }
   },
-  "lastCheckedHoursAgo": "Last checked: {hours} hours ago",
+  "lastCheckedHoursAgo": "Last checked: {hours, plural, one{{hours} hour} other{{hours} hours}} ago",
   "@lastCheckedHoursAgo": {
     "description": "Status showing hours since last check",
     "placeholders": {
@@ -404,7 +404,7 @@
       }
     }
   },
-  "lastCheckedDaysAgo": "Last checked: {days} days ago",
+  "lastCheckedDaysAgo": "Last checked: {days, plural, one{{days} day} other{{days} days}} ago",
   "@lastCheckedDaysAgo": {
     "description": "Status showing days since last check",
     "placeholders": {
