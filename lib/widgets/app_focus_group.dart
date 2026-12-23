@@ -13,8 +13,10 @@ class AppFocusGroup extends StatelessWidget {
   /// one that a [FocusTraversalOrder] gives them.
   final Widget child;
 
-  /// Room above and below a control, for its ring and the faded edges.
-  static const double _room = 28;
+  /// Room above and below a control: for a faded edge, which is 28 px high
+  /// above and 44 px below, and for the ring, which reaches 5 px beyond the
+  /// control.
+  static const EdgeInsets _room = EdgeInsets.only(top: 33, bottom: 49);
 
   static void _focus(
     FocusNode node, {
@@ -25,11 +27,7 @@ class AppFocusGroup extends StatelessWidget {
   }) {
     node.requestFocus();
     final control = node.context?.findRenderObject();
-    control?.showOnScreen(
-      rect: const EdgeInsets.symmetric(
-        vertical: _room,
-      ).inflateRect(control.paintBounds),
-    );
+    control?.showOnScreen(rect: _room.inflateRect(control.paintBounds));
   }
 
   @override

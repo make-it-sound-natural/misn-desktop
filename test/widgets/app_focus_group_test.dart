@@ -2,7 +2,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/widgets/app_focus_group.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
 
 void main() {
   /// Thirty buttons, of which about six are in view.
@@ -96,6 +98,29 @@ void main() {
     }
     expect(focused(tester).$1, '3');
     expect(focused(tester).$2.top, greaterThanOrEqualTo(28));
+  });
+
+  testWidgets('the ring of the control with the focus is not faded', (
+    tester,
+  ) async {
+    const ring = AppRingShape.usualGap + AppRingShape.width;
+    await pumpButtons(tester);
+
+    for (var i = 0; i < 12; i++) {
+      await tab(tester);
+    }
+    expect(
+      focused(tester).$2.inflate(ring).bottom,
+      lessThanOrEqualTo(300 - AppScrollEdges.below),
+    );
+
+    for (var i = 0; i < 8; i++) {
+      await tab(tester, isBack: true);
+    }
+    expect(
+      focused(tester).$2.inflate(ring).top,
+      greaterThanOrEqualTo(AppScrollEdges.above),
+    );
   });
 
   testWidgets('a control in view does not move', (tester) async {
