@@ -16,7 +16,6 @@ class AppHueScope extends StatelessWidget {
     required this.child,
     super.key,
     this.ground = AppGround.page,
-    this.ring,
     this.disabledOpacity = 0.45,
   });
 
@@ -25,9 +24,6 @@ class AppHueScope extends StatelessWidget {
 
   /// What lies below the controls.
   final AppGround ground;
-
-  /// Colour of the focus ring, by default the ink of the page.
-  final Color? ring;
 
   /// How pale the buttons get that can do nothing.
   final double disabledOpacity;
@@ -62,7 +58,6 @@ class AppHueScope extends StatelessWidget {
       hue: hue,
       scale: AppTextStyles.scaleOf(context),
       ground: ground,
-      ring: ring,
       disabledOpacity: disabledOpacity,
       duration: AppMotion.of(context, AppMotion.fast),
     );

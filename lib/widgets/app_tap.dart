@@ -20,10 +20,8 @@ class AppTap extends StatefulWidget {
     super.key,
     this.radius,
     this.focusNode,
-    this.ringColor,
     this.autofocus = false,
     this.isTraversable = true,
-    this.behavior = HitTestBehavior.opaque,
   });
 
   /// What a click, Enter, or Space does. Null turns the control off.
@@ -38,17 +36,11 @@ class AppTap extends StatefulWidget {
   /// Focus node, for controls that move the focus themselves.
   final FocusNode? focusNode;
 
-  /// Colour of the focus ring, by default the ink of the page.
-  final Color? ringColor;
-
   /// Whether the control takes the focus when it appears.
   final bool autofocus;
 
   /// Whether Tab reaches the control. Of a row of choices only one is reached.
   final bool isTraversable;
-
-  /// Which part of the control takes a click.
-  final HitTestBehavior behavior;
 
   @override
   State<AppTap> createState() => _AppTapState();
@@ -91,7 +83,7 @@ class _AppTapState extends State<AppTap> {
           skipTraversal: !widget.isTraversable,
           onFocusChange: (value) => setState(() => _isFocused = value),
           child: GestureDetector(
-            behavior: widget.behavior,
+            behavior: HitTestBehavior.opaque,
             onTap: widget.onTap,
             onTapDown: _isEnabled ? (_) => _press(true) : null,
             onTapUp: _isEnabled ? (_) => _press(false) : null,
@@ -103,7 +95,7 @@ class _AppTapState extends State<AppTap> {
                   radius: widget.radius,
                   side: showsRing
                       ? BorderSide(
-                          color: widget.ringColor ?? AppPalette.of(context).ink,
+                          color: AppPalette.of(context).ink,
                           width: AppRingShape.width,
                         )
                       : BorderSide.none,
