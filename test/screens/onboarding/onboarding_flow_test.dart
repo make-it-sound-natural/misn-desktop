@@ -248,7 +248,7 @@ void main() {
     expect(setup.calls, isEmpty, reason: 'the other steps need no answer');
   });
 
-  testWidgets('a click on Skip on the way back leaves out one step only', (
+  testWidgets('a click on Skip on the way back leaves nothing out', (
     tester,
   ) async {
     await pumpOnboarding(tester, setup, step: OnboardingStep.accessibility);
@@ -266,7 +266,9 @@ void main() {
     await mouse.up();
     await pass(tester, const Duration(seconds: 2));
 
-    expect(steps(), [OnboardingStep.screenshotContext]);
+    final reached = setup.progress.single;
+    expect(reached.lastStep, OnboardingStep.screenshotContext);
+    expect(reached.accessibilitySkipped, isFalse);
   });
 
   testWidgets('an answer that comes in the next step does not end it', (

@@ -155,6 +155,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
+  /// The permission can come while the mouse is still down on the button. Then
+  /// there is nothing left to skip, and the next step comes by itself.
+  void _skipAccess() {
+    if (_access.access == OnboardingAccess.granted) return;
+    _go(_state.skipAccessibilityPermission());
+  }
+
   void _onContext() => setState(() {});
 
   /// It does not stop the user, who can choose again in the settings.
@@ -165,7 +172,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   );
 
   void _go(OnboardingSetupState next) {
-    _success?.cancel();
     setState(() => _state = next);
     widget.onStateChanged(next);
     if (_isAccessStep) unawaited(_access.look());
@@ -231,7 +237,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         mainFocus: mainFocus,
         onRequest: _press(() => unawaited(_access.request())),
         onCheckAgain: _press(() => unawaited(_access.checkAgain())),
-        onSkip: _press(() => _go(_state.skipAccessibilityPermission())),
+        onSkip: _press(_skipAccess),
       ),
       OnboardingStep.screenshotContext => OnboardingContextPage(
         isAccessSkipped: _state.accessibilitySkipped,
