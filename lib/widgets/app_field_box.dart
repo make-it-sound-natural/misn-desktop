@@ -135,6 +135,12 @@ class _Input extends StatelessWidget {
 
   final AppFieldBox box;
 
+  static const double _cursorWidth = 1;
+
+  /// Flutter keeps the end of a line free for the cursor, on the right also
+  /// when the text runs from right to left. That is a part of the space there.
+  static const double _cursorRoom = _cursorWidth + 1;
+
   /// Space between the edge of the box and the line with the text.
   EdgeInsets _paddingOf(BuildContext context, TextStyle style) {
     const above = 1.0;
@@ -150,7 +156,7 @@ class _Input extends StatelessWidget {
     return EdgeInsets.fromLTRB(
       AppFieldBox._inset,
       top + spare,
-      AppFieldBox._inset,
+      AppFieldBox._inset - _cursorRoom,
       below + spare,
     );
   }
@@ -167,6 +173,7 @@ class _Input extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final style = AppTextStyles.sayOf(context);
+    final hint = box.hint;
     return ValueListenableBuilder(
       valueListenable: box.controller,
       builder: (context, value, _) => TextField(
@@ -181,12 +188,21 @@ class _Input extends StatelessWidget {
         maxLines: box.lines,
         style: style.copyWith(color: box.enabled ? palette.ink : palette.dim),
         textDirection: _directionOf(value.text),
-        cursorWidth: 1,
+        cursorWidth: _cursorWidth,
         // As high as the letters. macOS adds two points.
         cursorHeight: style.fontSize! * 1.22 - 2,
         decoration: InputDecoration(
-          hintText: box.hint,
-          hintStyle: style.copyWith(color: palette.dim),
+          hint: hint == null
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(right: _cursorRoom),
+                  child: Text(
+                    hint,
+                    style: style.copyWith(color: palette.dim),
+                    maxLines: box.lines,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
           contentPadding: _paddingOf(context, style),
         ),
         // The name above and the line below come into view with the text.

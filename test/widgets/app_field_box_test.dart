@@ -259,6 +259,46 @@ void main() {
     expect(tester.getSize(box).height, three);
   });
 
+  testWidgets('text and example stand exactly below the name', (tester) async {
+    for (final (direction, words) in [
+      (TextDirection.ltr, 'words'),
+      (TextDirection.rtl, 'مرحبا'),
+    ]) {
+      for (final lines in [1, 3]) {
+        // The side at which a line begins.
+        double startOf(Rect rect) =>
+            direction == TextDirection.ltr ? rect.left : rect.right;
+        await pumpField(
+          tester,
+          AppFieldBox(
+            label: 'Name',
+            controller: text,
+            hint: 'example',
+            lines: lines,
+          ),
+          direction: direction,
+        );
+        final name = startOf(tester.getRect(find.text('Name')));
+        expect(startOf(tester.getRect(find.text('example'))), name);
+
+        text.text = words;
+        await tester.pumpAndSettle();
+        final line = tester
+            .state<EditableTextState>(find.byType(EditableText))
+            .renderEditable;
+        final typed = line
+            .getBoxesForSelection(
+              TextSelection(baseOffset: 0, extentOffset: words.length),
+            )
+            .single
+            .toRect()
+            .shift(line.localToGlobal(Offset.zero));
+        expect(startOf(typed), moreOrLessEquals(name, epsilon: 0.01));
+        text.clear();
+      }
+    }
+  });
+
   testWidgets('a text runs the way its letters do', (tester) async {
     TextDirection direction() => tester
         .state<EditableTextState>(find.byType(EditableText))
