@@ -25,6 +25,36 @@ void main() {
       expect(chosen, ['High']);
     });
 
+    testWidgets('a click on the chosen one is reported apart', (tester) async {
+      final chosen = <String>[];
+      var again = 0;
+      await pumpControl(
+        tester,
+        _Setting(
+          onChanged: chosen.add,
+          onChosenAgain: () => again++,
+          saves: true,
+        ),
+      );
+
+      await tester.tap(find.text('Low (default)'));
+      await tester.pump();
+      expect(again, 1);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      expect(again, 2);
+      expect(chosen, isEmpty);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(chosen, ['Medium']);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      expect(again, 2, reason: 'it is off while the choice is being saved');
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('the arrow keys move and choose, around the ends', (
       tester,
     ) async {
@@ -389,6 +419,7 @@ class _Setting extends StatefulWidget {
     this.levels = _levels,
     this.selected = 'Low (default)',
     this.onChanged,
+    this.onChosenAgain,
     this.isExpanded = false,
     this.saves = false,
   });
@@ -396,6 +427,7 @@ class _Setting extends StatefulWidget {
   final List<String> levels;
   final String? selected;
   final ValueChanged<String>? onChanged;
+  final VoidCallback? onChosenAgain;
   final bool isExpanded;
 
   /// Whether the control is off for a moment after every choice.
@@ -425,6 +457,7 @@ class _SettingState extends State<_Setting> {
     levels: widget.levels,
     selected: _selected,
     onChanged: _isSaving ? null : _choose,
+    onChosenAgain: widget.onChosenAgain,
     isExpanded: widget.isExpanded,
   );
 }
@@ -434,12 +467,14 @@ class _Row extends StatelessWidget {
     required this.selected,
     this.levels = _levels,
     this.onChanged,
+    this.onChosenAgain,
     this.isExpanded = false,
   });
 
   final List<String> levels;
   final String? selected;
   final ValueChanged<String>? onChanged;
+  final VoidCallback? onChosenAgain;
   final bool isExpanded;
 
   @override
@@ -450,6 +485,7 @@ class _Row extends StatelessWidget {
     ],
     selected: selected,
     onChanged: onChanged,
+    onChosenAgain: onChosenAgain,
     isExpanded: isExpanded,
   );
 }

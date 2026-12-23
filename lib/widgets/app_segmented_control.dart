@@ -38,6 +38,7 @@ class AppSegmentedControl<T> extends StatefulWidget {
     required this.selected,
     required this.onChanged,
     super.key,
+    this.onChosenAgain,
     this.semanticLabel,
     this.isCompact = true,
     this.isExpanded = false,
@@ -51,6 +52,9 @@ class AppSegmentedControl<T> extends StatefulWidget {
 
   /// Called with another choice. Null turns the control off.
   final ValueChanged<T>? onChanged;
+
+  /// Called when the chosen one is clicked again.
+  final VoidCallback? onChosenAgain;
 
   /// What is chosen here, for a screen reader.
   final String? semanticLabel;
@@ -109,8 +113,14 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>>
   }
 
   void _choose(int index) {
+    final onChanged = widget.onChanged;
+    if (onChanged == null) return;
     final value = widget.segments[index].value;
-    if (value != widget.selected) widget.onChanged?.call(value);
+    if (value == widget.selected) {
+      widget.onChosenAgain?.call();
+    } else {
+      onChanged(value);
+    }
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
