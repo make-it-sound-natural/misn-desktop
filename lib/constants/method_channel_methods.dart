@@ -9,6 +9,19 @@ abstract class MethodChannelMethods {
   /// The name of the method channel for Flutter-Swift communication.
   static const String channelName = 'com.makeitsoundnatural/shortcut';
 
+  /// The name of the method channel for the window around the page.
+  static const String windowChannelName = 'com.makeitsoundnatural/window';
+
+  // Methods of the window channel (Flutter → Swift)
+  /// Shows the window, which stays invisible until the page is drawn.
+  static const String showWindow = 'showWindow';
+
+  /// Moves the window with the pointer until the mouse button is up.
+  static const String startWindowDrag = 'startWindowDrag';
+
+  /// Reports a click on a part of the page that serves as the title bar.
+  static const String clickTitleBar = 'clickTitleBar';
+
   // Outgoing methods (Flutter → Swift)
   /// Registers the global keyboard shortcut with the system.
   static const String registerShortcut = 'registerShortcut';

@@ -5,6 +5,9 @@ class MainFlutterWindow: NSWindow {
   private var methodChannelHandler: MethodChannelHandler?
   private var shortcutHandler: ShortcutHandler?
   private var ground: WindowGround?
+  private var dragger: WindowDragger?
+  private var windowChannel: WindowChannel?
+  private lazy var fader = WindowFader(window: self)
 
   /// Asks the Flutter side to show Settings.
   ///
@@ -12,6 +15,21 @@ class MainFlutterWindow: NSWindow {
   /// equivalent every Mac user reaches for first.
   func requestSettings() {
     methodChannelHandler?.sendOpenSettings()
+  }
+
+  /// The page keeps the room for the buttons on the left, also where macOS
+  /// writes from right to left.
+  override var windowTitlebarLayoutDirection: NSUserInterfaceLayoutDirection {
+    .leftToRight
+  }
+
+  override func order(_ place: NSWindow.OrderingMode, relativeTo otherWin: Int) {
+    fader.order(place) { super.order(place, relativeTo: otherWin) }
+  }
+
+  override func sendEvent(_ event: NSEvent) {
+    if event.type == .leftMouseDown { dragger?.remember(event) }
+    super.sendEvent(event)
   }
 
   override func awakeFromNib() {
@@ -27,16 +45,7 @@ class MainFlutterWindow: NSWindow {
       return
     }
 
-    NSApp.appearance = LastTheme.appearance()
-
-    let flutterViewController = FlutterViewController()
-    let windowFrame = self.frame
-    self.contentViewController = flutterViewController
-    self.setFrame(windowFrame, display: true)
-    WindowDragShield.cover(flutterViewController.view)
-    ground = WindowGround(of: self) { [weak flutterViewController] color in
-      flutterViewController?.backgroundColor = color
-    }
+    let flutterViewController = makePage()
 
     let diagnosticsSettings = DiagnosticsSettings()
     let logFileSink = LogFileSink(settings: diagnosticsSettings)
@@ -82,5 +91,29 @@ class MainFlutterWindow: NSWindow {
     RegisterGeneratedPlugins(registry: flutterViewController)
 
     super.awakeFromNib()
+  }
+
+  /// Fills the window with Flutter, and connects both.
+  private func makePage() -> FlutterViewController {
+    NSApp.appearance = LastTheme.appearance()
+
+    let page = FlutterViewController()
+    let windowFrame = self.frame
+    self.contentViewController = page
+    self.setFrame(windowFrame, display: true)
+    WindowDragShield.cover(page.view)
+    ground = WindowGround(of: self) { [weak page] in page?.backgroundColor = $0 }
+    // Flutter says when the first frame is there. A slow start shows the empty
+    // page rather than no window.
+    fader.hold(atMost: 1)
+
+    let dragger = WindowDragger(window: self) { [weak page] in page?.mouseUp(with: $0) }
+    self.dragger = dragger
+    windowChannel = WindowChannel(
+      messenger: page.engine.binaryMessenger,
+      dragger: dragger,
+      fader: fader
+    )
+    return page
   }
 }

@@ -13,6 +13,7 @@ import 'package:make_it_sound_natural/services/model_catalog_migration.dart';
 import 'package:make_it_sound_natural/services/model_discovery.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
+import 'package:make_it_sound_natural/services/window_service.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/utils/input_modality.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
@@ -54,6 +55,9 @@ void main() async {
   await appearance.load();
 
   runApp(MyApp(appearance: appearance));
+
+  await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
+  await WindowService.show();
 }
 
 /// Root application widget.

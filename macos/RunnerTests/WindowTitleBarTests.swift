@@ -7,8 +7,13 @@ import XCTest
 final class WindowTitleBarTests: XCTestCase {
     private let frame = NSRect(x: 0, y: 0, width: 1180, height: 720)
 
-    private func makeWindow(style: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]) -> NSWindow {
-        let window = NSWindow(contentRect: frame, styleMask: style, backing: .buffered, defer: true)
+    private func makeWindow() -> NSWindow {
+        let window = NSWindow(
+            contentRect: frame,
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: true
+        )
         window.isReleasedWhenClosed = false
         WindowTitleBar.clear(window)
         window.setFrame(frame, display: false)
@@ -18,10 +23,12 @@ final class WindowTitleBarTests: XCTestCase {
     /// The three buttons, measured from the top left corner.
     private func buttons(of window: NSWindow) throws -> [NSRect] {
         window.contentView?.superview?.layoutSubtreeIfNeeded()
-        return try [.closeButton, .miniaturizeButton, .zoomButton].map { (kind: NSWindow.ButtonType) in
+        let kinds: [NSWindow.ButtonType] = [.closeButton, .miniaturizeButton, .zoomButton]
+        return try kinds.map { kind in
             let button = try XCTUnwrap(window.standardWindowButton(kind))
-            let place = button.convert(button.bounds, to: nil)
-            return NSRect(origin: NSPoint(x: place.minX, y: window.frame.height - place.maxY), size: place.size)
+            var place = button.convert(button.bounds, to: nil)
+            place.origin.y = window.frame.height - place.maxY
+            return place
         }
     }
 
@@ -74,8 +81,10 @@ final class WindowTitleBarTests: XCTestCase {
 
         for x in stride(from: CGFloat(8), to: frame.width - 8, by: 4) {
             for down in stride(from: CGFloat(2), to: 80, by: 4) {
-                let isButton = buttons.contains { $0.insetBy(dx: -2, dy: -2).contains(NSPoint(x: x, y: down)) }
-                XCTAssertTrue(isButton || getsClick(x, down), "\(x) from the left, \(down) from the top")
+                let isButton = buttons.contains { button in
+                    button.insetBy(dx: -2, dy: -2).contains(NSPoint(x: x, y: down))
+                }
+                XCTAssertTrue(isButton || getsClick(x, down), "\(x) from the left, \(down) down")
             }
         }
         for button in buttons { XCTAssertFalse(getsClick(button.midX, button.midY)) }
