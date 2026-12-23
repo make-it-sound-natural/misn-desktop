@@ -254,6 +254,7 @@ class _Note extends StatelessWidget {
               children: [
                 AppKeyCaps(
                   keys: ['⌥${kind.index + 1}'],
+                  height: _chipHeight(context),
                   color: colors.fill,
                   ink: AppHueScope.of(context).ink,
                 ),
@@ -339,9 +340,13 @@ class _NoteLayout extends MultiChildLayoutDelegate {
 double _chipHeight(BuildContext context) =>
     8 + 14 * AppTextStyles.scaleOf(context);
 
-TextStyle _chipStyle(BuildContext context) => AppTextStyles.smallOf(
-  context,
-).copyWith(fontWeight: FontWeight.w500, color: AppHueScope.of(context).ink);
+/// The words of these buttons stand on one line with the key beside them.
+TextStyle _chipStyle(BuildContext context) =>
+    AppTextStyles.smallOf(context).copyWith(
+      fontWeight: FontWeight.w500,
+      height: 1.5,
+      color: AppHueScope.of(context).ink,
+    );
 
 /// How much was corrected. It opens the corrections and closes them again.
 class _EditsButton extends StatelessWidget {
@@ -497,7 +502,7 @@ class _CloseButton extends StatelessWidget {
                       child: Text(
                         'Esc',
                         textAlign: TextAlign.center,
-                        style: _chipStyle(context).copyWith(height: 1.5),
+                        style: _chipStyle(context),
                       ),
                     ),
                   ),

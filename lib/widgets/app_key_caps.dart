@@ -37,6 +37,7 @@ class AppKeyCaps extends StatelessWidget {
     super.key,
     this.isBig = false,
     this.size,
+    this.height,
     this.color,
     this.ink,
   });
@@ -50,6 +51,10 @@ class AppKeyCaps extends StatelessWidget {
 
   /// How large the caps are, by default as in a sentence.
   final AppKeyCapSize? size;
+
+  /// Height of the caps beside a button, which is that of the button. By
+  /// default it follows from their letters.
+  final double? height;
 
   /// Fill of the caps.
   final Color? color;
@@ -98,6 +103,8 @@ class AppKeyCaps extends StatelessWidget {
         children: [
           for (final key in keys)
             Container(
+              height: height,
+              alignment: height == null ? null : Alignment.center,
               constraints: BoxConstraints(minWidth: look.minWidth),
               padding: look.padding,
               decoration: BoxDecoration(

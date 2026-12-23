@@ -202,6 +202,7 @@ Where something would cover that, the ring is drawn above it.
   has a cap of its own. Return, delete, and the arrows show the signs that
   macOS has for them: ↵, ⌫, ←. Shortcuts run from left to right in every
   language. A sentence is made of words, keys, and names that stand out.
+  Beside a small button a cap has the `height` of that button.
 
 **Choices**
 

@@ -807,6 +807,42 @@ void main() {
       }
     });
 
+    testWidgets('are as high as the key beside them, on one line', (
+      tester,
+    ) async {
+      double baselineOf(Finder text) {
+        final words = tester.renderObject<RenderParagraph>(text);
+        const letters = TextBaseline.alphabetic;
+        final baseline = words.getDryBaseline(words.constraints, letters)!;
+        return words.localToGlobal(Offset(0, baseline)).dy;
+      }
+
+      for (final menuFontSize in [12, 14, 20]) {
+        await pumpRow(tester, scale: menuFontSize / 14);
+        await run(tester);
+        await tester.tap(editsOf(balanced));
+        await tester.pumpAndSettle();
+
+        final words = editsOf(balanced);
+        final key = tester.getRect(inCard(balanced, find.byType(AppKeyCaps)));
+        final button = tester.getRect(pillOf(words));
+        final reason = 'with a menu font of $menuFontSize';
+        expect(key.top, moreOrLessEquals(button.top), reason: reason);
+        expect(key.bottom, moreOrLessEquals(button.bottom), reason: reason);
+        for (final text in [
+          inCard(balanced, find.text('⌥1')),
+          find.text(l10n.allStyles),
+          find.text('Esc'),
+        ]) {
+          expect(
+            baselineOf(text),
+            moreOrLessEquals(baselineOf(words)),
+            reason: '$text $reason',
+          );
+        }
+      }
+    });
+
     testWidgets('the words of a slim card stand as near to the key as a '
         'button', (tester) async {
       await pumpRow(tester);
