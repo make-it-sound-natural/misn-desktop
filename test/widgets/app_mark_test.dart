@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/widgets/app_mark.dart';
@@ -50,6 +52,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('keeps the wave off the ring while it flows and after that', (
+    tester,
+  ) async {
+    Future<void> show(AppMarkPose pose, {required int frames}) async {
+      await tester.pumpWidget(_Mark(pose));
+      for (var i = 0; i < frames; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(_roomInRing(tester), greaterThan(1), reason: '$pose, frame $i');
+      }
+    }
+
+    for (final pose in [AppMarkPose.hover, AppMarkPose.running]) {
+      // It may stop at any place of the wave.
+      for (var frames = 10; frames < 130; frames += 20) {
+        await show(pose, frames: frames);
+        await show(AppMarkPose.rest, frames: 80);
+      }
+    }
+  });
+
   test('colours compare by value', () {
     AppMarkColors colors(Color wave) => AppMarkColors(
       arcs: List.filled(6, Colors.red),
@@ -71,6 +93,27 @@ void main() {
     await tester.pump();
     expect(tester.hasRunningAnimations, isFalse);
   });
+}
+
+/// How far the wave is from the ring where it comes closest to it.
+double _roomInRing(WidgetTester tester) {
+  final canvas = TestRecordingCanvas();
+  tester
+      .renderObject(find.byType(CustomPaint))
+      .paint(TestRecordingPaintingContext(canvas), Offset.zero);
+  final calls = [for (final call in canvas.invocations) call.invocation];
+  final arc = calls.firstWhere((call) => call.memberName == #drawArc);
+  final line = calls.firstWhere((call) => call.memberName == #drawPath);
+  final [ring as Rect, ..., arcPen as Paint] = arc.positionalArguments;
+  final [wave as Path, wavePen as Paint] = line.positionalArguments;
+  final way = wave.computeMetrics().single;
+  var reach = 0.0;
+  for (var at = 0.0; at <= way.length; at += 0.5) {
+    reach = math.max(reach, way.getTangentForOffset(at)!.position.distance);
+  }
+  return ring.width / 2 -
+      arcPen.strokeWidth / 2 -
+      (reach + wavePen.strokeWidth / 2);
 }
 
 class _Mark extends StatelessWidget {
