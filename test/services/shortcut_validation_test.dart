@@ -59,6 +59,28 @@ void main() {
     );
   });
 
+  test('native names the keys by their places', () async {
+    native.answers[MethodChannelMethods.getKeyNames] = () => {
+      0x00: 'q',
+      0x7b: 'arrow left',
+      // Nobody knows these.
+      0x3e8: 'x',
+      0x01: null,
+    };
+    expect(await ShortcutService().getKeyNames(), {
+      PhysicalKeyboardKey.keyA: 'q',
+      PhysicalKeyboardKey.arrowLeft: 'arrow left',
+    });
+
+    for (final answer in <Object? Function()>[
+      () => null,
+      () => throw PlatformException(code: 'BROKEN'),
+    ]) {
+      native.answers[MethodChannelMethods.getKeyNames] = answer;
+      expect(await ShortcutService().getKeyNames(), isEmpty);
+    }
+  });
+
   test('without native a shortcut cannot be checked', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(

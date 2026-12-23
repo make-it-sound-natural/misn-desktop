@@ -1,3 +1,4 @@
+import Carbon
 import Cocoa
 import FlutterMacOS
 import XCTest
@@ -128,6 +129,16 @@ final class MethodChannelHandlerTests: XCTestCase {
         let configuration = bridge.rewriteConfiguration()
         XCTAssertEqual(configuration.customProviderBaseUrl, "https://new.test")
         XCTAssertEqual(configuration.activeApiKey, "key-a")
+    }
+
+    // MARK: - Shortcuts
+
+    func testTellsTheNamesOfTheKeys() throws {
+        let names = try XCTUnwrap(answer(to: "getKeyNames") as? [Int: String])
+
+        XCTAssertEqual(names[kVK_Space], "space")
+        XCTAssertEqual(names[kVK_LeftArrow], "arrow left")
+        XCTAssertNil(names[kVK_Home])
     }
 
     // MARK: - Look

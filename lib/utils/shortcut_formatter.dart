@@ -53,20 +53,8 @@ class ShortcutFormatter {
     ?key,
   ].join('+');
 
-  /// The name that the key of [event] has in a saved shortcut, or null for a
-  /// modifier.
-  ///
-  /// Native finds a sign by its place on a US keyboard. With ⇧ or in another
-  /// layout the same key types another character, so the place counts here too.
-  static String? keyName(KeyEvent event) {
-    final key = event.logicalKey;
-    if (_modifiers.contains(key)) return null;
-    final label = key.keyLabel.toLowerCase();
-    if (_letterOrDigit.hasMatch(label)) return label;
-    return _namesByPlace[event.physicalKey] ?? label;
-  }
-
-  static final RegExp _letterOrDigit = RegExp(r'^[a-z0-9]$');
+  /// Whether [key] is ⌘, ⌃, ⌥, or ⇧, on the left or on the right.
+  static bool isModifier(LogicalKeyboardKey key) => _modifiers.contains(key);
 
   static final Set<LogicalKeyboardKey> _modifiers = {
     LogicalKeyboardKey.metaLeft,
@@ -78,41 +66,6 @@ class ShortcutFormatter {
     LogicalKeyboardKey.shiftLeft,
     LogicalKeyboardKey.shiftRight,
   };
-
-  static final Map<PhysicalKeyboardKey, String> _namesByPlace = {
-    PhysicalKeyboardKey.space: 'space',
-    PhysicalKeyboardKey.backquote: '`',
-    PhysicalKeyboardKey.minus: '-',
-    PhysicalKeyboardKey.equal: '=',
-    PhysicalKeyboardKey.bracketLeft: '[',
-    PhysicalKeyboardKey.bracketRight: ']',
-    PhysicalKeyboardKey.backslash: r'\',
-    PhysicalKeyboardKey.semicolon: ';',
-    PhysicalKeyboardKey.quote: "'",
-    PhysicalKeyboardKey.comma: ',',
-    PhysicalKeyboardKey.period: '.',
-    PhysicalKeyboardKey.slash: '/',
-  };
-
-  /// The names of the keys that native can register, see [keyName]. The same
-  /// ones are in `KeyCodeMapper.swift`.
-  static final Set<String> keyNames = {
-    ...'abcdefghijklmnopqrstuvwxyz0123456789'.split(''),
-    ..._namesByPlace.values,
-    'enter',
-    'tab',
-    'backspace',
-    'arrow left',
-    'arrow right',
-    'arrow up',
-    'arrow down',
-    for (var i = 1; i <= 12; i++) 'f$i',
-  };
-
-  /// Whether native can register the key of a [shortcut] that
-  /// [shortcutToString] has written.
-  static bool hasKnownKey(String shortcut) =>
-      keyNames.contains(shortcut.split('+').last);
 
   /// Validates that a shortcut has a command modifier and a real key.
   ///

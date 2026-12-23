@@ -142,6 +142,7 @@ class MethodChannelHandler {
         "updateReplaceShortcut": handleUpdateReplaceShortcut,
         "updateAppendShortcut": handleUpdateAppendShortcut,
         "validateShortcut": handleValidateShortcut,
+        "getKeyNames": { _, result in result(KeyCodeMapper.names()) },
         "disableShortcuts": handleDisableShortcuts,
         "enableShortcuts": handleEnableShortcuts,
         "getDefaultPrompt": handleGetDefaultPrompt,

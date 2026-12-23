@@ -48,6 +48,55 @@ final class KeyboardLayoutTests: XCTestCase {
         XCTAssertNil(KeyCodeMapper.keyCode(for: "ß", in: nil))
     }
 
+    // MARK: - The names of the keys
+
+    /// The recorder saves the name of the key that is pressed. If it led to
+    /// another key, the shortcut would never answer to the one that was recorded.
+    func testANameLeadsToItsKeyOnEveryKeyboard() throws {
+        let sources = try XCTUnwrap(
+            TISCreateInputSourceList(nil, true).takeRetainedValue() as? [TISInputSource]
+        )
+        let layouts = sources.compactMap(KeyboardLayout.init)
+        XCTAssertGreaterThan(layouts.count, 100)
+
+        for layout in layouts {
+            for (code, name) in KeyCodeMapper.names(in: layout) {
+                XCTAssertEqual(KeyCodeMapper.keyCode(for: name, in: layout), code, name)
+            }
+        }
+    }
+
+    func testAKeyIsCalledByItsLetterOrByItsPlaceInTheUS() throws {
+        let french = KeyCodeMapper.names(in: try layout("French"))
+
+        XCTAssertEqual(french[12], "a")
+        XCTAssertEqual(french[41], "m")
+        XCTAssertEqual(french[18], "1")
+        // The comma lies where M is in the US, and M lies elsewhere.
+        XCTAssertNil(french[46])
+        XCTAssertEqual(french[43], ",")
+    }
+
+    /// The keys type other letters there without ⌘ or with ⇧.
+    func testAKeyIsCalledByTheLetterThatItTypesWithCommand() throws {
+        XCTAssertEqual(KeyCodeMapper.names(in: try layout("DVORAK-QWERTYCMD"))[1], "s")
+
+        let turkish = KeyCodeMapper.names(in: try layout("Turkish-QWERTY-PC"))
+        XCTAssertEqual(turkish[39], "i")
+        XCTAssertNil(turkish[34])
+    }
+
+    func testEveryKeyHasOneNameWithoutALayout() {
+        let names = KeyCodeMapper.names(in: nil)
+
+        XCTAssertEqual(names.count, Set(names.values).count)
+        XCTAssertEqual(names[36], "enter")
+        XCTAssertEqual(names[50], "`")
+        XCTAssertNil(names[53], "Escape closes the recorder")
+    }
+
+    // MARK: - A change of the keyboard
+
     /// macOS stops an app that asks for the layout on another thread.
     func testTheKeyOfALetterCanBeAskedFromAnyThread() {
         let isAnswered = expectation(description: "answered")

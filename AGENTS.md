@@ -111,7 +111,8 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   #   ShortcutHandler+Failures, ShortcutHandler+Styles and StyleSwapper
     │   #   (another style for the text that was pasted), DelayedCall
     │   # Keys: KeyboardLayout finds the key of a letter, for shortcuts
-    │   #   (KeyCodeMapper) and for the presses of the app (CommandKey)
+    │   #   (KeyCodeMapper, which names the keys for the recorder as well)
+    │   #   and for the presses of the app (CommandKey)
     │   # The bubble: StatusBubble+*, BubbleView, MarkView, StyleKeysView,
     │   #   BubbleTexts (its words, sent by lib/services/native_ui_sync.dart),
     │   #   MarkMotion, PillMotion, StyleMotion, FrameClock

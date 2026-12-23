@@ -64,6 +64,7 @@ class _ShortcutChangeDialogState extends State<ShortcutChangeDialog> {
     );
     _count++;
     _switchShortcuts();
+    unawaited(_readKeyNames());
   }
 
   @override
@@ -89,6 +90,9 @@ class _ShortcutChangeDialogState extends State<ShortcutChangeDialog> {
     );
   }
 
+  Future<void> _readKeyNames() async =>
+      _recording.keyNames = await _service.getKeyNames();
+
   KeyEventResult _onKey(KeyEvent event) {
     final keyboard = HardwareKeyboard.instance;
     final isPlain =
@@ -107,7 +111,13 @@ class _ShortcutChangeDialogState extends State<ShortcutChangeDialog> {
         return KeyEventResult.handled;
       }
     }
-    if (event is KeyDownEvent) _leaveButtons();
+    if (event is KeyDownEvent) {
+      _leaveButtons();
+      // The user can have taken another keyboard since the last recording.
+      if (_recording.state != ShortcutRecordingState.recording) {
+        unawaited(_readKeyNames());
+      }
+    }
     if (isPlain &&
         _isEnter(event) &&
         _recording.state == ShortcutRecordingState.valid) {

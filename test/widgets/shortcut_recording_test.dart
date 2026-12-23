@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/widgets/shortcut_recording.dart';
 
+import '../services/native_side_stub.dart';
+
 void main() {
   const cmd = LogicalKeyboardKey.metaLeft;
   const shift = LogicalKeyboardKey.shiftLeft;
@@ -12,7 +14,11 @@ void main() {
 
   /// Every key that the test presses goes to the recording.
   void start() {
-    recording = ShortcutRecording();
+    recording = ShortcutRecording()
+      ..keyNames = {
+        for (final MapEntry(:key, :value) in usKeyNames.entries)
+          kMacOsToPhysicalKey[key]!: value,
+      };
     bool take(KeyEvent event) {
       recording.onKey(event);
       return true;
@@ -159,6 +165,42 @@ void main() {
     // Without ⌘ or ⌃ that is what is missing first.
     await press(tester, [shift, LogicalKeyboardKey.home]);
     expect(recording.state, ShortcutRecordingState.invalid);
+  });
+
+  testWidgets('a key has the name that native gives it, and no other', (
+    tester,
+  ) async {
+    Future<void> pressWithCommand(
+      LogicalKeyboardKey types,
+      PhysicalKeyboardKey place,
+    ) async {
+      await hold(tester, cmd);
+      await tester.sendKeyDownEvent(
+        types,
+        physicalKey: place,
+        platform: 'macos',
+      );
+      await tester.sendKeyUpEvent(types, physicalKey: place, platform: 'macos');
+      await release(tester, cmd);
+    }
+
+    start();
+    recording.keyNames = {
+      PhysicalKeyboardKey.keyS: 's',
+      PhysicalKeyboardKey.comma: ',',
+    };
+
+    // It types O, and S together with ⌘.
+    await pressWithCommand(LogicalKeyboardKey.keyO, PhysicalKeyboardKey.keyS);
+    expect(recording.shortcut, 'cmd+s');
+    expect(recording.state, ShortcutRecordingState.valid);
+
+    // On a French keyboard the comma lies elsewhere, and native would take the
+    // key at its place in the US.
+    await pressWithCommand(LogicalKeyboardKey.comma, PhysicalKeyboardKey.keyM);
+    expect(recording.shortcut, 'cmd+,');
+    expect(recording.state, ShortcutRecordingState.refused);
+    expect(recording.takenBy, isNull);
   });
 
   testWidgets('new keys replace what was recorded before', (tester) async {

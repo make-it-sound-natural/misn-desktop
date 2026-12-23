@@ -45,8 +45,15 @@ class ShortcutRecording extends ChangeNotifier {
   /// What was there before the first key of this recording.
   _Record _before = _nothing;
 
+  /// The names that the keys have in a saved shortcut, as native tells them. A
+  /// key that is missing cannot be a part of one.
+  Map<PhysicalKeyboardKey, String> keyNames = const {};
+
   /// The keys that are held down with their names. A modifier has none.
   final Map<PhysicalKeyboardKey, String?> _held = {};
+
+  /// Whether native knows the key besides the modifiers.
+  bool _isKeyKnown = false;
 
   /// How far the recording is.
   ShortcutRecordingState get state => _now.state;
@@ -77,15 +84,25 @@ class ShortcutRecording extends ChangeNotifier {
       _before = _now;
       _held.clear();
     }
-    _held[event.physicalKey] = ShortcutFormatter.keyName(event);
+    _held[event.physicalKey] = _nameOf(event);
+    final key = _held.entries.where((key) => key.value != null).lastOrNull;
+    _isKeyKnown = keyNames.containsKey(key?.key);
     _become((
       state: ShortcutRecordingState.recording,
       shortcut: ShortcutFormatter.shortcutToString(
         HardwareKeyboard.instance,
-        _held.values.nonNulls.lastOrNull,
+        key?.value,
       ),
       takenBy: null,
     ));
+  }
+
+  /// A key without a name is shown as Flutter calls it. That word is never
+  /// saved: on many keyboards native would find it on another key.
+  String? _nameOf(KeyDownEvent event) {
+    final key = event.logicalKey;
+    if (ShortcutFormatter.isModifier(key)) return null;
+    return keyNames[event.physicalKey] ?? key.keyLabel.toLowerCase();
   }
 
   void _release(KeyUpEvent event) {
@@ -93,7 +110,7 @@ class ShortcutRecording extends ChangeNotifier {
     if (state != ShortcutRecordingState.recording || _held.isNotEmpty) return;
     if (!ShortcutFormatter.validateShortcutStructure(shortcut)) {
       _goTo(ShortcutRecordingState.invalid);
-    } else if (ShortcutFormatter.hasKnownKey(shortcut)) {
+    } else if (_isKeyKnown) {
       _goTo(ShortcutRecordingState.valid);
     } else {
       refuse(takenBy: null);

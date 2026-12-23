@@ -225,6 +225,20 @@ void main() {
       expect(capsOf(tester), ['⌘', 'SPACE']);
     });
 
+    testWidgets('asks for the names of the keys before every recording', (
+      tester,
+    ) async {
+      await open(tester);
+      await press(tester, [cmd, keyJ]);
+      expect(capsOf(tester), ['⌘', 'J']);
+
+      // The user takes another keyboard in the menu bar.
+      native.answers[MethodChannelMethods.getKeyNames] = () => {0x26: 'h'};
+      await press(tester, [cmd, keyJ]);
+      expect(capsOf(tester), ['⌘', 'H']);
+      expect(inStage(l10n.shortcutRecorded), findsOneWidget);
+    });
+
     testWidgets('shows the sign of a key without a character', (tester) async {
       await open(tester);
       await press(tester, [cmd, shift, LogicalKeyboardKey.arrowLeft]);

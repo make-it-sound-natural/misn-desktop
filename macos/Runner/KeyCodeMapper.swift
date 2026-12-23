@@ -2,7 +2,8 @@ import Carbon
 
 /// Maps keyboard key strings to their corresponding virtual key codes
 struct KeyCodeMapper {
-    /// The app records the same names, see `ShortcutFormatter.keyNames` in Dart.
+    /// The keys by their places on a US keyboard. `ShortcutFormatter.keyNames`
+    /// in Dart is the same list.
     private static let keyCodeMap: [String: UInt32] = [
         "a": UInt32(kVK_ANSI_A),
         "b": UInt32(kVK_ANSI_B),
@@ -88,7 +89,35 @@ struct KeyCodeMapper {
         in layout: KeyboardLayout? = .current
     ) -> UInt32? {
         guard let place = keyCodeMap[key] else { return nil }
-        guard key.count == 1, let letter = key.first, letter.isLetter else { return place }
+        guard let letter = letter(key) else { return place }
         return layout?.keyCode(for: letter) ?? place
+    }
+
+    /// The name of every key that a shortcut can have, by its code. The app
+    /// saves a shortcut with this name, and `keyCode(for:in:)` finds the same
+    /// key again. So nobody else may give a name to a key that is pressed.
+    static func names(in layout: KeyboardLayout? = .current) -> [UInt32: String] {
+        var names: [UInt32: String] = [:]
+        for (name, place) in keyCodeMap where !otherWords.contains(name) {
+            names[place] = name
+        }
+        // A letter takes the key that types it, whatever lies there in the US.
+        for (name, place) in keyCodeMap {
+            guard let letter = letter(name),
+                  let key = layout?.keyCode(for: letter), key != place
+            else { continue }
+            if names[place] == name { names[place] = nil }
+            names[key] = name
+        }
+        return names
+    }
+
+    /// Words for keys that have a name already. An older version can have saved
+    /// a shortcut with them.
+    private static let otherWords: Set<String> = ["return", "esc", "escape", "~"]
+
+    private static func letter(_ name: String) -> Character? {
+        guard name.count == 1, let letter = name.first, letter.isLetter else { return nil }
+        return letter
     }
 }

@@ -166,6 +166,9 @@ abstract class MethodChannelMethods {
   /// Validates a shortcut for conflicts.
   static const String validateShortcut = 'validateShortcut';
 
+  /// Asks for the names that the keys of this keyboard have in a shortcut.
+  static const String getKeyNames = 'getKeyNames';
+
   /// Brings the app window to foreground.
   static const String bringToForeground = 'bringToForeground';
 

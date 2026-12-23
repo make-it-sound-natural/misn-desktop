@@ -884,6 +884,18 @@ class ShortcutService {
     };
   }
 
+  /// The names that the keys have in a saved shortcut on the keyboard that the
+  /// user types with now. A key without a name cannot be used.
+  Future<Map<PhysicalKeyboardKey, String>> getKeyNames() async {
+    final names = await _tryInvoke<Map<Object?, Object?>>(
+      MethodChannelMethods.getKeyNames,
+    );
+    return {
+      for (final MapEntry(:key, :value) in (names ?? const {}).entries)
+        if (value is String) ?kMacOsToPhysicalKey[key]: value,
+    };
+  }
+
   Future<dynamic> _handleMethodCall(MethodCall call) async {
     switch (call.method) {
       case MethodChannelMethods.storeContext:
