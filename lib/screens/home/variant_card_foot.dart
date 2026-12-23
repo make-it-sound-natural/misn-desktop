@@ -11,6 +11,7 @@ import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_tip.dart';
 import 'package:make_it_sound_natural/widgets/appear.dart';
+import 'package:make_it_sound_natural/widgets/correction_marks.dart';
 import 'package:make_it_sound_natural/widgets/delayed_share.dart';
 import 'package:make_it_sound_natural/widgets/pen_stroke.dart';
 
@@ -285,11 +286,7 @@ class _Legend extends StatelessWidget {
               child: Text(
                 l10n.editsRemoved,
                 softWrap: false,
-                style: style.copyWith(
-                  // The grey of these words in the text would be too pale for
-                  // small letters on the deeper field of an applied card.
-                  color: Color.lerp(palette.dim, palette.ink, 0.15),
-                ),
+                style: style.copyWith(color: inkOfRemoved(palette)),
               ),
             ),
             Container(

@@ -528,7 +528,7 @@ void main() {
             tester.widget<Text>(inCard(kind, find.text(word))).style!.color!;
 
         final removed = explained(l10n.editsRemoved);
-        expect(removed, isSameColorAs(marked['has']!, threshold: 0.05));
+        expect(removed, marked['has']);
         expect(
           find
               .ancestor(

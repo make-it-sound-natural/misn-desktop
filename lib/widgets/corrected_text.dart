@@ -192,7 +192,7 @@ class _MarkedParagraph extends StatelessWidget {
     final direction = text.direction;
     TextStyle? styleOf(MarkedKind kind) => switch (kind) {
       MarkedKind.kept || MarkedKind.gap => null,
-      MarkedKind.removed => TextStyle(color: palette.dim),
+      MarkedKind.removed => TextStyle(color: inkOfRemoved(palette)),
       MarkedKind.added => TextStyle(
         color: hue.ink,
         fontWeight: FontWeight.w500,

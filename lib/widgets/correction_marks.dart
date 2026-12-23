@@ -4,12 +4,18 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/line_geometry.dart';
 import 'package:make_it_sound_natural/utils/marked_text.dart';
 import 'package:make_it_sound_natural/widgets/pen_stroke.dart';
 
 /// Colours of [CorrectionMarks].
 typedef CorrectionMarkColors = ({Color field, Color selection, Color pen});
+
+/// Colour of the removed words. The grey of other quiet words would be too
+/// pale on the deeper field of an applied card.
+Color inkOfRemoved(AppPalette palette) =>
+    Color.lerp(palette.dim, palette.ink, 0.15)!;
 
 /// Paints around the words of its child what an editor would draw: a field
 /// behind every added word and a stroke of the pen over every removed one.
