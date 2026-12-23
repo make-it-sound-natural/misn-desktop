@@ -1,4 +1,4 @@
-import 'package:flutter/semantics.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/screens/home/setup_bar.dart';
 import 'package:make_it_sound_natural/screens/home_screen.dart';
@@ -6,6 +6,7 @@ import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'home/home_test_support.dart';
+import 'spoken_screen.dart';
 
 /// What VoiceOver finds on the screens of the app, one thing after the other.
 void main() {
@@ -31,47 +32,33 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Iterable<SemanticsData> everything(WidgetTester tester) => tester.semantics
-      .simulatedAccessibilityTraversal()
-      .map((node) => node.getSemanticsData());
-
-  /// What can be pressed but has no name. macOS is not told the tooltip, which
-  /// is here only to find the button.
-  List<String> nameless(WidgetTester tester) => [
-    for (final it in everything(tester))
-      if (it.hasAction(SemanticsAction.tap) &&
-          !it.flagsCollection.isTextField &&
-          it.label.isEmpty)
-        'tooltip "${it.tooltip}", value "${it.value}", at ${it.rect}',
-  ];
-
   testWidgets('every button beside the setup bar has a name', (tester) async {
     await pumpHome(tester, preferences: {'openai_model': ''});
 
     expect(find.byType(SetupBar), findsOneWidget);
-    expect(nameless(tester), isEmpty);
+    expect(namelessOn(tester), isEmpty);
   });
 
   testWidgets('every button of the main screen has a name', (tester) async {
     final native = await pumpHome(tester);
     await rewrite(tester, 'one');
-    expect(nameless(tester), isEmpty, reason: 'with four variants');
+    expect(namelessOn(tester), isEmpty, reason: 'with four variants');
 
     await tester.tap(find.text('1 edit').first);
     await tester.pumpAndSettle();
-    expect(nameless(tester), isEmpty, reason: 'with one open variant');
+    expect(namelessOn(tester), isEmpty, reason: 'with one open variant');
 
     native.generate = (_) => throw Exception('No connection');
     await rewrite(tester, 'two');
     expect(find.byType(AppToast), findsOneWidget);
-    expect(nameless(tester), isEmpty, reason: 'with a message');
+    expect(namelessOn(tester), isEmpty, reason: 'with a message');
   });
 
   testWidgets('the variants are read one after the other', (tester) async {
     await pumpHome(tester);
     await rewrite(tester, 'one');
 
-    final labels = everything(tester).map((it) => it.label).toList();
+    final labels = spokenOn(tester).map((it) => it.label).toList();
     final names = ['Balanced', 'Casual', 'Formal', 'Concise'];
     final starts = [for (final name in names) labels.indexOf(name)];
     expect(starts, everyElement(isNonNegative));
@@ -92,7 +79,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final found = [
-      for (final it in everything(tester))
+      for (final it in spokenOn(tester))
         if (it.flagsCollection.isTextField) 'field' else it.label,
     ];
     final start = found.indexOf('Clear') - 1;

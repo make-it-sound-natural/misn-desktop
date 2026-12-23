@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
+import 'package:make_it_sound_natural/services/appearance_controller.dart';
 import 'package:make_it_sound_natural/services/update_service.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
@@ -59,19 +60,24 @@ class SettingsPageHarness {
       ..devicePixelRatio = 1
       ..physicalSize = window;
     addTearDown(_tester.view.reset);
+    final appearance = AppearanceController();
+    addTearDown(appearance.dispose);
     await _tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light(menuFontSize: menuFontSize),
-        locale: locale,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        builder: (context, app) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(disableAnimations: reducesMotion),
-          child: app!,
+      AppearanceScope(
+        controller: appearance,
+        child: MaterialApp(
+          theme: AppTheme.light(menuFontSize: menuFontSize),
+          locale: locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, app) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(disableAnimations: reducesMotion),
+            child: app!,
+          ),
+          home: SettingsScreen(section: section),
         ),
-        home: SettingsScreen(section: section),
       ),
     );
     await _tester.pumpAndSettle();
