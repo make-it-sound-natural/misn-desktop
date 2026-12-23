@@ -1,13 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
 
 /// Utility class for formatting and validating keyboard shortcuts.
 class ShortcutFormatter {
-  /// Formats a shortcut string for display with platform-specific symbols.
-  ///
-  /// Converts modifier keys (cmd, ctrl, shift, alt) to their platform-specific
-  /// symbols (⌘, ⇧, ⌃, ⌥ on macOS) or text labels on other platforms.
+  /// Formats a shortcut string for display with the symbols of macOS: `⌘⇧K`
+  /// for `cmd+shift+k`.
   static String formatShortcutDisplay(String shortcut) {
     if (shortcut.isEmpty) return '';
 
@@ -18,21 +14,21 @@ class ShortcutFormatter {
         case 'cmd':
         case 'command':
         case 'meta':
-          return Platform.isMacOS ? '⌘' : 'Win';
+          return '⌘';
         case 'shift':
-          return Platform.isMacOS ? '⇧' : 'Shift';
+          return '⇧';
         case 'ctrl':
         case 'control':
-          return Platform.isMacOS ? '⌃' : 'Ctrl';
+          return '⌃';
         case 'alt':
         case 'option':
-          return Platform.isMacOS ? '⌥' : 'Alt';
+          return '⌥';
         default:
           return part.toUpperCase();
       }
     }).toList();
 
-    return formattedParts.join(Platform.isMacOS ? '' : ' + ');
+    return formattedParts.join();
   }
 
   /// Converts a set of keyboard keys to a shortcut string.
