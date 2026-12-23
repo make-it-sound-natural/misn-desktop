@@ -28,13 +28,9 @@ class RewriteController extends ChangeNotifier {
     required HomeSettings settings,
     required TextEditingController source,
     required void Function(HomeNews news) onNews,
-    OpenAIService? openAIService,
-    ShortcutService? shortcutService,
   }) : _settings = settings,
        _source = source,
-       _onNews = onNews,
-       _openAIService = openAIService ?? OpenAIService(),
-       _shortcutService = shortcutService ?? ShortcutService();
+       _onNews = onNews;
 
   /// How long a card shows that the user has just applied it.
   static const Duration flashTime = Duration(milliseconds: 400);
@@ -42,8 +38,8 @@ class RewriteController extends ChangeNotifier {
   final HomeSettings _settings;
   final TextEditingController _source;
   final void Function(HomeNews news) _onNews;
-  final OpenAIService _openAIService;
-  final ShortcutService _shortcutService;
+  final OpenAIService _openAIService = OpenAIService();
+  final ShortcutService _shortcutService = ShortcutService();
   final Logger _log = getLogger('HomeScreen');
   final List<StreamSubscription<void>> _subscriptions = [];
 

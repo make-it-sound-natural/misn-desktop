@@ -14,14 +14,11 @@ import 'package:make_it_sound_natural/services/shortcut_service.dart';
 /// its words in the language of the app.
 class NativeUiSync with WidgetsBindingObserver {
   /// Creates the sync. Nothing is sent before [start].
-  NativeUiSync({
-    required AppearanceController appearance,
-    ShortcutService? shortcutService,
-  }) : _appearance = appearance,
-       _service = shortcutService ?? ShortcutService();
+  NativeUiSync({required AppearanceController appearance})
+    : _appearance = appearance;
 
   final AppearanceController _appearance;
-  final ShortcutService _service;
+  final ShortcutService _service = ShortcutService();
   ({ThemeMode themeMode, double textScale})? _sentLook;
 
   /// Sends everything now, and again whenever it changes.

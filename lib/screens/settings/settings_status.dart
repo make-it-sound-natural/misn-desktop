@@ -29,11 +29,7 @@ enum AiProviderProblem {
 /// rewrite has brought to light a refused key, or a good one, it hears itself.
 class SettingsStatus extends ChangeNotifier {
   /// Nothing is known before the first [refresh].
-  SettingsStatus({
-    SettingsService? settingsService,
-    ShortcutService? shortcutService,
-  }) : _settingsService = settingsService ?? SettingsService(),
-       _shortcutService = shortcutService ?? ShortcutService() {
+  SettingsStatus() {
     _authFailures = SettingsService.authFailureChanges.listen(
       (_) => unawaited(refresh()),
     );
@@ -49,8 +45,8 @@ class SettingsStatus extends ChangeNotifier {
   /// user gives it in System Settings, and macOS tells nobody about it.
   static const Duration accessInterval = Duration(seconds: 2);
 
-  final SettingsService _settingsService;
-  final ShortcutService _shortcutService;
+  final SettingsService _settingsService = SettingsService();
+  final ShortcutService _shortcutService = ShortcutService();
   late final StreamSubscription<void> _authFailures;
   late final AppLifecycleListener _lifecycle;
   int _generation = 0;

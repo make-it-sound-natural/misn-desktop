@@ -8,15 +8,13 @@ import 'package:make_it_sound_natural/services/shortcut_service.dart';
 /// Flutter does not pass this setting on in macOS, so our native side does.
 class MotionPreference extends ValueNotifier<bool> {
   /// Creates the preference. It is false until [load] has asked macOS.
-  MotionPreference({ShortcutService? shortcutService})
-    : _service = shortcutService ?? ShortcutService(),
-      super(false) {
+  MotionPreference() : super(false) {
     _changes = _service.reduceMotionStream.listen(
       (isReduced) => value = isReduced,
     );
   }
 
-  final ShortcutService _service;
+  final ShortcutService _service = ShortcutService();
   late final StreamSubscription<bool> _changes;
 
   /// Asks macOS. Later changes come by themselves.
