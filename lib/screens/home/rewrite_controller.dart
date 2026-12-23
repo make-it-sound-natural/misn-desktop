@@ -1,0 +1,319 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:logging/logging.dart';
+import 'package:make_it_sound_natural/constants/shortcut_status.dart';
+import 'package:make_it_sound_natural/models/correction_variant.dart';
+import 'package:make_it_sound_natural/models/rewrite_failure.dart';
+import 'package:make_it_sound_natural/screens/home/home_news.dart';
+import 'package:make_it_sound_natural/screens/home/home_settings.dart';
+import 'package:make_it_sound_natural/screens/home_flow_state.dart';
+import 'package:make_it_sound_natural/services/openai_service.dart';
+import 'package:make_it_sound_natural/services/shortcut_service.dart';
+import 'package:make_it_sound_natural/utils/logger.dart';
+
+/// Runs the rewrites of the main screen and knows what has become of them.
+///
+/// One rewrite goes on at a time. The user starts it here or, in another app,
+/// with the global shortcut. Both kinds show in the window, and both can be
+/// stopped there.
+class RewriteController extends ChangeNotifier {
+  /// Creates the controller. It hears nothing before [start].
+  RewriteController({
+    required HomeSettings settings,
+    required TextEditingController source,
+    required void Function(HomeNews news) onNews,
+    OpenAIService? openAIService,
+    ShortcutService? shortcutService,
+  }) : _settings = settings,
+       _source = source,
+       _onNews = onNews,
+       _openAIService = openAIService ?? OpenAIService(),
+       _shortcutService = shortcutService ?? ShortcutService();
+
+  /// How long a card shows that the user has just applied it.
+  static const Duration flashTime = Duration(milliseconds: 400);
+
+  final HomeSettings _settings;
+  final TextEditingController _source;
+  final void Function(HomeNews news) _onNews;
+  final OpenAIService _openAIService;
+  final ShortcutService _shortcutService;
+  final Logger _log = getLogger('HomeScreen');
+  final List<StreamSubscription<void>> _subscriptions = [];
+
+  HomeFlowState _state = const HomeFlowState.empty();
+  bool _isDisposed = false;
+
+  /// Counts the runs. The answer of a run that is not the last one any more
+  /// is thrown away.
+  int _run = 0;
+
+  /// Counts what was put into the other app, for the same reason.
+  int _paste = 0;
+
+  /// The text that the shortcut has taken last.
+  String _capturedText = '';
+
+  /// Done when the last result of the shortcut is on screen. The report about
+  /// its paste has to wait for it.
+  Future<void> _resultShown = Future<void>.value();
+
+  Timer? _flashTimer;
+  int? _flashIndex;
+
+  /// The results, the run that goes on, and what is chosen.
+  HomeFlowState get state => _state;
+
+  /// The variant that the user has applied a moment ago.
+  int? get flashIndex => _flashIndex;
+
+  /// Listens to the shortcut and shows what it did before the screen was
+  /// there.
+  void start() {
+    assert(_subscriptions.isEmpty, 'The controller has been started already');
+    final service = _shortcutService;
+    _subscriptions.addAll([
+      service.textCapturedStream.listen(_showRunOfShortcut),
+      service.variantsGeneratedStream.listen(_showResultOfShortcut),
+      service.statusStream.listen(_handleStatus),
+      service.failureStream.listen(_handleFailure),
+      service.rewriteCancelledStream.listen((_) => _handleCancelled()),
+      service.styleTakenStream.listen(_handleStyleTaken),
+      service.notEditableStream.listen((_) => _tell(const TextNotEditable())),
+      service.openSettingsStream.listen(
+        (_) => _tell(const SettingsRequested(isFromOutside: true)),
+      ),
+    ]);
+    _capturedText = service.lastCapturedText ?? '';
+    if (_capturedText.isNotEmpty) _source.text = _capturedText;
+    final variants = service.lastVariants ?? '';
+    if (variants.isNotEmpty) _showResultOfShortcut(variants);
+  }
+
+  /// Rewrites the text of the source field, or stops the run that goes on.
+  Future<void> toggle() async {
+    if (_state.isProcessing) {
+      cancel();
+      return;
+    }
+    final text = _source.text.trim();
+    if (text.isEmpty) return;
+    if (_settings.setup != ProviderSetup.ready) {
+      _tell(const SettingsRequested(isFromOutside: false));
+      return;
+    }
+    await _rewrite(text);
+  }
+
+  /// Rewrites the text of the last run again.
+  Future<void> retry() async {
+    if (_state.isProcessing) return;
+    if (_state.sourceText.isNotEmpty) _source.text = _state.sourceText;
+    await toggle();
+  }
+
+  /// Stops the run that goes on, whoever has started it. The screen shows
+  /// what it had before.
+  void cancel() {
+    if (!_state.isProcessing) return;
+    _run++;
+    unawaited(_shortcutService.cancelRewrite());
+    _show(_state.stopProcessing());
+    _tell(const RunCancelled());
+  }
+
+  Future<void> _rewrite(String text) async {
+    final run = ++_run;
+    final startedAt = DateTime.now().toUtc();
+    _tell(const RunStarted());
+    _show(_state.startProcessing(text: text));
+    try {
+      final variants = await _openAIService.generateVariants(text);
+      final selected = await _settings.preferredVariantIndex(variants);
+      if (run != _run) return;
+      _show(_state.withVariants(variants, selectedIndex: selected));
+    } on RewriteException catch (error) {
+      _log.warning('Rewrite failed: ${error.failure.reason.name}', error);
+      final rejected = await _settings.authFailureSince(startedAt);
+      if (run != _run) return;
+      if (rejected == null) {
+        _show(_state.stopProcessing());
+        _tell(RunFailed(error.failure));
+      } else {
+        _show(
+          _state.failWithAuthFailure(
+            providerName: rejected.providerName,
+            message: rejected.message,
+          ),
+        );
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ the shortcut
+
+  void _showRunOfShortcut(String text) {
+    _run++;
+    _capturedText = text;
+    _source.text = text;
+    _tell(const RunStarted());
+    _show(
+      _state.startProcessing(text: text, starter: RewriteStarter.shortcut),
+    );
+  }
+
+  void _showResultOfShortcut(String content) {
+    final run = ++_run;
+    final variants = _openAIService.parseVariants(content);
+    if (variants.isEmpty) return;
+    _resultShown = _settings.preferredVariantIndex(variants).then((selected) {
+      if (run != _run) return;
+      final state = _state.run?.starter == RewriteStarter.shortcut
+          ? _state
+          : _state.startProcessing(
+              text: _capturedText,
+              starter: RewriteStarter.shortcut,
+            );
+      _show(state.withVariants(variants, selectedIndex: selected));
+    });
+  }
+
+  Future<void> _handleStatus(ShortcutStatus status) async {
+    await _resultShown;
+    if (_isDisposed) return;
+    switch (status) {
+      case ShortcutStatus.success:
+        // The shortcut has pasted the default style. The card has to say so
+        // and not offer to apply it a second time.
+        final pasted = _state.selectedIndex;
+        if (pasted == null) return;
+        _paste++;
+        _show(_state.selectVariant(pasted, applied: true));
+      case ShortcutStatus.windowChanged:
+        _paste++;
+        _show(_state.clearSelection());
+        _tell(const ResultNotPasted());
+      case ShortcutStatus.contextReplaced:
+        _tell(const ContextTaken(isAppended: false));
+      case ShortcutStatus.contextAppended:
+        _tell(const ContextTaken(isAppended: true));
+      case ShortcutStatus.notEditable:
+      case ShortcutStatus.error:
+        // Both come through streams of their own, with more details.
+        break;
+    }
+  }
+
+  void _handleFailure(RewriteFailure failure) {
+    _stopRunOfShortcut();
+    _tell(RunFailed(failure));
+  }
+
+  void _handleCancelled() => _stopRunOfShortcut();
+
+  void _stopRunOfShortcut() {
+    if (_state.run?.starter != RewriteStarter.shortcut) return;
+    _run++;
+    _show(_state.stopProcessing());
+  }
+
+  /// The user has taken another style in the bubble.
+  void _handleStyleTaken(StyleTaken taken) {
+    final index = _state.variants.indexWhere((v) => v.kind == taken.kind);
+    if (index == -1) return;
+    if (!taken.isReplaced) {
+      _show(_state.chooseVariant(index));
+      return;
+    }
+    _paste++;
+    _show(_state.selectVariant(index, applied: true));
+  }
+
+  // -------------------------------------------------------------- the results
+
+  /// Highlights a variant without applying it.
+  void choose(int index) => _show(_state.chooseVariant(index));
+
+  /// Highlights the variant that stands [steps] beside the chosen one, or
+  /// beside the default one when none is chosen.
+  void chooseBeside(int steps) {
+    final count = _state.variants.length;
+    if (count == 0) return;
+    final from = _state.selectedIndex ?? defaultIndex ?? 0;
+    choose((from + steps) % count);
+  }
+
+  /// Opens the corrections of a variant, null closes them.
+  void openCorrections(int? index) => _show(_state.openCorrections(index));
+
+  /// The variant of the style that the shortcut pastes.
+  int? get defaultIndex {
+    final kind = CorrectionVariantKind.tryParseLabel(
+      _settings.autoApplyVariant,
+    );
+    final index = _state.variants.indexWhere((v) => v.kind == kind);
+    return index == -1 ? null : index;
+  }
+
+  /// Copies a variant and puts it into the other app in the place of what the
+  /// shortcut has pasted there. While a run goes on, its old results only
+  /// wait.
+  Future<void> apply(int index) async {
+    if (_state.isProcessing || index >= _state.variants.length) return;
+    final variants = _state.variants;
+    final variant = variants[index];
+    final paste = ++_paste;
+    _flash(index);
+    _show(_state.chooseVariant(index));
+
+    unawaited(Clipboard.setData(ClipboardData(text: variant.text)));
+    final isReplaced = await _shortcutService.replaceTextInOriginalApp(
+      variant.text,
+    );
+    // Newer results, or something else that was pasted meanwhile, know better
+    // what stands in the other app.
+    if (_isDisposed || paste != _paste) return;
+    if (!identical(variants, _state.variants)) return;
+    _show(_state.markApplied(isReplaced ? index : null));
+    _tell(VariantApplied(variant, isReplaced: isReplaced));
+  }
+
+  /// Copies a variant and changes nothing else.
+  void copy(int index) {
+    final text = _state.variants[index].text;
+    unawaited(Clipboard.setData(ClipboardData(text: text)));
+    _tell(const VariantCopied());
+  }
+
+  void _flash(int index) {
+    _flashIndex = index;
+    _flashTimer?.cancel();
+    _flashTimer = Timer(flashTime, () {
+      _flashIndex = null;
+      notifyListeners();
+    });
+  }
+
+  void _show(HomeFlowState state) {
+    if (_isDisposed || identical(state, _state)) return;
+    _state = state;
+    notifyListeners();
+  }
+
+  void _tell(HomeNews news) {
+    if (!_isDisposed) _onNews(news);
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    _run++;
+    _flashTimer?.cancel();
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
+    super.dispose();
+  }
+}

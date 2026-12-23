@@ -269,14 +269,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _log.warning('Error processing text: ${e.runtimeType}', e);
       if (!mounted || generation != _processGeneration) return;
 
-      final authFailureProvider = await _settings.authFailureProviderSince(
+      final authFailureProvider = await _settings.authFailureSince(
         requestStart,
       );
       if (!mounted || generation != _processGeneration) return;
 
       if (authFailureProvider != null) {
         setState(() {
-          _flow = _flow.failWithAuthFailure(providerName: authFailureProvider);
+          _flow = _flow.failWithAuthFailure(
+            providerName: authFailureProvider.providerName,
+          );
         });
         return;
       }

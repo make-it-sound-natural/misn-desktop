@@ -229,7 +229,48 @@ void main() {
     expect(state.selectionApplied, isFalse);
   });
 
+  group('markApplied', () {
+    test('moves the applied mark and leaves the highlight', () {
+      final state = const HomeFlowState.empty()
+          .withVariants([variant('Balanced'), variant('Formal')])
+          .chooseVariant(1)
+          .markApplied(0);
+
+      expect(state.selectedIndex, 1);
+      expect(state.appliedIndex, 0);
+    });
+
+    test('takes the mark away', () {
+      final state = const HomeFlowState.empty()
+          .withVariants([variant('Balanced')])
+          .selectVariant(0, applied: true)
+          .markApplied(null);
+
+      expect(state.selectedIndex, 0);
+      expect(state.appliedIndex, isNull);
+    });
+
+    test('knows only the variants that are there', () {
+      final state = const HomeFlowState.empty().withVariants([
+        variant('Balanced'),
+      ]);
+
+      expect(state.markApplied(3), same(state));
+    });
+  });
+
   group('HomeFlowState auth-failure phase', () {
+    test('keeps what the provider said until the next run', () {
+      final state = const HomeFlowState.empty().failWithAuthFailure(
+        providerName: 'OpenRouter',
+        message: 'No such key',
+      );
+
+      expect(state.errorMessage, 'No such key');
+      expect(state.stopProcessing().errorMessage, 'No such key');
+      expect(state.startProcessing().errorMessage, isEmpty);
+    });
+
     test('failWithAuthFailure enters error and clears variants', () {
       final state = const HomeFlowState.empty()
           .withVariants([variant('Balanced')], selectedIndex: 0)

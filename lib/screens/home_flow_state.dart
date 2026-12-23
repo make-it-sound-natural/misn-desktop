@@ -49,6 +49,7 @@ class HomeFlowState {
     this.sourceText = '',
     this.run,
     this.errorProviderName,
+    this.errorMessage = '',
     int? openedIndex,
   }) : _openedIndex = openedIndex;
 
@@ -88,6 +89,9 @@ class HomeFlowState {
 
   /// Display name of the provider that rejected the API key, if any.
   final String? errorProviderName;
+
+  /// What that provider said, in its own words.
+  final String errorMessage;
 
   final int? _openedIndex;
 
@@ -136,15 +140,18 @@ class HomeFlowState {
   }
 
   /// Enters the auth-failure state, replacing any visible variants.
-  HomeFlowState failWithAuthFailure({required String providerName}) =>
-      HomeFlowState._(
-        phase: HomeFlowPhase.error,
-        variants: const [],
-        selectedIndex: null,
-        openedIndex: _openedIndex,
-        sourceText: run?.text ?? sourceText,
-        errorProviderName: providerName,
-      );
+  HomeFlowState failWithAuthFailure({
+    required String providerName,
+    String message = '',
+  }) => HomeFlowState._(
+    phase: HomeFlowPhase.error,
+    variants: const [],
+    selectedIndex: null,
+    openedIndex: _openedIndex,
+    sourceText: run?.text ?? sourceText,
+    errorProviderName: providerName,
+    errorMessage: message,
+  );
 
   /// Replaces the visible variants and selected index. Corrections that were
   /// open stay open, for the variant that is selected now.
@@ -196,6 +203,17 @@ class HomeFlowState {
     );
   }
 
+  /// Records which variant stands in the other app now. Null means that none
+  /// does, as far as we know.
+  HomeFlowState markApplied(int? index) {
+    if (index != null && !_validIndex(index, variants)) return this;
+    return _with(
+      selected: selectedIndex,
+      applied: index,
+      opened: _openedIndex,
+    );
+  }
+
   /// Opens the corrections of a variant, which highlights it as well. Null
   /// goes back to all variants side by side.
   HomeFlowState openCorrections(int? index) {
@@ -220,6 +238,7 @@ class HomeFlowState {
     sourceText: sourceText,
     run: run,
     errorProviderName: errorProviderName,
+    errorMessage: errorMessage,
   );
 
   static bool _validIndex(int? index, List<CorrectionVariant> variants) {

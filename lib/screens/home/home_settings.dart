@@ -88,16 +88,21 @@ class HomeSettings extends ChangeNotifier {
     await ShortcutService().setDefaultVariant(variant);
   }
 
-  /// Returns the display name of the active provider when it recorded an
-  /// authentication failure for the run that started at [requestStart].
-  Future<String?> authFailureProviderSince(DateTime requestStart) async {
+  /// The active provider and its own words when it has rejected the key since
+  /// [requestStart], otherwise null.
+  Future<({String providerName, String message})?> authFailureSince(
+    DateTime requestStart,
+  ) async {
     final provider = await _settingsService.getProvider();
     final failure = await _settingsService.getProviderAuthFailure(provider);
     if (failure == null || failure.occurredAt.isBefore(requestStart)) {
       return null;
     }
     final entry = await ProviderCatalogService().providerById(provider);
-    return entry?.displayName ?? provider;
+    return (
+      providerName: entry?.displayName ?? provider,
+      message: failure.message,
+    );
   }
 
   /// Find the preferred tone, falling back to the first available variant.
