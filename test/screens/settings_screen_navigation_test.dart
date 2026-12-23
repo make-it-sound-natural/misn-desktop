@@ -71,6 +71,6 @@ void main() {
     await pumpSettings(tester, width: 980);
 
     expect(find.text('Permissions'), findsOneWidget);
-    expect(find.text('Settings'), findsWidgets);
+    expect(find.text('Rewrite'), findsOneWidget);
   });
 }
