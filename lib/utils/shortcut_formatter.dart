@@ -94,6 +94,26 @@ class ShortcutFormatter {
     PhysicalKeyboardKey.slash: '/',
   };
 
+  /// The names of the keys that native can register, see [keyName]. The same
+  /// ones are in `KeyCodeMapper.swift`.
+  static final Set<String> keyNames = {
+    ...'abcdefghijklmnopqrstuvwxyz0123456789'.split(''),
+    ..._namesByPlace.values,
+    'enter',
+    'tab',
+    'backspace',
+    'arrow left',
+    'arrow right',
+    'arrow up',
+    'arrow down',
+    for (var i = 1; i <= 12; i++) 'f$i',
+  };
+
+  /// Whether native can register the key of a [shortcut] that
+  /// [shortcutToString] has written.
+  static bool hasKnownKey(String shortcut) =>
+      keyNames.contains(shortcut.split('+').last);
+
   /// Validates that a shortcut has a command modifier and a real key.
   ///
   /// Checks the parts rather than the joined string: a substring test lets

@@ -91,11 +91,13 @@ class ShortcutRecording extends ChangeNotifier {
   void _release(KeyUpEvent event) {
     _held.remove(event.physicalKey);
     if (state != ShortcutRecordingState.recording || _held.isNotEmpty) return;
-    _goTo(
-      ShortcutFormatter.validateShortcutStructure(shortcut)
-          ? ShortcutRecordingState.valid
-          : ShortcutRecordingState.invalid,
-    );
+    if (!ShortcutFormatter.validateShortcutStructure(shortcut)) {
+      _goTo(ShortcutRecordingState.invalid);
+    } else if (ShortcutFormatter.hasKnownKey(shortcut)) {
+      _goTo(ShortcutRecordingState.valid);
+    } else {
+      refuse(takenBy: null);
+    }
   }
 
   /// Forgets the keys that are held down, and goes back to what was recorded

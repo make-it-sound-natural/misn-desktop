@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/utils/shortcut_formatter.dart';
@@ -97,5 +99,18 @@ void main() {
     ]) {
       expect(ShortcutFormatter.formatShortcutDisplay(shortcut), shown);
     }
+  });
+
+  test('native has a key code for every key that can be recorded', () {
+    final source = File('macos/Runner/KeyCodeMapper.swift').readAsStringSync();
+    final native = {
+      for (final match in RegExp(r'"(.+)": UInt32\(').allMatches(source))
+        match[1]!.replaceAll(r'\\', r'\'),
+    };
+
+    // Other names for keys that are there already, and Escape, which closes
+    // the recorder.
+    const others = {'return', 'esc', 'escape', '~'};
+    expect(ShortcutFormatter.keyNames, native.difference(others));
   });
 }

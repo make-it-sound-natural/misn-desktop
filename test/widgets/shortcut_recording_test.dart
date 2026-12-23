@@ -114,6 +114,53 @@ void main() {
     expect(recording.shortcut, 'cmd+shift');
   });
 
+  testWidgets('function keys, arrows, ⌫, and Tab can belong to a shortcut', (
+    tester,
+  ) async {
+    start();
+    for (final (key, name) in const [
+      (LogicalKeyboardKey.f1, 'f1'),
+      (LogicalKeyboardKey.f12, 'f12'),
+      (LogicalKeyboardKey.arrowLeft, 'arrow left'),
+      (LogicalKeyboardKey.arrowRight, 'arrow right'),
+      (LogicalKeyboardKey.arrowUp, 'arrow up'),
+      (LogicalKeyboardKey.arrowDown, 'arrow down'),
+      (LogicalKeyboardKey.backspace, 'backspace'),
+      (LogicalKeyboardKey.tab, 'tab'),
+    ]) {
+      await press(tester, [cmd, shift, key]);
+      expect(recording.shortcut, 'cmd+shift+$name');
+      expect(recording.state, ShortcutRecordingState.valid, reason: name);
+    }
+  });
+
+  testWidgets('a key that native cannot register is refused at once', (
+    tester,
+  ) async {
+    start();
+    for (final key in const [
+      LogicalKeyboardKey.numpad1,
+      LogicalKeyboardKey.numpadEnter,
+      LogicalKeyboardKey.home,
+      LogicalKeyboardKey.pageUp,
+      LogicalKeyboardKey.delete,
+      LogicalKeyboardKey.f13,
+      LogicalKeyboardKey.audioVolumeUp,
+    ]) {
+      await press(tester, [cmd, key]);
+      expect(
+        recording.state,
+        ShortcutRecordingState.refused,
+        reason: key.keyLabel,
+      );
+      expect(recording.takenBy, isNull);
+    }
+
+    // Without ⌘ or ⌃ that is what is missing first.
+    await press(tester, [shift, LogicalKeyboardKey.home]);
+    expect(recording.state, ShortcutRecordingState.invalid);
+  });
+
   testWidgets('new keys replace what was recorded before', (tester) async {
     start();
     await press(tester, [cmd, keyJ]);

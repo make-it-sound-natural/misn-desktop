@@ -188,6 +188,20 @@ void main() {
       expect(capsOf(tester), ['⌃', 'J']);
     });
 
+    testWidgets('says at once that a key cannot be used', (tester) async {
+      await open(tester);
+      await press(tester, [cmd, LogicalKeyboardKey.home]);
+
+      expect(inStage(l10n.shortcutInvalid), findsOneWidget);
+      expect(isOn(tester, save), isFalse);
+      expect(clear, findsOneWidget);
+      await tapKey(tester, LogicalKeyboardKey.enter);
+      expect(
+        native.argumentsOf(MethodChannelMethods.validateShortcut),
+        isEmpty,
+      );
+    });
+
     testWidgets('shows a sign and the space bar as they are on the keys', (
       tester,
     ) async {
