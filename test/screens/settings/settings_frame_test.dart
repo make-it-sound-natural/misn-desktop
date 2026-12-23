@@ -5,6 +5,7 @@ import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
+import 'package:make_it_sound_natural/screens/settings/settings_sidebar.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
 import 'package:make_it_sound_natural/services/update_service.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
@@ -113,6 +114,28 @@ void main() {
 
     await tester.pumpAndSettle();
     expect(shown(tester), 1);
+  });
+
+  testWidgets('Tab goes down the whole list before it enters the page', (
+    tester,
+  ) async {
+    await pumpSettings(
+      tester,
+      section: ValueNotifier(SettingsSectionId.about),
+    );
+    final list = tester.getRect(find.byType(SettingsSidebar));
+
+    final isInList = <bool>[];
+    for (var i = 0; i < 12; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      isInList.add(
+        list.contains(FocusManager.instance.primaryFocus!.rect.center),
+      );
+    }
+
+    // The way back and nine sections come first.
+    expect(isInList, [...List.filled(10, true), false, false]);
   });
 
   testWidgets('every page starts at its top', (tester) async {
