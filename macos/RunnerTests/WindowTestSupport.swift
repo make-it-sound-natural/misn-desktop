@@ -1,4 +1,5 @@
 import Cocoa
+import XCTest
 
 /// A window that never comes to the screen, says about itself what a test needs,
 /// and notes what it is asked to do.
@@ -41,5 +42,46 @@ final class DoubleClickSettings: UserDefaults {
 
     override func bool(forKey key: String) -> Bool {
         key == "AppleMiniaturizeOnDoubleClick" && minimizes
+    }
+}
+
+extension NSView {
+    /// The view as it is drawn, with two pixels for each point.
+    func picture() throws -> NSBitmapImageRep {
+        layoutSubtreeIfNeeded()
+        let picture = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: Int(bounds.width * 2),
+            pixelsHigh: Int(bounds.height * 2),
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ))
+        picture.size = bounds.size
+        cacheDisplay(in: bounds, to: picture)
+        return picture
+    }
+}
+
+extension NSBitmapImageRep {
+    /// Whether the picture has this colour at a point, counted from the top left
+    /// corner.
+    func shows(_ color: NSColor, at point: NSPoint) -> Bool {
+        guard let shown = colorAt(x: Int(point.x * 2), y: Int(point.y * 2)),
+              let wanted = color.usingColorSpace(.sRGB),
+              shown.alphaComponent > 0.98 else { return false }
+        // The numbers in the picture are those of sRGB, whatever it is called.
+        return abs(shown.redComponent - wanted.redComponent) < 0.01
+            && abs(shown.greenComponent - wanted.greenComponent) < 0.01
+            && abs(shown.blueComponent - wanted.blueComponent) < 0.01
+    }
+
+    /// Whether nothing is drawn at a point.
+    func isEmpty(at point: NSPoint) -> Bool {
+        (colorAt(x: Int(point.x * 2), y: Int(point.y * 2))?.alphaComponent ?? 0) < 0.02
     }
 }
