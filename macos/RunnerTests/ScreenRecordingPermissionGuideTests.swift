@@ -5,6 +5,23 @@ import XCTest
 /// The window that helps with the permission for screen recording. It never
 /// comes to the screen here.
 final class ScreenRecordingPermissionGuideTests: XCTestCase {
+    /// `runModal` waits for the user. The main queue has to go on meanwhile, or
+    /// System Settings would not open beside the guide.
+    func testTheMainQueueGoesOnWhileTheGuideIsOpen() {
+        let hasEnded = expectation(description: "the guide has closed")
+        var wentOn = false
+
+        ScreenRecordingPermissionGuideController.afterThisEvent {
+            DispatchQueue.main.async { wentOn = true }
+            // Waits like a modal window.
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            XCTAssertTrue(wentOn)
+            hasEnded.fulfill()
+        }
+
+        wait(for: [hasEnded], timeout: 2)
+    }
+
     private static let russian: [String: Any] = [
         "title": "Требуется разрешение на запись экрана",
         "message": """

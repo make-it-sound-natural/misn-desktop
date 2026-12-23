@@ -23,6 +23,14 @@ final class ScreenRecordingPermissionGuideController: NSObject, NSWindowDelegate
         self.finish = finish
     }
 
+    /// Does something that waits for the user, such as `presentModal`.
+    ///
+    /// In a block of the main queue that would stop the whole queue until the
+    /// guide closes. System Settings would not open beside it.
+    static func afterThisEvent(_ action: @escaping () -> Void) {
+        RunLoop.main.perform(action)
+    }
+
     func presentModal() -> Bool {
         let panel = makePanel()
         NSApp.activate(ignoringOtherApps: true)

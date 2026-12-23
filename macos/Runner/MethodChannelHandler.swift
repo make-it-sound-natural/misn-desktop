@@ -467,7 +467,7 @@ class MethodChannelHandler {
         _ call: FlutterMethodCall,
         result: @escaping FlutterResult
     ) {
-        DispatchQueue.main.async {
+        ScreenRecordingPermissionGuideController.afterThisEvent {
             let guide = ScreenRecordingPermissionGuideController(
                 text: ScreenRecordingPermissionGuideText(
                     arguments: call.arguments
