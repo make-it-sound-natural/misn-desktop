@@ -15,6 +15,7 @@ import 'package:make_it_sound_natural/services/appearance_controller.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/utils/shortcut_formatter.dart';
+import 'package:make_it_sound_natural/widgets/app_focus_group.dart';
 import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:make_it_sound_natural/widgets/passing_part.dart';
@@ -146,6 +147,14 @@ class _RewriteWorkspaceState extends State<RewriteWorkspace>
     low: _low.value,
   );
 
+  static Widget _place(_Part part, Widget child) => LayoutId(
+    id: part,
+    child: FocusTraversalOrder(
+      order: NumericFocusOrder(part.index.toDouble()),
+      child: child,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -188,32 +197,34 @@ class _RewriteWorkspaceState extends State<RewriteWorkspace>
             animation: _slides,
             builder: (context, _) {
               final layout = _layoutNow(aimed);
-              return CustomMultiChildLayout(
-                delegate: _WorkspaceDelegate(layout, hint: _hint.value),
-                children: [
-                  LayoutId(id: _Part.fields, child: fields),
-                  if (_hint.value > 0 && layout.hasRoomForHint)
-                    LayoutId(
-                      id: _Part.hint,
-                      child: Opacity(
-                        // Gone before the cards slide over it.
-                        opacity: math.max(0, 2 * _hint.value - 1),
-                        child: hint,
+              return AppFocusGroup(
+                child: CustomMultiChildLayout(
+                  delegate: _WorkspaceDelegate(layout, hint: _hint.value),
+                  children: [
+                    _place(_Part.fields, fields),
+                    if (_hint.value > 0 && layout.hasRoomForHint)
+                      _place(
+                        _Part.hint,
+                        Opacity(
+                          // Gone before the cards slide over it.
+                          opacity: math.max(0, 2 * _hint.value - 1),
+                          child: hint,
+                        ),
+                      ),
+                    _place(
+                      _Part.results,
+                      _Results(
+                        rewrite: widget.rewrite,
+                        defaultVariant: widget.settings.defaultVariant,
+                        layout: layout,
+                        onCheckKey: widget.onCheckKey,
+                        onFailureHeight: _onFailureHeight,
                       ),
                     ),
-                  LayoutId(
-                    id: _Part.results,
-                    child: _Results(
-                      rewrite: widget.rewrite,
-                      defaultVariant: widget.settings.defaultVariant,
-                      layout: layout,
-                      onCheckKey: widget.onCheckKey,
-                      onFailureHeight: _onFailureHeight,
-                    ),
-                  ),
-                  // The ring lies on the edges of its neighbours.
-                  LayoutId(id: _Part.run, child: run),
-                ],
+                    // The ring lies on the edges of its neighbours.
+                    _place(_Part.run, run),
+                  ],
+                ),
               );
             },
           );
@@ -223,7 +234,9 @@ class _RewriteWorkspaceState extends State<RewriteWorkspace>
   }
 }
 
-enum _Part { fields, hint, results, run }
+/// The parts of the page, in the order in which Tab goes through them. The ring
+/// reaches into its neighbours, so their places do not tell it.
+enum _Part { fields, run, hint, results }
 
 class _WorkspaceDelegate extends MultiChildLayoutDelegate {
   _WorkspaceDelegate(this.layout, {required this.hint});

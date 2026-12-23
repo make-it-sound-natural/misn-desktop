@@ -40,6 +40,26 @@ void main() {
     expect(MediaQuery.disableAnimationsOf(page(tester)), isFalse);
   });
 
+  testWidgets('no button takes its time for somebody who wants less motion', (
+    tester,
+  ) async {
+    native.answers[MethodChannelMethods.getReduceMotion] = () => true;
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    final grounds = tester.widgetList<Material>(
+      find.descendant(
+        of: find.bySubtype<ButtonStyleButton>(),
+        matching: find.byType(Material),
+      ),
+    );
+    expect(grounds.length, greaterThanOrEqualTo(4));
+    expect(
+      {for (final ground in grounds) ground.animationDuration},
+      {Duration.zero},
+    );
+  });
+
   testWidgets('a held key presses a button once on every screen', (
     tester,
   ) async {

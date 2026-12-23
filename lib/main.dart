@@ -17,10 +17,12 @@ import 'package:make_it_sound_natural/services/native_ui_sync.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/services/window_service.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/utils/input_modality.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
 import 'package:make_it_sound_natural/widgets/app_focus_group.dart';
+import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_instant_look.dart';
 import 'package:make_it_sound_natural/widgets/app_single_press.dart';
 import 'package:make_it_sound_natural/widgets/app_still.dart';
@@ -148,7 +150,10 @@ class _MyAppState extends State<MyApp> {
                 // All parts change at once, as macOS does it.
                 themeAnimationStyle: AnimationStyle.noAnimation,
                 builder: (context, app) => AppInstantLook(
-                  child: AppSinglePress(child: AppFocusGroup(child: app!)),
+                  child: AppHueScope(
+                    hue: AppPalette.of(context).neutral,
+                    child: AppSinglePress(child: AppFocusGroup(child: app!)),
+                  ),
                 ),
                 home: const OnboardingGate(),
               ),

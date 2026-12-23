@@ -100,6 +100,8 @@ class _RunButtonState extends State<RunButton> with Patience {
 
   /// The ring draws everything itself, so the button around it is empty.
   static ButtonStyle _style(BuildContext context) => ButtonStyle(
+    // The button also fades the theme of what lies in it.
+    animationDuration: AppMotion.of(context, AppMotion.fast),
     backgroundBuilder: (context, states, child) => child!,
     foregroundColor: WidgetStatePropertyAll(AppPalette.of(context).ink),
     minimumSize: const WidgetStatePropertyAll(Size(0, RunButton.ringSize)),

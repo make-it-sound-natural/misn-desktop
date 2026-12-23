@@ -9,7 +9,8 @@ class AppFocusGroup extends StatelessWidget {
   /// Keeps the controls of [child] together.
   const AppFocusGroup({required this.child, super.key});
 
-  /// The controls. Tab takes them in the order in which one reads.
+  /// The controls. Tab takes them in the order in which one reads, or in the
+  /// one that a [FocusTraversalOrder] gives them.
   final Widget child;
 
   /// Room above and below a control, for its ring and the faded edges.
@@ -33,7 +34,10 @@ class AppFocusGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FocusTraversalGroup(
-    policy: ReadingOrderTraversalPolicy(requestFocusCallback: _focus),
+    policy: OrderedTraversalPolicy(
+      secondary: ReadingOrderTraversalPolicy(requestFocusCallback: _focus),
+      requestFocusCallback: _focus,
+    ),
     child: child,
   );
 }

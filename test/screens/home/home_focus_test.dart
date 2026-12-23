@@ -121,6 +121,30 @@ void main() {
     ]);
   });
 
+  testWidgets('Tab takes the run button before the styles', (tester) async {
+    await pumpHome(tester);
+    await tester.enterText(find.byKey(source), 'one');
+    await run(tester);
+    await tabTo(tester, 'source');
+
+    final order = <String?>[];
+    for (var i = 0; i < 20; i++) {
+      final card = FocusManager.instance.primaryFocus!.context!
+          .findAncestorWidgetOfExactType<VariantCard>();
+      final place = card?.kind.name ?? focused(tester);
+      if (order.isEmpty || order.last != place) order.add(place);
+      await press(tester, LogicalKeyboardKey.tab);
+    }
+
+    expect(order.take(8), [
+      'source',
+      'border',
+      'context',
+      'run',
+      for (final kind in CorrectionVariantKind.values) kind.name,
+    ]);
+  });
+
   testWidgets('after Retry the arrows go from style to style', (tester) async {
     await pumpHome(tester);
     await tester.enterText(find.byKey(source), 'one');

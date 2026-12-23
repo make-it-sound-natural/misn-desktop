@@ -3,7 +3,11 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/home/run_button.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/theme/app_theme.dart';
+import 'package:make_it_sound_natural/widgets/app_instant_look.dart';
 import 'package:make_it_sound_natural/widgets/app_mark.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 
@@ -56,6 +60,27 @@ void main() {
     expect(poseOf(tester), AppMarkPose.rest);
     await tester.tap(button);
     expect(presses, hasLength(1));
+  });
+
+  testWidgets('has a new theme at once', (tester) async {
+    Future<void> pump(ThemeMode mode) => tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(menuFontSize: 14),
+        darkTheme: AppTheme.dark(menuFontSize: 14),
+        themeMode: mode,
+        themeAnimationStyle: AnimationStyle.noAnimation,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        builder: (context, app) => AppInstantLook(child: app!),
+        home: Scaffold(body: RunButton(isRunning: false, onPressed: () {})),
+      ),
+    );
+    await pump(ThemeMode.light);
+    await tester.pumpAndSettle();
+
+    await pump(ThemeMode.dark);
+
+    final inRing = AppPalette.of(tester.element(find.byType(AppMark)));
+    expect(inRing, same(AppPalette.dark));
   });
 
   testWidgets('comes to rest under a pointer that lies still', (tester) async {
