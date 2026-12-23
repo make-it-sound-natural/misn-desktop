@@ -370,6 +370,49 @@ void main() {
       }
     });
 
+    testWidgets('no caps lie on the words of a right-to-left sentence', (
+      tester,
+    ) async {
+      const sentence = AppKeySentence(
+        parts: [
+          AppKeySentencePart.words('حدد النص واضغط'),
+          AppKeySentencePart.keys(['⌃', '⌥', '⇧', '⌘', 'J']),
+          AppKeySentencePart.words('لاستبدال السياق أو'),
+          AppKeySentencePart.keys(['L']),
+          AppKeySentencePart.words('للإضافة إليه ثم'),
+          AppKeySentencePart.keys(['⌘', 'Esc']),
+        ],
+      );
+
+      for (var width = 150.0; width <= 990; width += 20) {
+        await pump(
+          tester,
+          sentence,
+          width: width,
+          textDirection: TextDirection.rtl,
+        );
+        final words = wordsOf(tester);
+        final text = words.text.toPlainText();
+        final places = [
+          for (final word in RegExp(r'[^\uFFFC\s]+').allMatches(text))
+            for (final box in words.getBoxesForSelection(
+              TextSelection(baseOffset: word.start, extentOffset: word.end),
+            ))
+              box.toRect().shift(words.localToGlobal(Offset.zero)),
+        ];
+
+        for (final caps in find.byType(AppKeyCaps).evaluate()) {
+          final box = caps.renderObject! as RenderBox;
+          final place = box.localToGlobal(Offset.zero) & box.size;
+          expect(
+            places.where(place.deflate(0.5).overlaps),
+            isEmpty,
+            reason: '${(caps.widget as AppKeyCaps).keys} in $width px',
+          );
+        }
+      }
+    });
+
     testWidgets('a key with its modifier reads from left to right', (
       tester,
     ) async {

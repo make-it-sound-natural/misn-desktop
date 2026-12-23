@@ -401,7 +401,7 @@ class _TextWithCaps extends StatelessWidget {
 
 /// Flutter gives the places in a line to the widgets in the text from left to
 /// right, whatever the direction of the text. The keys would stand in each
-/// other's place.
+/// other's place, and with the room that others need.
 class _RightToLeftText extends RichText {
   _RightToLeftText({
     required super.text,
@@ -429,6 +429,47 @@ class _RenderRightToLeftText extends RenderParagraph {
     required super.strutStyle,
     required super.locale,
   }) : super(textDirection: TextDirection.rtl);
+
+  /// The sizes of the keys in the order of their places. The first keys in a
+  /// line have the last place in it.
+  ///
+  /// No line breaks elsewhere because of this: each is as long as before.
+  @override
+  List<PlaceholderDimensions> layoutInlineChildren(
+    double maxWidth,
+    ChildLayouter layoutChild,
+    ChildBaselineGetter getChildBaseline,
+  ) {
+    final keys = super.layoutInlineChildren(
+      maxWidth,
+      layoutChild,
+      getChildBaseline,
+    );
+    if (keys.length < 2) return keys;
+    final lines =
+        TextPainter(
+            text: text,
+            textDirection: textDirection,
+            textScaler: textScaler,
+            strutStyle: strutStyle,
+            locale: locale,
+          )
+          ..setPlaceholderDimensions(keys)
+          ..layout(maxWidth: maxWidth);
+    final places = lines.inlinePlaceholderBoxes!;
+    lines.dispose();
+    final ordered = <PlaceholderDimensions>[];
+    while (ordered.length < keys.length) {
+      final first = ordered.length;
+      final line = places
+          .skip(first)
+          .takeWhile((place) => place.top < places[first].bottom);
+      ordered.addAll(
+        keys.getRange(first, first + line.length).toList().reversed,
+      );
+    }
+    return ordered;
+  }
 
   @override
   void positionInlineChildren(List<TextBox> boxes) =>
