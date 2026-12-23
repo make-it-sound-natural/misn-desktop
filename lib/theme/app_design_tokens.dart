@@ -71,7 +71,10 @@ abstract final class AppTextStyles {
       fontFamilyFallback: AppFonts.fallback,
       fontSize: size,
       fontWeight: weight,
-      height: height,
+      // The engine puts the letters on a whole point, so a line has to be a
+      // whole number of points high. Otherwise the letters stand up to a point
+      // higher in one role than in the role beside it.
+      height: (size * height).roundToDouble() / size,
       letterSpacing: 0,
       // Text stands in the middle of its line, as in the design.
       leadingDistribution: TextLeadingDistribution.even,

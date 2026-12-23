@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/models/appearance_preferences.dart';
 import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_fonts.dart';
@@ -32,6 +33,33 @@ void main() {
       final theme = AppTheme.light(menuFontSize: 12);
 
       expect(theme.textTheme.bodySmall?.fontSize, 11);
+    });
+
+    test('a line is a whole number of points high', () {
+      for (
+        var menuFontSize = AppDefaults.menuFontSizeMin;
+        menuFontSize <= AppDefaults.menuFontSizeMax;
+        menuFontSize += AppDefaults.menuFontSizeStep
+      ) {
+        final roles = AppTheme.light(menuFontSize: menuFontSize).textTheme;
+        for (final style in [
+          roles.headlineMedium,
+          roles.headlineSmall,
+          roles.titleLarge,
+          roles.titleMedium,
+          roles.bodyLarge,
+          roles.bodyMedium,
+          roles.bodySmall,
+          roles.labelLarge,
+        ]) {
+          final height = style!.fontSize! * style.height!;
+          expect(
+            height,
+            closeTo(height.roundToDouble(), 0.001),
+            reason: '${style.fontSize} with a menu font of $menuFontSize',
+          );
+        }
+      }
     });
 
     test('every text role uses the bundled font', () {
