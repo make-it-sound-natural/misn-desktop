@@ -96,6 +96,9 @@ class _RenderMarks extends RenderProxyBox {
   List<RRect>? _fields;
   List<_Stroke>? _strokes;
 
+  /// All letters. The paragraph would look through every piece for each one.
+  String? _letters;
+
   MarkedText get text => _text;
   MarkedText _text;
   set text(MarkedText value) {
@@ -140,6 +143,7 @@ class _RenderMarks extends RenderProxyBox {
     super.performLayout();
     _fields = null;
     _strokes = null;
+    _letters = null;
   }
 
   @override
@@ -265,8 +269,10 @@ class _RenderMarks extends RenderProxyBox {
     if (index >= piece.start && index < piece.start + piece.text.length) {
       return false;
     }
-    final unit = _paragraph.text.codeUnitAt(index);
-    return unit != null && _letter.hasMatch(String.fromCharCode(unit));
+    final letters = _letters ??= _paragraph.text.toPlainText();
+    return index >= 0 &&
+        index < letters.length &&
+        _letter.hasMatch(letters[index]);
   }
 
   /// The [_linesOf] a piece as far as its words go. The spaces at which a line
