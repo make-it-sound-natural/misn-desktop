@@ -230,7 +230,8 @@ runs. `AppTap` is the base of every control with a look of its own.
   `showAppConsentDialog`.
 - `AppFieldBox`: a field with its name inside and one line below it that is
   always there, for a hint or for what is wrong. `AppFieldNote` is that line
-  for a select, `AppFieldFrame` the box around a field with another content.
+  for a select, `AppFieldFrame` the box around a field with another content,
+  and `AppFieldFrameLook` the same box around a control that is no text field.
 - `PromptField`: a box for a long text that scrolls inside of it.
   `TextFieldMargin` puts the scrollbar beside the lines. The cursor of every
   field is an `AppCursor`.

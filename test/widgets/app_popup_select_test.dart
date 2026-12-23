@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/widgets/app_field_frame.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_menu.dart';
@@ -237,6 +238,30 @@ void main() {
       ),
     );
     semantics.dispose();
+  });
+
+  testWidgets('with a name it has the fill and the frame of a field', (
+    tester,
+  ) async {
+    await pumpControl(
+      tester,
+      const SizedBox(width: 280, child: _ModelSelect(label: 'Provider')),
+    );
+    AppFieldFrameLook look() => tester.widget(
+      find.descendant(of: _select, matching: find.byType(AppFieldFrameLook)),
+    );
+    expect(look().isEnabled, isTrue);
+    expect(look().isHovered, isFalse);
+    expect(look().hasFocus, isFalse);
+
+    final mouse = await addMouse(tester);
+    await mouse.moveTo(tester.getCenter(_select));
+    await tester.pumpAndSettle();
+    expect(look().isHovered, isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(look().hasFocus, isTrue);
   });
 }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/widgets/app_field_frame.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_menu.dart';
@@ -193,10 +194,11 @@ class _FieldLook extends StatelessWidget {
   Widget build(BuildContext context) {
     final small = AppTextStyles.smallOf(context);
     final detail = this.detail;
-    return _FieldBox(
+    return AppFieldFrameLook(
+      radius: radius,
       isEnabled: isEnabled,
       isHovered: isHovered,
-      isFocused: isFocused,
+      hasFocus: isFocused,
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(20, 10, 16, 10),
         child: Row(
@@ -236,55 +238,6 @@ class _FieldLook extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// The fill and the frame of a [_FieldLook].
-class _FieldBox extends StatelessWidget {
-  const _FieldBox({
-    required this.isEnabled,
-    required this.isHovered,
-    required this.isFocused,
-    required this.child,
-  });
-
-  final bool isEnabled;
-  final bool isHovered;
-  final bool isFocused;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    final hue = AppHueScope.of(context);
-    final fast = AppMotion.of(context, AppMotion.fast);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(end: isHovered && !isFocused ? 0.07 : 0),
-      duration: fast,
-      curve: Curves.ease,
-      builder: (context, hover, child) => TweenAnimationBuilder<double>(
-        tween: Tween(end: isFocused ? 1 : 0),
-        duration: fast,
-        curve: Curves.ease,
-        builder: (context, focus, child) => DecoratedBox(
-          decoration: BoxDecoration(
-            color: isEnabled
-                ? Color.lerp(hue.field, hue.solid, hover)
-                : Color.lerp(palette.raised, palette.grey, 0.15),
-            borderRadius: BorderRadius.circular(_FieldLook.radius),
-            border: focus == 0
-                ? null
-                : Border.all(
-                    color: hue.solid.withValues(alpha: focus),
-                    width: 3 * focus,
-                  ),
-          ),
-          child: child,
-        ),
-        child: child,
-      ),
-      child: child,
     );
   }
 }
