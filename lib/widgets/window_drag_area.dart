@@ -24,6 +24,10 @@ class WindowDragArea extends StatelessWidget {
   /// What lies at the top of the page.
   final Widget child;
 
+  /// How far the buttons of the window, with some room, reach down. They are
+  /// on the left, also in languages that go from right to left.
+  static const double buttonsHeight = 46;
+
   @override
   Widget build(BuildContext context) {
     return TapRegion(

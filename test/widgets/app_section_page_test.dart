@@ -134,6 +134,32 @@ void main() {
 
     expect(tester.getTopRight(find.text('Shortcuts')).dx, 860);
     expect(tester.getTopRight(find.text('Row 0')).dx, 860);
+    expect(tester.getTopRight(find.text('Shortcuts')).dy, 53);
+  });
+
+  testWidgets('from right to left it stays below the buttons of the window', (
+    tester,
+  ) async {
+    const channel = MethodChannel(MethodChannelMethods.windowChannelName);
+    final calls = <String>[];
+    final messenger = tester.binding.defaultBinaryMessenger
+      ..setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        return null;
+      });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final page = find.byType(SingleChildScrollView);
+
+    await pump(tester, width: 732);
+    expect(tester.getRect(page).top, 0);
+
+    await pump(tester, width: 732, textDirection: TextDirection.rtl);
+    expect(tester.getRect(page).top, 46);
+
+    await tester.drag(page, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(45, 26), kind: PointerDeviceKind.mouse);
+    expect(calls, [MethodChannelMethods.clickTitleBar]);
   });
 
   testWidgets('comes in when it takes the place of another page', (

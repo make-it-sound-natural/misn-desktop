@@ -119,8 +119,10 @@ class AiProviderSettings extends ChangeNotifier {
 
   void _reload() => unawaited(_inTurn(_load));
 
-  /// Makes [selection] the model that rewrites.
+  /// Makes [selection] the model that rewrites. Does nothing when a new list
+  /// has come without it while the menu was open.
   Future<void> select(ModelSelection selection) => _change(() async {
+    if (!_isListed(selection.provider, selection.model)) return;
     _selection = selection;
     _notify();
     await _saveSelection(selection);

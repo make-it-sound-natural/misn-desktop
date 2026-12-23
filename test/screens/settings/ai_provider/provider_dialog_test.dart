@@ -156,6 +156,8 @@ void main() {
         ('https://llm.example.com/v1?key=1', urlError),
         ('https://llm.example.com/v1#chat', urlError),
         ('https://llm.example.com:port', urlError),
+        ('https://llm example.com/v1', urlError),
+        ('https://llm.example.com/my models', urlError),
       ]) {
         await fill(tester, url: url);
         await tester.pump();

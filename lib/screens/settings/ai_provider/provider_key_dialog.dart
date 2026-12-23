@@ -73,7 +73,9 @@ class _ProviderKeyDialogState extends State<_ProviderKeyDialog> {
           note: hasKey ? l10n.apiKeyRemoveHint : null,
           error: _key.problem,
           onChanged: (_) => setState(() => _key.problem = null),
-          onSubmitted: (_) => submit(),
+          // An Enter that is still held from opening the dialog must not
+          // remove the saved key. The button does.
+          onSubmitted: (_) => _key.value.isEmpty ? null : submit(),
         ),
       ],
     );

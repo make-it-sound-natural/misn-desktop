@@ -208,6 +208,17 @@ void main() {
       expect(listingOf(settings, openAi).models.last.isHidden, isTrue);
     });
 
+    test('stays when the chosen model is gone meanwhile', () async {
+      final settings = await open();
+
+      await settings.select((provider: openAi, model: 'gpt-1'));
+
+      expect(settings.selection, (provider: gateway, model: llama));
+      expect(await saved('api_provider'), gateway);
+      expect(await saved('openai_model'), llama);
+      expect(native.argumentsOf(MethodChannelMethods.setModel), isEmpty);
+    });
+
     test('is cleared when its model gets hidden', () async {
       final settings = await open();
 

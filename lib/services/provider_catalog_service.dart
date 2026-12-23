@@ -129,6 +129,7 @@ class ProviderCatalogService {
     final uri = Uri.tryParse(trimmed);
     final isUsable =
         uri != null &&
+        !trimmed.contains(RegExp(r'\s')) &&
         uri.isScheme('https') &&
         uri.host.isNotEmpty &&
         !uri.hasQuery &&

@@ -63,8 +63,7 @@ class _SettingsSidebarState extends State<SettingsSidebar> {
       child: WindowDragArea(
         child: Container(
           width: SettingsSidebar.width,
-          // Below the lights of the window.
-          padding: const EdgeInsets.only(top: 46),
+          padding: const EdgeInsets.only(top: WindowDragArea.buttonsHeight),
           color: AppPalette.of(context).mute,
           child: AppScrollEdges(
             child: SingleChildScrollView(

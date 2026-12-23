@@ -73,6 +73,20 @@ void main() {
     expect(results, ['']);
   });
 
+  testWidgets('does not remove the saved key with Enter', (tester) async {
+    // The Enter that has opened the dialog can still be held down.
+    final saves = <String>[];
+    final results = await open(tester, save: (key) async => saves.add(key));
+
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(saves, isEmpty);
+    expect(results, isEmpty);
+    expect(find.text(removeHint), findsOneWidget);
+    expect(isTypingIn(tester, 'keyDialogField'), isTrue);
+  });
+
   testWidgets('keeps the new key when the Keychain refuses it', (tester) async {
     var isLocked = true;
     final results = await open(

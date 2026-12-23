@@ -3,6 +3,7 @@ import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/widgets/app_overhang.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
 import 'package:make_it_sound_natural/widgets/window_drag_area.dart';
 
@@ -37,8 +38,29 @@ class AppSettingsPage extends StatelessWidget {
 
   static const Duration _turn = Duration(milliseconds: 180);
 
+  /// Room above the title, where the window has its buttons.
+  static const double _top = 53;
+
   @override
   Widget build(BuildContext context) {
+    // The page is on the left then, below the buttons of the window.
+    final isMirrored = Directionality.of(context) == TextDirection.rtl;
+    const buttons = WindowDragArea.buttonsHeight;
+    final page = SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WindowDragArea(
+            child: _PageTitle(
+              title: title,
+              note: note,
+              top: isMirrored ? _top - buttons : _top,
+            ),
+          ),
+          _PageColumn(bottom: 56, children: children),
+        ],
+      ),
+    );
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: isTurned ? 0 : 1, end: 1),
       duration: AppMotion.of(context, _turn),
@@ -50,33 +72,38 @@ class AppSettingsPage extends StatelessWidget {
           child: page,
         ),
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            WindowDragArea(
-              child: _PageTitle(title: title, note: note),
-            ),
-            _PageColumn(bottom: 56, children: children),
-          ],
-        ),
-      ),
+      child: isMirrored
+          ? Column(
+              children: [
+                const WindowDragArea(
+                  child: SizedBox(width: double.infinity, height: buttons),
+                ),
+                Expanded(
+                  child: AppScrollEdges(isBelowFaded: false, child: page),
+                ),
+              ],
+            )
+          : page,
     );
   }
 }
 
 /// The title of the page, and what it is about.
 class _PageTitle extends StatelessWidget {
-  const _PageTitle({required this.title, required this.note});
+  const _PageTitle({
+    required this.title,
+    required this.note,
+    required this.top,
+  });
 
   final String title;
   final String? note;
+  final double top;
 
   @override
   Widget build(BuildContext context) {
     return _PageColumn(
-      // Leaves the top of the window to its buttons.
-      top: 53,
+      top: top,
       bottom: 14,
       children: [
         Semantics(
