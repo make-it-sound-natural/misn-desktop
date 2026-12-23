@@ -346,24 +346,25 @@ void main() {
       expect(tester.getRect(toast()).bottom, window.height - 24);
     });
 
-    testWidgets('it keeps its place below a dialog', (tester) async {
+    testWidgets('it does not wait there when it was about to leave', (
+      tester,
+    ) async {
       final context = await pumpApp(tester, mainScreen());
-      showAppToast(context, 'Failed', kind: AppToastKind.error);
+      showAppToast(context, 'Applied');
       await tester.pumpAndSettle();
-      final place = tester.getRect(toast());
 
+      dismissAppToast();
       unawaited(
-        showDialog<void>(
-          context: context,
-          builder: (context) => const Dialog(child: Text('Question')),
+        navigator.currentState!.push(
+          PageRouteBuilder<void>(
+            transitionDuration: Duration.zero,
+            reverseTransitionDuration: Duration.zero,
+            pageBuilder: (context, _, _) => settings,
+          ),
         ),
       );
       await tester.pumpAndSettle();
-      expect(tester.getRect(toast()), place);
-
-      showAppToast(context, 'Another');
-      await tester.pumpAndSettle();
-      expect(tester.getRect(toast()).left, place.left);
+      expect(find.byType(AppToast, skipOffstage: false), findsNothing);
     });
 
     testWidgets('its focused button does not keep the focus of a screen that '
@@ -388,6 +389,86 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(toast(), findsNothing);
+    });
+  });
+
+  group('a dialog', () {
+    /// The button of a message, if the pointer can reach it.
+    Finder close() => find.byTooltip('Close').hitTestable();
+
+    Future<void> open(WidgetTester tester) async {
+      unawaited(
+        showDialog<void>(
+          context: navigator.currentContext!,
+          builder: (context) => const Dialog(child: Text('Question')),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('that opens later covers the message, which keeps its place', (
+      tester,
+    ) async {
+      for (final screen in [mainScreen(), settings]) {
+        final context = await pumpApp(tester, screen);
+        showAppToast(context, 'Failed', kind: AppToastKind.error);
+        await tester.pumpAndSettle();
+        final place = tester.getRect(toast());
+        expect(close(), findsOneWidget);
+        expect(find.semantics.byLabel('Failed'), findsOne);
+
+        await open(tester);
+        expect(tester.getRect(toast()), place);
+        expect(close(), findsNothing);
+        expect(find.semantics.byLabel('Failed'), findsNothing);
+
+        navigator.currentState!.pop();
+        await tester.pumpAndSettle();
+        expect(tester.getRect(toast()), place);
+        await tester.tap(close());
+        await tester.pumpAndSettle();
+        expect(toast(), findsNothing);
+      }
+    });
+
+    testWidgets('lies below a message that comes later on a page', (
+      tester,
+    ) async {
+      final context = await pumpApp(tester, settings);
+      await open(tester);
+      showAppToast(context, 'Failed', kind: AppToastKind.error);
+      await tester.pumpAndSettle();
+      final place = tester.getRect(toast());
+      expect(place.bottom, window.height - 24);
+      expect(place.center.dx, 624);
+      expect(close(), findsOneWidget);
+
+      navigator.currentState!.pop();
+      await tester.pumpAndSettle();
+      expect(tester.getRect(toast()), place);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(toast(), findsNothing);
+    });
+
+    testWidgets('covers what comes later beside the button, but not its own '
+        'messages', (tester) async {
+      final context = await pumpApp(tester, mainScreen());
+      await open(tester);
+      showAppToast(context, 'Failed', kind: AppToastKind.error);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(toast()).left, 554);
+      expect(close(), findsNothing);
+
+      showAppToast(
+        tester.element(find.text('Question')),
+        'The name is taken',
+        kind: AppToastKind.error,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(toast()).left, 554);
+      expect(close(), findsOneWidget);
     });
   });
 
@@ -514,6 +595,39 @@ void main() {
       await tester.tapAt(message.center);
       expect(clicks, 1);
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('puts its menus over the message', (tester) async {
+      final menu = MenuController();
+      final context = await pumpApp(
+        tester,
+        Scaffold(
+          body: AppToastTarget(
+            placement: AppToastPlacement.below,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: MenuAnchor(
+                controller: menu,
+                menuChildren: [
+                  MenuItemButton(
+                    onPressed: () {},
+                    child: const SizedBox(width: 400, height: 200),
+                  ),
+                ],
+                child: const SizedBox(width: 400, height: 20),
+              ),
+            ),
+          ),
+        ),
+      );
+      showAppToast(context, 'Failed', kind: AppToastKind.error);
+      await tester.pumpAndSettle();
+      menu.open();
+      await tester.pumpAndSettle();
+
+      final item = tester.getRect(find.byType(MenuItemButton));
+      expect(item.contains(tester.getCenter(toast())), isTrue);
+      expect(find.byTooltip('Close').hitTestable(), findsNothing);
     });
 
     testWidgets('hears which message is there', (tester) async {
