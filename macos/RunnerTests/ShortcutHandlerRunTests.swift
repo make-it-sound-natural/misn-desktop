@@ -89,7 +89,7 @@ final class ShortcutHandlerRunTests: XCTestCase {
             drainMainQueue()
 
             let sent = dart.messages.dropFirst(before)
-            XCTAssertEqual(sent.map(\.method), ["onRewriteFailed", "onError"])
+            XCTAssertEqual(sent.map(\.method), ["onRewriteFailed"])
             XCTAssertEqual(
                 sent.first?.arguments as? [String: String],
                 RewriteFailure.noAccess.arguments
@@ -110,7 +110,7 @@ final class ShortcutHandlerRunTests: XCTestCase {
         XCTAssertEqual(waiting.map(\.delay), [0.7])
 
         passTime()
-        XCTAssertEqual(dart.names, ["onRewriteFailed", "openSettings"])
+        XCTAssertEqual(dart.names, ["onRewriteFailed"])
         let failure = dart.arguments(of: "onRewriteFailed") as? [String: String]
         XCTAssertEqual(failure?["reason"], "setup")
     }
@@ -122,7 +122,7 @@ final class ShortcutHandlerRunTests: XCTestCase {
         drainMainQueue()
 
         XCTAssertEqual(bubble.hideCallCount, 1)
-        XCTAssertEqual(dart.names, ["onRewriteFailed", "onError"])
+        XCTAssertEqual(dart.names, ["onRewriteFailed"])
         XCTAssertEqual(
             dart.arguments(of: "onRewriteFailed") as? [String: String],
             RewriteFailure.noSelection.arguments
@@ -142,7 +142,10 @@ final class ShortcutHandlerRunTests: XCTestCase {
         XCTAssertEqual(bubble.explained, [.setup])
 
         passTime()
-        XCTAssertEqual(dart.names.suffix(2), ["onRewriteFailed", "openSettings"])
+        XCTAssertEqual(
+            dart.names,
+            ["onTextCaptured", "onRewriteStopped", "onRewriteFailed"]
+        )
         XCTAssertEqual(
             dart.arguments(of: "onRewriteFailed") as? [String: String],
             RewriteFailure.noTargetLanguage.arguments
@@ -163,8 +166,8 @@ final class ShortcutHandlerRunTests: XCTestCase {
 
         passTime()
         XCTAssertEqual(
-            dart.names.suffix(3),
-            ["onRewriteFailed", "onError", "onProviderAuthFailure"]
+            dart.names,
+            ["onTextCaptured", "onRewriteStopped", "onRewriteFailed"]
         )
         let failure = dart.arguments(of: "onRewriteFailed") as? [String: String]
         XCTAssertEqual(failure?["reason"], "auth")

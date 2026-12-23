@@ -29,16 +29,18 @@ struct PillMotion {
     mutating func advance(_ seconds: Double) -> Bool {
         time += seconds
         width = start + (end - start) * Self.opening.at(time / Self.unfolding)
-        words = Self.appearing.at((time - 0.07) / 0.18)
+        words = Ease.soft.at((time - 0.07) / 0.18)
         return width != end || words < 1
     }
 
     private static let opening = Ease(CGPoint(x: 0.4, y: 0), CGPoint(x: 0.1, y: 1))
-    private static let appearing = Ease(CGPoint(x: 0.25, y: 0.1), CGPoint(x: 0.25, y: 1))
 }
 
 /// A `cubic-bezier` curve, as the design writes it.
 struct Ease {
+    /// For what appears or goes.
+    static let soft = Ease(CGPoint(x: 0.25, y: 0.1), CGPoint(x: 0.25, y: 1))
+
     private let first: CGPoint
     private let second: CGPoint
 

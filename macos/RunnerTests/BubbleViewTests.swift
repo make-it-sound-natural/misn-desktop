@@ -68,6 +68,56 @@ final class BubbleViewTests: XCTestCase {
         }
     }
 
+    // MARK: - From one style to another
+
+    func testOneNameGoesBeforeTheNextOneComes() {
+        var motion = StyleMotion(at: .balanced)
+        motion.go(to: .casual, naming: .casual)
+
+        _ = motion.advance(0.06)
+        XCTAssertLessThan(motion.names[.balanced] ?? 1, 0.1)
+        XCTAssertEqual(motion.names[.casual], 0)
+
+        _ = motion.advance(0.15)
+        XCTAssertEqual(motion.names[.balanced], 0)
+        XCTAssertEqual(motion.names[.casual], 1)
+    }
+
+    func testTheFrameSlidesToTheKeyAndStops() {
+        var motion = StyleMotion(at: .balanced)
+        motion.go(to: .concise, naming: .concise)
+        var places: [Double] = []
+
+        while motion.advance(1 / 60), places.count < 100 { places.append(motion.frame) }
+
+        XCTAssertLessThan(places.count, 20)
+        XCTAssertEqual(places, places.sorted())
+        XCTAssertEqual(motion.frame, 3)
+    }
+
+    func testAPointerOnAKeyChangesOnlyTheName() {
+        var motion = StyleMotion(at: .balanced)
+
+        motion.go(to: .balanced, naming: .formal)
+        _ = motion.advance(.infinity)
+
+        XCTAssertEqual(motion.frame, 0)
+        XCTAssertEqual(motion.names[.formal], 1)
+    }
+
+    func testTheFrameLetsClicksThroughToTheKeys() {
+        let view = StyleKeysView(current: .casual, names: [:], palette: .light)
+        let container = NSView(frame: view.frame)
+        container.addSubview(view)
+        let keys = view.subviews.compactMap { $0 as? StyleKeyButton }
+
+        XCTAssertEqual(keys.count, 4)
+        for key in keys {
+            let middle = NSPoint(x: key.frame.midX, y: key.frame.midY)
+            XCTAssertIdentical(view.hitTest(container.convert(middle, from: view)), key)
+        }
+    }
+
     // MARK: - Place
 
     func testStandsBelowThePointerOnTheRight() {

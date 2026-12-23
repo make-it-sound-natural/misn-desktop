@@ -98,7 +98,6 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
             self.comeForward.cancel()
             if bridge.requiresTargetProfileSelection() {
-                bridge.sendOpenSettings()
                 completion(.failure(.failed(.noTargetLanguage)))
                 return
             }

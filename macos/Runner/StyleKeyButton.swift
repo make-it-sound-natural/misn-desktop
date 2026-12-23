@@ -14,15 +14,18 @@ final class StyleKeyButton: NSButton {
     }
 
     private let hue: BubblePalette.Hue
-    /// The fill while the pointer is on the key.
-    private let hoverFill: NSColor
+    private let ink: NSColor
+    private let clock = FrameClock()
     private var isOver = false
+    /// From 0 to 1: how much the pointer on the key has darkened its fill.
+    private var shade = 0.0
 
     init(tone: StyleTone, palette: BubblePalette, font: NSFont) {
         self.tone = tone
         hue = palette.hue(tone)
-        hoverFill = hue.solid.mixed(with: palette.ink, 0.2)
+        ink = palette.ink
         super.init(frame: .zero)
+        clock.step = { [weak self] seconds in self?.advance(seconds) ?? false }
         setAccessibilityRole(.checkBox)
         setAccessibilitySubrole(.toggle)
         title = String(tone.digit)
@@ -54,15 +57,26 @@ final class StyleKeyButton: NSButton {
 
     private func hover(_ isOver: Bool) {
         self.isOver = isOver
-        needsDisplay = true
+        if ReduceMotionObserver.isReduced {
+            _ = advance(.infinity)
+        } else {
+            clock.start()
+        }
         onHover(isOver)
+    }
+
+    private func advance(_ seconds: Double) -> Bool {
+        let step = seconds / 0.12
+        shade = isOver ? min(1, shade + step) : max(0, shade - step)
+        needsDisplay = true
+        return shade != (isOver ? 1 : 0)
     }
 
     @objc private func press() { onPress() }
 
     override func draw(_ dirtyRect: NSRect) {
         if isHighlighted { shrink() }
-        (isOver || isHighlighted ? hoverFill : hue.solid).setFill()
+        hue.solid.mixed(with: ink, 0.2 * shade).setFill()
         NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).fill()
         let digit = NSAttributedString(string: title, attributes: [
             .font: font ?? .systemFont(ofSize: 13.5),

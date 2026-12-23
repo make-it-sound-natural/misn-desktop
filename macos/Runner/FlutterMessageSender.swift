@@ -74,19 +74,6 @@ class FlutterMessageSender {
         }
     }
 
-    func sendError(_ error: String) {
-        DispatchQueue.main.async {
-            self.channel.invokeMethod("onError", arguments: error)
-        }
-    }
-
-    func sendProviderAuthFailure(provider: String, message: String) {
-        let args: [String: Any] = ["provider": provider, "message": message]
-        DispatchQueue.main.async {
-            self.channel.invokeMethod("onProviderAuthFailure", arguments: args)
-        }
-    }
-
     func sendNotEditable(_ reason: String) {
         DispatchQueue.main.async {
             self.channel.invokeMethod("onNotEditable", arguments: reason)

@@ -47,6 +47,7 @@
 		BUBBLETEXTS01 /* BubbleTexts.swift in Sources */ = {isa = PBXBuildFile; fileRef = BUBBLETEXTS02 /* BubbleTexts.swift */; };
 		STYLESWAPPER01 /* StyleSwapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = STYLESWAPPER02 /* StyleSwapper.swift */; };
 		REWRITETASK01 /* RewriteTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = REWRITETASK02 /* RewriteTask.swift */; };
+		STYLEMOTION01 /* StyleMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = STYLEMOTION02 /* StyleMotion.swift */; };
 		STATUSBUBBLESPEECH01 /* StatusBubble+Speech.swift in Sources */ = {isa = PBXBuildFile; fileRef = STATUSBUBBLESPEECH02 /* StatusBubble+Speech.swift */; };
 		REDUCEMOTIONOBSERVER01 /* ReduceMotionObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = REDUCEMOTIONOBSERVER02 /* ReduceMotionObserver.swift */; };
 		METHODCHANNELHANDLERWINDOW01 /* MethodChannelHandler+Window.swift in Sources */ = {isa = PBXBuildFile; fileRef = METHODCHANNELHANDLERWINDOW02 /* MethodChannelHandler+Window.swift */; };
@@ -300,6 +301,7 @@
 		BUBBLETEXTS02 /* BubbleTexts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BubbleTexts.swift; sourceTree = "<group>"; };
 		STYLESWAPPER02 /* StyleSwapper.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StyleSwapper.swift; sourceTree = "<group>"; };
 		REWRITETASK02 /* RewriteTask.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RewriteTask.swift; sourceTree = "<group>"; };
+		STYLEMOTION02 /* StyleMotion.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StyleMotion.swift; sourceTree = "<group>"; };
 		STATUSBUBBLESPEECH02 /* StatusBubble+Speech.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "StatusBubble+Speech.swift"; sourceTree = "<group>"; };
 		REDUCEMOTIONOBSERVER02 /* ReduceMotionObserver.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReduceMotionObserver.swift; sourceTree = "<group>"; };
 		METHODCHANNELHANDLERWINDOW02 /* MethodChannelHandler+Window.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "MethodChannelHandler+Window.swift"; sourceTree = "<group>"; };
@@ -612,6 +614,7 @@
 				BUBBLETEXTS02 /* BubbleTexts.swift */,
 				STYLESWAPPER02 /* StyleSwapper.swift */,
 				REWRITETASK02 /* RewriteTask.swift */,
+				STYLEMOTION02 /* StyleMotion.swift */,
 				STATUSBUBBLESPEECH02 /* StatusBubble+Speech.swift */,
 				REDUCEMOTIONOBSERVER02 /* ReduceMotionObserver.swift */,
 				METHODCHANNELHANDLERWINDOW02 /* MethodChannelHandler+Window.swift */,
@@ -1030,6 +1033,7 @@
 				BUBBLETEXTS01 /* BubbleTexts.swift in Sources */,
 				STYLESWAPPER01 /* StyleSwapper.swift in Sources */,
 				REWRITETASK01 /* RewriteTask.swift in Sources */,
+				STYLEMOTION01 /* StyleMotion.swift in Sources */,
 				STATUSBUBBLESPEECH01 /* StatusBubble+Speech.swift in Sources */,
 				REDUCEMOTIONOBSERVER01 /* ReduceMotionObserver.swift in Sources */,
 				METHODCHANNELHANDLERWINDOW01 /* MethodChannelHandler+Window.swift in Sources */,

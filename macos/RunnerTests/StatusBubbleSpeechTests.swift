@@ -11,6 +11,8 @@ final class StatusBubbleSpeechTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
+        // The bubble of the last test may still be opening.
+        bubble.bubbleView.reset()
         isOwnWindowInFront = bubble.isOwnWindowInFront
         bubble.announce = { [weak self] in self?.spoken.append($0) }
         bubble.texts = BubbleTexts(["Formal": "Formell", "auth": "Falscher Schlüssel"])
