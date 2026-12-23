@@ -33,6 +33,12 @@ class AppScrollEdges extends StatefulWidget {
   /// Is told whether there is more below, whenever that changes.
   final ValueChanged<bool>? onMoreBelow;
 
+  /// How far the fade reaches from the upper edge into the content.
+  static const double above = 28;
+
+  /// How far it reaches from the lower edge.
+  static const double below = 44;
+
   @override
   State<AppScrollEdges> createState() => _AppScrollEdgesState();
 }
@@ -208,8 +214,8 @@ class _RenderFadedEdges extends RenderProxyBox {
         ],
         [
           0,
-          math.min(28, height * 0.3) / height,
-          1 - math.min(44, height * 0.45) / height,
+          math.min(AppScrollEdges.above, height * 0.3) / height,
+          1 - math.min(AppScrollEdges.below, height * 0.45) / height,
           1,
         ],
       )

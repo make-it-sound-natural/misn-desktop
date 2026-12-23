@@ -8,6 +8,7 @@ import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_menu_row.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
 import 'package:make_it_sound_natural/widgets/menu_place.dart';
 
 export 'package:make_it_sound_natural/widgets/app_menu_row.dart'
@@ -211,8 +212,8 @@ class _MenuState<T> extends State<_Menu<T>> {
     final lowest = viewport.getOffsetToReveal(row, 1);
     final position = _scroll.position;
     final wanted = math.min(
-      math.max(position.pixels, lowest.offset + _FadingEdges.below),
-      highest.offset - _FadingEdges.above,
+      math.max(position.pixels, lowest.offset + AppScrollEdges.below),
+      highest.offset - AppScrollEdges.above,
     );
     _scroll.jumpTo(
       wanted.clamp(position.minScrollExtent, position.maxScrollExtent),
@@ -377,8 +378,7 @@ class _MenuPanel extends StatelessWidget {
               ),
               child: ClipRRect(
                 borderRadius: _corners,
-                child: _FadingEdges(
-                  scroll: scroll,
+                child: AppScrollEdges(
                   child: SingleChildScrollView(
                     controller: scroll,
                     padding: const EdgeInsets.all(6),
@@ -397,56 +397,6 @@ class _MenuPanel extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Fades the edges behind which there are more rows.
-class _FadingEdges extends StatelessWidget {
-  const _FadingEdges({required this.scroll, required this.child});
-
-  final ScrollController scroll;
-  final Widget child;
-
-  /// How far the fade reaches at both edges.
-  static const double above = 28;
-  static const double below = 44;
-
-  /// Less than this may stay hidden without a sign.
-  static const double _little = 4;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: scroll,
-      builder: (context, child) => ShaderMask(
-        blendMode: BlendMode.dstIn,
-        shaderCallback: (bounds) {
-          final position = scroll.position;
-          final hasAbove = position.extentBefore > _little;
-          final hasBelow = position.extentAfter > _little;
-          const visible = Color(0xFF000000);
-          const hidden = Color(0x00000000);
-          return LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              if (hasAbove) hidden else visible,
-              visible,
-              visible,
-              if (hasBelow) hidden else visible,
-            ],
-            stops: [
-              0,
-              math.min(above / bounds.height, 0.3),
-              1 - math.min(below / bounds.height, 0.45),
-              1,
-            ],
-          ).createShader(bounds);
-        },
-        child: child,
-      ),
-      child: child,
     );
   }
 }
