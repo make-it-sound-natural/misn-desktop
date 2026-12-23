@@ -368,6 +368,8 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) => AppTap(
     focusNode: focusNode,
     onTap: onTap,
+    // The key and the name of the style are close.
+    ringGap: 0,
     builder: (context, state) => AnimatedContainer(
       duration: AppMotion.of(context, AppMotion.fast),
       height: _chipHeight(context),

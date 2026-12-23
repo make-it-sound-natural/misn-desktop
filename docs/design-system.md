@@ -356,9 +356,11 @@ The bubble in other programs is drawn by AppKit in the same colors
 ## Accessibility
 
 - Everything is reached with Tab, and with arrows inside a group. The focus
-  ring is 3 px wide and shows only when the keyboard is used. An `AppFocusGroup`
-  keeps controls together for Tab, and scrolls to the one with the focus. Tab
-  goes the way one reads; parts that overlap get a `FocusTraversalOrder`.
+  ring is 3 px wide and shows only when the keyboard is used. There is a small
+  gap between it and the control, but none at the small buttons of a card,
+  because the key and the name are close. An `AppFocusGroup` keeps controls
+  together for Tab, and scrolls to the one with the focus. Tab goes the way one
+  reads; parts that overlap get a `FocusTraversalOrder`.
 - Every control has a name, a role, and its state. Flutter does not hand
   tooltips, hints, `selected` and `liveRegion` over to macOS. Use a label,
   `checked`, and for words that come by themselves `AppLiveRegion`.

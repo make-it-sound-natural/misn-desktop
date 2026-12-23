@@ -12,6 +12,7 @@ import 'package:make_it_sound_natural/screens/home/results_row.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_layout.dart';
 import 'package:make_it_sound_natural/screens/home/variant_card.dart';
 import 'package:make_it_sound_natural/screens/home/variant_card_mode.dart';
+import 'package:make_it_sound_natural/utils/input_modality.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
 import 'package:make_it_sound_natural/widgets/app_tap.dart';
@@ -807,16 +808,16 @@ void main() {
       }
     });
 
+    double baselineOf(WidgetTester tester, Finder text) {
+      final words = tester.renderObject<RenderParagraph>(text);
+      const letters = TextBaseline.alphabetic;
+      final baseline = words.getDryBaseline(words.constraints, letters)!;
+      return words.localToGlobal(Offset(0, baseline)).dy;
+    }
+
     testWidgets('are as high as the key beside them, on one line', (
       tester,
     ) async {
-      double baselineOf(Finder text) {
-        final words = tester.renderObject<RenderParagraph>(text);
-        const letters = TextBaseline.alphabetic;
-        final baseline = words.getDryBaseline(words.constraints, letters)!;
-        return words.localToGlobal(Offset(0, baseline)).dy;
-      }
-
       for (final menuFontSize in [12, 14, 20]) {
         await pumpRow(tester, scale: menuFontSize / 14);
         await run(tester);
@@ -835,12 +836,49 @@ void main() {
           find.text('Esc'),
         ]) {
           expect(
-            baselineOf(text),
-            moreOrLessEquals(baselineOf(words)),
+            baselineOf(tester, text),
+            moreOrLessEquals(baselineOf(tester, words)),
             reason: '$text $reason',
           );
         }
       }
+    });
+
+    testWidgets('have a focus ring that keeps clear of the key and the name', (
+      tester,
+    ) async {
+      InputModality.ensureListening();
+      await pumpRow(tester);
+      await run(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab, platform: 'macos');
+      await tester.pumpAndSettle();
+
+      final button = find
+          .ancestor(of: editsOf(balanced), matching: find.byType(AppTap))
+          .first;
+      late Rect ring;
+      expect(
+        tester.renderObject(button),
+        paints..something((method, arguments) {
+          if (arguments case [
+            final RRect line,
+            final Paint paint,
+          ] when paint.style == PaintingStyle.stroke) {
+            ring = line.outerRect
+                .inflate(paint.strokeWidth / 2)
+                .shift(tester.getTopLeft(button));
+            return true;
+          }
+          return false;
+        }),
+      );
+      final key = tester.getRect(inCard(balanced, find.byType(AppKeyCaps)));
+      final name = inCard(
+        balanced,
+        find.text(l10n.correctionVariantLabel(balanced)),
+      );
+      expect(ring.left - key.right, greaterThan(2.9));
+      expect(ring.top - baselineOf(tester, name), greaterThan(2.9));
     });
 
     testWidgets('the words of a slim card stand as near to the key as a '

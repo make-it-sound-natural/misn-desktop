@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/utils/input_modality.dart';
 import 'package:make_it_sound_natural/widgets/app_focus_ring.dart';
 
@@ -18,6 +19,7 @@ class AppTap extends StatefulWidget {
     required this.builder,
     super.key,
     this.radius,
+    this.ringGap = AppRingShape.usualGap,
     this.focusNode,
     this.autofocus = false,
     this.isTraversable = true,
@@ -33,6 +35,10 @@ class AppTap extends StatefulWidget {
 
   /// Radius of the corners of the focus ring, or null for round ends.
   final double? radius;
+
+  /// Space between the control and the focus ring. A small control that stands
+  /// close to others has none.
+  final double ringGap;
 
   /// Focus node, for controls that move the focus themselves.
   final FocusNode? focusNode;
@@ -104,6 +110,7 @@ class _AppTapState extends State<AppTap> {
               isShown:
                   widget.showsRing && _isFocused && InputModality.isKeyboard,
               radius: widget.radius,
+              gap: widget.ringGap,
               child: widget.builder(context, (
                 isHovered: _isHovered && _isEnabled,
                 isPressed: _isPressed && _isEnabled,

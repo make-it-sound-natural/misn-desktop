@@ -266,7 +266,7 @@ void main() {
     expect(quiet.center.dy, main.center.dy);
     expect(
       quiet.left - main.right,
-      greaterThan(AppRingShape.gap + AppRingShape.width),
+      greaterThan(AppRingShape.usualGap + AppRingShape.width),
     );
   });
 

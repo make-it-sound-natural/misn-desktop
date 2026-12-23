@@ -290,16 +290,19 @@ class _ButtonFill extends StatelessWidget {
 @immutable
 class AppRingShape extends OutlinedBorder {
   /// Creates the outline. Without a [radius] the ends are round.
-  const AppRingShape({super.side, this.radius});
+  const AppRingShape({super.side, this.radius, this.gap = usualGap});
 
   /// Radius of the corners, or null for round ends.
   final double? radius;
 
+  /// Space between the control and the ring.
+  final double gap;
+
+  /// The [gap] of a control that has room around it.
+  static const double usualGap = 2;
+
   /// Width of the ring.
   static const double width = 3;
-
-  /// Space between the control and the ring.
-  static const double gap = 2;
 
   RRect _outline(Rect rect, [double by = 0]) => RRect.fromRectAndRadius(
     rect.inflate(by),
@@ -330,19 +333,26 @@ class AppRingShape extends OutlinedBorder {
   }
 
   @override
-  AppRingShape copyWith({BorderSide? side, double? radius}) =>
-      AppRingShape(side: side ?? this.side, radius: radius ?? this.radius);
+  AppRingShape copyWith({BorderSide? side, double? radius}) => AppRingShape(
+    side: side ?? this.side,
+    radius: radius ?? this.radius,
+    gap: gap,
+  );
 
   @override
   AppRingShape scale(double t) => AppRingShape(
     side: side.scale(t),
     radius: radius == null ? null : radius! * t,
+    gap: gap * t,
   );
 
   @override
   bool operator ==(Object other) =>
-      other is AppRingShape && other.side == side && other.radius == radius;
+      other is AppRingShape &&
+      other.side == side &&
+      other.radius == radius &&
+      other.gap == gap;
 
   @override
-  int get hashCode => Object.hash(side, radius);
+  int get hashCode => Object.hash(side, radius, gap);
 }

@@ -9,6 +9,7 @@ class AppFocusRing extends StatelessWidget {
     required this.isShown,
     super.key,
     this.radius,
+    this.gap = AppRingShape.usualGap,
     this.child,
   });
 
@@ -17,6 +18,9 @@ class AppFocusRing extends StatelessWidget {
 
   /// Radius of the corners of the control, or null for round ends.
   final double? radius;
+
+  /// Space between the control and the ring.
+  final double gap;
 
   /// The control.
   final Widget? child;
@@ -27,6 +31,7 @@ class AppFocusRing extends StatelessWidget {
     decoration: ShapeDecoration(
       shape: AppRingShape(
         radius: radius,
+        gap: gap,
         side: isShown
             ? BorderSide(
                 color: AppPalette.of(context).ink,

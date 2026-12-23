@@ -270,7 +270,7 @@ void main() {
       tester,
     ) async {
       await pumpLink(tester);
-      const ring = AppRingShape.gap + AppRingShape.width;
+      const ring = AppRingShape.usualGap + AppRingShape.width;
 
       final row = tester.getRect(find.byType(AppSettingsRow));
       final target = tester.getRect(find.byType(AppTap));
