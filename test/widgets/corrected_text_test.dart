@@ -194,6 +194,41 @@ void main() {
     expect(strokes[1].place.left, moreOrLessEquals(-1.5, epsilon: 0.2));
   });
 
+  testWidgets('ends a mark with the last word of a line', (tester) async {
+    // However many spaces follow it there, and wherever the end is.
+    for (final (short, long, last, isRtl) in const [
+      (
+        'We ship it that day.',
+        'We ship it on Thursday or a  bit   later in the week that day.',
+        'bit',
+        false,
+      ),
+      (
+        'אני רוצה היום אם אפשר',
+        'אני רוצה לחכות עד  שכל הבדיקות   יעברו בהצלחה היום אם אפשר',
+        'הבדיקות',
+        true,
+      ),
+    ]) {
+      double endOf(Rect place) => isRtl ? -place.left : place.right;
+
+      await _pump(tester, source: short, rewrite: long, width: 300);
+      final field = _painted(tester).fields.first.outerRect;
+      expect(
+        endOf(field) - endOf(_placeOf(tester, last)),
+        moreOrLessEquals(0.2 * _fontSize),
+      );
+
+      await _pump(tester, source: long, rewrite: short, width: 300);
+      await tester.pumpAndSettle();
+      final stroke = _painted(tester).strokes.first.place;
+      expect(
+        endOf(stroke) - endOf(_placeOf(tester, last)),
+        moreOrLessEquals(1.5, epsilon: 0.2),
+      );
+    }
+  });
+
   testWidgets('strikes Arabic words above the joins of the letters', (
     tester,
   ) async {

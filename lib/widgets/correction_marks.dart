@@ -172,9 +172,9 @@ class _RenderMarks extends RenderProxyBox {
     final above = 0.08 * fontSize;
     final radius = Radius.circular(0.35 * fontSize);
     return [
-      for (final (:kind, :start, text: word) in text.pieces)
-        if (kind == MarkedKind.added)
-          for (final line in _linesOf(start, start + word.length))
+      for (final piece in text.pieces)
+        if (piece.kind == MarkedKind.added)
+          for (final line in _wordsOf(piece))
             if (lettersOfLine(line, fontSize) case final letters)
               RRect.fromLTRBR(
                 letters.left - beside,
@@ -190,12 +190,12 @@ class _RenderMarks extends RenderProxyBox {
   List<_Stroke> _placeStrokes() {
     final isRtl = _paragraph.textDirection == TextDirection.rtl;
     final strokes = <_Stroke>[];
-    for (final (:kind, :start, text: word) in text.pieces) {
-      if (kind != MarkedKind.removed) continue;
+    for (final piece in text.pieces) {
+      if (piece.kind != MarkedKind.removed) continue;
       // In Arabic the joins of the letters lie lower than the middle, and a
       // line through them would hide the word.
-      final height = _arabic.hasMatch(word) ? 0.52 : 0.58;
-      for (final line in _linesOf(start, start + word.length)) {
+      final height = _arabic.hasMatch(piece.text) ? 0.52 : 0.58;
+      for (final line in _wordsOf(piece)) {
         final letters = lettersOfLine(line, fontSize);
         final left = letters.left - _strokeBeside;
         final right = letters.right + _strokeBeside;
@@ -244,6 +244,22 @@ class _RenderMarks extends RenderProxyBox {
     return places;
   }
 
+  /// The [_linesOf] a piece as far as its words go. The spaces at which a line
+  /// ends stand there too, but nobody sees them.
+  List<Rect> _wordsOf(MarkedPiece piece) {
+    final (kind: _, :start, :text) = piece;
+    final words = [
+      for (final word in _word.allMatches(text))
+        ..._linesOf(start + word.start, start + word.end),
+    ];
+    return [
+      for (final line in _linesOf(start, start + text.length))
+        ?words
+            .where((word) => word.top == line.top && word.overlaps(line))
+            .fold(null, _around),
+    ];
+  }
+
   /// The room that the text between two places takes: one box for every line,
   /// and more where the reading direction changes within a line.
   List<Rect> _linesOf(int start, int end) {
@@ -271,6 +287,8 @@ class _RenderMarks extends RenderProxyBox {
 int _inReadingOrder(Rect a, Rect b) =>
     a.top == b.top ? a.left.compareTo(b.left) : a.top.compareTo(b.top);
 
+Rect _around(Rect? all, Rect next) => all?.expandToInclude(next) ?? next;
+
 /// How much of a stroke is drawn when [drawn] of the drawing time is over.
 /// [turn] is 0 for the first stroke and close to 1 for the last one.
 double _shareOf(double turn, double drawn) {
@@ -289,4 +307,5 @@ const Duration _oneStroke = Duration(milliseconds: 160);
 /// How far a stroke goes beyond the word at both ends.
 const double _strokeBeside = 1.5;
 
+final _word = RegExp(r'\S+');
 final _arabic = RegExp(r'\p{Script=Arabic}', unicode: true);
