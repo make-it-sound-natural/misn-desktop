@@ -348,6 +348,43 @@ TextStyle _chipStyle(BuildContext context) =>
       color: AppHueScope.of(context).ink,
     );
 
+/// A small button on a card. Without [onTap] only its words are there.
+class _Chip extends StatelessWidget {
+  const _Chip({
+    required this.colors,
+    required this.focusNode,
+    required this.onTap,
+    required this.padding,
+    required this.child,
+  });
+
+  final _ChipColors colors;
+  final FocusNode focusNode;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AppTap(
+    focusNode: focusNode,
+    onTap: onTap,
+    builder: (context, state) => AnimatedContainer(
+      duration: AppMotion.of(context, AppMotion.fast),
+      height: _chipHeight(context),
+      padding: padding,
+      decoration: BoxDecoration(
+        color: onTap == null
+            ? colors.fill.withValues(alpha: 0)
+            : state.isHovered
+            ? colors.hover
+            : colors.fill,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: child,
+    ),
+  );
+}
+
 /// How much was corrected. It opens the corrections and closes them again.
 class _EditsButton extends StatelessWidget {
   const _EditsButton({
@@ -367,7 +404,6 @@ class _EditsButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final fast = AppMotion.of(context, AppMotion.fast);
     final isSlim = mode == VariantCardMode.slim;
     final isOpen = mode == VariantCardMode.open;
     return AppTip(
@@ -378,54 +414,40 @@ class _EditsButton extends StatelessWidget {
           button: true,
           enabled: !isSlim,
           expanded: isOpen,
-          child: AppTap(
+          child: _Chip(
+            colors: colors,
             focusNode: focusNode,
             // The whole slim card is one button.
             onTap: isSlim ? null : onTap,
-            builder: (context, state) => AnimatedContainer(
-              duration: fast,
-              height: _chipHeight(context),
-              // Without a fill the words themselves stand beside the key.
-              padding: EdgeInsetsDirectional.only(
-                start: isSlim ? 0 : 9,
-                end: 6,
-              ),
-              decoration: BoxDecoration(
-                color: isSlim
-                    ? colors.fill.withValues(alpha: 0)
-                    : state.isHovered
-                    ? colors.hover
-                    : colors.fill,
-                borderRadius: BorderRadius.circular(99),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 3,
-                children: [
-                  Text(
-                    corrections.isNewText
-                        ? l10n.editsNewText
-                        : l10n.editsCount(corrections.count),
-                    softWrap: false,
-                    style: _chipStyle(context),
-                  ),
-                  AnimatedOpacity(
-                    opacity: isSlim ? 0 : 1,
-                    duration: fast,
-                    child: AnimatedRotation(
-                      turns: isOpen ? 0.5 : 0,
-                      duration: AppMotion.of(context, AppMotion.move),
-                      curve: AppMotion.curve,
-                      child: AppIcon(
-                        AppIcons.chevronRight,
-                        size: 14,
-                        stroke: 2.6,
-                        color: AppHueScope.of(context).ink,
-                      ),
+            // Without a fill the words themselves stand beside the key.
+            padding: EdgeInsetsDirectional.only(start: isSlim ? 0 : 9, end: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 3,
+              children: [
+                Text(
+                  corrections.isNewText
+                      ? l10n.editsNewText
+                      : l10n.editsCount(corrections.count),
+                  softWrap: false,
+                  style: _chipStyle(context),
+                ),
+                AnimatedOpacity(
+                  opacity: isSlim ? 0 : 1,
+                  duration: AppMotion.of(context, AppMotion.fast),
+                  child: AnimatedRotation(
+                    turns: isOpen ? 0.5 : 0,
+                    duration: AppMotion.of(context, AppMotion.move),
+                    curve: AppMotion.curve,
+                    child: AppIcon(
+                      AppIcons.chevronRight,
+                      size: 14,
+                      stroke: 2.6,
+                      color: AppHueScope.of(context).ink,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -451,67 +473,57 @@ class _CloseButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final height = _chipHeight(context);
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        child: AppTap(
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      button: true,
+      // As wide as one line, or as there is room.
+      child: IntrinsicWidth(
+        child: _Chip(
+          colors: colors,
           focusNode: focusNode,
           onTap: onTap,
-          // As wide as one line, or as there is room.
-          builder: (context, state) => IntrinsicWidth(
-            child: AnimatedContainer(
-              duration: AppMotion.of(context, AppMotion.fast),
-              height: height,
-              padding: const EdgeInsetsDirectional.only(start: 10, end: 3),
-              decoration: BoxDecoration(
-                color: state.isHovered ? colors.hover : colors.fill,
-                borderRadius: BorderRadius.circular(99),
+          padding: const EdgeInsetsDirectional.only(start: 10, end: 3),
+          // Without room the key wraps into a second line, and that one is
+          // cut off. During a run it goes there, too: the button keeps its
+          // size, and the words stand in the middle.
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            clipBehavior: Clip.hardEdge,
+            children: [
+              SizedBox(height: _chipHeight(context)),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  AppLocalizations.of(context)!.allStyles,
+                  softWrap: false,
+                  style: _chipStyle(context),
+                ),
               ),
-              // Without room the key wraps into a second line, and that one is
-              // cut off. During a run it goes there, too: the button keeps its
-              // size, and the words stand in the middle.
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                clipBehavior: Clip.hardEdge,
-                children: [
-                  SizedBox(height: height),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      AppLocalizations.of(context)!.allStyles,
-                      softWrap: false,
-                      style: _chipStyle(context),
-                    ),
+              // With the padding as much room as at the start.
+              const SizedBox(width: 7),
+              if (!showsKey) const SizedBox(width: double.infinity),
+              ExcludeSemantics(
+                child: Container(
+                  constraints: BoxConstraints(
+                    minWidth: 20 * AppTextStyles.scaleOf(context),
                   ),
-                  // With the padding as much room as at the start.
-                  const SizedBox(width: 7),
-                  if (!showsKey) const SizedBox(width: double.infinity),
-                  ExcludeSemantics(
-                    child: Container(
-                      constraints: BoxConstraints(
-                        minWidth: 20 * AppTextStyles.scaleOf(context),
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 5),
-                      decoration: BoxDecoration(
-                        color: colors.card,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text(
-                        'Esc',
-                        textAlign: TextAlign.center,
-                        style: _chipStyle(context),
-                      ),
-                    ),
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  decoration: BoxDecoration(
+                    color: colors.card,
+                    borderRadius: BorderRadius.circular(99),
                   ),
-                ],
+                  child: Text(
+                    'Esc',
+                    textAlign: TextAlign.center,
+                    style: _chipStyle(context),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
