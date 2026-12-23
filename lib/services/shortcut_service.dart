@@ -847,25 +847,24 @@ class ShortcutService {
     }
   }
 
-  /// Validates a shortcut for system conflicts.
+  /// Asks native whether [shortcut] can be used.
   ///
-  /// Returns a map with 'isValid' (bool) and optional 'conflictName' (String).
-  Future<Map<String, dynamic>> validateShortcut(String shortcut) async {
-    try {
-      _log.info('Sending validateShortcut with "$shortcut"');
-      final result = await _channel.invokeMethod(
-        MethodChannelMethods.validateShortcut,
-        shortcut,
-      );
-      _log.info('Received validation result: $result');
-      if (result is Map) {
-        return Map<String, dynamic>.from(result);
-      }
-      return {'isValid': false, 'conflictName': 'Unknown error'};
-    } on PlatformException catch (e) {
-      _log.warning('Failed to validate shortcut: ${e.message}');
-      return {'isValid': false, 'conflictName': e.message};
-    }
+  /// `takenBy` is the English name of what uses it already. It is null when the
+  /// shortcut cannot be used for another reason.
+  Future<({bool isValid, String? takenBy})> validateShortcut(
+    String shortcut,
+  ) async {
+    final answer = await _tryInvoke<Object>(
+      MethodChannelMethods.validateShortcut,
+      shortcut,
+    );
+    return switch (answer) {
+      {'isValid': true} => (isValid: true, takenBy: null),
+      // Not a name: native does not know one of the keys.
+      {'conflictName': 'Invalid format'} => (isValid: false, takenBy: null),
+      {'conflictName': final String name} => (isValid: false, takenBy: name),
+      _ => (isValid: false, takenBy: null),
+    };
   }
 
   Future<dynamic> _handleMethodCall(MethodCall call) async {

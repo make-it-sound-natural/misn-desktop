@@ -190,6 +190,9 @@ sealed class AppKeySentencePart {
   /// Words of the sentence, without a space at their ends.
   const factory AppKeySentencePart.words(String words) = _Words;
 
+  /// A name that stands out from the words around it.
+  const factory AppKeySentencePart.name(String name) = _Name;
+
   /// The keys to press, for example `['⌘', '⇧', 'J']`.
   const factory AppKeySentencePart.keys(List<String> keys) = _Keys;
 }
@@ -198,6 +201,12 @@ class _Words extends AppKeySentencePart {
   const _Words(this.words);
 
   final String words;
+}
+
+class _Name extends AppKeySentencePart {
+  const _Name(this.name);
+
+  final String name;
 }
 
 class _Keys extends AppKeySentencePart {
@@ -252,24 +261,37 @@ class AppKeySentence extends StatelessWidget {
     for (final (i, part) in parts.indexed)
       _spaced(i, switch (part) {
         _Words(:final words) => words,
+        _Name(:final name) => name,
         _Keys(:final keys) => keys.join(),
       }),
   ].join();
 
-  /// The punctuation right behind the keys at [index].
-  String _punctuationAfter(int index) => switch (parts.elementAtOrNull(
-    index + 1,
+  /// The punctuation right behind the keys at [index]. Nothing else takes along
+  /// what follows it.
+  String _punctuationAfter(int index) => switch ((
+    parts[index],
+    parts.elementAtOrNull(index + 1),
   )) {
-    _Words(:final words) => _punctuation.stringMatch(words) ?? '',
+    (_Keys(), _Words(:final words)) => _punctuation.stringMatch(words) ?? '',
     _ => '',
   };
 
-  List<InlineSpan> _spansOf(int index) {
+  List<InlineSpan> _spansOf(BuildContext context, int index) {
     switch (parts[index]) {
       case _Words(:final words):
         // The keys have taken it along.
         final taken = index == 0 ? 0 : _punctuationAfter(index - 1).length;
         return [TextSpan(text: _spaced(index, words).substring(taken))];
+      case _Name(:final name):
+        return [
+          TextSpan(
+            text: _spaced(index, name),
+            style: TextStyle(
+              color: AppPalette.of(context).ink,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ];
       case _Keys(:final keys):
         final caps = AppKeyCaps(keys: keys, color: capColor, size: capSize);
         final punctuation = _punctuationAfter(index);
@@ -297,7 +319,9 @@ class AppKeySentence extends StatelessWidget {
   Widget build(BuildContext context) {
     final words = Text.rich(
       TextSpan(
-        children: [for (var i = 0; i < parts.length; i++) ..._spansOf(i)],
+        children: [
+          for (var i = 0; i < parts.length; i++) ..._spansOf(context, i),
+        ],
       ),
       textAlign: textAlign,
     );

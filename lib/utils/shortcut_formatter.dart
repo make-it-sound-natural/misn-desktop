@@ -11,6 +11,8 @@ class ShortcutFormatter {
     final formattedParts = parts.map((part) {
       final lowerPart = part.toLowerCase().trim();
       switch (lowerPart) {
+        case 'enter':
+          return '↵';
         case 'cmd':
         case 'command':
         case 'meta':
@@ -31,15 +33,56 @@ class ShortcutFormatter {
     return formattedParts.join();
   }
 
-  /// Converts a set of keyboard keys to a shortcut string.
+  /// Writes a shortcut the way it is saved, for example `cmd+shift+k`: the
+  /// modifiers that are [held] down, and the [key] besides them.
+  static String shortcutToString(HardwareKeyboard held, String? key) => [
+    if (held.isMetaPressed) 'cmd',
+    if (held.isControlPressed) 'ctrl',
+    if (held.isAltPressed) 'alt',
+    if (held.isShiftPressed) 'shift',
+    ?key,
+  ].join('+');
+
+  /// The name that the key of [event] has in a saved shortcut, or null for a
+  /// modifier.
   ///
-  /// Sorts modifiers in a standard order (Cmd/Meta, Ctrl, Alt, Shift) followed
-  /// by the main key, and joins them with '+' separators.
-  static String shortcutToString(Set<LogicalKeyboardKey> keys) {
-    final sortedKeys = _sortKeys(keys);
-    final parts = sortedKeys.map(_keyLabel).toList();
-    return parts.join('+');
+  /// Native finds a sign by its place on a US keyboard. With ⇧ or in another
+  /// layout the same key types another character, so the place counts here too.
+  static String? keyName(KeyEvent event) {
+    final key = event.logicalKey;
+    if (_modifiers.contains(key)) return null;
+    final label = key.keyLabel.toLowerCase();
+    if (_letterOrDigit.hasMatch(label)) return label;
+    return _namesByPlace[event.physicalKey] ?? label;
   }
+
+  static final RegExp _letterOrDigit = RegExp(r'^[a-z0-9]$');
+
+  static final Set<LogicalKeyboardKey> _modifiers = {
+    LogicalKeyboardKey.metaLeft,
+    LogicalKeyboardKey.metaRight,
+    LogicalKeyboardKey.controlLeft,
+    LogicalKeyboardKey.controlRight,
+    LogicalKeyboardKey.altLeft,
+    LogicalKeyboardKey.altRight,
+    LogicalKeyboardKey.shiftLeft,
+    LogicalKeyboardKey.shiftRight,
+  };
+
+  static final Map<PhysicalKeyboardKey, String> _namesByPlace = {
+    PhysicalKeyboardKey.space: 'space',
+    PhysicalKeyboardKey.backquote: '`',
+    PhysicalKeyboardKey.minus: '-',
+    PhysicalKeyboardKey.equal: '=',
+    PhysicalKeyboardKey.bracketLeft: '[',
+    PhysicalKeyboardKey.bracketRight: ']',
+    PhysicalKeyboardKey.backslash: r'\',
+    PhysicalKeyboardKey.semicolon: ';',
+    PhysicalKeyboardKey.quote: "'",
+    PhysicalKeyboardKey.comma: ',',
+    PhysicalKeyboardKey.period: '.',
+    PhysicalKeyboardKey.slash: '/',
+  };
 
   /// Validates that a shortcut has a command modifier and a real key.
   ///
@@ -59,91 +102,5 @@ class ShortcutFormatter {
     final hasCommandModifier = parts.any(commandModifiers.contains);
     final hasKey = parts.any((part) => !modifiers.contains(part));
     return hasCommandModifier && hasKey;
-  }
-
-  static String _keyLabel(LogicalKeyboardKey key) {
-    if (key == LogicalKeyboardKey.metaLeft ||
-        key == LogicalKeyboardKey.metaRight ||
-        key == LogicalKeyboardKey.meta) {
-      return 'cmd';
-    }
-    if (key == LogicalKeyboardKey.controlLeft ||
-        key == LogicalKeyboardKey.controlRight ||
-        key == LogicalKeyboardKey.control) {
-      return 'ctrl';
-    }
-    if (key == LogicalKeyboardKey.altLeft ||
-        key == LogicalKeyboardKey.altRight ||
-        key == LogicalKeyboardKey.alt) {
-      return 'alt';
-    }
-    if (key == LogicalKeyboardKey.shiftLeft ||
-        key == LogicalKeyboardKey.shiftRight ||
-        key == LogicalKeyboardKey.shift) {
-      return 'shift';
-    }
-    return key.keyLabel.toLowerCase();
-  }
-
-  static List<LogicalKeyboardKey> _sortKeys(Set<LogicalKeyboardKey> keys) {
-    final modifiers = <LogicalKeyboardKey>[];
-    final others = <LogicalKeyboardKey>[];
-
-    for (final key in keys) {
-      if (_isModifier(key)) {
-        modifiers.add(key);
-      } else {
-        others.add(key);
-      }
-    }
-
-    // Sort modifiers: Ctrl, Alt, Shift, Meta
-    // (standard order varies, but let's pick one)
-    // Actually standard notation: Cmd-Opt-Shift-Ctrl usually?
-    // Let's use: Cmd/Meta -> Ctrl -> Alt -> Shift -> Key
-    modifiers.sort((a, b) {
-      return _modifierRank(a).compareTo(_modifierRank(b));
-    });
-
-    return [...modifiers, ...others];
-  }
-
-  static bool _isModifier(LogicalKeyboardKey key) {
-    return key == LogicalKeyboardKey.metaLeft ||
-        key == LogicalKeyboardKey.metaRight ||
-        key == LogicalKeyboardKey.meta ||
-        key == LogicalKeyboardKey.controlLeft ||
-        key == LogicalKeyboardKey.controlRight ||
-        key == LogicalKeyboardKey.control ||
-        key == LogicalKeyboardKey.altLeft ||
-        key == LogicalKeyboardKey.altRight ||
-        key == LogicalKeyboardKey.alt ||
-        key == LogicalKeyboardKey.shiftLeft ||
-        key == LogicalKeyboardKey.shiftRight ||
-        key == LogicalKeyboardKey.shift;
-  }
-
-  static int _modifierRank(LogicalKeyboardKey key) {
-    if (key == LogicalKeyboardKey.metaLeft ||
-        key == LogicalKeyboardKey.metaRight ||
-        key == LogicalKeyboardKey.meta) {
-      return 0;
-    }
-    if (key == LogicalKeyboardKey.controlLeft ||
-        key == LogicalKeyboardKey.controlRight ||
-        key == LogicalKeyboardKey.control) {
-      return 1;
-    }
-    if (key == LogicalKeyboardKey.altLeft ||
-        key == LogicalKeyboardKey.altRight ||
-        key == LogicalKeyboardKey.alt) {
-      return 2;
-    }
-    if (key == LogicalKeyboardKey.shiftLeft ||
-        key == LogicalKeyboardKey.shiftRight ||
-        key == LogicalKeyboardKey.shift) {
-      return 3;
-    }
-    return 4;
   }
 }

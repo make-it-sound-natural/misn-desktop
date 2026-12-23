@@ -270,6 +270,37 @@ void main() {
       expect(tester.getTopLeft(capOf('Esc')).dx, 0);
     });
 
+    testWidgets('a name stands out from the words around it', (tester) async {
+      const palette = AppPalette.light;
+      await pump(
+        tester,
+        AppKeySentence(
+          parts: const [
+            AppKeySentencePart.name('Fix selected text'),
+            AppKeySentencePart.words(', now'),
+            AppKeySentencePart.keys(['⌘', 'J']),
+          ],
+          style: TextStyle(color: palette.dim),
+        ),
+      );
+
+      final looks = <String, TextStyle>{};
+      wordsOf(tester).text.visitChildren((span) {
+        if (span case TextSpan(:final text?, :final style)) {
+          looks[text] = wordsOf(tester).text.style!.merge(style);
+        }
+        return true;
+      });
+      expect(looks['Fix selected text']!.color, palette.ink);
+      expect(looks['Fix selected text']!.fontWeight, FontWeight.w500);
+      expect(looks[', now']!.color, palette.dim);
+      expect(looks[', now']!.fontWeight, isNot(FontWeight.w500));
+      expect(
+        tester.getSemantics(find.byType(AppKeySentence)).label,
+        'Fix selected text, now ⌘J',
+      );
+    });
+
     testWidgets('reads from right to left', (tester) async {
       await pump(
         tester,
