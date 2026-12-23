@@ -211,7 +211,7 @@ void main() {
     expect(find.text('Logs deleted'), findsNothing);
     expect(find.text("Couldn't delete the logs"), findsOneWidget);
     final toast = tester.widget<AppToast>(find.byType(AppToast));
-    expect(toast.kind, AppToastKind.warning);
+    expect(toast.kind, AppToastKind.error);
   });
 
   testWidgets(
@@ -240,11 +240,11 @@ void main() {
         final l10n = AppLocalizations.of(context)!;
         expect(find.text(l10n.diagnosticLogsDescription), findsOneWidget);
         expect(
-          find.widgetWithText(TextButton, l10n.showInFinder),
+          find.widgetWithText(OutlinedButton, l10n.showInFinder),
           findsOneWidget,
         );
         expect(
-          find.widgetWithText(TextButton, l10n.deleteLogs),
+          find.widgetWithText(OutlinedButton, l10n.deleteLogs),
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);
