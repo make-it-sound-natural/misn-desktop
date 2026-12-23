@@ -18,8 +18,6 @@ class AppParagraph extends Text {
     String rest, {
     required this.leadStyle,
     super.key,
-    super.style,
-    super.textAlign,
   }) : _lead = lead,
        super('$lead$rest');
 

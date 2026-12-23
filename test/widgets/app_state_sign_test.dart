@@ -123,20 +123,14 @@ void main() {
     );
   });
 
-  testWidgets('a mark takes other colours for its wave and its tint', (
-    tester,
-  ) async {
+  testWidgets('a mark takes another colour for its tint', (tester) async {
     late AppMarkColors colors;
     await tester.pumpWidget(
       MaterialApp(
         theme: light,
         home: Builder(
           builder: (context) {
-            colors = AppMarkTheme.colorsOf(
-              context,
-              tint: Colors.teal,
-              wave: Colors.white,
-            );
+            colors = AppMarkTheme.colorsOf(context, tint: Colors.teal);
             return const SizedBox();
           },
         ),
@@ -144,7 +138,6 @@ void main() {
     );
 
     expect(colors.tint, Colors.teal);
-    expect(colors.wave, Colors.white);
     expect(colors.arcs, AppPalette.light.ring);
   });
 }

@@ -273,12 +273,14 @@ void main() {
       await tester.pumpWidget(
         const Directionality(
           textDirection: TextDirection.ltr,
-          child: Center(
-            child: AppParagraph.led(
-              'Granted',
-              ' · Reads the text',
-              leadStyle: strong,
-              style: _style,
+          child: DefaultTextStyle(
+            style: _style,
+            child: Center(
+              child: AppParagraph.led(
+                'Granted',
+                ' · Reads the text',
+                leadStyle: strong,
+              ),
             ),
           ),
         ),

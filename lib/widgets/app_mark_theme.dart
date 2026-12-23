@@ -8,17 +8,12 @@ abstract final class AppMarkTheme {
   /// The colours of a mark.
   ///
   /// [tint] is the colour of a whole mark that is off or shows a result, by
-  /// default grey, see [tintOf]. [wave] is the wave of every other mark, by
-  /// default the ink of the page.
-  static AppMarkColors colorsOf(
-    BuildContext context, {
-    Color? tint,
-    Color? wave,
-  }) {
+  /// default grey, see [tintOf].
+  static AppMarkColors colorsOf(BuildContext context, {Color? tint}) {
     final palette = AppPalette.of(context);
     return AppMarkColors(
       arcs: palette.ring,
-      wave: wave ?? palette.ink,
+      wave: palette.ink,
       tint: tint ?? palette.grey,
     );
   }
