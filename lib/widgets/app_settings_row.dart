@@ -44,6 +44,7 @@ class AppSettingsRow extends StatelessWidget {
     this.leading,
     this.subtitle,
     this.subtitleWidget,
+    this.longestSubtitle,
     this.trailing,
     this.trailingWidth,
     this.onTap,
@@ -63,6 +64,11 @@ class AppSettingsRow extends StatelessWidget {
   /// Rich subtitle, used when parts of the line carry their own style.
   /// Wins over [subtitle].
   final Widget? subtitleWidget;
+
+  /// What the subtitle can turn into when it needs the most room. The row
+  /// keeps this room free from the start, so nothing moves when it comes.
+  /// It is never shown.
+  final Widget? longestSubtitle;
 
   /// Optional trailing control.
   final Widget? trailing;
@@ -87,17 +93,8 @@ class AppSettingsRow extends StatelessWidget {
     final subtitle = this.subtitle;
     final below =
         subtitleWidget ?? (subtitle == null ? null : AppParagraph(subtitle));
-    final words = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AppParagraph(title, style: AppTextStyles.rowTitleOf(context)),
-        if (below != null) ...[
-          const SizedBox(height: 2),
-          AppSettingsNote(child: below),
-        ],
-      ],
-    );
+    final words = _RowWords(title: title, below: below);
+    final longest = longestSubtitle;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 20),
       child: AppWrappingRow(
@@ -115,9 +112,36 @@ class AppSettingsRow extends StatelessWidget {
         trailing: [?trailing],
         trailingWidth: trailingWidth,
         isWide: isWide,
+        longestWords: longest == null
+            ? null
+            : IndexedStack(
+                index: null,
+                children: [_RowWords(title: title, below: longest)],
+              ),
       ),
     );
   }
+}
+
+/// The title of a row and the note below it.
+class _RowWords extends StatelessWidget {
+  const _RowWords({required this.title, required this.below});
+
+  final String title;
+  final Widget? below;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      AppParagraph(title, style: AppTextStyles.rowTitleOf(context)),
+      if (below case final below?) ...[
+        const SizedBox(height: 2),
+        AppSettingsNote(child: below),
+      ],
+    ],
+  );
 }
 
 /// A row that is a link. It takes the colour of the page under the pointer.

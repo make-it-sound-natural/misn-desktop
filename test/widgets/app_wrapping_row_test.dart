@@ -18,6 +18,7 @@ void main() {
     double? trailingWidth,
     bool isWide = false,
     double wordsHeight = 60,
+    double? longestWordsHeight,
     TextDirection textDirection = TextDirection.ltr,
   }) => tester.pumpWidget(
     Directionality(
@@ -36,6 +37,9 @@ void main() {
             trailing: trailing,
             trailingWidth: trailingWidth,
             isWide: isWide,
+            longestWords: longestWordsHeight == null
+                ? null
+                : SizedBox(height: longestWordsHeight),
           ),
         ),
       ),
@@ -92,6 +96,56 @@ void main() {
     expect(rectOf(tester, _first), const Rect.fromLTWH(0, 74, 120, 30));
   });
 
+  testWidgets('room for longer words does not move the parts beside them', (
+    tester,
+  ) async {
+    const sign = SizedBox(key: _sign, width: 48, height: 48);
+    for (final (longest, height) in [(60.0, 60.0), (100.0, 100.0)]) {
+      await pump(
+        tester,
+        width: 500,
+        leading: sign,
+        longestWordsHeight: longest,
+      );
+
+      expect(rectOf(tester, _sign), const Rect.fromLTWH(0, 6, 48, 48));
+      expect(rectOf(tester, _words), const Rect.fromLTWH(66, 0, 282, 60));
+      expect(rectOf(tester, _first), const Rect.fromLTWH(380, 15, 120, 30));
+      expect(tester.getSize(find.byType(AppWrappingRow)).height, height);
+    }
+  });
+
+  testWidgets('longer words use the room below short ones first', (
+    tester,
+  ) async {
+    const sign = SizedBox(key: _sign, width: 48, height: 48);
+    for (final (longest, height) in [
+      (30.0, 48.0),
+      (34.0, 48.0),
+      (50.0, 64.0),
+    ]) {
+      await pump(
+        tester,
+        width: 500,
+        leading: sign,
+        wordsHeight: 20,
+        longestWordsHeight: longest,
+      );
+
+      expect(rectOf(tester, _words).top, 14);
+      expect(tester.getSize(find.byType(AppWrappingRow)).height, height);
+    }
+  });
+
+  testWidgets('a control stands below the room for longer words', (
+    tester,
+  ) async {
+    await pump(tester, width: 351, longestWordsHeight: 100);
+
+    expect(rectOf(tester, _words), const Rect.fromLTWH(0, 0, 351, 60));
+    expect(rectOf(tester, _first), const Rect.fromLTWH(0, 114, 120, 30));
+  });
+
   testWidgets('controls go below one after the other', (tester) async {
     const trailing = [
       SizedBox(key: _first, width: 120, height: 30),
@@ -136,7 +190,12 @@ void main() {
   testWidgets('says beforehand how large it will be', (tester) async {
     for (final width in [240.0, 300.0, 400.0, 600.0]) {
       for (final isWide in [false, true]) {
-        await pump(tester, width: width, isWide: isWide);
+        await pump(
+          tester,
+          width: width,
+          isWide: isWide,
+          longestWordsHeight: 100,
+        );
         final row = tester.renderObject<RenderBox>(find.byType(AppWrappingRow));
 
         expect(row.getDryLayout(row.constraints), row.size);

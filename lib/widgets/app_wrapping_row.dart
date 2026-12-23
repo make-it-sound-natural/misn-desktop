@@ -21,11 +21,19 @@ class AppWrappingRow extends MultiChildRenderObjectWidget {
     List<Widget> trailing = const [],
     this.trailingWidth,
     this.isWide = false,
+    Widget? longestWords,
   }) : hasLeading = leading != null,
-       super(children: [?leading, words, ...trailing]);
+       hasLongestWords = longestWords != null,
+       super(children: [?leading, words, ...trailing, ?longestWords]);
 
   /// Whether a part stands before the words.
   final bool hasLeading;
+
+  /// Whether the last child only says how much room the words can need later.
+  ///
+  /// The row keeps this room free below the words. The other parts do not
+  /// count it: they stand in the middle of the words that are there.
+  final bool hasLongestWords;
 
   /// Space between the part before the words and the words.
   final double leadingGap;
@@ -59,6 +67,7 @@ class AppWrappingRow extends MultiChildRenderObjectWidget {
 
   bool _hasMeasuresOf(AppWrappingRow other) =>
       other.hasLeading == hasLeading &&
+      other.hasLongestWords == hasLongestWords &&
       other.leadingGap == leadingGap &&
       other.minWordsWidth == minWordsWidth &&
       other.spacing == spacing &&
@@ -73,7 +82,12 @@ class _PartData extends ContainerBoxParentData<RenderBox> {}
 class _Line {
   final List<({RenderBox part, double start, Size size})> parts = [];
   double width = 0;
+
+  /// Height of the highest part. All parts stand in the middle of it.
   double height = 0;
+
+  /// Free room below that.
+  double free = 0;
 
   void add(RenderBox part, Size size, {double gap = 0}) {
     final start = parts.isEmpty ? 0.0 : width + gap;
@@ -111,8 +125,11 @@ class _RenderWrappingRow extends RenderBox
     return _row.hasLeading ? childAfter(first)! : first;
   }
 
-  Iterable<RenderBox> get _trailing =>
-      getChildrenAsList().skip(_row.hasLeading ? 2 : 1);
+  RenderBox? get _longestWords => _row.hasLongestWords ? lastChild : null;
+
+  Iterable<RenderBox> get _trailing => getChildrenAsList()
+      .skip(_row.hasLeading ? 2 : 1)
+      .where((part) => part != _longestWords);
 
   /// Puts the parts into lines. Every part is laid out only once.
   List<_Line> _lines(double room, ChildLayouter layOut) {
@@ -148,26 +165,27 @@ class _RenderWrappingRow extends RenderBox
       }
     }
 
-    final wordsWidth = math.max<double>(0, free + _row.minWordsWidth);
-    first.add(
-      _words,
-      layOut(
-        _words,
-        room.isFinite
-            ? BoxConstraints.tightFor(width: wordsWidth)
-            : const BoxConstraints(),
-      ),
-      gap: _row.leadingGap,
-    );
+    final forWords = room.isFinite
+        ? BoxConstraints.tightFor(
+            width: math.max<double>(0, free + _row.minWordsWidth),
+          )
+        : const BoxConstraints();
+    final words = layOut(_words, forWords);
+    first.add(_words, words, gap: _row.leadingGap);
     for (final (part, size) in beside) {
       first.add(part, size, gap: spacing);
+    }
+    if (_longestWords case final longest?) {
+      final belowWords = (first.height - words.height) / 2;
+      final more = layOut(longest, forWords).height - words.height;
+      first.free = math.max(0, more - belowWords);
     }
     return [first, ...below];
   }
 
   Size _sizeOf(List<_Line> lines) => Size(
     lines.map((line) => line.width).reduce(math.max),
-    lines.map((line) => line.height).reduce((a, b) => a + b) +
+    lines.map((line) => line.height + line.free).reduce((a, b) => a + b) +
         _row.runSpacing * (lines.length - 1),
   );
 
@@ -186,7 +204,7 @@ class _RenderWrappingRow extends RenderBox
           top + (line.height - partSize.height) / 2,
         );
       }
-      top += line.height + _row.runSpacing;
+      top += line.height + line.free + _row.runSpacing;
     }
   }
 

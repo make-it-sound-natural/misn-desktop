@@ -10,6 +10,7 @@ import 'package:make_it_sound_natural/screens/onboarding/onboarding_picture.dart
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_instant_look.dart';
+import 'package:make_it_sound_natural/widgets/app_state_sign.dart';
 
 import '../../widgets/control_harness.dart';
 import 'onboarding_test_support.dart';
@@ -182,6 +183,23 @@ void main() {
       }
     });
   }
+
+  testWidgets('the sign stands in the middle of every answer about '
+      'Accessibility', (tester) async {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    await pumpOnboarding(tester, setup, step: OnboardingStep.accessibility);
+    final sign = tester.getCenter(find.byType(AppStateSign));
+
+    for (final (button, words) in [
+      (null, l10n.onboardingAccessibilityMissing),
+      ('accessibility-check-again', l10n.onboardingAccessibilityStillMissing),
+    ]) {
+      if (button != null) await click(tester, button);
+
+      expect(tester.getCenter(find.text(words)).dy, sign.dy, reason: words);
+      expect(tester.getCenter(find.byType(AppStateSign)), sign);
+    }
+  });
 
   testWidgets('the words stay in their place when an answer comes', (
     tester,

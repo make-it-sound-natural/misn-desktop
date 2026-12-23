@@ -96,7 +96,6 @@ class _AccessState extends StatelessWidget {
       spacing: 10,
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
           spacing: _gap,
           children: [
             AppStateSign(
@@ -112,11 +111,7 @@ class _AccessState extends StatelessWidget {
               child: AppLiveRegion.status(
                 key: const Key('onboarding-accessibility-status'),
                 message: texts[access.index],
-                child: _OneOf(
-                  choice: access.index,
-                  texts: texts,
-                  minHeight: _signSize,
-                ),
+                child: _OneOf(choice: access.index, texts: texts),
               ),
             ),
           ],
@@ -138,48 +133,40 @@ class _AccessState extends StatelessWidget {
 }
 
 /// One of several [texts]. It has the room that the longest of them needs and
-/// stands at its bottom, so nothing around it moves when another one comes.
+/// stands in the middle of it, like the sign beside it. So nothing around it
+/// moves when another one comes.
 class _OneOf extends StatelessWidget {
-  const _OneOf({
-    required this.texts,
-    required this.choice,
-    required this.minHeight,
-  });
+  const _OneOf({required this.texts, required this.choice});
 
   final List<String> texts;
   final int choice;
-  final double minHeight;
 
   @override
   Widget build(BuildContext context) {
     final style = AppTextStyles.strongOf(context);
     return LayoutBuilder(
       builder: (context, constraints) => SizedBox(
-        height: [
-          minHeight,
-          for (final text in texts)
-            _heightOf(context, text, style, constraints.maxWidth),
-        ].reduce(math.max),
+        height: texts
+            .map(
+              (text) => _heightOf(context, text, style, constraints.maxWidth),
+            )
+            .reduce(math.max),
         child: AnimatedSwitcher(
           duration: AppMotion.of(context, AppMotion.fade),
           switchInCurve: Curves.ease,
           switchOutCurve: Curves.ease.flipped,
           transitionBuilder: AppMotion.fadeOver,
           layoutBuilder: (current, previous) => Stack(
-            alignment: AlignmentDirectional.bottomStart,
+            alignment: AlignmentDirectional.centerStart,
             children: [
               for (final text in previous) ExcludeSemantics(child: text),
               ?current,
             ],
           ),
-          child: ConstrainedBox(
+          child: AppParagraph(
+            texts[choice],
             key: ValueKey(choice),
-            constraints: BoxConstraints(minHeight: minHeight),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              heightFactor: 1,
-              child: AppParagraph(texts[choice], style: style),
-            ),
+            style: style,
           ),
         ),
       ),

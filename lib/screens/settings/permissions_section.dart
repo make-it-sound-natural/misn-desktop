@@ -147,12 +147,12 @@ class _PermissionsSettingsSectionState
       subtitleWidget: _wasMissing
           ? AppShake(
               misses: _misses,
-              child: _FadingWords(
-                shown: words,
-                all: [given, missing, stillMissing],
-              ),
+              child: _FadingWords(shown: words, usual: [given, missing]),
             )
           : words,
+      longestSubtitle: _wasMissing
+          ? Stack(children: [given, missing, stillMissing])
+          : null,
       trailing: _wasMissing
           ? _Buttons(
               isShown: hasAccess == false,
@@ -185,36 +185,48 @@ class _Words extends StatelessWidget {
   }
 }
 
-/// One of several texts, in a place that is as high as the longest of them.
+/// One of several texts, in a place that is as high as the [usual] ones.
+///
+/// The sign and the buttons stand in the middle of this place. A longer text
+/// goes on below it, where the row has free room.
 class _FadingWords extends StatelessWidget {
-  const _FadingWords({required this.shown, required this.all});
+  const _FadingWords({required this.shown, required this.usual});
 
   final _Words shown;
-  final List<_Words> all;
+  final List<_Words> usual;
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        // Shows none of them, it only takes their room.
-        IndexedStack(index: null, children: all),
-        AnimatedSwitcher(
-          duration: AppMotion.of(context, AppMotion.fade),
-          switchInCurve: Curves.ease,
-          switchOutCurve: Curves.ease.flipped,
-          transitionBuilder: AppMotion.fadeOver,
-          layoutBuilder: (shown, leaving) => Stack(
-            children: [
-              for (final words in leaving) ExcludeSemantics(child: words),
-              ?shown,
-            ],
+    return SizedBox(
+      width: double.infinity,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Shows none of them, it only takes their room.
+          IndexedStack(index: null, children: usual),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: AnimatedSwitcher(
+              duration: AppMotion.of(context, AppMotion.fade),
+              switchInCurve: Curves.ease,
+              switchOutCurve: Curves.ease.flipped,
+              transitionBuilder: AppMotion.fadeOver,
+              layoutBuilder: (shown, leaving) => Stack(
+                children: [
+                  for (final words in leaving) ExcludeSemantics(child: words),
+                  ?shown,
+                ],
+              ),
+              child: KeyedSubtree(
+                key: ValueKey((shown.state, shown.why)),
+                child: shown,
+              ),
+            ),
           ),
-          child: KeyedSubtree(
-            key: ValueKey((shown.state, shown.why)),
-            child: shown,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

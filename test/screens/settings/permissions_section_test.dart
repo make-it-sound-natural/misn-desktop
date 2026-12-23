@@ -182,6 +182,26 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('the sign and the buttons stand beside the usual words, also '
+      'when a longer answer comes', (tester) async {
+    await pumpPage(tester);
+    final middle = tester
+        .getRect(find.text('Accessibility'))
+        .expandToInclude(tester.getRect(find.text(missing)))
+        .center
+        .dy;
+    void expectInTheMiddle() {
+      for (final part in [find.byType(AppStateSign), check, grant]) {
+        expect(tester.getCenter(part).dy, middle);
+      }
+    }
+
+    expectInTheMiddle();
+    await tap(tester, check);
+    expect(find.text(stillMissing), findsOneWidget);
+    expectInTheMiddle();
+  });
+
   testWidgets('a check that finds nothing new says so and shakes', (
     tester,
   ) async {
