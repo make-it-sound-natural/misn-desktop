@@ -22,6 +22,7 @@ class AppFieldBox extends StatelessWidget {
     this.hint,
     this.note,
     this.error,
+    this.errorKey,
     this.alert,
     this.obscureText = false,
     this.enabled = true,
@@ -48,6 +49,9 @@ class AppFieldBox extends StatelessWidget {
 
   /// What is wrong. It stands in the line below and turns the field red.
   final String? error;
+
+  /// The key of the line below as long as it says what is wrong.
+  final Key? errorKey;
 
   /// Why the field cannot be used now. It stands in the line below in pink.
   final String? alert;
@@ -109,6 +113,7 @@ class AppFieldBox extends StatelessWidget {
           ),
         ),
         AppFieldNote(
+          key: error == null ? null : errorKey,
           text: error ?? alert ?? note,
           color: error != null
               ? palette.red.ink
