@@ -112,7 +112,7 @@ class _Pages extends StatelessWidget {
       reverseDuration: AppMotion.of(context, const Duration(milliseconds: 120)),
       switchInCurve: const Interval(1 / 3, 1, curve: Curves.ease),
       switchOutCurve: Curves.ease.flipped,
-      transitionBuilder: AppMotion.fade,
+      transitionBuilder: AppMotion.fadeOver,
       layoutBuilder: (current, previous) => Stack(
         fit: StackFit.expand,
         children: [

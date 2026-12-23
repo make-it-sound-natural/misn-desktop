@@ -290,7 +290,7 @@ class OnboardingFarewell extends StatelessWidget {
       isOut: isGone,
       child: AnimatedOpacity(
         opacity: isGone ? 0 : 1,
-        duration: AppMotion.of(context, const Duration(milliseconds: 160)),
+        duration: AppMotion.of(context, AppMotion.fade),
         curve: Curves.ease,
         child: child,
       ),

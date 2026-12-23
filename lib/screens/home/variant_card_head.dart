@@ -265,8 +265,8 @@ class _Note extends StatelessWidget {
           LayoutId(
             id: _NotePart.close,
             child: Appear(
-              delay: const Duration(milliseconds: 160),
-              duration: const Duration(milliseconds: 160),
+              delay: AppMotion.waitForRoom,
+              duration: AppMotion.fade,
               child: _CloseButton(
                 colors: colors,
                 focusNode: closeFocus,

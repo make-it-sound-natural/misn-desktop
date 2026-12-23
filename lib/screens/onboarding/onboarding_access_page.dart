@@ -161,10 +161,10 @@ class _OneOf extends StatelessWidget {
             _heightOf(context, text, style, constraints.maxWidth),
         ].reduce(math.max),
         child: AnimatedSwitcher(
-          duration: AppMotion.of(context, const Duration(milliseconds: 160)),
+          duration: AppMotion.of(context, AppMotion.fade),
           switchInCurve: Curves.ease,
           switchOutCurve: Curves.ease.flipped,
-          transitionBuilder: AppMotion.fade,
+          transitionBuilder: AppMotion.fadeOver,
           layoutBuilder: (current, previous) => Stack(
             alignment: AlignmentDirectional.bottomStart,
             children: [

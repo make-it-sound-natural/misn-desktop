@@ -117,7 +117,7 @@ class _VariantCardFootState extends State<VariantCardFoot> {
                     child: Appear(
                       // Not before the text has its room.
                       delay: const Duration(milliseconds: 300),
-                      duration: const Duration(milliseconds: 160),
+                      duration: AppMotion.fade,
                       child: IconButton(
                         focusNode: _further,
                         onPressed: widget.onFurther,
@@ -218,7 +218,7 @@ class _ApplyLabel extends StatelessWidget {
           ),
           AnimatedSwitcher(
             duration: AppMotion.of(context, AppMotion.fast),
-            transitionBuilder: AppMotion.fade,
+            transitionBuilder: AppMotion.fadeOver,
             child: isApplied
                 ? _withCheck(Text(l10n.applied, softWrap: false))
                 : Text(l10n.apply, softWrap: false),
@@ -254,14 +254,15 @@ class _Legend extends StatelessWidget {
     final hue = AppHueScope.of(context);
     final style = AppTextStyles.smallOf(context).copyWith(color: hue.ink);
     final em = style.fontSize ?? 12;
-    // It waits until the text has its room.
-    const wait = Duration(milliseconds: 160);
     const come = Duration(milliseconds: 200);
     return ExcludeSemantics(
       excluding: !isShown,
       child: DelayedShare(
         isOn: isShown,
-        delay: AppMotion.of(context, isShown ? wait : Duration.zero),
+        delay: AppMotion.of(
+          context,
+          isShown ? AppMotion.waitForRoom : Duration.zero,
+        ),
         duration: AppMotion.of(context, isShown ? come : AppMotion.fast),
         builder: (context, share, words) =>
             Opacity(opacity: share, child: words),

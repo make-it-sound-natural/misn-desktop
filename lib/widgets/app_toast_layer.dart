@@ -333,7 +333,6 @@ class _MessageView extends StatelessWidget {
   });
 
   static const Duration _enter = Duration(milliseconds: 220);
-  static const Duration _leave = Duration(milliseconds: 160);
 
   final _Message message;
   final AppToastPlacement? placement;
@@ -379,7 +378,7 @@ class _MessageView extends StatelessWidget {
             descendantsAreFocusable: !message.isLeaving,
             child: AnimatedOpacity(
               opacity: message.isLeaving ? 0 : 1,
-              duration: AppMotion.of(context, _leave),
+              duration: AppMotion.of(context, AppMotion.fade),
               curve: Curves.ease,
               onEnd: _removeAfterFrame,
               child: child,

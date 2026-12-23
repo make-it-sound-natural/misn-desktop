@@ -50,10 +50,7 @@ class _ShortcutRecorderCapsState extends State<ShortcutRecorderCaps>
       AnimationController(
         vsync: this,
         duration: AppMotion.of(context, AppMotion.fold),
-        reverseDuration: AppMotion.of(
-          context,
-          const Duration(milliseconds: 160),
-        ),
+        reverseDuration: AppMotion.of(context, AppMotion.fade),
       ),
     );
     cap.time.addStatusListener((status) {
@@ -195,6 +192,9 @@ class _CapFace extends StatelessWidget {
     required this.hue,
   });
 
+  /// How long it goes down under a finger, and up again.
+  static const Duration _press = Duration(milliseconds: 160);
+
   final String label;
   final bool isHeld;
   final double size;
@@ -207,7 +207,7 @@ class _CapFace extends StatelessWidget {
     ).copyWith(color: hue.onSolid, fontSize: 0.4 * size, height: 1);
     return TweenAnimationBuilder<double>(
       tween: Tween(end: isHeld ? 0 : 5),
-      duration: AppMotion.of(context, const Duration(milliseconds: 160)),
+      duration: AppMotion.of(context, _press),
       curve: AppMotion.curve,
       builder: (context, height, child) => Transform.translate(
         offset: Offset(0, -height),

@@ -19,9 +19,6 @@ import 'package:make_it_sound_natural/widgets/out_of_reach.dart';
 import 'package:make_it_sound_natural/widgets/passing_part.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// How long the words and the buttons take to come and go.
-const Duration _fade = Duration(milliseconds: 160);
-
 /// The page of the permissions: whether macOS lets the app read and replace
 /// text, and how to change that.
 ///
@@ -202,10 +199,10 @@ class _FadingWords extends StatelessWidget {
         // Shows none of them, it only takes their room.
         IndexedStack(index: null, children: all),
         AnimatedSwitcher(
-          duration: AppMotion.of(context, _fade),
+          duration: AppMotion.of(context, AppMotion.fade),
           switchInCurve: Curves.ease,
           switchOutCurve: Curves.ease.flipped,
-          transitionBuilder: AppMotion.fade,
+          transitionBuilder: AppMotion.fadeOver,
           layoutBuilder: (shown, leaving) => Stack(
             children: [
               for (final words in leaving) ExcludeSemantics(child: words),
@@ -245,7 +242,7 @@ class _Buttons extends StatelessWidget {
         isOut: !isShown,
         child: AnimatedOpacity(
           opacity: isShown ? 1 : 0,
-          duration: AppMotion.of(context, _fade),
+          duration: AppMotion.of(context, AppMotion.fade),
           curve: Curves.ease,
           child: AppHueScope(
             hue: AppPalette.of(context).pink,

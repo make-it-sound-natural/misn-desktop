@@ -132,9 +132,11 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
 | Time | For |
 | --- | --- |
 | `fast`, 120 ms | color under the pointer, pressed buttons |
+| `fade`, 160 ms | something fades in or out where it stands |
 | `fold`, 200 ms | something comes or goes, what is below makes room |
 | `move`, 240 ms | something slides or changes its size |
-| 280 ms | a card opens to show its corrections |
+| `open`, 280 ms | a card opens to show its corrections |
+| `waitForRoom`, 160 ms | what comes into that card waits until it has room |
 
 - A dialog comes in 180 ms and leaves in 130 ms, a settings page turns in
   180 ms, a message rises in 220 ms.
@@ -145,7 +147,7 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
 - With another window size everything takes its new place at once. Only the
   share of the height that the four cards need for their texts slides.
 - What takes the place of something else fades over it. Give every
-  `AnimatedSwitcher` the transition `AppMotion.fade`.
+  `AnimatedSwitcher` the transition `AppMotion.fadeOver`.
 - A part that waits before it comes is a `DelayedShare`. An implicit animation
   with a pause in its curve flashes when it is turned back during the pause.
 - A new theme and a new text size are there at once in every part.

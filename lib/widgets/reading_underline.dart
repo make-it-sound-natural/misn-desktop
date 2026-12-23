@@ -47,8 +47,6 @@ class ReadingUnderline extends StatelessWidget {
   /// Contains the text field that uses [text], [scroll], and [style].
   final Widget child;
 
-  static const Duration _leaving = Duration(milliseconds: 160);
-
   @override
   Widget build(BuildContext context) {
     return Stack(
@@ -58,9 +56,9 @@ class ReadingUnderline extends StatelessWidget {
         Positioned.fill(
           child: IgnorePointer(
             child: AnimatedSwitcher(
-              transitionBuilder: AppMotion.fade,
+              transitionBuilder: AppMotion.fadeOver,
               duration: Duration.zero,
-              reverseDuration: AppMotion.of(context, _leaving),
+              reverseDuration: AppMotion.of(context, AppMotion.fade),
               switchOutCurve: Curves.ease.flipped,
               child: isRunning
                   ? _Pen(

@@ -124,7 +124,7 @@ class _OnboardingRingState extends State<OnboardingRing>
         curve: Curves.ease,
         builder: (context, colors, _) => TweenAnimationBuilder<double>(
           tween: Tween(end: _hasWave ? 1 : 0),
-          duration: AppMotion.of(context, const Duration(milliseconds: 160)),
+          duration: AppMotion.of(context, AppMotion.fade),
           curve: Curves.ease,
           builder: (context, opacity, _) => CustomPaint(
             size: Size.infinite,

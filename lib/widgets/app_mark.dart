@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/widgets/settling_motion.dart';
 
 /// What the mark of the app shows.
@@ -103,7 +104,7 @@ class _AppMarkState extends State<AppMark>
   void didUpdateWidget(AppMark oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.pose == widget.pose) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.isReduced(context)) {
       _motion.settle(widget.pose);
     } else {
       startMotion();
@@ -113,7 +114,7 @@ class _AppMarkState extends State<AppMark>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.isReduced(context)) {
       stopMotion();
       _motion.settle(widget.pose);
     } else if (!_motion.isSettled(widget.pose)) {

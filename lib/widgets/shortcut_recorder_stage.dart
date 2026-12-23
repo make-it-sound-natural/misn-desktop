@@ -176,7 +176,7 @@ class _Words extends StatelessWidget {
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: AppMotion.of(context, const Duration(milliseconds: 160)),
+      duration: AppMotion.of(context, AppMotion.fade),
       curve: Curves.ease,
       builder: (context, opacity, child) =>
           Opacity(opacity: opacity, child: child),

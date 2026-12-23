@@ -59,7 +59,7 @@ class _ResultsRowState extends State<ResultsRow>
 
   late final AnimationController _moving = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 280),
+    duration: AppMotion.open,
     value: 1,
   );
   late List<_Shape> _from = _shapes;

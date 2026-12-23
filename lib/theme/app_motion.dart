@@ -5,11 +5,20 @@ abstract final class AppMotion {
   /// A colour under the pointer, a pressed button.
   static const Duration fast = Duration(milliseconds: 120);
 
-  /// Something slides to another place or changes its size.
-  static const Duration move = Duration(milliseconds: 240);
+  /// Something fades in or out where it stands.
+  static const Duration fade = Duration(milliseconds: 160);
 
   /// Something comes or goes, and what stands below it makes room.
   static const Duration fold = Duration(milliseconds: 200);
+
+  /// Something slides to another place or changes its size.
+  static const Duration move = Duration(milliseconds: 240);
+
+  /// A card opens to show its corrections.
+  static const Duration open = Duration(milliseconds: 280);
+
+  /// What comes into that card waits so long, until the card has room for it.
+  static const Duration waitForRoom = Duration(milliseconds: 160);
 
   /// Quick start, soft end.
   static const Curve curve = Cubic(0.3, 0.7, 0.2, 1);
@@ -27,6 +36,6 @@ abstract final class AppMotion {
   /// Its own one tells the children apart by their keys. Of children without a
   /// key it drops the one that leaves, and two that leave at the same time are
   /// an error.
-  static Widget fade(Widget child, Animation<double> animation) =>
+  static Widget fadeOver(Widget child, Animation<double> animation) =>
       FadeTransition(opacity: animation, child: child);
 }

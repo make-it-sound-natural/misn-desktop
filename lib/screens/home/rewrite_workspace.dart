@@ -71,11 +71,7 @@ class _RewriteWorkspaceState extends State<RewriteWorkspace>
     RewriteLayout.lowFor(AppTextStyles.scaleOf(context)),
     vsync: this,
   );
-  late final _lift = SlidingValue(
-    0,
-    vsync: this,
-    duration: const Duration(milliseconds: 280),
-  );
+  late final _lift = SlidingValue(0, vsync: this, duration: AppMotion.open);
   late final Listenable _slides = Listenable.merge([
     _unfold,
     _share,
@@ -307,8 +303,6 @@ class _Results extends StatelessWidget {
     required this.onFailureHeight,
   });
 
-  static const Duration _fade = Duration(milliseconds: 160);
-
   final RewriteController rewrite;
   final CorrectionVariantKind defaultVariant;
   final RewriteLayout layout;
@@ -321,7 +315,7 @@ class _Results extends StatelessWidget {
     final failedProvider = flow.phase == HomeFlowPhase.error
         ? flow.errorProviderName
         : null;
-    final duration = AppMotion.of(context, _fade);
+    final duration = AppMotion.of(context, AppMotion.fade);
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -340,7 +334,7 @@ class _Results extends StatelessWidget {
         ),
         AnimatedSwitcher(
           duration: duration,
-          transitionBuilder: AppMotion.fade,
+          transitionBuilder: AppMotion.fadeOver,
           // The message covers the cards and gets lower together with them.
           layoutBuilder: (panel, leaving) =>
               Stack(fit: StackFit.expand, children: [...leaving, ?panel]),
