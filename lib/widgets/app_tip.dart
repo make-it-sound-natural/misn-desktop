@@ -40,7 +40,11 @@ class _AppTipState extends State<AppTip> {
     if (widget.message case final message?) {
       _message = message;
     } else if (oldWidget.message != null) {
-      Tooltip.dismissAllToolTips();
+      // One that has only just come goes at once, which is not possible while
+      // the page is being built.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.message == null) Tooltip.dismissAllToolTips();
+      });
     }
   }
 

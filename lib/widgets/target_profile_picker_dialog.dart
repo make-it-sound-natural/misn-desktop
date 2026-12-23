@@ -13,6 +13,7 @@ import 'package:make_it_sound_natural/utils/reading_direction.dart';
 import 'package:make_it_sound_natural/widgets/app_button_label.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
 import 'package:make_it_sound_natural/widgets/app_field_frame.dart';
+import 'package:make_it_sound_natural/widgets/app_focus_group.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_live_region.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
@@ -302,10 +303,13 @@ class _ListBox extends StatelessWidget {
         border: Border.all(color: AppPalette.of(context).line),
         borderRadius: corners,
       ),
-      child: SingleChildScrollView(
-        controller: controller,
-        padding: const EdgeInsets.all(6),
-        child: child,
+      // Hidden rows lie beside the buttons of the dialog.
+      child: AppFocusGroup(
+        child: SingleChildScrollView(
+          controller: controller,
+          padding: const EdgeInsets.all(6),
+          child: child,
+        ),
       ),
     );
   }

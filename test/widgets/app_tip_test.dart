@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +47,23 @@ void main() {
     await mouse.down(tester.getCenter(find.text('Apply')));
     await tester.pump(const Duration(milliseconds: 40));
     await mouse.up();
+    await waitQuietly(tester);
+
+    expect(find.text(_message), findsNothing);
+  });
+
+  testWidgets('goes when its message is taken away as it appears', (
+    tester,
+  ) async {
+    await pumpControl(tester, const _Once());
+    final button = find.byType(TextButton);
+    final mouse = await addMouse(tester);
+    await mouse.moveTo(tester.getCenter(button));
+    // The click comes between the message and its first picture.
+    final wait = TooltipTheme.of(tester.element(button)).waitDuration!;
+    Timer(wait, tester.widget<TextButton>(button).onPressed!);
+    await tester.pump(wait);
+    expect(tester.takeException(), isNull);
     await waitQuietly(tester);
 
     expect(find.text(_message), findsNothing);

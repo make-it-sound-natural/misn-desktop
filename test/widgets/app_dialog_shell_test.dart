@@ -66,6 +66,40 @@ void main() {
     expect(find.text('Save'), findsOneWidget);
   });
 
+  testWidgets('Tab goes through all of the content before the buttons', (
+    tester,
+  ) async {
+    await pumpDialog(
+      tester,
+      AppDialogShell(
+        title: 'T',
+        content: Column(
+          children: [
+            for (final words in ['first', 'last']) ...[
+              const SizedBox(height: 700),
+              TextButton(onPressed: () {}, child: Text(words)),
+            ],
+          ],
+        ),
+        actions: [TextButton(onPressed: () {}, child: const Text('Save'))],
+      ),
+    );
+
+    final order = <String?>[];
+    for (var i = 0; i < 3; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final button = find.ancestor(
+        of: find.byWidget(FocusManager.instance.primaryFocus!.context!.widget),
+        matching: find.byType(TextButton),
+      );
+      final words = find.descendant(of: button, matching: find.byType(Text));
+      order.add(tester.widget<Text>(words).data);
+    }
+
+    expect(order, ['first', 'last', 'Save']);
+  });
+
   testWidgets('Escape closes a dismissible shell', (tester) async {
     await pumpDialog(
       tester,

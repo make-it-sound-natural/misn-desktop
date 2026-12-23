@@ -165,6 +165,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   );
 
   void _go(OnboardingSetupState next) {
+    _success?.cancel();
     setState(() => _state = next);
     widget.onStateChanged(next);
     if (_isAccessStep) unawaited(_access.look());

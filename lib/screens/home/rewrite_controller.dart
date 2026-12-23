@@ -192,7 +192,9 @@ class RewriteController extends ChangeNotifier {
         );
       }
     } finally {
-      _openRequests--;
+      // The service tells the same failure without its reason, right after it
+      // has thrown it.
+      scheduleMicrotask(() => _openRequests--);
     }
   }
 

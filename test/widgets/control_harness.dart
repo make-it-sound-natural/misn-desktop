@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/utils/input_modality.dart';
+import 'package:make_it_sound_natural/widgets/app_focus_group.dart';
 
 /// Shows [child] in a window of the app, as wide and as high as [window].
 Future<void> pumpControl(
@@ -27,7 +28,7 @@ Future<void> pumpControl(
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, app) => MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: reducesMotion),
-        child: app!,
+        child: AppFocusGroup(child: app!),
       ),
       home: Material(
         child: Align(alignment: alignment, child: child),

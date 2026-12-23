@@ -5,11 +5,15 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/widgets/app_focus_group.dart';
 
 /// Shows at which edge the scrollable [child] hides more of its content.
 ///
 /// The content fades out there. With [showsLines] a hairline appears instead,
 /// between the fixed parts of a dialog and what scrolls between them.
+///
+/// Tab goes through all of the content before it goes on. What is hidden lies
+/// beside or behind the parts around it, so their places do not tell it.
 class AppScrollEdges extends StatefulWidget {
   /// Marks the edges of [child], which contains one vertical scrollable.
   const AppScrollEdges({
@@ -105,23 +109,25 @@ class _AppScrollEdgesState extends State<AppScrollEdges> {
     final isTyping = _hasFocus && _field?.widget.readOnly == false;
     return NotificationListener<Notification>(
       onNotification: _onNotification,
-      child: widget.showsLines
-          ? _LinedEdges(
-              isAbove: _hidesAbove,
-              isBelow: _hidesBelow,
-              child: widget.child,
-            )
-          : Focus(
-              canRequestFocus: false,
-              skipTraversal: true,
-              includeSemantics: false,
-              onFocusChange: (value) => setState(() => _hasFocus = value),
-              child: _FadedEdges(
+      child: AppFocusGroup(
+        child: widget.showsLines
+            ? _LinedEdges(
                 isAbove: _hidesAbove,
-                isBelow: _hidesBelow && widget.isBelowFaded && !isTyping,
+                isBelow: _hidesBelow,
                 child: widget.child,
+              )
+            : Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                includeSemantics: false,
+                onFocusChange: (value) => setState(() => _hasFocus = value),
+                child: _FadedEdges(
+                  isAbove: _hidesAbove,
+                  isBelow: _hidesBelow && widget.isBelowFaded && !isTyping,
+                  child: widget.child,
+                ),
               ),
-            ),
+      ),
     );
   }
 }

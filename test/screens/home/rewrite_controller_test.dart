@@ -375,6 +375,27 @@ void main() {
       expect(await failureOf('openai'), 'Wrong key');
     });
 
+    test('tells of a refused key only in the place of the variants', () async {
+      generate = (_) => throw PlatformException(
+        code: 'API_ERROR',
+        details: const {
+          'reason': 'auth',
+          'provider': 'openrouter',
+          'message': 'User not found',
+        },
+      );
+      source.text = 'one';
+      await controller.toggle();
+      await pumpEventQueue();
+
+      expect(controller.state.phase, HomeFlowPhase.error);
+      expect(news.whereType<RunFailed>(), isEmpty);
+
+      // What goes wrong later is told again.
+      await report(MethodChannelMethods.onError, 'Not that one');
+      expect(news.whereType<RunFailed>(), hasLength(1));
+    });
+
     test('leaves the refused key to the one that was asked', () async {
       generate = (_) async {
         await SettingsService().setProvider('openai');

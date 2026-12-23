@@ -95,6 +95,32 @@ void main() {
       expect(setup.calls, ['check access']);
     });
 
+    testWidgets('it is always on a control that can be seen', (tester) async {
+      await pumpOnboarding(
+        tester,
+        setup,
+        step: OnboardingStep.screenshotContext,
+        mode: ScreenshotContextMode.fullScreen,
+        status: ScreenRecordingPermissionStatus.manualGrantRequired,
+        window: const Size(980, 600),
+        menuFontSize: 20,
+        locale: const Locale('ru'),
+      );
+      await pass(tester, const Duration(seconds: 1));
+      final words = tester.getRect(find.byType(CustomScrollView));
+
+      for (var i = 0; i < 14; i++) {
+        await press(tester, LogicalKeyboardKey.tab);
+        final focus = FocusManager.instance.primaryFocus!;
+        if (focus.context!.findAncestorWidgetOfExactType<CustomScrollView>() ==
+            null) {
+          continue;
+        }
+        expect(focus.rect.top, greaterThanOrEqualTo(words.top));
+        expect(focus.rect.bottom, lessThanOrEqualTo(words.bottom));
+      }
+    });
+
     testWidgets('Page Down shows the rest of the words', (tester) async {
       await pumpOnboarding(
         tester,
@@ -220,6 +246,27 @@ void main() {
     setup.calls.clear();
     await comeBack();
     expect(setup.calls, isEmpty, reason: 'the other steps need no answer');
+  });
+
+  testWidgets('a click on Skip on the way back leaves out one step only', (
+    tester,
+  ) async {
+    await pumpOnboarding(tester, setup, step: OnboardingStep.accessibility);
+    await click(tester, 'accessibility-grant');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    setup.hasAccess = true;
+
+    // The click also brings the window to the front.
+    final mouse = await tester.startGesture(
+      tester.getCenter(controlOf('accessibility-skip')),
+      kind: PointerDeviceKind.mouse,
+    );
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await pass(tester, const Duration(milliseconds: 100));
+    await mouse.up();
+    await pass(tester, const Duration(seconds: 2));
+
+    expect(steps(), [OnboardingStep.screenshotContext]);
   });
 
   testWidgets('an answer that comes in the next step does not end it', (

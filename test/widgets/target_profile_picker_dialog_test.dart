@@ -293,6 +293,40 @@ void main() {
     );
   });
 
+  testWidgets('Tab goes through the whole list before it goes on', (
+    tester,
+  ) async {
+    saveTargetProfiles([]);
+    await openPicker(tester, isForced: true);
+    final box = tester.getRect(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.byType(SingleChildScrollView),
+      ),
+    );
+
+    final order = <String>[];
+    for (var i = 0; i < TargetProfileService.builtInProfiles.length + 1; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final focus = FocusManager.instance.primaryFocus!;
+      final row = focus.context!
+          .findAncestorWidgetOfExactType<TargetProfileRow>();
+      order.add(row?.profile.id ?? 'add');
+      if (row == null) continue;
+      expect(focus.rect.top, greaterThanOrEqualTo(box.top));
+      expect(focus.rect.bottom, lessThanOrEqualTo(box.bottom));
+    }
+
+    expect(order, [
+      for (final row in tester.widgetList<TargetProfileRow>(
+        find.byType(TargetProfileRow),
+      ))
+        row.profile.id,
+      'add',
+    ]);
+  });
+
   testWidgets('the first question of the app wants an answer', (tester) async {
     await openPicker(
       tester,
