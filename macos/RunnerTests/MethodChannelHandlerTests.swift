@@ -9,6 +9,7 @@ final class MethodChannelHandlerTests: XCTestCase {
     private let directory = FileManager.default.temporaryDirectory
         .appendingPathComponent(UUID().uuidString, isDirectory: true)
     private var bridge: MethodChannelHandler!
+    private let savedTheme = UserDefaults.standard.string(forKey: LastTheme.key)
 
     override func setUp() {
         super.setUp()
@@ -17,6 +18,8 @@ final class MethodChannelHandlerTests: XCTestCase {
 
     override func tearDown() {
         NSApp.appearance = nil
+        // The tests share these settings with the app that is installed here.
+        UserDefaults.standard.set(savedTheme, forKey: LastTheme.key)
         StatusBubble.shared.textScale = 1
         StatusBubble.shared.texts = BubbleTexts()
         try? FileManager.default.removeItem(at: directory)
@@ -77,6 +80,15 @@ final class MethodChannelHandlerTests: XCTestCase {
 
         dart.call("setAppearance", ["theme": "system", "textScale": 1.0])
         XCTAssertNil(NSApp.appearance)
+    }
+
+    func testTheNextStartKnowsTheThemeBeforeFlutterDoes() {
+        for (theme, name) in [
+            ("dark", NSAppearance.Name.darkAqua), ("light", .aqua)
+        ] {
+            dart.call("setAppearance", ["theme": theme, "textScale": 1.0])
+            XCTAssertEqual(LastTheme.appearance()?.name, name)
+        }
     }
 
     func testTheBubbleGetsItsWords() {
