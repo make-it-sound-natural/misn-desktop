@@ -119,8 +119,8 @@ class _SourcePanelState extends State<SourcePanel> {
   }
 
   Future<void> _loadSourceShare() async {
-    final stored = await _settingsService.getSourceEditorShare();
-    if (stored != null && mounted) {
+    final stored = await _settingsService.getSourceFieldShare();
+    if (mounted) {
       setState(() => _sourceShare = _clampShare(stored));
     }
   }
@@ -188,7 +188,7 @@ class _SourcePanelState extends State<SourcePanel> {
                 _FieldDivider(
                   onDrag: (delta) => _dragDivider(delta, panelHeight),
                   onDragEnd: () => unawaited(
-                    _settingsService.setSourceEditorShare(_sourceShare),
+                    _settingsService.setSourceFieldShare(_sourceShare),
                   ),
                 ),
                 Text(

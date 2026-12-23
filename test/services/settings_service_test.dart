@@ -890,5 +890,23 @@ void main() {
       expect(await service.getProviderAuthFailure('tokenguard'), isNull);
       expect(secureValues['tokenguard'], 'new-key');
     });
+
+    test('keeps the width of the text field within its limits', () async {
+      SharedPreferences.setMockInitialValues({});
+      final service = SettingsService();
+      expect(await service.getSourceFieldShare(), AppDefaults.sourceFieldShare);
+
+      await service.setSourceFieldShare(0.5);
+      expect(await service.getSourceFieldShare(), 0.5);
+
+      await service.setSourceFieldShare(0.99);
+      expect(
+        await service.getSourceFieldShare(),
+        AppDefaults.sourceFieldShareMax,
+      );
+
+      await service.setSourceFieldShare(double.nan);
+      expect(await service.getSourceFieldShare(), AppDefaults.sourceFieldShare);
+    });
   });
 }

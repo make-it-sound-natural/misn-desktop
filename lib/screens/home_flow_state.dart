@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
 
 /// Phase of the Home correction flow.
@@ -15,23 +16,49 @@ enum HomeFlowPhase {
   error,
 }
 
+/// Who has started a rewrite.
+enum RewriteStarter {
+  /// The user, with the button in the window.
+  window,
+
+  /// The global shortcut, in another app.
+  shortcut,
+}
+
+/// The rewrite that is going on.
+@immutable
+class RunningRewrite {
+  /// Creates a run.
+  const RunningRewrite({required this.text, required this.starter});
+
+  /// The text that is being rewritten.
+  final String text;
+
+  /// Who has started it.
+  final RewriteStarter starter;
+}
+
 /// Immutable state machine for the Home correction flow.
+@immutable
 class HomeFlowState {
   const HomeFlowState._({
     required this.phase,
     required this.variants,
     required this.selectedIndex,
-    this.selectionApplied = false,
+    this.appliedIndex,
+    this.sourceText = '',
+    this.run,
     this.errorProviderName,
-  });
+    int? openedIndex,
+  }) : _openedIndex = openedIndex;
 
   /// Empty initial state.
   const HomeFlowState.empty()
-    : phase = HomeFlowPhase.empty,
-      variants = const [],
-      selectedIndex = null,
-      selectionApplied = false,
-      errorProviderName = null;
+    : this._(
+        phase: HomeFlowPhase.empty,
+        variants: const [],
+        selectedIndex: null,
+      );
 
   /// Current flow phase.
   final HomeFlowPhase phase;
@@ -42,18 +69,35 @@ class HomeFlowState {
   /// Highlighted variant index, if any.
   ///
   /// After a run this is the preferred tone, which is merely pre-selected.
-  /// It only counts as applied once the user picks it: see
-  /// [selectionApplied].
+  /// See [appliedIndex] for what the user has got in the other app.
   final int? selectedIndex;
 
-  /// Whether [selectedIndex] was applied by the user rather than pre-selected.
+  /// The variant that stands in the other app, as far as we know.
   ///
-  /// Only a real apply pastes the text back and copies it, so only a real
-  /// apply may claim the accent "Applied" state.
-  final bool selectionApplied;
+  /// Only a paste that the native side has reported may set it, because the
+  /// card says "Applied". Choosing another card does not change what stands
+  /// there.
+  final int? appliedIndex;
+
+  /// The text behind [variants]. Their corrections are found against it, so
+  /// it stays when the user goes on typing in the source field.
+  final String sourceText;
+
+  /// The rewrite that is going on, or null.
+  final RunningRewrite? run;
 
   /// Display name of the provider that rejected the API key, if any.
   final String? errorProviderName;
+
+  final int? _openedIndex;
+
+  /// The variant whose corrections are open, or null when all of them stand
+  /// side by side.
+  int? get openedIndex => hasVariants ? _openedIndex : null;
+
+  /// Whether the highlighted variant is the one that stands in the other app.
+  bool get selectionApplied =>
+      appliedIndex != null && appliedIndex == selectedIndex;
 
   /// Whether variant generation is currently running.
   bool get isProcessing => phase == HomeFlowPhase.processing;
@@ -62,14 +106,18 @@ class HomeFlowState {
   bool get hasVariants => variants.isNotEmpty;
 
   /// Moves into processing while preserving any visible variants.
-  HomeFlowState startProcessing() {
-    return HomeFlowState._(
-      phase: HomeFlowPhase.processing,
-      variants: variants,
-      selectedIndex: selectedIndex,
-      selectionApplied: selectionApplied,
-    );
-  }
+  HomeFlowState startProcessing({
+    String text = '',
+    RewriteStarter starter = RewriteStarter.window,
+  }) => HomeFlowState._(
+    phase: HomeFlowPhase.processing,
+    variants: variants,
+    selectedIndex: selectedIndex,
+    appliedIndex: appliedIndex,
+    openedIndex: _openedIndex,
+    sourceText: sourceText,
+    run: RunningRewrite(text: text, starter: starter),
+  );
 
   /// Leaves processing and restores the previous display state.
   ///
@@ -81,62 +129,98 @@ class HomeFlowState {
       phase: hasVariants ? HomeFlowPhase.variants : HomeFlowPhase.empty,
       variants: variants,
       selectedIndex: selectedIndex,
-      selectionApplied: selectionApplied,
+      appliedIndex: appliedIndex,
+      openedIndex: _openedIndex,
+      sourceText: sourceText,
     );
   }
 
   /// Enters the auth-failure state, replacing any visible variants.
-  HomeFlowState failWithAuthFailure({required String providerName}) {
-    return HomeFlowState._(
-      phase: HomeFlowPhase.error,
-      variants: const [],
-      selectedIndex: null,
-      errorProviderName: providerName,
-    );
-  }
+  HomeFlowState failWithAuthFailure({required String providerName}) =>
+      HomeFlowState._(
+        phase: HomeFlowPhase.error,
+        variants: const [],
+        selectedIndex: null,
+        openedIndex: _openedIndex,
+        sourceText: run?.text ?? sourceText,
+        errorProviderName: providerName,
+      );
 
-  /// Replaces the visible variants and selected index.
+  /// Replaces the visible variants and selected index. Corrections that were
+  /// open stay open, for the variant that is selected now.
   HomeFlowState withVariants(
     List<CorrectionVariant> nextVariants, {
     int? selectedIndex,
   }) {
     if (nextVariants.isEmpty) return const HomeFlowState.empty();
     final copiedVariants = List<CorrectionVariant>.unmodifiable(nextVariants);
+    final selected = _validIndex(selectedIndex, copiedVariants)
+        ? selectedIndex
+        : null;
     return HomeFlowState._(
       phase: HomeFlowPhase.variants,
       variants: copiedVariants,
-      selectedIndex: _validIndex(selectedIndex, copiedVariants)
-          ? selectedIndex
-          : null,
+      selectedIndex: selected,
+      openedIndex: _openedIndex == null ? null : selected ?? 0,
+      sourceText: run?.text ?? sourceText,
     );
   }
 
   /// Clears selection while preserving variants and phase.
   HomeFlowState clearSelection() {
-    if (selectedIndex == null) return this;
-    return HomeFlowState._(
-      phase: phase,
-      variants: variants,
-      selectedIndex: null,
-      errorProviderName: errorProviderName,
+    if (selectedIndex == null && appliedIndex == null) return this;
+    return _with(selected: null, applied: null, opened: _openedIndex);
+  }
+
+  /// Highlights the variant that the user has picked and applied.
+  ///
+  /// [applied] must reflect what the native side actually did: only a
+  /// replacement that really reached the other application may claim the
+  /// "Applied" state.
+  HomeFlowState selectVariant(int index, {required bool applied}) {
+    if (!_validIndex(index, variants)) return this;
+    return _with(
+      selected: index,
+      applied: applied ? index : null,
+      opened: _openedIndex == null ? null : index,
     );
   }
 
-  /// Highlights the variant the user picked.
-  ///
-  /// [applied] must reflect what the native side actually did: the highlight
-  /// moves as soon as the user taps, but only a replacement that really
-  /// reached the other application may claim the accent "Applied" state.
-  HomeFlowState selectVariant(int index, {required bool applied}) {
+  /// Highlights another variant and leaves the other app as it is.
+  HomeFlowState chooseVariant(int index) {
     if (!_validIndex(index, variants)) return this;
-    return HomeFlowState._(
-      phase: phase,
-      variants: variants,
-      selectedIndex: index,
-      selectionApplied: applied,
-      errorProviderName: errorProviderName,
+    return _with(
+      selected: index,
+      applied: appliedIndex,
+      opened: _openedIndex == null ? null : index,
     );
   }
+
+  /// Opens the corrections of a variant, which highlights it as well. Null
+  /// goes back to all variants side by side.
+  HomeFlowState openCorrections(int? index) {
+    if (index != null && !_validIndex(index, variants)) return this;
+    return _with(
+      selected: index ?? selectedIndex,
+      applied: appliedIndex,
+      opened: index,
+    );
+  }
+
+  HomeFlowState _with({
+    required int? selected,
+    required int? applied,
+    required int? opened,
+  }) => HomeFlowState._(
+    phase: phase,
+    variants: variants,
+    selectedIndex: selected,
+    appliedIndex: applied,
+    openedIndex: opened,
+    sourceText: sourceText,
+    run: run,
+    errorProviderName: errorProviderName,
+  );
 
   static bool _validIndex(int? index, List<CorrectionVariant> variants) {
     return index != null && index >= 0 && index < variants.length;

@@ -45,6 +45,15 @@ class AppDefaults {
   /// Default correction variant used when no variant has been saved.
   static const String variant = 'Balanced';
 
+  /// Part of the width that the text field takes beside the context field.
+  static const double sourceFieldShare = 0.6;
+
+  /// Narrowest text field, as a share of both fields.
+  static const double sourceFieldShareMin = 0.35;
+
+  /// Widest text field, as a share of both fields.
+  static const double sourceFieldShareMax = 0.72;
+
   /// Default screenshot context mode used when no value has been saved.
   static const ScreenshotContextMode screenshotContextMode =
       ScreenshotContextMode.off;
