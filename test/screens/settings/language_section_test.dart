@@ -129,6 +129,10 @@ void main() {
       (await TargetProfileService().getProfileById('french'))!.instruction,
     ]);
     expect(appToastMessage.value, 'Target profile saved');
+    expect(
+      tester.widget<AppToast>(find.byType(AppToast)).kind,
+      AppToastKind.success,
+    );
   });
 
   testWidgets('a new profile is used at once', (tester) async {
@@ -149,6 +153,10 @@ void main() {
     ]);
     expect(takeSent(), ['Formal.']);
     expect(appToastMessage.value, 'Target profile saved');
+    expect(
+      tester.widget<AppToast>(find.byType(AppToast)).kind,
+      AppToastKind.success,
+    );
   });
 
   group('a change', () {
@@ -170,6 +178,10 @@ void main() {
       expectInUse(tester, 'Letters');
       expect(takeSent(), ['Formal.']);
       expect(appToastMessage.value, 'Target profile saved');
+      expect(
+        tester.widget<AppToast>(find.byType(AppToast)).kind,
+        AppToastKind.success,
+      );
     });
 
     testWidgets('of another one leaves the choice alone', (tester) async {
@@ -181,6 +193,10 @@ void main() {
       expect(names(tester).take(2), ['Profile first', 'Letters']);
       expect(takeSent(), isEmpty);
       expect(appToastMessage.value, 'Target profile saved');
+      expect(
+        tester.widget<AppToast>(find.byType(AppToast)).kind,
+        AppToastKind.success,
+      );
     });
 
     testWidgets('in the picker is there on the page behind it', (tester) async {
@@ -220,6 +236,10 @@ void main() {
         appToastMessage.value,
         'Profile deleted. Target profile reset to default',
       );
+      expect(
+        tester.widget<AppToast>(find.byType(AppToast)).kind,
+        AppToastKind.success,
+      );
     });
 
     testWidgets('another one leaves the choice alone', (tester) async {
@@ -231,6 +251,10 @@ void main() {
       expect(names(tester), isNot(contains('Profile second')));
       expect(takeSent(), isEmpty);
       expect(appToastMessage.value, 'Profile deleted');
+      expect(
+        tester.widget<AppToast>(find.byType(AppToast)).kind,
+        AppToastKind.success,
+      );
     });
 
     testWidgets('the one in use from the picker says it once', (tester) async {

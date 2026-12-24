@@ -8,6 +8,7 @@ import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/widgets/app_note.dart';
 import 'package:make_it_sound_natural/widgets/app_popup_select.dart';
+import 'package:make_it_sound_natural/widgets/app_toast.dart';
 
 import 'provider_test_support.dart';
 
@@ -82,6 +83,10 @@ void main() {
 
       expect(find.byType(AppNote), findsNothing);
       expect(find.text('API key saved'), findsOneWidget);
+      expect(
+        tester.widget<AppToast>(find.byType(AppToast)).kind,
+        AppToastKind.success,
+      );
     });
 
     testWidgets('says that all models are hidden', (tester) async {

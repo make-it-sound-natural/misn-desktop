@@ -150,7 +150,11 @@ class _TargetProfilePickerDialogState extends State<TargetProfilePickerDialog> {
       _choose(fallback);
       return;
     }
-    showAppToast(context, AppLocalizations.of(context)!.targetProfileDeleted);
+    showAppToast(
+      context,
+      AppLocalizations.of(context)!.targetProfileDeleted,
+      kind: AppToastKind.success,
+    );
     await _showChange();
   }
 

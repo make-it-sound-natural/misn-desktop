@@ -8,6 +8,7 @@ import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/settings/ai_provider/provider_group.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
 import 'package:make_it_sound_natural/widgets/app_popup_select.dart';
+import 'package:make_it_sound_natural/widgets/app_toast.dart';
 
 import 'provider_test_support.dart';
 
@@ -51,6 +52,10 @@ void main() {
 
       expect(dialog, findsNothing);
       expect(find.text(added), findsOneWidget);
+      expect(
+        tester.widget<AppToast>(find.byType(AppToast)).kind,
+        AppToastKind.success,
+      );
       final group = find.byType(ProviderGroup).last;
       expect(
         find.descendant(of: group, matching: find.text('Second')),

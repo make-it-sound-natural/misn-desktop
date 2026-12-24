@@ -33,10 +33,11 @@ class AiProviderActions {
 
   AppLocalizations get _l10n => AppLocalizations.of(_context)!;
 
-  /// Shows a message, unless the user has left the page.
+  /// Shows a message, usually that something is saved, unless the user has
+  /// left the page.
   void _tell(
     String Function(AppLocalizations l10n) message, {
-    AppToastKind kind = AppToastKind.neutral,
+    AppToastKind kind = AppToastKind.success,
     Duration? duration,
   }) {
     if (!_context.mounted) return;
@@ -65,7 +66,7 @@ class AiProviderActions {
         duration: _refreshErrorTime,
       );
     } else if (hasNews) {
-      _tell((l10n) => l10n.modelsRefreshed);
+      _tell((l10n) => l10n.modelsRefreshed, kind: AppToastKind.neutral);
     }
   }
 

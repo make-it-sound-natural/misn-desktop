@@ -462,6 +462,10 @@ void main() {
 
       expect(names(tester), isNot(contains('Profile second')));
       expect(appToastMessage.value, 'Profile deleted');
+      expect(
+        tester.widget<AppToast>(find.byType(AppToast)).kind,
+        AppToastKind.success,
+      );
       expect(changes, 1);
       expect(results, isEmpty);
     });

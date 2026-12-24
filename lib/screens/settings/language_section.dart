@@ -69,6 +69,7 @@ class _LanguageSettingsSectionState extends State<LanguageSettingsSection> {
     showAppToast(
       context,
       isReset ? l10n.targetProfileDeletedAndReset : l10n.targetProfileSaved,
+      kind: AppToastKind.success,
     );
   }
 
@@ -106,7 +107,11 @@ class _LanguageSettingsSectionState extends State<LanguageSettingsSection> {
     if (saved.id == _chosen?.id) return _use(saved);
     await _load();
     if (!mounted) return;
-    showAppToast(context, AppLocalizations.of(context)!.targetProfileSaved);
+    showAppToast(
+      context,
+      AppLocalizations.of(context)!.targetProfileSaved,
+      kind: AppToastKind.success,
+    );
   }
 
   Future<void> _delete(TargetProfile profile) async {
@@ -121,7 +126,11 @@ class _LanguageSettingsSectionState extends State<LanguageSettingsSection> {
     }
     await _load();
     if (!mounted) return;
-    showAppToast(context, AppLocalizations.of(context)!.targetProfileDeleted);
+    showAppToast(
+      context,
+      AppLocalizations.of(context)!.targetProfileDeleted,
+      kind: AppToastKind.success,
+    );
   }
 
   @override

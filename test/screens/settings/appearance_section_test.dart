@@ -111,6 +111,10 @@ void main() {
     expect(page.preferences.menuFontSize, 14);
     expect(page.preferences.editorFontSize, 14);
     expect(appToastMessage.value, 'Appearance reset');
+    expect(
+      tester.widget<AppToast>(find.byType(AppToast)).kind,
+      AppToastKind.success,
+    );
     expect(_hasFocus(reset), isTrue);
   });
 

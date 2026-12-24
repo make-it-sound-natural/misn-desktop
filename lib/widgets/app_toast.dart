@@ -27,7 +27,7 @@ enum AppToastKind {
   /// Something was left out because it is missing, such as a permission.
   warning,
 
-  /// A setting is saved.
+  /// A setting is saved, or something in the settings is added or deleted.
   success,
 
   /// Something failed. It stays for two minutes unless it is closed, because

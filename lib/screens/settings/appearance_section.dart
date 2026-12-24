@@ -37,7 +37,7 @@ class AppearanceSettingsSection extends StatelessWidget {
         subject: AppearanceSettingsSection,
       );
     } else if (done != null) {
-      showAppToast(context, done);
+      showAppToast(context, done, kind: AppToastKind.success);
     } else {
       dismissAppToast(subject: AppearanceSettingsSection);
     }
