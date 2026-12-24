@@ -72,19 +72,24 @@ class _DiagnosticsSettingsRowsState extends State<DiagnosticsSettingsRows> {
       _isEnabled = isEnabled;
       _hasLogs = _hasLogs || isEnabled;
     });
-    if (!isSaved && isEnabled) _sayFolderFailed();
+    if (isEnabled) _tellAboutFolder(isThere: isSaved);
   }
 
   Future<void> _showFolder() async {
     final isShown = await _shortcutService.showDiagnosticsFolder();
-    if (!isShown && mounted) _sayFolderFailed();
+    if (mounted) _tellAboutFolder(isThere: isShown);
   }
 
-  void _sayFolderFailed() => showAppToast(
-    context,
-    AppLocalizations.of(context)!.logsFolderCreateFailed,
-    kind: AppToastKind.warning,
-  );
+  void _tellAboutFolder({required bool isThere}) {
+    const subject = DiagnosticsSettingsRows;
+    if (isThere) return dismissAppToast(subject: subject);
+    showAppToast(
+      context,
+      AppLocalizations.of(context)!.logsFolderCreateFailed,
+      kind: AppToastKind.error,
+      subject: subject,
+    );
+  }
 
   Future<void> _delete() async {
     if (_isDeleting) return;

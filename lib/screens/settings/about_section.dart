@@ -90,8 +90,16 @@ class _AboutSettingsSectionState extends State<AboutSettingsSection> {
     _justOpened = page;
     _forgetOpened?.cancel();
     _forgetOpened = Timer(_doubleClick, () => _justOpened = null);
-    if (await _launch(page) || !mounted) return;
-    showAppToast(context, AppLocalizations.of(context)!.aboutLinkOpenFailed);
+    final isOpen = await _launch(page);
+    if (!mounted) return;
+    const subject = AboutSettingsSection;
+    if (isOpen) return dismissAppToast(subject: subject);
+    showAppToast(
+      context,
+      AppLocalizations.of(context)!.aboutLinkOpenFailed,
+      kind: AppToastKind.error,
+      subject: subject,
+    );
   }
 
   static Future<bool> _launch(Uri page) async {

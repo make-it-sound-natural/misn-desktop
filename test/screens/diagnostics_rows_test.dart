@@ -143,7 +143,7 @@ void main() {
       expect(tester.widget<Switch>(switchFinder).value, isFalse);
       expect(find.text("Couldn't create the logs folder"), findsOneWidget);
       final toast = tester.widget<AppToast>(find.byType(AppToast));
-      expect(toast.kind, AppToastKind.warning);
+      expect(toast.kind, AppToastKind.error);
     },
   );
 
@@ -172,7 +172,7 @@ void main() {
     expect(find.byType(AppToast), findsNothing);
   });
 
-  testWidgets('a folder that cannot be shown gives the folder warning', (
+  testWidgets('a folder that cannot be shown gives the folder error', (
     tester,
   ) async {
     showFails = true;
@@ -183,7 +183,12 @@ void main() {
 
     expect(find.text("Couldn't create the logs folder"), findsOneWidget);
     final toast = tester.widget<AppToast>(find.byType(AppToast));
-    expect(toast.kind, AppToastKind.warning);
+    expect(toast.kind, AppToastKind.error);
+
+    showFails = false;
+    await tester.tap(showFinder);
+    await tester.pumpAndSettle();
+    expect(find.byType(AppToast), findsNothing, reason: 'it is there now');
   });
 
   testWidgets('Delete logs asks native to delete and confirms with a toast', (

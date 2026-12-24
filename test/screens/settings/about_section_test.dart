@@ -144,7 +144,17 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text("Couldn't open the link"), findsOneWidget);
+      expect(
+        tester.widget<AppToast>(find.byType(AppToast)).kind,
+        AppToastKind.error,
+      );
       expect(tester.takeException(), isNull);
+
+      answerOfMacOS = () => true;
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(_whatsNew);
+      await tester.pumpAndSettle();
+      expect(appToastMessage.value, isNull, reason: 'it is open now');
     });
 
     testWidgets('says nothing any more when the page is gone', (tester) async {
