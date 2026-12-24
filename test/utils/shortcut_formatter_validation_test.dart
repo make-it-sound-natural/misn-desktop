@@ -2,6 +2,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/utils/shortcut_formatter.dart';
 
 void main() {
+  test('writes a shortcut with the symbols of macOS', () {
+    const written = {
+      '': '',
+      'cmd+shift+k': '⌘⇧K',
+      'ctrl+alt+f5': '⌃⌥F5',
+      'command+option+j': '⌘⌥J',
+    };
+
+    for (final MapEntry(key: shortcut, value: symbols) in written.entries) {
+      expect(ShortcutFormatter.formatShortcutDisplay(shortcut), symbols);
+    }
+  });
+
   group('validateShortcutStructure', () {
     test('accepts a command modifier plus a key', () {
       expect(

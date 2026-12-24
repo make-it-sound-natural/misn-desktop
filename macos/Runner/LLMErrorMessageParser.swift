@@ -3,43 +3,33 @@ import Foundation
 /// Parses LLM HTTP error bodies into short user-visible strings.
 enum LLMErrorMessageParser {
     struct ErrorInfo {
-        /// Cut to `maxUserErrorLength` for the bubble and SnackBar.
+        /// Cut to `maxUserErrorLength` for the window of the app.
         let message: String
         /// The whole text, for the request record.
         let fullMessage: String
-        let isAuthenticationFailure: Bool
+        let reason: RewriteFailureReason
 
-        init(
-            message: String,
-            fullMessage: String? = nil,
-            isAuthenticationFailure: Bool
-        ) {
-            self.message = message
-            self.fullMessage = fullMessage ?? message
-            self.isAuthenticationFailure = isAuthenticationFailure
-        }
+        var isAuthenticationFailure: Bool { reason == .auth }
     }
 
-    /// Maximum length for user-visible API error text (bubble and SnackBar).
+    /// Maximum length for API error text that the window of the app shows.
     static let maxUserErrorLength = 200
 
-    static func errorInfo(from data: Data?, statusCode: Int) -> ErrorInfo {
-        let fullMessage = fullMessage(from: data, statusCode: statusCode)
+    /// - Parameter redact: Takes the secrets out of the text of the provider.
+    ///   That has to happen before the text is cut: nobody recognises half a
+    ///   key any more.
+    static func errorInfo(
+        from data: Data?,
+        statusCode: Int,
+        redact: (String) -> String = { $0 }
+    ) -> ErrorInfo {
+        let fullMessage = redact(fullMessage(from: data, statusCode: statusCode))
         return ErrorInfo(
             message: truncateForUser(
                 fullMessage, maxLength: maxUserErrorLength
             ),
             fullMessage: fullMessage,
-            isAuthenticationFailure: isAuthenticationStatus(statusCode)
-                || hasInvalidApiKeyCode(data)
-        )
-    }
-
-    /// Produces a short user-visible string from an API error body (or nil).
-    static func userMessage(from data: Data?, statusCode: Int) -> String {
-        truncateForUser(
-            fullMessage(from: data, statusCode: statusCode),
-            maxLength: maxUserErrorLength
+            reason: reason(of: data, statusCode: statusCode)
         )
     }
 
@@ -117,26 +107,29 @@ enum LLMErrorMessageParser {
         }
     }
 
-    private static func isAuthenticationStatus(_ statusCode: Int) -> Bool {
-        statusCode == 401 || statusCode == 403
+    private static func reason(
+        of data: Data?,
+        statusCode: Int
+    ) -> RewriteFailureReason {
+        let code = errorCode(in: data)
+        if [401, 403].contains(statusCode) || code == "invalid_api_key" {
+            return .auth
+        }
+        if [402, 429].contains(statusCode)
+            || ["insufficient_quota", "rate_limit_exceeded"].contains(code) {
+            return .limit
+        }
+        return .other
     }
 
-    private static func hasInvalidApiKeyCode(_ data: Data?) -> Bool {
+    /// The code that OpenAI and compatible providers put into the body.
+    private static func errorCode(in data: Data?) -> String? {
         guard let data = data,
               let json = try? JSONSerialization.jsonObject(with: data)
                 as? [String: Any] else {
-            return false
+            return nil
         }
-
-        if let code = json["code"] as? String {
-            return code == "invalid_api_key"
-        }
-
-        guard let error = json["error"] as? [String: Any],
-              let code = error["code"] as? String else {
-            return false
-        }
-
-        return code == "invalid_api_key"
+        let error = json["error"] as? [String: Any]
+        return json["code"] as? String ?? error?["code"] as? String
     }
 }

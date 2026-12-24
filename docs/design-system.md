@@ -1,212 +1,393 @@
 # MISN Design System
 
-This app uses a compact desktop utility layout. It should feel like one macOS
-tool, not separate pages made with unrelated spacing rules.
+The app is bright, round, and calm. Every rewrite style has a color and a
+wave, the ring of the logo starts the work and shows that it goes on, and
+everything else stays out of the way.
 
-## Layout Laws
+Read this before a visual change. A new pattern is added here first, then
+built as a shared widget or token, then used on a screen.
 
-- **Proximity**: related label, helper text, and control stay close together.
-  Separate unrelated groups with a larger gap.
-- **Alignment**: repeated controls share the same left edge, right edge, row
-  height, and baseline where possible.
-- **8 px rhythm**: use spacing tokens from `AppSpacing`
-  (`4/8/12/16/20/24/32/40/48`). Do not add one-off gaps such as `22`, `28`,
-  `34`, or `72` unless a visual asset forces it.
-- **Hierarchy**: one page title per page, smaller section titles, compact row
-  titles, and subdued helper text.
-- **Consistency**: one interaction pattern gets one component. Use shared
-  primitives before creating local containers.
-- **Screen unity**: Rewrite, Settings, dialogs, and popovers must look like one
-  product. When changing one surface, compare it with the nearest existing
-  surface before adding a new local visual pattern.
-- **Truthful UI**: do not show telemetry, scores, or status pills unless they
-  are wired to real app state. Prefer removing placeholders over decorative
-  fake feedback.
-- **Fitts + desktop density**: clickable targets should be at least
-  `36-40 px`, but avoid mobile-sized whitespace in desktop rows.
-- **Accessibility**: keep normal text near `4.5:1` contrast, preserve focus
-  states, ellipsize long labels, and verify responsive layouts do not overlap.
+## Principles
 
-## Color Tokens
+- **A color says something.** Blue, orange, purple, and green are the four
+  styles, and each settings section borrows one of them. Pink marks what is
+  missing, red what has failed or will be deleted. Everything else is ink on
+  a white page.
+- **Nothing jumps.** What is on screen keeps its size and place. A pointer
+  that rests anywhere never moves the layout. Text is laid out at its final
+  width, so no line breaks anew while something grows.
+- **One thing moves at a time**, for a reason, and comes to rest. A movement
+  that goes on under a pointer has `Patience` and ends after ten seconds.
+- **The truth.** A message says what has really happened. Nothing is shown
+  that is not wired to real state.
+- **One thing, one name, one widget.** Compare a new surface with the nearest
+  existing one before you add anything.
+- **No boxes in boxes.** Settings are rows on a plain page with hairlines
+  between them. There are no cards, no header band, and no overview.
 
-Every chrome color comes from `AppColors` (`lib/theme/app_theme.dart`) or from
-`AppStatusColors`. No literal hex values in widgets.
+## Colors
 
-| Token | Light | Dark | Role |
+All colors come from `AppPalette.of(context)` (`lib/theme/app_palette.dart`).
+No literal colors in widgets, except in a mask that is never seen itself.
+
+| Token | Light | Dark | For |
 | --- | --- | --- | --- |
-| `background` / `darkBackground` | `#F8F9FD` | `#111113` | Scaffold |
-| `surface` / `darkSurface` | `#FFFFFF` | `#1C1C1E` | Panels, cards, dialogs |
-| `textPrimary` / `darkTextPrimary` | `#1C1C1E` | `#F2F2F7` | Body text |
-| `textSecondary` / `darkTextSecondary` | `#5B6478` | `#C7C7CC` | Muted text, glyphs (darkened from the mockup's `#667085`, which measured 4.24:1 on `accentSoft`) |
-| `border` / `darkBorder` | `#E0E0E0` | `#3A3A3C` | Borders, dividers |
-| `field` / `darkField` | `#FFFFFF` | `#242427` | Editable field fill |
-| `hover` / `darkHover` | `#F2F2F6` | `#26262B` | Hover, subtle containers |
-| `primary` / `darkPrimary` | `#8E24AA` | `#DDA7F0` | The single accent |
-| `onAccent` / `darkOnAccent` | `#FFFFFF` | `#2A1236` | Text on solid accent |
-| `accentSoft` / `darkAccentSoft` | `#F8EDFB` | `#34203F` | Applied and active fills (a true tint of `primary`; the mockup's `#F0EAFE` was a different hue family) |
-| `skeleton` / `darkSkeleton` | `#ECECF1` | `#26262B` | Loading placeholders |
-| `mutedToast` / `darkMutedToast` | `#3A3A3C` | `#26262B` | Muted toast fill |
-| `segmentShadow` / `darkSegmentShadow` | `#14000000` | `#3D000000` | Raised header segment |
+| `page` | `#FFFFFF` | `#17181B` | the window |
+| `raised` | `#FFFFFF` | `#22242A` | dialogs |
+| `menu`, `menuActive` | `#FFFFFF`, `#F1F3F5` | `#2C2F37`, `#3B3F4A` | menus |
+| `ink` | `#1B1D20` | `#F1F2F4` | text and icons |
+| `dim` | `#5F6368` | `#A8ADB4` | explanations |
+| `line` | `#E4E6E8` | `#32353C` | hairlines |
+| `mute` | `#F1F3F5` | `#22242A` | editors, sidebar, key caps |
+| `muteStrong` | `#E3E6EA` | `#30333B` | the same under the pointer |
+| `grey` | `#A5ABB2` | `#757B84` | what is off or cancelled |
+| `bad` | `#B71C1C` | `#FF9D96` | wrong input, risky buttons |
+| `night` | `#2B2E34` | `#3B3F49` | messages and tips without a hue |
+| `knob` | `#FFFFFF` | `#FFFFFF` | the knob of a switch |
+| `shade` | black, 20 % | black, 20 % | a button on a message |
 
-Status colors (success, warning, error and their containers) stay in
-`AppStatusColors`. They double as solid snackbar backgrounds, so any change
-must keep `onStatus` at `4.5:1` against them —
-`test/theme/app_theme_test.dart` enforces this.
+An `AppHue` is a color with everything that is drawn in it: `field` (soft
+fill), `ink` (text on it), `solid` (main button, chosen option), `onSolid`
+(text on that), `line` (waves), and `edge` (the side of a key).
 
-Widgets read these through an explicit `ColorScheme`, never through
-`ColorScheme.fromSeed`: the seed algorithm reintroduces the Material surface
-tints this system removes. `surfaceContainerLowest` maps to the field fill,
-`surfaceContainerHighest` to hover, `primaryContainer` to the accent wash, and
-`surfaceTint` is transparent.
+| Hue | Style | Settings sections |
+| --- | --- | --- |
+| `blue` | Balanced | AI Provider, Permissions |
+| `orange` | Casual | Appearance, Advanced |
+| `purple` | Formal | Shortcuts, About |
+| `green` | Concise | Language, Updates |
+| `neutral` | | Writing, because colors mean styles there |
 
-## Accent Rules
+- `AppHueScope` gives a hue to everything below it, the buttons included, and
+  says with `AppGround` what lies below them: the page, a dialog, a settings
+  section, a field of the hue, or a deeper one. Widgets ask `AppHueScope.of`.
+- `palette.ofTone(kind)` is the hue of a style.
+- `palette.onRaised(hue)` is the field color inside a dialog. In the dark a
+  dialog is lighter than the page, so its fields are too.
+- Text has a contrast of at least `4.5:1`; the words of a button under the
+  pointer at least `4:1`. `test/theme/app_palette_test.dart` checks the text,
+  `test/theme/app_theme_test.dart` the buttons and the tooltips.
 
-1. **One accent, at most two roles per screen**: the primary action, and the
-   active or applied state. Section titles, eyebrows, links, and passive
-   badges are neutral.
-2. **No gradients in chrome.** The logo artwork is the only multicolor
-   element. The one remaining `LinearGradient` in `lib/` is the skeleton
-   shimmer, which is a loading animation rather than decoration.
-3. **No pastel container chips.** Row glyphs are single-tone
-   `AppSettingsRowIcon` at `22 px`, muted unless they carry a real status.
-4. **Applied state is the accent**, not success green, and shows exactly one
-   signal: an accent check on an `accentSoft` fill.
-5. **One bordered container level.** Group inside a panel with
-   `AppSettingsDivider` and whitespace, never with nested bordered cards.
-6. **Panels size to their content.** Nothing reserves fixed vertical space.
+## Type
 
-## Typography
+The font is Rubik (`AppFonts`), bundled with the app under the OFL. Chinese,
+Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
+400 for text, 500 for what stands out, 600 for titles.
 
-- Body and UI text use the system stack and scale with the user's text-size
-  setting; every role in `AppTextStyles` derives from the theme's `textTheme`.
-- Roles: `pageTitleOf`, `settingsHeaderOf` (section header), `groupTitleOf`
-  (group inside a section), `eyebrowOf` (uppercase muted panel label),
-  `rowTitleOf`, `rowSubtitleOf`, `controlOf`.
-- **Mono (`Menlo`) is only for model ids, base URLs, and latency numbers.**
-  Shortcut combos never use mono: SF Mono draws ⌘⇧⌃⌥ below cap height, so
-  combos look broken. Render them with `AppKbdChip`, which uses the UI font.
+| Role in `AppTextStyles` | Size at menu font 14 | For |
+| --- | --- | --- |
+| `pageTitleOf` | 28, at most 36 | title of a settings page |
+| `dialogTitleOf` | 22, at most 28 | title of a dialog |
+| `groupTitleOf` | 18 | title of rows that belong together |
+| `rowTitleOf` | 15 | name of one setting, app name |
+| `sayOf` | 14.5 | sentences and input in a dialog |
+| `bodyOf`, `strongOf`, `dimOf` | 13.5 | everything else |
+| `smallOf` | 12, at least 11 | notes, key caps, details |
 
-## Shared Components
+- Every size follows the menu font that the user has chosen (12 to 20).
+  Anything measured in letters grows with `AppTextStyles.scaleOf(context)`.
+- Editors and results use the editor font size (12 to 24).
+- Every line of a role is a whole number of points high. The engine puts the
+  letters on whole points: in a line of 19.6 they stood a point higher than in
+  the line of 21 beside it.
+- A `TextStyle` made from nothing loses the font. Start from a role.
+- Model names, addresses, and shortcuts are set in Rubik as well.
+- One word for one thing, sentences in plain language, no title case in
+  running text.
+- `AppParagraph` for every sentence that can need a second line: its last line
+  is never one short word. `AppParagraph.led` for one that begins with a few
+  words of another look. `AppBalanced` for a title that stands alone.
+- Text that a user, a provider, or a model wrote runs in its own direction
+  (`readingDirectionOf`), names stand in a `NameText`. Inside a sentence of the
+  app such words are `isolated`.
 
-- `AppWindowHeader` / `AppSegmentedTabs`: window chrome and top-level tabs.
-  The active tab is a raised neutral segment, not an accent fill.
-- `AppPanel`: the single bordered container.
-- `AppSettingsSection`: header, optional one-line description, and a panel.
-- `AppSettingsRow`: `60 px` row; `title`/`subtitle` for plain text, or
-  `titleWidget`/`subtitleWidget` when a line mixes fonts, or when the row's
-  controls must wrap below the title at large text sizes.
-- `AppSettingsDivider`: full-width row separator inset to the panel padding.
-- `AppSettingsRowIcon`: single-tone row glyph.
-- `AppDialogShell`: the shell for every dialog — 560 compact / 720 default,
-  radius 16, title, optional subtitle, scrollable content, right-aligned
-  actions. `showAppConfirmDialog` builds destructive confirmations on it.
-- `AppToast` (`showAppToast`): floating single-line feedback with `neutral`,
-  `warning`, and `muted` kinds.
-- `AppKbdChip`: keyboard hint chip.
-- `AppSkeletonCard`: loading placeholder shaped like a variant card.
-- `VariantCard`: one rewrite variant with its applied and copy affordances.
+## Shape and Space
 
-Keep one-off local widgets only for behavior unique to a screen.
+- Buttons, chips, and messages are pills. Cards and editors have a radius of
+  26 to 28, dialogs 30, fields in a dialog 20, menus 20 with rows of 14.
+- There are no borders around things. A field of color, or a hairline between
+  rows, is enough. Menus and dialogs have `palette.shadows`, a message has
+  `palette.messageShadow`.
+- The gap between neighbors is 8 px, between cards 12 px, around the page
+  20 px. A settings row has 20 px above and below.
+- A sign, the words beside it, and the control at the end have one middle.
+  This holds for the words that are there, not for longer ones that can come.
+  Judge it by the ink: an arrow is heavier at its head, so it is drawn a little
+  beside the middle of its box.
+- Targets are at least 36 px high. Buttons in a dialog have 42, chosen
+  options 38 to 44. Only a switch is a little lower (34), and the small
+  buttons inside of a field, a card, or a message (22 to 28).
+- Layouts work from 980×600 (the smallest window) with a menu font of 20, in
+  German and in Arabic. Use directional insets; only the space for the window
+  buttons stays on the left.
 
-- `AppPopupSelect` — the macOS pop-up button. Deliberately replaces both the
-  mockup's `<select>` and Material's `DropdownButton`: 26 px rows, a checkmark
-  on the current value, anchored under its own control, and its own hover,
-  focus and disabled states. This is what makes Settings read native.
-- `AppInlineBanner` — the one status strip. `title` selects the tall variant
-  (heading over message, actions on their own row); without it the banner is a
-  single compact row. Both Rewrite banners and the Settings auth-failure note
-  are built on it, so a status cannot look loud on one screen and quiet on
-  another.
+## Window
 
-## Dialogs
-
-- Always build on `AppDialogShell`.
-- `dismissible` governs the shell's own Escape handler. A dialog that must not
-  be dismissed by clicking outside also needs
-  `showDialog(barrierDismissible: false)` at the call site — the modal route
-  ignores the shell otherwise.
-- Escape closes every dialog, including the shortcut recorder (where it
-  cancels recording rather than being captured as the new combo). The forced
-  target-profile picker is the sole exception: it has no Cancel and ignores
-  Escape until a profile is chosen.
-- Action order is least to most prominent: text button, `OutlinedButton`,
-  then one `FilledButton`. Destructive actions use the error token on an
-  outlined button, never the accent.
-
-## Buttons
-
-- At most one primary (`FilledButton`, solid accent) per view.
-- Secondary is `OutlinedButton`; tertiary is `TextButton` in the accent.
-- Heights come from `AppSizes.controlHeight` (36) and `AppSizes.ctaHeight`
-  (40, the Rewrite primary action).
-
-## Empty States
-
-Every list that can be empty shows a muted one-liner and, where an action
-makes sense, an inline text button. Do not render placeholder rows that look
-like results: the Variants column used to pre-shape itself with four bordered
-ghost rows, which read as four collapsed results and were announced as
-content by a screen reader. The Rewrite empty state is the one primer that
-earns more than a line, because the global shortcut is the product.
+- It opens at 1180×720, a saved size and place win. It comes and goes softly,
+  and the red button only hides it.
+- It comes up with a finished page, as the user has left it. The page holds
+  back the first frame until its settings are read, but not for long.
+- The page reaches the top edge. The window buttons lie on it, on a line 26 px
+  below the edge, so 88 px stay free at the top left, in right-to-left
+  languages too.
+- `WindowDragArea` stands around the top of every screen: its empty parts move
+  the window. Put no tap detector around it.
+- `WindowPalette` in Swift has the colors of the page for what AppKit draws:
+  the ground of the window and the guide for Screen Recording. Keep it equal
+  to `AppPalette`.
 
 ## Motion
 
-State transitions are functional only: `≤200 ms` ease-out, nothing decorative.
-Two exceptions are named rather than implied — a looping loading indicator may
-run near `1 s` (the skeleton shimmer is `1200 ms`), and a one-shot confirmation
-may run to `400 ms` (the applied-variant ring is `350 ms` plus a `400 ms` hold).
-The shortcut recorder border at `150 ms` is an ordinary state transition.
+`AppMotion` holds the times and the curve.
 
-Every animation must check `MediaQuery.disableAnimations` and degrade to an
-instant state change; all three above do.
+| Time | For |
+| --- | --- |
+| `fast`, 120 ms | color under the pointer, pressed buttons |
+| `fade`, 160 ms | something fades in or out where it stands |
+| `fold`, 200 ms | something comes or goes, what is below makes room |
+| `move`, 240 ms | something slides or changes its size |
+| `open`, 280 ms | a card opens to show its corrections |
+| `waitForRoom`, 160 ms | what comes into that card waits until it has room |
 
-### Section labels
+- A dialog comes in 180 ms and leaves in 130 ms, a settings page turns in
+  180 ms, a message rises in 220 ms.
+- What repeats is the sign that work goes on: the ring turns, the waves
+  travel, lines are underlined one after another. It ends with the work.
+- What is there from the start does not move in. `AppStill` holds a page still
+  that nobody sees, such as the one behind the settings.
+- With another window size everything takes its new place at once. Only the
+  share of the height that the four cards need for their texts slides.
+- What takes the place of something else fades over it. Give every
+  `AnimatedSwitcher` the transition `AppMotion.fadeOver`.
+- A part that waits before it comes is a `DelayedShare`. An implicit animation
+  with a pause in its curve flashes when it is turned back during the pause.
+- A new theme and a new text size are there at once in every part.
+  `AppInstantLook` around the app sees to it.
+- Every movement asks `AppMotion.of(context, …)`. When macOS asks for less
+  motion, everything is in its final state at once.
 
-Two systems, deliberately: `eyebrowOf` (uppercase, letterspaced, muted) labels
-a Rewrite **column**; `groupTitleOf` labels a **group of rows** inside a
-Settings section and a **field label** inside a panel. Both are specified by
-the mockups. Never mix the two on one surface, and do not "unify" them — the
-first labels a workspace, the second labels a form.
+## Shared Widgets
 
-## Screen Patterns
+Buttons are the widgets of Flutter with the look of the theme:
 
-Use the Settings screen as the reference for general desktop chrome:
+| Widget | Look |
+| --- | --- |
+| `FilledButton` | the main action, at most one in a place |
+| `OutlinedButton` | an ordinary action |
+| `TextButton` | a quiet action |
+| `IconButton` | a round quiet action, with a tooltip and a spoken name |
 
-- section titles sit outside the `AppPanel`;
-- form controls inherit radius, fill, border, and focus treatment from
-  `inputDecorationTheme` — do not restyle fields locally;
-- the settings sidebar is a fixed `AppSizes.settingsSidebarWidth` rail; the
-  native minimum window width keeps every destination reachable, so there is
-  no collapsed state;
-- passive status pills stay neutral.
+`AppButtonLabel` puts an icon before the words and turns it while the action
+runs. `AppTap` is the base of every control with a look of its own. It draws
+the focus ring with `AppFocusRing`, which reaches 5 px beyond the control, and
+3 px at the small buttons of a card. Where something would cover that, the ring
+is drawn above it. A control that looks like a button stands in an
+`AppPressScale`, which makes it a little smaller while it is pressed, as all
+buttons.
 
-If a visual change needs a new reusable pattern, add the pattern here and then
-implement it as a shared widget or token before using it in multiple screens.
+- A key that is held down presses a button once: `AppSinglePress` around the
+  app sees to it.
+- The second click of a double click never presses what the first one has
+  brought. Dialogs tell `DoubleClickGuard` when they come and go, and every
+  screen that takes the place of another one has to do it too.
+- A button that goes off while it has the focus stands in a
+  `KeepsFocusWhileOff`, a part of the page that can go away with the focus in
+  a `PassingPart`. Otherwise the next key would press another control.
+- What fades out and keeps its place is `OutOfReach` as soon as it begins to
+  go: the pointer, the keyboard, and screen readers do not find it any more.
 
-## Density Defaults
+**Signs**
 
-- Header band: `40 px` (`AppSizes.headerHeight`)
-- Sidebar nav item: `40 px`; segmented tab inside the header: `28 px`
-- Compact row: `52 px`
-- Settings row: `60 px`
-- Row glyph: `22 px`; inline glyphs: `14 / 16 / 18 px`
-- Form control: `36 px`; primary CTA: `40 px`
-- Rewrite content max width: `1240 px` (`AppSizes.rewriteMaxContentWidth`)
-- Settings content max width: `980 px` (`AppSizes.settingsMaxContentWidth`)
-- Dialog max width: `720 px` (`560 px` compact)
-- Settings sidebar: `236 px`
-- Settings trailing control: `280 px`, or `320 px` where the value is a model
-  id or URL (`AppSizes.settingsWideControlWidth`)
-- Sidebar row: `40 px` (`AppSizes.sidebarRowHeight`)
+- `AppIcon`: the line icons of the app. No Material icons. The only thing in a
+  button carries its name as `semanticLabel`.
+- `ToneWave`: the wave of a style. It runs while a style works or lies under
+  the pointer.
+- `AppMark`: the ring of the logo as a living sign with the poses rest,
+  hover, running, success, cancelled, error, and off. `AppStateSign` shows it
+  in a row.
+- `AppKeyCaps`, `AppKeySentence`: keys, alone or inside a sentence. Every key
+  has a cap of its own. Return, delete, and the arrows show the signs that
+  macOS has for them: ↵, ⌫, ←. Shortcuts run from left to right in every
+  language. A sentence is made of words, keys, and names that stand out.
+  Between large words the caps stand in the middle (`centersCaps`), otherwise
+  on the line of the words. Beside a small button a cap has the `height` of
+  that button.
 
-Outer page padding should usually be `24-48 px`. Inner panel padding should
-usually be `20-24 px`. Related controls should usually be `8-16 px` apart.
+**Choices**
 
-## Window and Header Sizing
+- `AppSegmentedControl`: two to four choices side by side. Prefer it to a
+  menu when the choices fit. `onChosenAgain` hears of a click on the choice
+  that is chosen already.
+- `AppPopupSelect`: longer lists. `AppMenuButton` and `showAppMenu` for a
+  button with another look. A shortcut with ⌘ still works while a menu is
+  open: the menu closes and the page gets the key.
+- `AppTonePicker`, `AppToneSelect`: one of the four styles.
+- `AppSwitch`: on or off. `AppWaveSlider`: a number.
+- `AppSplitter`: the border between two fields. It is the last child of a
+  `Stack`, so that it also reacts a little beside itself. Save its place in
+  `onChangeEnd`, not with every movement.
+- A tooltip stands 6 px below a button. For a target of another height give it
+  `verticalOffset: height / 2 + 10`. `AppTip` is a tooltip that can have
+  nothing to say without its target losing the focus.
 
-- Rewrite is always two columns; the native minimum window width guarantees
-  they fit, so there is no breakpoint and no stacked fallback;
-- `AppSizes.rewriteMaxContentWidth` caps how wide the two columns grow before
-  they stop filling the window, keeping the text in a readable measure;
-- `AppSizes.headerTrafficLightInset` reserves leading space for macOS
-  traffic-light controls in the full-size titlebar.
+**Settings**
+
+- `AppSettingsPage`: title, one sentence, and a column of 720 px. Its top moves
+  the window.
+- `AppSettingsRows`: rows with hairlines between them. `AppSettingsRow`: name
+  and note on one side, the control on the other, or below when there is no
+  room. A note that can get longer names its `longestSubtitle`: the row keeps
+  the room below free, and nothing moves when it comes. `AppWrappingRow` is
+  that layout for any other row. `AppSettingsGroup`: title of several rows.
+- `SettingsSwitchRow`: a row with a switch. The place of the switch stays empty
+  until its state is known. `SettingsResetRow`: the button below some rows that
+  puts all of them back to what they were at first.
+- `AppNote`: something is missing (pink) or was refused (red), with the
+  button that helps.
+- `AppOverhang`: a row with a fill of its own reaches over both sides of the
+  column, so that its words stand in line with the others.
+- A choice is saved at once, without a button. What cannot be saved goes back,
+  and a red message says so. `SavedChoice` does that for a row with a few values
+  to choose from: it shows the old one until the new one is saved. Any other
+  control has to do it by itself.
+
+**Dialogs and messages**
+
+- `AppDialogShell`, `showAppDialog`, `showAppConfirmDialog`, and
+  `showAppConsentDialog`.
+- `AppFieldBox`: a field with its name inside and one line below it that is
+  always there, for a hint or for what is wrong. `AppFieldNote` is that line
+  for a select, `AppFieldFrame` the box around a field with another content,
+  and `AppFieldFrameLook` the same box around a control that is no text field.
+- `PromptField`: a box for a long text that scrolls inside of it.
+  `TextFieldMargin` puts the scrollbar beside the lines. The cursor of every
+  field is an `AppCursor`.
+- `SavingDialog`: a form that stays open until its value is saved, so nothing
+  typed is lost. A `DialogField` knows what is wrong with one of its fields.
+- `ShortcutRecorderStage`: shows the keys of a new shortcut while they are
+  pressed.
+- `showAppToast`: a message. `AppToastTarget` says where it stands.
+
+**Movement**
+
+- `AppFold`: room for something that comes and goes. What the user looks at
+  keeps its place when it opens or closes above it.
+- `Appear`: fades something in once, when it comes.
+- `AppAnimatedRows`: a list that gets longer and shorter. A large group at the
+  end of a page is revealed, and the page scrolls to it.
+- `SlidingValue`: a number that slides to its new value.
+- `AppScrollEdges`: text fades at an edge that hides more of it. A text field
+  cuts its text off at its padding, before it has faded: give it `Clip.none`
+  and put a `ClipRect` around it. While somebody types, only this padding fades
+  (`belowWhileTyping`), and the new line stays clear.
+- `AppShake`: the answer to a check that has found nothing new.
+
+**Text**
+
+- `CorrectedText`: a rewrite with its corrections, drawn as with a pen
+  (`penStroke`). Copying it gives the rewrite only.
+- `ReadingUnderline`: underlines the source text line by line during a run.
+
+## Rewrite
+
+- Source and context stand side by side, 60 to 40 at first; the handle between
+  them moves the border. The ring button lies between them and the four cards.
+- Before the first run the cards are low and say what each style is for. A run
+  makes them high at once, so that a result changes nothing but the text.
+- The four cards have one width and scroll together. Opening the corrections
+  makes one card wide and the others slim.
+- The chosen card has a frame. The applied card has a deeper field and says
+  «Applied». The tag marks the style that the shortcut pastes.
+- A card for which the model has sent no text says so in place of what the
+  style is for. Nothing on it reacts to the pointer.
+- A second run leaves the old texts in place, pale, until the new ones come.
+- A message stands beside the ring, where it covers nothing. One of several
+  lines begins 4 px below the fields and grows down.
+
+## Settings
+
+- The list on the left is 248 px wide whatever the menu font is, because the
+  slider for that font must not move under the pointer. A pink or red mark
+  shows where something is missing.
+- A section fills its page from the top edge. Its title scrolls away with it.
+  In right-to-left languages the page is on the left, so it begins below the
+  buttons of the window.
+- A problem has a button beside it that leads to the solution.
+- Settings opens on the section that was open last.
+
+## Dialogs
+
+- A dialog has the color of its section, and the veil behind it is a mist in
+  the same color. Red is only for what deletes something.
+- The focus is on the main button, or on Cancel when something is deleted. In
+  a form it is in the first field, after a mistake in the wrong one.
+- Escape and a click beside it close a dialog. A click beside it does not
+  close one that would lose something: a form tells `AppDialogShell` with
+  `hasChanges`. A dialog that needs an answer has `dismissible: false`, that is
+  enough.
+- Buttons stand from the least to the most important.
+- Always `showAppDialog`. A dialog that opens from another one takes its place
+  and grows out of it, the one below keeps its state. It opens nothing when
+  something else is in front already, so a key that comes twice is no problem.
+
+## Messages
+
+- One message at a time. A new run removes the old one.
+- A message goes as soon as it is no longer true:
+  `dismissAppToast(subject: ...)` after the next try has worked. The message
+  was shown with the same `subject`.
+- A success stays 2 seconds, other news 4, an error 2 minutes unless it is
+  closed. Only a list of models that could not be loaded anew is worth no more
+  than 8 seconds, because the old list still works.
+- An error is red and has a close button, a warning is pink, a message about
+  a style has its color and its wave, everything else is dark.
+- A message that knows the way has a button.
+
+## Bubble
+
+The bubble in other programs is drawn by AppKit in the same colors
+(`BubblePalette`) and the same font.
+
+- It is a round disc with the ring of the logo while the text is rewritten.
+- After a paste it opens and shows the style and four keys. `⌥1` to `⌥4` or a
+  click take another style. It goes after five seconds or when the user types
+  on, and it stays while the pointer is on it.
+- A style that has no text has no key. The other keys keep their digits.
+- It never takes the focus and is left out of the screenshots that are sent
+  with a rewrite.
+
+## First Run
+
+- One picture stands at the left in all four steps, the words and the buttons
+  at the right. Every step has the color of a style.
+- The ring of the logo travels from step to step: it holds the wave, lets the
+  text through, surrounds the text cursor, and sends a line to each style. What
+  belongs to a single step is an `OnboardingPart`.
+- The buttons stay at the bottom. Words that need more room take the space
+  above them first and scroll then.
+- The letters are larger than in the rest of the app, because a step has few
+  words: 17 px for the first paragraph and 15 px for everything else. In a low
+  window the first paragraph of step 3 has 15 px, too. `OnboardingLook` sets
+  these sizes for all steps at once.
+- The answer of macOS stands beside the control that has asked for it. A
+  missing permission never keeps the user from going on.
+- In a small window the picture gives way before the words do. It is never
+  mirrored, and screen readers pass over it.
+
+## Accessibility
+
+- Everything is reached with Tab, and with arrows inside a group. The focus
+  ring is 3 px wide and shows only when the keyboard is used. There is a small
+  gap between it and the control, but none at the small buttons of a card,
+  because the key and the name are close. An `AppFocusGroup` keeps controls
+  together for Tab, and scrolls to the one with the focus. Tab goes the way one
+  reads; parts that overlap get a `FocusTraversalOrder`.
+- Every control has a name, a role, and its state. Flutter does not hand
+  tooltips, hints, `selected` and `liveRegion` over to macOS. Use a label,
+  `checked`, and for words that come by themselves `AppLiveRegion`.
+- What belongs together is read together: every card and every field is a
+  container of its own.
+- Color is never the only sign: styles have names and waves, problems have
+  words.
+- When something that has the focus disappears, the focus goes to its
+  neighbor.

@@ -30,7 +30,7 @@ Code style and architecture expectations are in [AGENTS.md](AGENTS.md).
 
 ### Required
 
-- **macOS** — Target runtime is macOS 10.15+ (see `macos/Podfile` `platform :osx`).
+- **macOS** — Target runtime is macOS 12+ (see `macos/Podfile` `platform :osx`).
 - **Xcode** — Current Xcode for your macOS version, with Command Line Tools
   (`xcode-select --install` if needed).
 - **Flutter (stable)** — CI pins **Flutter 3.38.0** stable
@@ -224,7 +224,7 @@ high-level automation and secrets are described in
 
 - Always use **`macos/Runner.xcworkspace`**, not `Runner.xcodeproj`, when
   working in Xcode (CocoaPods).
-- Minimum deployment target is aligned with **macOS 10.15** in the Podfile.
+- Minimum deployment target is aligned with **macOS 12** in the Podfile.
 
 ### Release-related commands
 

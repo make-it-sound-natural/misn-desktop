@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/models/appearance_preferences.dart';
+import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/models/provider_auth_failure.dart';
 import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
@@ -20,7 +22,7 @@ class SettingsService {
   static const _legacyPreview = 'google/gemini-3-flash-preview';
 
   // Schema version for settings migration
-  static const int _currentSchemaVersion = 4;
+  static const int _currentSchemaVersion = 5;
   static const String _schemaVersionKey = 'settings_schema_version';
 
   static const String _apiKeyKey = 'openai_api_key';
@@ -36,7 +38,7 @@ class SettingsService {
   static const String _shortcutAppendKey = 'app_shortcut_append';
   static const String _defaultVariantKey = 'default_variant';
   static const String _screenshotContextModeKey = 'screenshot_context_mode';
-  static const String _sourceEditorShareKey = 'rewrite_source_editor_share';
+  static const String _sourceFieldShareKey = 'rewrite_source_field_share';
   static const String _pendingScreenshotContextModeKey =
       'pending_screenshot_context_mode';
   static const String _accessibilityContextModeKey =
@@ -48,6 +50,13 @@ class SettingsService {
   static const MethodChannel _channel = MethodChannel(
     MethodChannelMethods.channelName,
   );
+
+  static final StreamController<void> _authFailureChanges =
+      StreamController.broadcast();
+
+  /// Emits when a provider has refused its key, and when that is over. It
+  /// happens at the end of a rewrite, whatever screen is open.
+  static Stream<void> get authFailureChanges => _authFailureChanges.stream;
 
   /// Migrates settings schema if needed.
   /// Call this on app startup before accessing settings.
@@ -115,6 +124,10 @@ class SettingsService {
     if (fromVersion < 4) {
       await _preserveOpenRouterSelection(prefs, fromVersion);
     }
+
+    // Migration v4 -> v5: the share of the source text was a height. It is a
+    // width now and has a key of its own.
+    if (fromVersion < 5) await prefs.remove('rewrite_source_editor_share');
   }
 
   Future<void> _preserveOpenRouterSelection(
@@ -256,12 +269,22 @@ class SettingsService {
     }
   }
 
-  /// Saves a custom provider API key in secure storage.
-  Future<void> setCustomProviderApiKey(String provider, String apiKey) async {
+  /// Saves a custom provider API key in secure storage. With a [baseUrl]
+  /// native takes the new address at the same moment, and neither of them when
+  /// the key cannot be saved.
+  Future<void> setCustomProviderApiKey(
+    String provider,
+    String apiKey, {
+    String? baseUrl,
+  }) async {
     try {
       await _channel.invokeMethod<void>(
         MethodChannelMethods.storeCustomProviderApiKey,
-        {'provider': provider, 'apiKey': apiKey.trim()},
+        {
+          'provider': provider,
+          'apiKey': apiKey.trim(),
+          'baseUrl': ?baseUrl,
+        },
       );
     } on MissingPluginException {
       return;
@@ -341,6 +364,7 @@ class SettingsService {
       _providerAuthFailureKey(provider),
       jsonEncode(failure.toJson()),
     );
+    _authFailureChanges.add(null);
   }
 
   /// Gets recorded auth-failure metadata for [provider], if any.
@@ -363,12 +387,10 @@ class SettingsService {
   /// Clears recorded auth-failure metadata for [provider].
   Future<void> clearProviderAuthFailure(String provider) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_providerAuthFailureKey(provider));
-  }
-
-  /// Clears recorded auth-failure metadata for the active provider.
-  Future<void> clearAuthFailureForActiveProvider() async {
-    await clearProviderAuthFailure(await getProvider());
+    final key = _providerAuthFailureKey(provider);
+    if (!prefs.containsKey(key)) return;
+    await prefs.remove(key);
+    _authFailureChanges.add(null);
   }
 
   /// Gets the custom prompt template.
@@ -389,20 +411,24 @@ class SettingsService {
     return prefs.getString(_contextKey) ?? '';
   }
 
-  /// Share of the source panel's two-field region the editor takes.
+  /// Part of the width that the text field takes beside the context field.
   ///
-  /// A ratio rather than a pixel height, so the split the user dragged holds
-  /// its proportions when the window is resized. Null until they first move
-  /// the divider; the panel clamps whatever it reads.
-  Future<double?> getSourceEditorShare() async {
+  /// A share and not a width, so what the user has set keeps its proportions
+  /// when the window gets another size.
+  Future<double> getSourceFieldShare() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getDouble(_sourceEditorShareKey);
+    final share = prefs.getDouble(_sourceFieldShareKey);
+    if (share == null || !share.isFinite) return AppDefaults.sourceFieldShare;
+    return share.clamp(
+      AppDefaults.sourceFieldShareMin,
+      AppDefaults.sourceFieldShareMax,
+    );
   }
 
-  /// Persists the dragged split.
-  Future<void> setSourceEditorShare(double share) async {
+  /// Saves the share that the user has set by moving the border.
+  Future<void> setSourceFieldShare(double share) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble(_sourceEditorShareKey, share);
+    await prefs.setDouble(_sourceFieldShareKey, share);
   }
 
   /// Saves the user context.
@@ -496,16 +522,20 @@ class SettingsService {
     await prefs.setString(_shortcutAppendKey, AppDefaults.appendShortcut);
   }
 
-  /// Gets the default variant preference.
-  Future<String> getDefaultVariant() async {
+  /// Gets the default variant preference. A saved value that nobody knows
+  /// counts as none.
+  Future<CorrectionVariantKind> getDefaultVariant() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_defaultVariantKey) ?? AppDefaults.variant;
+    return CorrectionVariantKind.tryParseLabel(
+          prefs.getString(_defaultVariantKey) ?? '',
+        ) ??
+        AppDefaults.variant;
   }
 
   /// Saves the default variant preference.
-  Future<void> setDefaultVariant(String variant) async {
+  Future<void> setDefaultVariant(CorrectionVariantKind variant) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_defaultVariantKey, variant);
+    await prefs.setString(_defaultVariantKey, variant.wireValue);
   }
 
   /// Gets the screenshot context mode.
@@ -593,11 +623,6 @@ class SettingsService {
       _appearancePreferencesKey,
       jsonEncode(preferences.toJson()),
     );
-  }
-
-  /// Restores local appearance preferences to defaults.
-  Future<void> resetAppearancePreferences() async {
-    await setAppearancePreferences(const AppearancePreferences.defaults());
   }
 
   /// Reads a Keychain value; a non-null [legacyKey] migrates a value saved

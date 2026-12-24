@@ -16,6 +16,10 @@ class AppDelegate: FlutterAppDelegate {
     windowLifecycleController.configure(window: window)
   }
 
+  func showMainWindow() {
+    windowLifecycleController.showWindow()
+  }
+
   override func applicationDidFinishLaunching(_ notification: Notification) {
     if Self.isTestHost {
       // Keep the empty window off screen and leave focus where it is.

@@ -31,9 +31,10 @@ Quick reference for setting up and maintaining GitHub Actions CI/CD pipeline.
 - **Concurrency**: Cancels outdated runs for the same ref.
 - **Actions**:
   - `dart` job on `ubuntu-latest`: `make lint-flutter`,
-    then `make test-flutter`
+    then `make test-release`
   - `native` job on `macos-latest` after `dart` passes: CocoaPods install,
-    cached portable SwiftLint, `make lint-swift`, then `make test-macos`
+    cached portable SwiftLint, `make lint-swift`, then `make test-flutter` and
+    `make test-macos`. The Flutter tests need the fonts of macOS.
 
 ### Release Channels
 
@@ -70,7 +71,8 @@ checks its own Sparkle appcast feed for updates.
 ### Release Nightly Workflow
 - **File**: `.github/workflows/release-nightly.yml`
 - **Trigger**: Manual `workflow_dispatch`
-- **Auto-cleanup**: Keeps only last 5 nightly releases.
+- **Auto-cleanup**: Keeps the last 5 nightly releases and, for every minimum
+  macOS in the feed, the last one that runs there.
 
 The release workflow is split into 3 separate jobs to handle long notarization times:
 

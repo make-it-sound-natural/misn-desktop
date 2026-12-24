@@ -156,6 +156,38 @@ class NightlyVersionTests(unittest.TestCase):
             self.assertIn("v" + version, (checkout / "build/nightly-tags.txt").read_text())
             self.assertEqual(git("show-ref"), original_refs)
 
+    def test_cleanup_keeps_the_last_release_for_every_minimum_system(self):
+        def item(version, system):
+            return (
+                f"<item><sparkle:shortVersionString>{version}"
+                "</sparkle:shortVersionString><sparkle:minimumSystemVersion>"
+                f"{system}</sparkle:minimumSystemVersion></item>"
+            )
+
+        old = [f"1.2.0-nightly.202612{day}.1" for day in (14, 15, 16)]
+        new = [f"1.3.0-nightly.202612{day}.1" for day in range(20, 30)]
+        appcast = (
+            '<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">'
+            "<channel>" + "".join(item(v, "12.0") for v in reversed(new))
+            + "".join(item(v, "10.15") for v in reversed(old)) + "</channel></rss>"
+        )
+        tags = "\n".join(f"v{version}" for version in new + old)
+
+        expired = nightly.expired_releases(tags, appcast)
+
+        self.assertNotIn("v" + old[-1], expired)
+        self.assertCountEqual(expired, ["v" + v for v in old[:-1] + new[:-5]])
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory)
+            (path / "tags").write_text(tags)
+            (path / "feed.xml").write_text(appcast)
+            printed = subprocess.run(
+                [sys.executable, str(ROOT / "tool/nightly_version.py"), "expired",
+                 "--tags", str(path / "tags"), "--feed", str(path / "feed.xml")],
+                check=True, capture_output=True, text=True,
+            ).stdout
+        self.assertEqual(printed.splitlines(), expired)
+
     def test_cli_round_trip_with_binary_plist_and_rejected_duplicate(self):
         with tempfile.TemporaryDirectory() as directory:
             path = pathlib.Path(directory)

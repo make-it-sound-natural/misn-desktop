@@ -114,7 +114,13 @@ void main() {
         .getTopLeft(find.byKey(const Key('settingsNav-advanced')))
         .dy;
     expect(aboutTop, greaterThan(advancedTop));
-    expect(find.text('About'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('settingsNav-about')),
+        matching: find.text('About'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows icon, name, version, build and channel', (tester) async {

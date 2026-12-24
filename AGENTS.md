@@ -52,15 +52,20 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
 ├── appcast.xml               # Sparkle feed – Stable channel
 ├── appcast-beta.xml          # Sparkle feed – Beta channel
 ├── appcast-nightly.xml       # Sparkle feed – Nightly channel
+├── assets/fonts/             # Rubik, the font of the app, and its license
 ├── lib/                      # Flutter/Dart UI and logic
 │   ├── main.dart             # App entry
-│   ├── screens/              # Home, onboarding, settings sections
-│   ├── widgets/              # Shared UI
+│   ├── screens/              # One folder of parts for every screen
+│   │   ├── home/             # Rewrite: fields, run button, cards, keys
+│   │   ├── onboarding/       # First run: picture, steps, their controllers
+│   │   └── settings/         # Sidebar and sections; ai_provider/ is the
+│   │                         # page of providers, models, and keys
+│   ├── widgets/              # Shared UI, see docs/design-system.md
 │   ├── services/             # OpenAI, settings, shortcuts, updates, etc.
 │   ├── models/               # Data types (e.g. correction variants)
 │   ├── constants/            # Method channel method names, defaults, status
-│   ├── theme/                # Theming
-│   ├── utils/                # Logging, formatters
+│   ├── theme/                # Colors, text roles, motion, button styles
+│   ├── utils/                # Logging, formatters, word diff
 │   └── l10n/                 # ARB sources + ignored generated localizations
 ├── tool/                     # Release automation and localization tooling
 │   ├── nightly_version.py    # Nightly numbering and artifact validation
@@ -90,7 +95,7 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   # LLMReducedFormatCache (in LLMWireFormat.swift) remembers a format
     │   # reduced after a parameter rejection; CorrectionVariantsJSON
     │   # decodes the four variants into marker text.
-    │   # MethodChannelHandler+AnthropicKey stores and syncs the Anthropic key.
+    │   # MethodChannelHandler+AnthropicKey stores and reads the Anthropic key.
     │   # App context (text read through Accessibility and sent with a
     │   # rewrite; not the manual ContextCapturer / user_context):
     │   #   AccessibilityContext, AccessibilityContextMode,
@@ -103,6 +108,21 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   #   RequestRecorder, RequestRecord, RequestCapture,
     │   #   MethodChannelHandler+Diagnostics
     │   # MethodChannelHandler+Updates handles Sparkle update calls.
+    │   # A rewrite: RewriteTask (one at a time, can be stopped),
+    │   #   RewriteFailure (why it has brought no text),
+    │   #   ShortcutHandler+Failures, ShortcutHandler+Styles and StyleSwapper
+    │   #   (another style for the text that was pasted), DelayedCall
+    │   # Keys: KeyboardLayout finds the key of a letter, for shortcuts
+    │   #   (KeyCodeMapper, which names the keys for the recorder as well)
+    │   #   and for the presses of the app (CommandKey)
+    │   # The bubble: StatusBubble+*, BubbleView, MarkView, StyleKeysView,
+    │   #   BubbleTexts (its words, sent by lib/services/native_ui_sync.dart),
+    │   #   MarkMotion, PillMotion, StyleMotion, FrameClock
+    │   # The window: WindowTitleBar, WindowGround, WindowFader,
+    │   #   WindowDragger, WindowChannel (the Dart half is
+    │   #   lib/services/window_service.dart), ReduceMotionObserver
+    │   # The look of the app in AppKit: AppFont, BubblePalette,
+    │   #   WindowPalette, TextBlock, TextLine, LineBreaker, PillButton
     │   # Keyboard diagnostics (logs where key presses get lost when
     │   # typing stops working; the Dart half is
     │   # lib/services/keyboard_input_watchdog.dart):
@@ -110,9 +130,10 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   #   MethodChannelHandler+KeyboardDiagnostics
     └── RunnerTests/          # XCTest suites for the Runner types;
                               # LLMServiceTestSupport holds the scripted
-                              # URLProtocol and delegate for LLMService tests;
+                              # URLProtocol for LLMService tests;
                               # AppLogTestSupport routes AppLog to a
-                              # temporary app.log
+                              # temporary app.log; DartSideStub stands in
+                              # for the window at the method channel
 ```
 
 ## Build and test commands
@@ -260,8 +281,8 @@ business rules that belong in shared Dart unless required for OS integration.
   Swift).
 - **Naming**: Dart — `PascalCase` types, `camelCase` members, `snake_case`
   files; Swift — `PascalCase` types, `camelCase` members.
-- **Errors**: surface user-visible failures (SnackBar, native error bubble);
-  do not swallow errors silently.
+- **Errors**: surface user-visible failures (`showAppToast`, native error
+  bubble); do not swallow errors silently.
 - **Logging**: use `AppLog` at Swift log call sites. Never log directly with
   `print` or `os_log`, or wrap a log call in `#if DEBUG`. Use `getLogger` at
   Dart log call sites and never use `developer.log`, `debugPrint`, or `print`
@@ -431,7 +452,7 @@ All Markdown in this repo **SHOULD** follow:
 ```dart
 // Method names: abstract class with static String constants (camelCase)
 abstract class MethodChannelMethods {
-  static const String setApiKey = 'setApiKey';
+  static const String setProvider = 'setProvider';
 }
 
 // Status-like values: enum with string backing for exhaustive switch

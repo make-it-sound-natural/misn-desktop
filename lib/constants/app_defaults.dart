@@ -1,4 +1,4 @@
-import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
+import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
@@ -43,27 +43,26 @@ class AppDefaults {
   static const RequestSpeed requestSpeed = RequestSpeed.standard;
 
   /// Default correction variant used when no variant has been saved.
-  static const String variant = 'Balanced';
+  static const CorrectionVariantKind variant = CorrectionVariantKind.balanced;
+
+  /// Part of the width that the text field takes beside the context field.
+  static const double sourceFieldShare = 0.6;
+
+  /// Narrowest text field, as a share of both fields.
+  static const double sourceFieldShareMin = 0.35;
+
+  /// Widest text field, as a share of both fields.
+  static const double sourceFieldShareMax = 0.72;
 
   /// Default screenshot context mode used when no value has been saved.
   static const ScreenshotContextMode screenshotContextMode =
       ScreenshotContextMode.off;
-
-  /// Fallback for an unparsable App context mode.
-  ///
-  /// Installs never rely on it: the v2 settings migration stores `field` or
-  /// `fieldAndNearby` before the first read.
-  static const AccessibilityContextMode accessibilityContextMode =
-      AccessibilityContextMode.off;
 
   /// Version for the local appearance preferences object.
   static const int appearanceSchemaVersion = 1;
 
   /// SharedPreferences key for the versioned appearance preferences object.
   static const String appearancePreferencesKey = 'appearance_preferences';
-
-  /// Default app appearance theme mode.
-  static const String appearanceThemeMode = 'system';
 
   /// Default base font size for menus, navigation, labels, and buttons.
   static const double menuFontSize = 14;
@@ -74,9 +73,6 @@ class AppDefaults {
   /// Maximum base font size for menu/UI text.
   static const double menuFontSizeMax = 20;
 
-  /// Step used by menu/UI font size controls.
-  static const double menuFontSizeStep = 1;
-
   /// Default base font size for rewrite editor and context input text.
   static const double editorFontSize = 14;
 
@@ -85,7 +81,4 @@ class AppDefaults {
 
   /// Maximum base font size for editor/context text.
   static const double editorFontSizeMax = 24;
-
-  /// Step used by editor/context font size controls.
-  static const double editorFontSizeStep = 1;
 }

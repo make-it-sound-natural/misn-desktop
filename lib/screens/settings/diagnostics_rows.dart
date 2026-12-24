@@ -2,14 +2,19 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/screens/settings/settings_switch_row.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
-import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
-import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/widgets/app_button_label.dart';
+import 'package:make_it_sound_natural/widgets/app_icon.dart';
+import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
+import 'package:make_it_sound_natural/widgets/app_settings_rows.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
+import 'package:make_it_sound_natural/widgets/keeps_focus_while_off.dart';
 
-/// Settings rows for collecting and managing local diagnostics.
+/// Turns the logs of the app on and off, shows their folder and deletes them.
 class DiagnosticsSettingsRows extends StatefulWidget {
-  /// Creates the diagnostics settings rows.
+  /// Creates the rows about the logs.
   const DiagnosticsSettingsRows({super.key});
 
   @override
@@ -19,128 +24,142 @@ class DiagnosticsSettingsRows extends StatefulWidget {
 
 class _DiagnosticsSettingsRowsState extends State<DiagnosticsSettingsRows> {
   final _shortcutService = ShortcutService();
+  late final AppLifecycleListener _lifecycle;
 
-  bool? _enabled;
-  bool _saving = false;
+  /// Null until the setting is known.
+  bool? _isEnabled;
+  bool _isSaving = false;
+
+  /// Whether there is something to delete.
+  bool _hasLogs = false;
+  bool _isDeleting = false;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_loadEnabled());
+    // New logs come from the rewrites in other apps.
+    _lifecycle = AppLifecycleListener(onResume: _load);
+    unawaited(_load());
   }
 
-  Future<void> _loadEnabled() async {
-    final enabled = await _shortcutService.getDiagnosticsEnabled();
-    if (mounted) {
-      setState(() => _enabled = enabled);
-    }
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
-  Future<void> _setEnabled(bool enabled) async {
-    setState(() => _saving = true);
-    final saved = await _shortcutService.setDiagnosticsEnabled(
-      enabled: enabled,
+  Future<void> _load() async {
+    final (isEnabled, hasLogs) = await (
+      _shortcutService.getDiagnosticsEnabled(),
+      _shortcutService.hasDiagnostics(),
+    ).wait;
+    if (!mounted) return;
+    setState(() {
+      _isEnabled = isEnabled;
+      _hasLogs = hasLogs;
+    });
+  }
+
+  Future<void> _setEnabled(bool isEnabled) async {
+    setState(() => _isSaving = true);
+    final isSaved = await _shortcutService.setDiagnosticsEnabled(
+      enabled: isEnabled,
     );
     if (!mounted) return;
-
     setState(() {
-      _saving = false;
-      if (saved) _enabled = enabled;
+      _isSaving = false;
+      if (!isSaved) return;
+      _isEnabled = isEnabled;
+      _hasLogs = _hasLogs || isEnabled;
     });
-
-    if (!saved && enabled) {
-      showAppToast(
-        context,
-        AppLocalizations.of(context)!.logsFolderCreateFailed,
-        kind: AppToastKind.warning,
-      );
-    }
+    if (isEnabled) _tellAboutFolder(isThere: isSaved);
   }
 
   Future<void> _showFolder() async {
-    final shown = await _shortcutService.showDiagnosticsFolder();
-    if (!mounted || shown) return;
+    final isShown = await _shortcutService.showDiagnosticsFolder();
+    if (mounted) _tellAboutFolder(isThere: isShown);
+  }
 
+  void _tellAboutFolder({required bool isThere}) {
+    const subject = DiagnosticsSettingsRows;
+    if (isThere) return dismissAppToast(subject: subject);
     showAppToast(
       context,
       AppLocalizations.of(context)!.logsFolderCreateFailed,
-      kind: AppToastKind.warning,
+      kind: AppToastKind.error,
+      subject: subject,
     );
   }
 
-  Future<void> _deleteLogs() async {
-    final deleted = await _shortcutService.deleteDiagnostics();
+  Future<void> _delete() async {
+    if (_isDeleting) return;
+    _isDeleting = true;
+    final isDeleted = await _shortcutService.deleteDiagnostics();
+    _isDeleting = false;
     if (!mounted) return;
-
+    if (isDeleted) setState(() => _hasLogs = false);
     final l10n = AppLocalizations.of(context)!;
     showAppToast(
       context,
-      deleted ? l10n.logsDeleted : l10n.logsDeleteFailed,
-      kind: deleted ? AppToastKind.success : AppToastKind.warning,
+      isDeleted ? l10n.logsDeleted : l10n.logsDeleteFailed,
+      kind: isDeleted ? AppToastKind.success : AppToastKind.error,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final enabled = _enabled;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return AppSettingsRows(
       children: [
+        SettingsSwitchRow(
+          id: 'diagnosticLogs',
+          name: l10n.diagnosticLogs,
+          note: l10n.diagnosticLogsDescription,
+          isOn: _isEnabled,
+          onChanged: _isSaving ? null : _setEnabled,
+        ),
         AppSettingsRow(
-          leading: const AppSettingsRowIcon(icon: Icons.bug_report_outlined),
-          title: l10n.diagnosticLogs,
-          subtitleWidget: Text(
-            l10n.diagnosticLogsDescription,
-            style: AppTextStyles.rowSubtitleOf(context),
-          ),
-          trailing: enabled == null
-              ? const SizedBox(width: 52, height: AppSizes.compactRowHeight)
-              : Semantics(
-                  label: l10n.diagnosticLogs,
-                  child: Switch(
-                    key: const Key('diagnosticLogs-switch'),
-                    value: enabled,
-                    onChanged: _saving ? null : _setEnabled,
+          title: l10n.diagnosticLogFiles,
+          trailing: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                key: const Key('diagnosticLogs-showInFinder'),
+                onPressed: _showFolder,
+                child: AppButtonLabel(
+                  icon: AppIcons.folder,
+                  text: l10n.showInFinder,
+                ),
+              ),
+              KeepsFocusWhileOff(
+                child: OutlinedButton(
+                  key: const Key('diagnosticLogs-delete'),
+                  style: _riskyStyleIn(context),
+                  onPressed: _hasLogs ? _delete : null,
+                  child: AppButtonLabel(
+                    icon: AppIcons.trash,
+                    text: l10n.deleteLogs,
                   ),
                 ),
-        ),
-        const AppSettingsDivider(),
-        AppSettingsRow(
-          leading: const AppSettingsRowIcon(icon: Icons.folder_open_rounded),
-          title: l10n.diagnosticLogFiles,
-          // The title slot bounds the layout to the space after the icon.
-          titleWidget: OverflowBar(
-            alignment: MainAxisAlignment.spaceBetween,
-            spacing: AppSpacing.sm,
-            overflowSpacing: AppSpacing.xs,
-            overflowAlignment: OverflowBarAlignment.end,
-            children: [
-              Text(
-                l10n.diagnosticLogFiles,
-                style: AppTextStyles.rowTitleOf(context),
-              ),
-              Wrap(
-                alignment: WrapAlignment.end,
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xxs,
-                children: [
-                  TextButton(
-                    key: const Key('diagnosticLogs-showInFinder'),
-                    onPressed: _showFolder,
-                    child: Text(l10n.showInFinder),
-                  ),
-                  TextButton(
-                    key: const Key('diagnosticLogs-delete'),
-                    onPressed: _deleteLogs,
-                    child: Text(l10n.deleteLogs),
-                  ),
-                ],
               ),
             ],
           ),
         ),
       ],
     );
+  }
+
+  /// The words of a button that deletes warn under the pointer.
+  static ButtonStyle _riskyStyleIn(BuildContext context) {
+    final bad = AppPalette.of(context).bad;
+    final words = WidgetStateProperty.resolveWith(
+      (states) =>
+          states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.pressed)
+          ? bad
+          : null,
+    );
+    return ButtonStyle(foregroundColor: words, iconColor: words);
   }
 }

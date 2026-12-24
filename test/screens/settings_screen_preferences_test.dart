@@ -4,9 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
-import 'package:make_it_sound_natural/widgets/app_popup_select.dart';
+import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -87,10 +89,19 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// The choice [label] of the row [field], if it is the chosen one.
+  Finder chosen(Key field, String label) => find.descendant(
+    of: find.descendant(
+      of: find.byKey(field),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is Semantics && (widget.properties.checked ?? false),
+      ),
+    ),
+    matching: find.text(label),
+  );
+
   Future<void> selectFullScreen(WidgetTester tester) async {
-    await tester.tap(find.byKey(const Key('screenshotContextModeField')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Full Screen').last);
+    await tester.tap(find.text('Full Screen'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Enable'));
     await tester.pumpAndSettle();
@@ -148,17 +159,11 @@ void main() {
       expect(prefs.getString('screenshot_context_mode'), 'off');
       expect(prefs.getString('pending_screenshot_context_mode'), 'fullScreen');
       expect(
-        find.descendant(
-          of: find.byKey(const Key('screenshotContextModeField')),
-          matching: find.text('Off'),
-        ),
+        chosen(const Key('screenshotContextModeField'), 'Off'),
         findsOneWidget,
       );
       expect(
-        find.descendant(
-          of: find.byKey(const Key('screenshotContextModeField')),
-          matching: find.text('Full Screen'),
-        ),
+        chosen(const Key('screenshotContextModeField'), 'Full Screen'),
         findsNothing,
       );
       expect(
@@ -342,10 +347,7 @@ void main() {
       expect(prefs.getString('screenshot_context_mode'), 'off');
       expect(prefs.getString('pending_screenshot_context_mode'), 'fullScreen');
       expect(
-        find.descendant(
-          of: find.byKey(const Key('screenshotContextModeField')),
-          matching: find.text('Off'),
-        ),
+        chosen(const Key('screenshotContextModeField'), 'Off'),
         findsOneWidget,
       );
       expect(
@@ -372,10 +374,7 @@ void main() {
       expect(prefs.getString('screenshot_context_mode'), 'fullScreen');
       expect(prefs.getString('pending_screenshot_context_mode'), isNull);
       expect(
-        find.descendant(
-          of: find.byKey(const Key('screenshotContextModeField')),
-          matching: find.text('Full Screen'),
-        ),
+        chosen(const Key('screenshotContextModeField'), 'Full Screen'),
         findsOneWidget,
       );
     },
@@ -401,10 +400,7 @@ void main() {
         'activeApplication',
       );
       expect(
-        find.descendant(
-          of: find.byKey(const Key('screenshotContextModeField')),
-          matching: find.text('Off'),
-        ),
+        chosen(const Key('screenshotContextModeField'), 'Off'),
         findsOneWidget,
       );
     },
@@ -421,10 +417,7 @@ void main() {
     await pumpWritingSettings(tester);
 
     expect(
-      find.descendant(
-        of: find.byKey(const Key('screenshotContextModeField')),
-        matching: find.text('Application'),
-      ),
+      chosen(const Key('screenshotContextModeField'), 'Application'),
       findsOneWidget,
     );
   });
@@ -436,15 +429,15 @@ void main() {
       (call) => call.method == MethodChannelMethods.setAccessibilityContextMode,
     );
 
-    Finder shownMode(String label) => find.descendant(
-      of: find.byKey(fieldKey),
-      matching: find.text(label),
-    );
+    Finder shownMode(String label) => chosen(fieldKey, label);
 
     Future<void> selectMode(WidgetTester tester, String label) async {
-      await tester.tap(find.byKey(fieldKey));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(label).last);
+      final choice = find.descendant(
+        of: find.byKey(fieldKey),
+        matching: find.text(label),
+      );
+      await tester.ensureVisible(choice);
+      await tester.tap(choice);
       await tester.pumpAndSettle();
     }
 
@@ -534,23 +527,22 @@ void main() {
     });
   });
 
-  testWidgets('Writing pop-up selects use readable dark colors', (
+  testWidgets('Writing rows of choices use readable dark colors', (
     tester,
   ) async {
     await pumpDarkWritingSettings(tester);
 
-    final selects = find.byType(AppPopupSelect<String>);
-    expect(selects, findsWidgets);
+    final rows = find.byType(AppSegmentedControl<ScreenshotContextMode>);
+    expect(rows, findsWidgets);
 
-    // The control reads its fill from the scheme, which maps to the dark
-    // field token; asserting the rendered decoration catches a regression in
-    // either direction.
-    final container = tester.widget<Container>(
+    // The control reads its fill from the palette; asserting the rendered
+    // decoration catches a regression in either direction.
+    final box = tester.widget<DecoratedBox>(
       find
-          .descendant(of: selects.first, matching: find.byType(Container))
+          .descendant(of: rows.first, matching: find.byType(DecoratedBox))
           .first,
     );
-    final decoration = container.decoration! as BoxDecoration;
-    expect(decoration.color, AppColors.darkField);
+    final decoration = box.decoration as BoxDecoration;
+    expect(decoration.color, AppPalette.dark.mute);
   });
 }

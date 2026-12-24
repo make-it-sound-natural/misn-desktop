@@ -212,6 +212,21 @@ void main() {
     expect(stallReports(calls), isEmpty);
   });
 
+  testWatchdog('ignores ⌥ keys, which the main screen may take', (
+    tester,
+    calls,
+  ) async {
+    await pumpFocusedField(tester);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    for (var i = 0; i < 20; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit1, character: '¡');
+    }
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+
+    expect(stallReports(calls), isEmpty);
+  });
+
   testWatchdog('ignores typing into a read-only field', (tester, calls) async {
     await pumpFocusedField(tester, readOnly: true);
 

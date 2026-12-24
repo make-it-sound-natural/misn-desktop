@@ -5,16 +5,22 @@ import 'package:flutter/services.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/services/update_service.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
-import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
+import 'package:make_it_sound_natural/utils/logger.dart';
+import 'package:make_it_sound_natural/widgets/app_button_label.dart';
+import 'package:make_it_sound_natural/widgets/app_icon.dart';
+import 'package:make_it_sound_natural/widgets/app_mark.dart';
+import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
+import 'package:make_it_sound_natural/widgets/app_settings_rows.dart';
+import 'package:make_it_sound_natural/widgets/app_state_sign.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const _repositoryUrl = 'https://github.com/make-it-sound-natural/misn-desktop';
 const _appName = 'Make It Sound Natural';
+const _repository = 'https://github.com/make-it-sound-natural/misn-desktop';
 
-/// Settings section showing the installed version, build, channel and links.
+/// Which app this is, and links to the pages about it.
 class AboutSettingsSection extends StatefulWidget {
-  /// Creates the about settings section widget.
+  /// Creates the rows about the app.
   const AboutSettingsSection({super.key});
 
   @override
@@ -22,197 +28,202 @@ class AboutSettingsSection extends StatefulWidget {
 }
 
 class _AboutSettingsSectionState extends State<AboutSettingsSection> {
+  /// The second press of a double click comes within this time.
+  static const _doubleClick = Duration(milliseconds: 500);
+
   final _updateService = UpdateService();
 
-  AppVersion _appVersion = const AppVersion(
-    version: 'Unknown',
-    build: 'Unknown',
-  );
+  /// Null until it is known.
+  AppVersion? _app;
+
+  Uri? _justOpened;
+  Timer? _forgetOpened;
 
   @override
   void initState() {
     super.initState();
-    final cachedSnapshot = _updateService.cachedSettingsSnapshot;
-    if (cachedSnapshot != null) {
-      _appVersion = cachedSnapshot.appVersion;
-    }
-    unawaited(_loadVersion());
+    _app = _updateService.cachedSettingsSnapshot?.appVersion;
+    if (_app == null) unawaited(_load());
   }
 
-  Future<void> _loadVersion() async {
-    final snapshot = await _updateService.loadSettingsSnapshot();
-    if (mounted) {
-      setState(() => _appVersion = snapshot.appVersion);
-    }
+  @override
+  void dispose() {
+    _forgetOpened?.cancel();
+    super.dispose();
   }
 
-  String _releaseChannelLabel(AppLocalizations l10n) {
-    return switch (_appVersion.releaseChannel) {
-      AppReleaseChannel.stable => l10n.releaseChannelStable,
-      AppReleaseChannel.beta => l10n.releaseChannelBeta,
-      AppReleaseChannel.nightly => l10n.releaseChannelNightly,
-      AppReleaseChannel.unknown => l10n.releaseChannelUnknown,
-    };
+  Future<void> _load() async {
+    final settings = await _updateService.loadSettingsSnapshot();
+    if (mounted) setState(() => _app = settings.appVersion);
   }
 
-  String _diagnosticsText(AppLocalizations l10n) {
-    return [
-      _appName,
-      'Version: ${_appVersion.version}',
-      'Build: ${_appVersion.build}',
-      'Channel: ${_releaseChannelLabel(l10n)}',
-    ].join('\n');
+  String _channelIn(AppLocalizations l10n) => switch (_app?.releaseChannel) {
+    AppReleaseChannel.stable => l10n.releaseChannelStable,
+    AppReleaseChannel.beta => l10n.releaseChannelBeta,
+    AppReleaseChannel.nightly => l10n.releaseChannelNightly,
+    AppReleaseChannel.unknown || null => l10n.releaseChannelUnknown,
+  };
+
+  /// What the people who make the app need to know about it. They read
+  /// English, so the names of the values are English in every language.
+  String get _diagnostics => [
+    _appName,
+    'Version: ${_app?.version ?? AppVersion.unknown}',
+    'Build: ${_app?.build ?? AppVersion.unknown}',
+    'Channel: ${(_app?.releaseChannel ?? AppReleaseChannel.unknown).label}',
+  ].join('\n');
+
+  void _copyDiagnostics() {
+    unawaited(Clipboard.setData(ClipboardData(text: _diagnostics)));
+    showAppToast(context, AppLocalizations.of(context)!.copiedToClipboard);
   }
 
-  void _copyDiagnostics(AppLocalizations l10n) {
-    unawaited(Clipboard.setData(ClipboardData(text: _diagnosticsText(l10n))));
-    showAppToast(context, l10n.copiedToClipboard);
+  void _reportIssue() {
+    final page = Uri.parse('$_repository/issues/new');
+    unawaited(_open(page.replace(queryParameters: {'body': _diagnostics})));
   }
 
-  Uri _reportIssueUri(AppLocalizations l10n) {
-    return Uri.https(
-      'github.com',
-      '/make-it-sound-natural/misn-desktop/issues/new',
-      {
-        'body': _diagnosticsText(l10n),
-      },
+  Future<void> _open(Uri page) async {
+    if (page == _justOpened) return;
+    _justOpened = page;
+    _forgetOpened?.cancel();
+    _forgetOpened = Timer(_doubleClick, () => _justOpened = null);
+    final isOpen = await _launch(page);
+    if (!mounted) return;
+    const subject = AboutSettingsSection;
+    if (isOpen) return dismissAppToast(subject: subject);
+    showAppToast(
+      context,
+      AppLocalizations.of(context)!.aboutLinkOpenFailed,
+      kind: AppToastKind.error,
+      subject: subject,
     );
   }
 
-  Future<void> _open(Uri uri) async {
-    final l10n = AppLocalizations.of(context)!;
-    final opened = await launchUrl(uri);
-    if (!opened && mounted) {
-      showAppToast(context, l10n.aboutLinkOpenFailed);
+  static Future<bool> _launch(Uri page) async {
+    try {
+      return await launchUrl(page);
+    } on PlatformException catch (e) {
+      getLogger('AboutSettingsSection').warning('Could not open a page', e);
+      return false;
     }
-  }
-
-  Widget _linkRow({
-    required Key key,
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-    String? subtitle,
-  }) {
-    return AppSettingsRow(
-      key: key,
-      leading: AppSettingsRowIcon(icon: icon),
-      title: title,
-      subtitle: subtitle,
-      trailing: Icon(
-        Icons.open_in_new_rounded,
-        size: AppSizes.iconMd,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
-      onTap: onTap,
-    );
-  }
-
-  Widget _valueRow({
-    required Key key,
-    required IconData icon,
-    required String title,
-    required String value,
-  }) {
-    return AppSettingsRow(
-      key: key,
-      leading: AppSettingsRowIcon(icon: icon),
-      title: title,
-      trailing: Text(value, style: AppTextStyles.rowTitleOf(context)),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-
+    final app = _app;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppSettingsSection(
-          title: l10n.appInformation,
-          subtitle: l10n.aboutSectionDescription,
+        AppSettingsRows(
           children: [
             AppSettingsRow(
-              minHeight: AppSizes.settingsRowHeight + AppSpacing.md,
-              leading: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.xl),
-                child: Image.asset(
-                  'macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_128.png',
-                  key: const Key('about-appIcon'),
-                  width: AppSizes.iconTileSmall,
-                  height: AppSizes.iconTileSmall,
-                  excludeFromSemantics: true,
-                ),
+              leading: const AppStateSign(
+                key: Key('about-appIcon'),
+                pose: AppMarkPose.rest,
               ),
               title: _appName,
-              subtitle: l10n.versionLabel(_appVersion.version),
-              trailing: IconButton(
+              subtitle: switch (app?.version) {
+                // An empty line keeps the room until the version is known.
+                null => '',
+                AppVersion.unknown => null,
+                final version => l10n.versionLabel(version),
+              },
+              trailing: OutlinedButton(
                 key: const Key('copyAppDiagnostics-button'),
-                tooltip: l10n.copyAppDiagnostics,
-                onPressed: () => _copyDiagnostics(l10n),
-                icon: const Icon(Icons.copy_rounded),
+                onPressed: _copyDiagnostics,
+                child: AppButtonLabel(
+                  icon: AppIcons.copy,
+                  text: l10n.copyAppDiagnostics,
+                ),
               ),
             ),
-            const AppSettingsDivider(),
-            _valueRow(
+            _Fact(
               key: const Key('about-build'),
-              icon: Icons.tag_rounded,
-              title: l10n.aboutBuildLabel,
-              value: _appVersion.build,
+              name: l10n.aboutBuildLabel,
+              value: switch (app?.build) {
+                null => '',
+                AppVersion.unknown => l10n.releaseChannelUnknown,
+                final build => build,
+              },
             ),
-            const AppSettingsDivider(),
-            _valueRow(
+            _Fact(
               key: const Key('about-channel'),
-              icon: Icons.new_releases_outlined,
-              title: l10n.aboutChannelLabel,
-              value: _releaseChannelLabel(l10n),
+              name: l10n.aboutChannelLabel,
+              value: app == null ? '' : _channelIn(l10n),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.lg),
-        AppSettingsSection(
-          title: l10n.aboutLinks,
+        AppSettingsGroup(title: l10n.aboutLinks),
+        AppSettingsRows(
           children: [
-            _linkRow(
+            _Link(
               key: const Key('about-whatsNew'),
-              icon: Icons.campaign_outlined,
-              title: l10n.aboutWhatsNew,
-              subtitle: l10n.aboutWhatsNewSubtitle,
-              onTap: () =>
-                  unawaited(_open(Uri.parse('$_repositoryUrl/releases'))),
+              name: l10n.aboutWhatsNew,
+              note: l10n.aboutWhatsNewSubtitle,
+              onOpen: () => _open(Uri.parse('$_repository/releases')),
             ),
-            const AppSettingsDivider(),
-            _linkRow(
+            _Link(
               key: const Key('about-reportIssue'),
-              icon: Icons.bug_report_outlined,
-              title: l10n.aboutReportIssue,
-              subtitle: l10n.aboutReportIssueSubtitle,
-              onTap: () => unawaited(_open(_reportIssueUri(l10n))),
+              name: l10n.aboutReportIssue,
+              note: l10n.aboutReportIssueSubtitle,
+              onOpen: _reportIssue,
             ),
-            const AppSettingsDivider(),
-            _linkRow(
+            _Link(
               key: const Key('about-privacyPolicy'),
-              icon: Icons.privacy_tip_outlined,
-              title: l10n.aboutPrivacyPolicy,
-              onTap: () => unawaited(
-                _open(
-                  Uri.parse('$_repositoryUrl/blob/master/PRIVACY_POLICY.md'),
-                ),
+              name: l10n.aboutPrivacyPolicy,
+              onOpen: () => _open(
+                Uri.parse('$_repository/blob/master/PRIVACY_POLICY.md'),
               ),
             ),
-            const AppSettingsDivider(),
-            _linkRow(
+            _Link(
               key: const Key('about-license'),
-              icon: Icons.description_outlined,
-              title: l10n.aboutLicense,
-              onTap: () => unawaited(
-                _open(Uri.parse('$_repositoryUrl/blob/master/LICENSE')),
-              ),
+              name: l10n.aboutLicense,
+              onOpen: () =>
+                  _open(Uri.parse('$_repository/blob/master/LICENSE')),
             ),
           ],
         ),
       ],
     );
   }
+}
+
+/// A value that nobody can change. Screen readers say it with its name.
+class _Fact extends StatelessWidget {
+  const _Fact({required this.name, required this.value, super.key});
+
+  final String name;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: AppSettingsRow(
+      title: name,
+      trailing: Text(value, style: AppTextStyles.bodyOf(context)),
+    ),
+  );
+}
+
+/// Opens a page in the browser.
+class _Link extends StatelessWidget {
+  const _Link({
+    required this.name,
+    required this.onOpen,
+    this.note,
+    super.key,
+  });
+
+  final String name;
+  final String? note;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) => AppSettingsRow(
+    title: name,
+    subtitle: note,
+    trailing: const AppIcon(AppIcons.external),
+    onTap: onOpen,
+  );
 }

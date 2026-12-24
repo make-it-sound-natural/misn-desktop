@@ -15,26 +15,6 @@ final class ShortcutHandlerLogTests: XCTestCase {
         super.tearDown()
     }
 
-    func testProviderErrorTextNeverReachesTheLog() throws {
-        let marker = "marker-provider-error"
-        let provider = AppDefaults.openAiProvider
-        let handler = makeHandler()
-
-        handler.llmService(
-            LLMService(),
-            didFailWithError: marker,
-            isAuthenticationFailure: true,
-            provider: provider
-        )
-
-        let log = try appLog.read()
-        XCTAssertTrue(log.contains(
-            "[ShortcutHandler] LLM service reported an error " +
-            "(auth failure: true, provider: \(provider))"
-        ))
-        XCTAssertFalse(log.contains(marker))
-    }
-
     func testFailedShortcutRunLogsNoSelectedText() throws {
         let marker = "marker-shortcut-selected-text"
         let config = LLMService.Configuration(
@@ -65,11 +45,31 @@ final class ShortcutHandlerLogTests: XCTestCase {
         XCTAssertFalse(log.contains(marker))
     }
 
-    private func makeHandler() -> ShortcutHandler {
+    /// Otherwise nobody finds out why "the shortcut does nothing".
+    func testLogsWhyAShortcutHasFailedButNotTheMessage() throws {
+        let marker = "marker-failure-message"
+        let handler = makeHandler(hasAccess: false)
+
+        handler.captureContext(replace: true)
+        handler.report(RewriteFailure(reason: .limit, message: marker))
+        handler.askForSetup(RewriteFailure(reason: .setup, message: marker))
+
+        let log = try appLog.read()
+        for reason in ["access", "limit", "setup"] {
+            XCTAssertTrue(
+                log.contains("[ShortcutHandler] Shortcut failed: \(reason)\n"), reason
+            )
+        }
+        XCTAssertFalse(log.contains(marker))
+    }
+
+    private func makeHandler(hasAccess: Bool = true) -> ShortcutHandler {
         ShortcutHandler(
             methodChannelHandler: nil,
             statusBubble: MockStatusBubble(),
-            requestRecorder: nil
+            requestRecorder: nil,
+            hasAccess: { hasAccess },
+            comeForward: DelayedCall { _, _ in }
         )
     }
 }

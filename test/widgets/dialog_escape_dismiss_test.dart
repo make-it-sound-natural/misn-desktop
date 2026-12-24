@@ -83,7 +83,7 @@ void main() {
   });
 
   testWidgets('Escape closes target profile editor', (tester) async {
-    await pumpDialog(tester, const TargetProfileEditorDialog());
+    await pumpDialog(tester, TargetProfileEditorDialog(onSave: (_) async {}));
     await tester.tap(find.byKey(const Key('targetProfileNameField')));
     await tester.pump();
 
@@ -98,7 +98,10 @@ void main() {
   ) async {
     await pumpDialog(
       tester,
-      const ShortcutChangeDialog(currentShortcut: 'cmd+shift+k'),
+      const ShortcutChangeDialog(
+        name: 'Correction',
+        currentShortcut: 'cmd+shift+k',
+      ),
     );
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);

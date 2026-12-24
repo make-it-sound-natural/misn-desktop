@@ -2,27 +2,23 @@
   "@@locale": "en",
   "contextCleared": "Context cleared",
   "@contextCleared": {
-    "description": "SnackBar message when context is cleared"
+    "description": "Message when context is cleared"
   },
-  "windowChanged": "Window changed - select variant manually",
+  "windowChanged": "Window changed — select a style manually",
   "@windowChanged": {
-    "description": "Warning when active window changes"
-  },
-  "@appliedLabel": {
-    "description": "SnackBar message when a variant is applied",
-    "placeholders": {
-      "label": {
-        "type": "String"
-      }
-    }
+    "description": "Neutral message when the active window changes"
   },
   "copiedToClipboard": "Copied to clipboard",
   "@copiedToClipboard": {
-    "description": "SnackBar message when text is copied"
+    "description": "Message when text is copied"
   },
   "contextOptional": "Context (optional)",
   "@contextOptional": {
     "description": "Label for context input"
+  },
+  "contextLabel": "Context",
+  "@contextLabel": {
+    "description": "Label of the Context field once it holds text; contextOptional is the label of the empty field"
   },
   "clear": "Clear",
   "@clear": {
@@ -34,23 +30,52 @@
   },
   "applied": "Applied",
   "@applied": {
-    "description": "Badge text for selected variant"
+    "description": "Text of the button apply after its style has been applied"
   },
   "balanced": "Balanced",
   "@balanced": {
-    "description": "Balanced rewrite variant label"
+    "description": "Balanced rewrite style label"
   },
   "casual": "Casual",
   "@casual": {
-    "description": "Casual rewrite variant label"
+    "description": "Casual rewrite style label"
   },
   "formal": "Formal",
   "@formal": {
-    "description": "Formal rewrite variant label"
+    "description": "Formal rewrite style label"
   },
   "concise": "Concise",
   "@concise": {
-    "description": "Concise rewrite variant label"
+    "description": "Concise rewrite style label"
+  },
+  "balancedHint": "Clear and natural",
+  "@balancedHint": {
+    "description": "Short line that says what the Balanced style is good for"
+  },
+  "casualHint": "Like a chat message",
+  "@casualHint": {
+    "description": "Short line that says what the Casual style is good for"
+  },
+  "formalHint": "For letters and documents",
+  "@formalHint": {
+    "description": "Short line that says what the Formal style is good for"
+  },
+  "conciseHint": "Straight to the point",
+  "@conciseHint": {
+    "description": "Short line that says what the Concise style is good for"
+  },
+  "noTextInStyle": "No text in this style",
+  "@noTextInStyle": {
+    "description": "On the card of a style for which the model has sent no text, in place of the line that says what the style is good for. It has to be as short as that line"
+  },
+  "noTextInStyleOf": "{style}: no text",
+  "@noTextInStyleOf": {
+    "description": "Said by screen readers when a run ends without a text for one style. `style` is the localized name of the style",
+    "placeholders": {
+      "style": {
+        "type": "String"
+      }
+    }
   },
   "autoApplyVariant": "Auto-apply",
   "@autoApplyVariant": {
@@ -58,7 +83,7 @@
   },
   "apply": "Apply",
   "@apply": {
-    "description": "Button to apply variant"
+    "description": "Button to apply a style"
   },
   "copy": "Copy",
   "@copy": {
@@ -66,7 +91,7 @@
   },
   "apiKeyRequired": "API key required for corrections",
   "@apiKeyRequired": {
-    "description": "Banner text when API key is missing"
+    "description": "Text of the note in the AI Provider section when the selected provider has no API key"
   },
   "providerSetupRequired": "Provider setup required for corrections",
   "@providerSetupRequired": {
@@ -75,10 +100,6 @@
   "configure": "Configure",
   "@configure": {
     "description": "Button to open settings"
-  },
-  "textCorrectedSuccess": "Text corrected successfully!",
-  "@textCorrectedSuccess": {
-    "description": "Success message"
   },
   "errorLabel": "Error: {error}",
   "@errorLabel": {
@@ -93,7 +114,16 @@
   "@keychainUnavailable": {
     "description": "Provider key status when macOS Keychain cannot be read"
   },
-  "apiKeySaved": "API Key saved",
+  "keychainUnavailableDescription": "So the app cannot read the key for {provider}. Check that the “login” keychain is unlocked and open the app again.",
+  "@keychainUnavailableDescription": {
+    "description": "Text below keychainUnavailable. “login” is the name of a keychain, written as the Keychain Access app of macOS writes it",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "apiKeySaved": "API key saved",
   "@apiKeySaved": {
     "description": "Confirmation message"
   },
@@ -103,7 +133,7 @@
   },
   "settings": "Settings",
   "@settings": {
-    "description": "Screen title"
+    "description": "Tooltip of the button that opens the settings, and spoken name of the list of sections"
   },
   "shortcutCorrection": "Correction",
   "@shortcutCorrection": {
@@ -117,21 +147,29 @@
   "@shortcutAppendContext": {
     "description": "Row title for append context shortcut"
   },
+  "shortcutCorrectionDescription": "Rewrites the selected text and pastes it back.",
+  "@shortcutCorrectionDescription": {
+    "description": "What the shortcut shortcutCorrection does"
+  },
+  "shortcutReplaceContextDescription": "The selected text becomes the context instead of the old one.",
+  "@shortcutReplaceContextDescription": {
+    "description": "What the shortcut shortcutReplaceContext does"
+  },
+  "shortcutAppendContextDescription": "The selected text is added to the context.",
+  "@shortcutAppendContextDescription": {
+    "description": "What the shortcut shortcutAppendContext does"
+  },
   "shortcutsReset": "Reset Shortcuts",
   "@shortcutsReset": {
     "description": "Button to reset all global shortcuts to defaults"
   },
+  "shortcutsResetTitle": "Reset Shortcuts?",
+  "@shortcutsResetTitle": {
+    "description": "Question before the shortcuts are reset; shortcutsResetConfirm stands below it"
+  },
   "shortcutsResetDone": "Shortcuts reset to default",
   "@shortcutsResetDone": {
-    "description": "SnackBar after shortcuts reset"
-  },
-  "ready": "Ready",
-  "@ready": {
-    "description": "Status subtitle"
-  },
-  "active": "Active",
-  "@active": {
-    "description": "Status badge"
+    "description": "Message after shortcuts reset"
   },
   "permissions": "Permissions",
   "@permissions": {
@@ -157,29 +195,33 @@
   "@checkAgain": {
     "description": "Button to recheck permission"
   },
-  "openAI": "OpenAI",
-  "@openAI": {
-    "description": "Section title"
-  },
-  "apiKey": "API Key",
+  "apiKey": "API key",
   "@apiKey": {
     "description": "Input label"
   },
-  "apiKeyHelper": "Auto-saves when you click away",
-  "@apiKeyHelper": {
-    "description": "Input helper text"
+  "apiKeyKeepHint": "Leave empty to keep the saved key",
+  "@apiKeyKeepHint": {
+    "description": "Below the API key field while an existing provider is edited; its saved key is not shown"
+  },
+  "apiKeyLaterHint": "You can add it later",
+  "@apiKeyLaterHint": {
+    "description": "Below the API key field while a new provider is added"
+  },
+  "apiKeyRemoveHint": "Saving an empty field removes the saved key",
+  "@apiKeyRemoveHint": {
+    "description": "Below the field that changes a saved API key"
   },
   "model": "Model",
   "@model": {
-    "description": "Dropdown label"
+    "description": "Row title for the selected model"
   },
   "selectModelHelper": "Select AI model",
   "@selectModelHelper": {
-    "description": "Dropdown helper text"
+    "description": "Shown in the place of the model while none is selected"
   },
-  "back": "Back",
-  "@back": {
-    "description": "Tooltip for back button"
+  "noModelSelected": "No model selected",
+  "@noModelSelected": {
+    "description": "Why the AI Provider section is marked in the list of sections"
   },
   "statusContextReplaced": "Context replaced",
   "@statusContextReplaced": {
@@ -189,6 +231,46 @@
   "@statusContextAppended": {
     "description": "Status message from service"
   },
+  "bubbleNotReplaced": "Not replaced, text copied",
+  "@bubbleNotReplaced": {
+    "description": "In the bubble beside the pointer: the other app did not take another style, the text is only on the clipboard. Short"
+  },
+  "bubbleRewriting": "Rewriting",
+  "@bubbleRewriting": {
+    "description": "VoiceOver, for the bubble beside the pointer: the text is on its way to the model"
+  },
+  "bubbleCopying": "Copying",
+  "@bubbleCopying": {
+    "description": "VoiceOver, for the bubble beside the pointer: the selected text is being copied as context"
+  },
+  "bubbleDone": "Done",
+  "@bubbleDone": {
+    "description": "VoiceOver, for the bubble beside the pointer: the new text is in its place"
+  },
+  "bubbleWindowChanged": "Window changed",
+  "@bubbleWindowChanged": {
+    "description": "VoiceOver, for the bubble beside the pointer: nothing was pasted because another window has come to the front"
+  },
+  "bubbleSetup": "Set up a provider",
+  "@bubbleSetup": {
+    "description": "VoiceOver, for the bubble beside the pointer: nothing can be rewritten before the user has set up a provider"
+  },
+  "bubbleLanguage": "Choose a target language",
+  "@bubbleLanguage": {
+    "description": "VoiceOver, for the bubble beside the pointer: nothing can be rewritten before the user has chosen a target language"
+  },
+  "bubbleAuth": "Key rejected",
+  "@bubbleAuth": {
+    "description": "VoiceOver, for the bubble beside the pointer: the provider has rejected the API key"
+  },
+  "bubbleOffline": "No connection",
+  "@bubbleOffline": {
+    "description": "VoiceOver, for the bubble beside the pointer: the Mac has no internet connection"
+  },
+  "bubbleError": "Error",
+  "@bubbleError": {
+    "description": "VoiceOver, for the bubble beside the pointer: anything else has gone wrong"
+  },
   "changeShortcut": "Change",
   "@changeShortcut": {
     "description": "Button text to change shortcut"
@@ -197,17 +279,25 @@
   "@changeShortcutTitle": {
     "description": "Dialog title"
   },
-  "currentShortcut": "Current",
-  "@currentShortcut": {
-    "description": "Label for current shortcut"
+  "changeShortcutNow": ", now",
+  "@changeShortcutNow": {
+    "description": "Fragment between the bold name of a shortcut and the key caps of its present combination, in the dialog that changes it: “Correction, now ⌘⇧K”. Starts with the comma that follows the name"
   },
   "newShortcut": "New Shortcut",
   "@newShortcut": {
     "description": "Label for new shortcut"
   },
-  "pressKeyCombination": "Press a key combination...",
+  "pressKeyCombination": "Press a key combination…",
   "@pressKeyCombination": {
     "description": "Placeholder for recording area"
+  },
+  "shortcutReleaseKeys": "Release the keys when you are done",
+  "@shortcutReleaseKeys": {
+    "description": "Shown while the keys of a new shortcut are held down"
+  },
+  "shortcutRecorded": "Recorded",
+  "@shortcutRecorded": {
+    "description": "The new shortcut can be used; it still has to be saved"
   },
   "shortcutMustIncludeModifier": "Must include ⌘ Cmd or ⌃ Control",
   "@shortcutMustIncludeModifier": {
@@ -222,49 +312,81 @@
       }
     }
   },
+  "systemShortcutCopy": "Copy",
+  "@systemShortcutCopy": {
+    "description": "Shortcut of macOS that is already taken, as macOS names it; the name in shortcutConflictsWith"
+  },
+  "systemShortcutPaste": "Paste",
+  "@systemShortcutPaste": {
+    "description": "Shortcut of macOS that is already taken, as macOS names it; the name in shortcutConflictsWith"
+  },
+  "systemShortcutCut": "Cut",
+  "@systemShortcutCut": {
+    "description": "Shortcut of macOS that is already taken, as macOS names it; the name in shortcutConflictsWith"
+  },
+  "systemShortcutUndo": "Undo",
+  "@systemShortcutUndo": {
+    "description": "Shortcut of macOS that is already taken, as macOS names it; the name in shortcutConflictsWith"
+  },
+  "systemShortcutSelectAll": "Select All",
+  "@systemShortcutSelectAll": {
+    "description": "Shortcut of macOS that is already taken, as macOS names it; the name in shortcutConflictsWith"
+  },
+  "systemShortcutQuit": "Quit",
+  "@systemShortcutQuit": {
+    "description": "Shortcut of macOS that is already taken, as macOS names it; the name in shortcutConflictsWith"
+  },
+  "systemShortcutCloseWindow": "Close Window",
+  "@systemShortcutCloseWindow": {
+    "description": "Shortcut of macOS that is already taken, as macOS names it; the name in shortcutConflictsWith"
+  },
+  "systemShortcutSpotlight": "Spotlight",
+  "@systemShortcutSpotlight": {
+    "description": "Shortcut of macOS that is already taken, as macOS names it; the name in shortcutConflictsWith"
+  },
+  "systemShortcutAppSwitcher": "App Switcher",
+  "@systemShortcutAppSwitcher": {
+    "description": "Shortcut of macOS that is already taken, as macOS names it; the name in shortcutConflictsWith"
+  },
+  "systemShortcutScreenshots": "Screenshots",
+  "@systemShortcutScreenshots": {
+    "description": "Shortcut of macOS that is already taken, as macOS names it; the name in shortcutConflictsWith"
+  },
   "shortcutSaved": "Shortcut saved successfully",
   "@shortcutSaved": {
-    "description": "Success snackbar message"
+    "description": "Success message"
   },
   "shortcutInvalid": "Invalid shortcut",
   "@shortcutInvalid": {
     "description": "Generic invalid shortcut message"
   },
-  "validatingShortcut": "Validating...",
+  "validatingShortcut": "Validating…",
   "@validatingShortcut": {
-    "description": "Loading state message"
-  },
-  "savingShortcut": "Saving...",
-  "@savingShortcut": {
     "description": "Loading state message"
   },
   "cancel": "Cancel",
   "@cancel": {
     "description": "Cancel button text"
   },
+  "close": "Close",
+  "@close": {
+    "description": "Tooltip of the cross that closes a note or a message"
+  },
   "save": "Save",
   "@save": {
     "description": "Save button text"
   },
-  "preferences": "Preferences",
-  "@preferences": {
-    "description": "Section title for preferences"
-  },
-  "defaultVariant": "Default Variant",
+  "defaultVariant": "Default Style",
   "@defaultVariant": {
-    "description": "Dropdown label for default variant"
+    "description": "Row title for the style that a shortcut pastes"
   },
-  "defaultVariantHelper": "Choose which variant is automatically applied",
+  "defaultVariantHelper": "Choose which style is automatically applied",
   "@defaultVariantHelper": {
-    "description": "Helper text for default variant dropdown"
+    "description": "Text below defaultVariant"
   },
-  "showAdvanced": "Show Advanced Settings",
-  "@showAdvanced": {
-    "description": "Link text to show advanced settings"
-  },
-  "hideAdvanced": "Hide Advanced Settings",
-  "@hideAdvanced": {
-    "description": "Link text to hide advanced settings"
+  "defaultVariantSaveFailed": "Could not save the default style. Try again.",
+  "@defaultVariantSaveFailed": {
+    "description": "Error message when the default style could not be saved"
   },
   "advancedSettings": "Advanced",
   "@advancedSettings": {
@@ -290,7 +412,7 @@
   "@promptEditorTitle": {
     "description": "Dialog title for prompt editor"
   },
-  "promptHelperText": "Customize the instructions sent to the AI. The output will always include 4 variants (Balanced, Casual, Formal, Concise).",
+  "promptHelperText": "Customize the instructions sent to the AI. The output will always include 4 styles (Balanced, Casual, Formal, Concise).",
   "@promptHelperText": {
     "description": "Helper text explaining prompt customization"
   },
@@ -298,7 +420,7 @@
   "@resetToDefault": {
     "description": "Button to reset prompt to default"
   },
-  "enterPromptHint": "Enter your custom prompt...",
+  "enterPromptHint": "Enter your custom prompt…",
   "@enterPromptHint": {
     "description": "Placeholder for prompt text field"
   },
@@ -336,11 +458,11 @@
   },
   "logsDeleteFailed": "Couldn't delete the logs",
   "@logsDeleteFailed": {
-    "description": "Warning when local diagnostic logs cannot be deleted"
+    "description": "Error when local diagnostic logs cannot be deleted"
   },
   "logsFolderCreateFailed": "Couldn't create the logs folder",
   "@logsFolderCreateFailed": {
-    "description": "Warning when the diagnostics folder cannot be created"
+    "description": "Error when the diagnostics folder cannot be created"
   },
   "textToImprove": "Text to improve",
   "@textToImprove": {
@@ -349,6 +471,10 @@
   "textToImproveHint": "Paste or type the text you want to sound natural…",
   "@textToImproveHint": {
     "description": "Hint text for text input field"
+  },
+  "resizeFields": "Resize fields",
+  "@resizeFields": {
+    "description": "Spoken name of the line between the two text fields; dragging it makes one field wider and the other one narrower"
   },
   "process": "Process",
   "@process": {
@@ -364,9 +490,9 @@
   },
   "checkForUpdates": "Check for Updates",
   "@checkForUpdates": {
-    "description": "Button text to check for updates"
+    "description": "Row title while no check for updates runs and no result is shown; checkButton is the button beside it"
   },
-  "checkingUpdates": "Checking...",
+  "checkingUpdates": "Checking…",
   "@checkingUpdates": {
     "description": "Status while checking for updates"
   },
@@ -378,6 +504,10 @@
   "@checkFailed": {
     "description": "Status when update check failed"
   },
+  "updateServerUnreachable": "The update server did not respond. Check your connection.",
+  "@updateServerUnreachable": {
+    "description": "Why the check for updates failed; stands in the place of the time of the last check"
+  },
   "lastCheckedNever": "Last checked: Never",
   "@lastCheckedNever": {
     "description": "Status when never checked for updates"
@@ -386,7 +516,7 @@
   "@lastCheckedJustNow": {
     "description": "Status when just checked for updates"
   },
-  "lastCheckedMinutesAgo": "Last checked: {minutes} minutes ago",
+  "lastCheckedMinutesAgo": "Last checked: {minutes, plural, one{{minutes} minute} other{{minutes} minutes}} ago",
   "@lastCheckedMinutesAgo": {
     "description": "Status showing minutes since last check",
     "placeholders": {
@@ -395,7 +525,7 @@
       }
     }
   },
-  "lastCheckedHoursAgo": "Last checked: {hours} hours ago",
+  "lastCheckedHoursAgo": "Last checked: {hours, plural, one{{hours} hour} other{{hours} hours}} ago",
   "@lastCheckedHoursAgo": {
     "description": "Status showing hours since last check",
     "placeholders": {
@@ -404,7 +534,7 @@
       }
     }
   },
-  "lastCheckedDaysAgo": "Last checked: {days} days ago",
+  "lastCheckedDaysAgo": "Last checked: {days, plural, one{{days} day} other{{days} days}} ago",
   "@lastCheckedDaysAgo": {
     "description": "Status showing days since last check",
     "placeholders": {
@@ -426,25 +556,9 @@
       }
     }
   },
-  "appInformation": "App information",
-  "@appInformation": {
-    "description": "Section title for app version and build information"
-  },
-  "buildAndChannelLabel": "Build {build} • {channel}",
-  "@buildAndChannelLabel": {
-    "description": "Subtitle showing app build number and release channel",
-    "placeholders": {
-      "build": {
-        "type": "String"
-      },
-      "channel": {
-        "type": "String"
-      }
-    }
-  },
   "copyAppDiagnostics": "Copy diagnostics",
   "@copyAppDiagnostics": {
-    "description": "Tooltip for copying app version diagnostics"
+    "description": "Button to copy app version diagnostics"
   },
   "releaseChannelStable": "Stable",
   "@releaseChannelStable": {
@@ -472,27 +586,11 @@
   },
   "apiProvider": "AI Provider",
   "@apiProvider": {
-    "description": "Section title for API provider settings"
+    "description": "Section title for AI provider settings"
   },
   "provider": "Provider",
   "@provider": {
-    "description": "Label for provider dropdown"
-  },
-  "openaiApiKey": "OpenAI API Key",
-  "@openaiApiKey": {
-    "description": "Label for OpenAI API key input"
-  },
-  "openaiApiKeyHelper": "Your OpenAI API key",
-  "@openaiApiKeyHelper": {
-    "description": "Helper text for OpenAI API key"
-  },
-  "openrouterApiKey": "OpenRouter API Key",
-  "@openrouterApiKey": {
-    "description": "Label for OpenRouter API key input"
-  },
-  "openrouterApiKeyHelper": "Your OpenRouter API key",
-  "@openrouterApiKeyHelper": {
-    "description": "Helper text for OpenRouter API key"
+    "description": "Label of the provider field in the dialog that adds a model"
   },
   "settingsNavShortcuts": "Shortcuts",
   "@settingsNavShortcuts": {
@@ -508,15 +606,7 @@
   },
   "apiKeySecurityNote": "API keys are stored in macOS Keychain. Each key is sent only to its provider. Automatic model updates for OpenAI and Anthropic send no rewrite text.",
   "@apiKeySecurityNote": {
-    "description": "Security note under AI provider settings"
-  },
-  "openRouterModels": "OpenRouter Models",
-  "@openRouterModels": {
-    "description": "Title for OpenRouter model management panel"
-  },
-  "customProviders": "Custom Providers",
-  "@customProviders": {
-    "description": "Title for custom provider management panel"
+    "description": "Security note below providersAndModels"
   },
   "customProviderCompatibilityNote": "Custom providers must support non-stream Chat Completions. Screenshot context also requires image input support.",
   "@customProviderCompatibilityNote": {
@@ -537,10 +627,6 @@
   "deleteProviderTitle": "Delete provider?",
   "@deleteProviderTitle": {
     "description": "Confirmation dialog title for deleting a custom provider"
-  },
-  "noCustomProviders": "No custom providers yet.",
-  "@noCustomProviders": {
-    "description": "Empty state text for custom provider management"
   },
   "providerName": "Provider name",
   "@providerName": {
@@ -590,13 +676,14 @@
   "@modelSlug": {
     "description": "Text field label for a provider model slug"
   },
-  "builtInModel": "Built-in",
-  "@builtInModel": {
-    "description": "Label for app-shipped model entries"
-  },
-  "customModel": "Custom",
-  "@customModel": {
-    "description": "Label for user-added model entries"
+  "modelSlugFormat": "Format: {example}",
+  "@modelSlugFormat": {
+    "description": "Below the field for the name of a model. `example` is a pattern such as provider/model-id",
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
   },
   "deleteModelTitle": "Delete model?",
   "@deleteModelTitle": {
@@ -622,21 +709,29 @@
   "@targetLanguageHelper": {
     "description": "Helper text for target language setting"
   },
-  "chooseTarget": "Choose",
-  "@chooseTarget": {
-    "description": "Button to choose a target profile"
-  },
   "chooseTargetLanguage": "Choose Target Language",
   "@chooseTargetLanguage": {
     "description": "Dialog title for target language picker"
   },
-  "searchTargetProfiles": "Search languages and dialects...",
+  "findTarget": "Find",
+  "@findTarget": {
+    "description": "Button that opens the list of target languages with a search field"
+  },
+  "searchTargetProfiles": "Search languages and dialects…",
   "@searchTargetProfiles": {
     "description": "Search field hint in target profile picker"
   },
   "addCustom": "Add Custom",
   "@addCustom": {
     "description": "Button to add a custom target profile"
+  },
+  "newTargetProfile": "New profile",
+  "@newTargetProfile": {
+    "description": "Title of the dialog that adds an own target profile"
+  },
+  "editTargetProfile": "Edit profile",
+  "@editTargetProfile": {
+    "description": "Title of the dialog that changes an own target profile"
   },
   "targetProfileName": "Name",
   "@targetProfileName": {
@@ -646,21 +741,86 @@
   "@targetProfileInstruction": {
     "description": "Custom target profile instruction field label"
   },
+  "targetProfileNameTaken": "A profile with this name already exists.",
+  "@targetProfileNameTaken": {
+    "description": "Error below the name of an own target profile"
+  },
   "targetProfileSaved": "Target profile saved",
   "@targetProfileSaved": {
-    "description": "Snackbar after target profile save"
+    "description": "Message after target profile save"
   },
-  "targetProfileResetToDefault": "Target profile reset to default",
-  "@targetProfileResetToDefault": {
-    "description": "Snackbar after selected custom profile deletion"
+  "targetProfileDeleted": "Profile deleted",
+  "@targetProfileDeleted": {
+    "description": "Message after an own target profile was deleted that was not in use"
+  },
+  "targetProfileDeletedAndReset": "Profile deleted. Target profile reset to default",
+  "@targetProfileDeletedAndReset": {
+    "description": "Message after the target profile in use was deleted, so that the default one is chosen again"
   },
   "deleteTargetProfile": "Delete",
   "@deleteTargetProfile": {
     "description": "Tooltip for deleting a custom target profile"
   },
+  "deleteTargetProfileTitle": "Delete profile?",
+  "@deleteTargetProfileTitle": {
+    "description": "Question before an own target profile is deleted"
+  },
+  "deleteTargetProfileMessage": "“{name}” and its instruction will be removed from this Mac.",
+  "@deleteTargetProfileMessage": {
+    "description": "Text below deleteTargetProfileTitle",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "noMatchingTargetProfiles": "No matching target profiles",
   "@noMatchingTargetProfiles": {
     "description": "Empty state when target profile search has no results"
+  },
+  "languageAmericanEnglish": "American English",
+  "@languageAmericanEnglish": {
+    "description": "Built-in target profile: American English. Small text beside its English name"
+  },
+  "languageBritishEnglish": "British English",
+  "@languageBritishEnglish": {
+    "description": "Built-in target profile: British English. Small text beside its English name"
+  },
+  "languageOriginal": "Natural in original language",
+  "@languageOriginal": {
+    "description": "Built-in target profile that keeps the language of the text. Small text beside its English name"
+  },
+  "languageSpanish": "Spanish",
+  "@languageSpanish": {
+    "description": "Built-in target profile: Spanish. Small text beside its English name"
+  },
+  "languageFrench": "French",
+  "@languageFrench": {
+    "description": "Built-in target profile: French. Small text beside its English name"
+  },
+  "languageGerman": "German",
+  "@languageGerman": {
+    "description": "Built-in target profile: German. Small text beside its English name"
+  },
+  "languagePortuguese": "Portuguese",
+  "@languagePortuguese": {
+    "description": "Built-in target profile: Portuguese. Small text beside its English name"
+  },
+  "languageRussian": "Russian",
+  "@languageRussian": {
+    "description": "Built-in target profile: Russian. Small text beside its English name"
+  },
+  "languageArabic": "Arabic",
+  "@languageArabic": {
+    "description": "Built-in target profile: Arabic. Small text beside its English name"
+  },
+  "languageJapanese": "Japanese",
+  "@languageJapanese": {
+    "description": "Built-in target profile: Japanese. Small text beside its English name"
+  },
+  "languageChinese": "Chinese",
+  "@languageChinese": {
+    "description": "Built-in target profile: Chinese. Small text beside its English name"
   },
   "fieldRequired": "Required",
   "@fieldRequired": {
@@ -674,6 +834,10 @@
   "@screenshotContextHelper": {
     "description": "Privacy helper for screenshot context setting"
   },
+  "screenshotContextSaveFailed": "Could not save screenshot context. Try again.",
+  "@screenshotContextSaveFailed": {
+    "description": "Error message when screenshot context could not be saved"
+  },
   "screenshotContextPendingPermission": "{mode} will turn on after Screen Recording is granted. Restart the app if macOS asks.",
   "@screenshotContextPendingPermission": {
     "description": "Settings helper shown when screenshot context mode is pending Screen Recording permission or restart",
@@ -683,6 +847,10 @@
         "example": "Full Screen"
       }
     }
+  },
+  "screenshotWaitsForPermission": "The screenshot waits for a permission",
+  "@screenshotWaitsForPermission": {
+    "description": "Why the Writing section is marked in the list of sections: a chosen screenshot mode waits for Screen Recording"
   },
   "screenshotContextOff": "Off",
   "@screenshotContextOff": {
@@ -720,6 +888,10 @@
   "@accessibilityContextHelper": {
     "description": "Privacy helper for App context setting"
   },
+  "accessibilityContextSaveFailed": "Could not save App context. Try again.",
+  "@accessibilityContextSaveFailed": {
+    "description": "Error message when App context could not be saved"
+  },
   "accessibilityContextOff": "Off",
   "@accessibilityContextOff": {
     "description": "App context off option"
@@ -743,6 +915,22 @@
   "accessibilityContextEnableConfirm": "Enable",
   "@accessibilityContextEnableConfirm": {
     "description": "Confirmation action for enabling nearby App context"
+  },
+  "screenshotSkippedUnsupported": "No screenshot attached: it needs macOS 14 or later",
+  "@screenshotSkippedUnsupported": {
+    "description": "Message after a rewrite that went without a screenshot because macOS is too old"
+  },
+  "screenshotSkippedPermission": "No screenshot attached: Screen Recording is not allowed",
+  "@screenshotSkippedPermission": {
+    "description": "Message after a rewrite that went without a screenshot because macOS does not allow Screen Recording"
+  },
+  "screenshotSkippedWindow": "No screenshot attached: the window was not found",
+  "@screenshotSkippedWindow": {
+    "description": "Message after a rewrite that went without a screenshot because the window was not found"
+  },
+  "screenshotSkippedFailed": "No screenshot attached: macOS could not take it",
+  "@screenshotSkippedFailed": {
+    "description": "Message after a rewrite that went without a screenshot because macOS reported an error"
   },
   "screenRecordingPermissionUnsupported": "Screenshot context requires macOS 14 or later.",
   "@screenRecordingPermissionUnsupported": {
@@ -808,6 +996,10 @@
   "@appearanceMenuFontSizeHelper": {
     "description": "Helper text for menu and UI font size"
   },
+  "appearanceMenuFontSample": "Labels and buttons look like this.",
+  "@appearanceMenuFontSample": {
+    "description": "Example text that shows the chosen size of labels and buttons"
+  },
   "appearanceEditorFontSize": "Editor font size",
   "@appearanceEditorFontSize": {
     "description": "Appearance setting title for editor and context text font size"
@@ -816,21 +1008,33 @@
   "@appearanceEditorFontSizeHelper": {
     "description": "Helper text for editor and context text font size"
   },
+  "appearanceEditorFontSample": "Text in the fields and in every style looks like this.",
+  "@appearanceEditorFontSample": {
+    "description": "Example text that shows the chosen size of the text in the fields and the rewritten texts"
+  },
   "appearanceReset": "Reset Appearance",
   "@appearanceReset": {
     "description": "Button to reset appearance settings"
   },
   "appearanceResetDone": "Appearance reset",
   "@appearanceResetDone": {
-    "description": "SnackBar message after appearance settings reset"
+    "description": "Message after appearance settings reset"
+  },
+  "appearanceSaveFailed": "Could not save the appearance. Try again.",
+  "@appearanceSaveFailed": {
+    "description": "Message when the appearance settings could not be saved"
   },
   "pixelsUnit": "px",
   "@pixelsUnit": {
-    "description": "Pixel unit label for font size inputs"
+    "description": "Unit after the font size at its slider"
   },
   "onboardingTitle": "Set up Make It Sound Natural",
   "@onboardingTitle": {
     "description": "First-run onboarding screen title"
+  },
+  "onboardingIntroDescription": "The new text replaces the selection. The other styles wait in the app window.",
+  "@onboardingIntroDescription": {
+    "description": "First step of the setup, below the sentence emptyPrimerLead ⌘⇧K emptyPrimerRewriteTail"
   },
   "onboardingProviderTitle": "AI Provider",
   "@onboardingProviderTitle": {
@@ -892,9 +1096,13 @@
   "@onboardingNearbyTextDescription": {
     "description": "Onboarding privacy note for the nearby text switch"
   },
+  "onboardingContextSaveFailed": "Could not save App context. Check it in Settings.",
+  "@onboardingContextSaveFailed": {
+    "description": "Message in the first run when the choice whether nearby text is sent along could not be saved. The setup goes on"
+  },
   "onboardingScreenshotModeLabel": "Screenshot context mode",
   "@onboardingScreenshotModeLabel": {
-    "description": "Accessible label for Screenshot context mode choices in onboarding"
+    "description": "Title above the Screenshot context mode choices in onboarding"
   },
   "onboardingScreenshotModeSelected": "Continue saves this choice. Screenshot context turns on once Screen Recording is granted.",
   "@onboardingScreenshotModeSelected": {
@@ -916,9 +1124,9 @@
   "@onboardingScreenshotUnsupported": {
     "description": "Onboarding status when Screenshot context is unsupported"
   },
-  "onboardingScreenshotPermissionManual": "Screen Recording is not granted yet. Enable Make It Sound Natural in Screen Recording settings, then check again. Restart the app if macOS asks.",
+  "onboardingScreenshotPermissionManual": "Screen Recording is not granted yet. Enable Make It Sound Natural in Screen Recording settings, then check again. Restart the app if macOS asks. You can also go on, the choice is kept.",
   "@onboardingScreenshotPermissionManual": {
-    "description": "Onboarding status when Screen Recording must be enabled in System Settings"
+    "description": "Onboarding status when Screen Recording must be enabled in System Settings. Continue goes on without it and keeps the chosen mode"
   },
   "onboardingScreenshotOpenSettings": "Open Screen Recording settings",
   "@onboardingScreenshotOpenSettings": {
@@ -936,13 +1144,45 @@
   "@onboardingComplete": {
     "description": "Finish onboarding button"
   },
+  "rewriteFailureSetup": "The setup is not finished yet",
+  "@rewriteFailureSetup": {
+    "description": "Why a rewrite has failed, comes after “Error:”. The provider, the model, or the API key is missing"
+  },
+  "rewriteFailureLanguage": "No target language has been chosen yet",
+  "@rewriteFailureLanguage": {
+    "description": "Why a rewrite has failed, comes after “Error:”"
+  },
+  "rewriteFailureAccess": "Accessibility permission is missing",
+  "@rewriteFailureAccess": {
+    "description": "Why a shortcut has failed, comes after “Error:”. macOS does not let the app read and write in other apps"
+  },
+  "rewriteFailureSelection": "No text selected or copy failed",
+  "@rewriteFailureSelection": {
+    "description": "Why a shortcut has failed, comes after “Error:”"
+  },
+  "rewriteFailureAuth": "The provider rejected the API key",
+  "@rewriteFailureAuth": {
+    "description": "Why a rewrite has failed, comes after “Error:”"
+  },
+  "rewriteFailureOffline": "No internet connection",
+  "@rewriteFailureOffline": {
+    "description": "Why a rewrite has failed, comes after “Error:”"
+  },
+  "rewriteFailureLimit": "The provider’s limit has been reached",
+  "@rewriteFailureLimit": {
+    "description": "Why a rewrite has failed, comes after “Error:”. Too many requests, or the paid quota is used up"
+  },
+  "rewriteFailureOther": "The request failed. Try again.",
+  "@rewriteFailureOther": {
+    "description": "Why a rewrite has failed, comes after “Error:”. Only shown when the provider gives no reason"
+  },
   "processingCancelled": "Processing cancelled",
   "@processingCancelled": {
     "description": "Toast shown when an in-flight rewrite is cancelled"
   },
   "appliedCopiedToClipboard": "{label} applied — copied to clipboard",
   "@appliedCopiedToClipboard": {
-    "description": "Toast shown when a variant is applied and copied",
+    "description": "Toast shown when a style is applied and copied",
     "placeholders": {
       "label": {
         "type": "String"
@@ -951,92 +1191,84 @@
   },
   "notEditableGeneric": "Cursor is not in an editable field",
   "@notEditableGeneric": {
-    "description": "Toast when the target field cannot be edited"
-  },
-  "variantsEmptyStateError": "Fix the key, then run Process to see four tonal rewrites.",
-  "@variantsEmptyStateError": {
-    "description": "Variants column empty state after an auth failure"
+    "description": "Toast when the target field cannot be edited. VoiceOver says it, too, for the bubble beside the pointer"
   },
   "authFailureBannerTitle": "The provider rejected your API key.",
   "@authFailureBannerTitle": {
-    "description": "Title line of the Rewrite auth-failure banner"
+    "description": "Title of the message in the place of the styles when the provider has rejected the API key"
   },
   "authFailureBannerBody": "Check the key for {provider}, then try again.",
   "@authFailureBannerBody": {
-    "description": "Body line of the Rewrite auth-failure banner",
+    "description": "Text below authFailureBannerTitle",
     "placeholders": {
       "provider": {
         "type": "String"
       }
     }
   },
+  "providerMessage": "{provider}: {message}",
+  "@providerMessage": {
+    "description": "The answer of a provider that rejected a request, in the words of the provider",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
   "checkApiKey": "Check API key",
   "@checkApiKey": {
-    "description": "Auth-failure banner action opening AI Provider settings"
+    "description": "Button below authFailureBannerTitle and in an error message; opens AI Provider settings"
   },
   "retry": "Retry",
   "@retry": {
-    "description": "Auth-failure banner action re-running the last request"
+    "description": "Button below authFailureBannerTitle; runs the last request again"
   },
   "escCancelHint": "cancel",
   "@escCancelHint": {
-    "description": "Label after the Esc chip while processing"
-  },
-  "hintProcess": "process",
-  "@hintProcess": {
-    "description": "Label after the process shortcut chip"
-  },
-  "generatingVariants": "Generating four rewrite variants…",
-  "@generatingVariants": {
-    "description": "Screen-reader status while variants are generated"
-  },
-  "sourceEyebrow": "Source",
-  "@sourceEyebrow": {
-    "description": "Eyebrow above the Rewrite source panel"
-  },
-  "variantsEyebrow": "Variants",
-  "@variantsEyebrow": {
-    "description": "Eyebrow above the Rewrite variants panel"
+    "description": "Word after the key cap Esc while processing"
   },
   "aiProviderSectionDescription": "Add providers, give each its API key and models, then pick the rewrite model from one list.",
   "@aiProviderSectionDescription": {
-    "description": "Description under the settings section header"
+    "description": "Sentence below the title of the AI Provider section"
   },
   "appearanceSectionDescription": "Theme and text size.",
   "@appearanceSectionDescription": {
-    "description": "Description under the settings section header"
+    "description": "Sentence below the title of the Appearance section"
   },
-  "writingSectionDescription": "Default variant, screenshot context, and App context.",
+  "writingSectionDescription": "Default style, screenshot context, and App context.",
   "@writingSectionDescription": {
-    "description": "Description under the settings section header"
+    "description": "Sentence below the title of the Writing section"
   },
-  "languageSectionDescription": "The target profile steers wording and language across all variants.",
+  "languageSectionDescription": "The target profile steers wording and language across all styles.",
   "@languageSectionDescription": {
-    "description": "Description under the settings section header"
+    "description": "Sentence below the title of the Language section"
   },
   "shortcutsSectionDescription": "Global shortcuts work while the app runs in the background.",
   "@shortcutsSectionDescription": {
-    "description": "Description under the settings section header"
+    "description": "Sentence below the title of the Shortcuts section"
   },
   "permissionsSectionDescription": "macOS manages these permissions in System Settings.",
   "@permissionsSectionDescription": {
-    "description": "Description under the settings section header"
+    "description": "Sentence below the title of the Permissions section"
   },
-  "advancedSectionDescription": "Custom prompt override.",
+  "advancedSectionDescription": "Custom prompt and diagnostic logs.",
   "@advancedSectionDescription": {
-    "description": "Description under the settings section header"
+    "description": "Sentence below the title of the Advanced section"
   },
   "modelRowDescription": "Used for rewrites. Picking a model also selects its provider.",
   "@modelRowDescription": {
     "description": "AI Provider settings string"
   },
-  "providersGroupTitle": "Providers",
-  "@providersGroupTitle": {
-    "description": "AI Provider settings string"
+  "providersAndModels": "Providers and models",
+  "@providersAndModels": {
+    "description": "Title above the list of providers with their models"
   },
   "refreshModels": "Refresh models",
   "@refreshModels": {
-    "description": "Tooltip for manual refresh of model lists"
+    "description": "Button to refresh the model lists"
   },
   "modelsRefreshed": "Models refreshed",
   "@modelsRefreshed": {
@@ -1044,7 +1276,7 @@
   },
   "modelRefreshFailed": "Could not refresh models for {providers}.",
   "@modelRefreshFailed": {
-    "description": "Warning toast after a manual refresh fails for one or more providers",
+    "description": "Error message after a manual refresh fails for one or more providers",
     "placeholders": {
       "providers": {
         "description": "List of affected provider names separated by the locale’s list separator",
@@ -1054,11 +1286,11 @@
   },
   "providerListSeparator": " and ",
   "@providerListSeparator": {
-    "description": "Conjunction or punctuation, including spacing, between two provider names in a warning"
+    "description": "Conjunction or punctuation, including spacing, between two provider names in an error message"
   },
   "keySavedRefreshFailed": "API key saved. Could not refresh models for {provider}.",
   "@keySavedRefreshFailed": {
-    "description": "Warning after saving a key when the provider model list could not be refreshed",
+    "description": "Error message after saving a key when the provider model list could not be refreshed",
     "placeholders": {
       "provider": {
         "type": "String",
@@ -1066,13 +1298,21 @@
       }
     }
   },
-  "discoveredModel": "From provider",
-  "@discoveredModel": {
-    "description": "Origin label for a discovered model"
+  "modelNoteSelected": "selected",
+  "@modelNoteSelected": {
+    "description": "One of the words below the name of a model, joined by dots: the model that rewrites use"
   },
-  "modelsGroupTitle": "Models",
-  "@modelsGroupTitle": {
-    "description": "AI Provider settings string"
+  "modelNoteHidden": "hidden",
+  "@modelNoteHidden": {
+    "description": "One of the words below the name of a model, joined by dots: the list of models leaves it out"
+  },
+  "modelNoteFromProvider": "from provider",
+  "@modelNoteFromProvider": {
+    "description": "One of the words below the name of a model, joined by dots: the provider listed the model"
+  },
+  "modelNoteCustom": "custom",
+  "@modelNoteCustom": {
+    "description": "One of the words below the name of a model, joined by dots: the user added the model"
   },
   "builtInProvider": "Built-in provider",
   "@builtInProvider": {
@@ -1081,6 +1321,10 @@
   "apiKeySet": "API key set",
   "@apiKeySet": {
     "description": "AI Provider settings string"
+  },
+  "apiKeyRejected": "Key rejected",
+  "@apiKeyRejected": {
+    "description": "State of a provider, instead of apiKeySet: the provider did not accept the key"
   },
   "noApiKeyStatus": "No API key",
   "@noApiKeyStatus": {
@@ -1103,7 +1347,7 @@
       }
     }
   },
-  "apiKeyRemoved": "API Key removed",
+  "apiKeyRemoved": "API key removed",
   "@apiKeyRemoved": {
     "description": "AI Provider settings string"
   },
@@ -1169,6 +1413,15 @@
       }
     }
   },
+  "providerRejectedKey": "{provider} rejected your API key.",
+  "@providerRejectedKey": {
+    "description": "Title of the note about a rejected key; authFailureNote stands below it",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
   "latencyAvg": "{seconds}s avg",
   "@latencyAvg": {
     "description": "AI Provider settings string",
@@ -1186,6 +1439,14 @@
   "@noModelsYetDescription": {
     "description": "AI Provider settings string"
   },
+  "allModelsHidden": "All models are hidden",
+  "@allModelsHidden": {
+    "description": "Title of the note below the row Model when every model is hidden"
+  },
+  "allModelsHiddenDescription": "Show at least one: click the eye beside its name.",
+  "@allModelsHiddenDescription": {
+    "description": "Text below allModelsHidden; the eye is the button showModel"
+  },
   "deleteAction": "Delete",
   "@deleteAction": {
     "description": "AI Provider settings string"
@@ -1196,15 +1457,65 @@
   },
   "variantDefaultTag": "Default",
   "@variantDefaultTag": {
-    "description": "Neutral tag on the pre-selected but not yet applied variant"
+    "description": "Tag on the card of the default style"
+  },
+  "editsCount": "{count, plural, =0{No edits} one{{count} edit} other{{count} edits}}",
+  "@editsCount": {
+    "description": "How many places of the text a style has changed; stands at the name of the style, so it has to be short",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editsNewText": "New text",
+  "@editsNewText": {
+    "description": "Stands in the place of editsCount when a style has rewritten almost everything"
+  },
+  "editsNoneNote": "This style left the text as it was",
+  "@editsNoneNote": {
+    "description": "Line above the opened text of a style that changed nothing"
+  },
+  "editsWholeNote": "Almost everything changed, so no words are marked",
+  "@editsWholeNote": {
+    "description": "Line above the opened text of a style that rewrote almost everything; otherwise each changed word is marked"
+  },
+  "editsRemoved": "removed",
+  "@editsRemoved": {
+    "description": "Legend below the opened text of a style, itself struck through like the removed words"
+  },
+  "editsAdded": "added",
+  "@editsAdded": {
+    "description": "Legend below the opened text of a style, itself in a colored field like the added words"
+  },
+  "showEdits": "Show the edits",
+  "@showEdits": {
+    "description": "Tooltip of the count of edits; a click opens the text of the style with the changes marked"
+  },
+  "showEditsOf": "{style}: show the edits",
+  "@showEditsOf": {
+    "description": "Spoken name of the closed text of a style beside the opened one. `style` is the localized name of the style",
+    "placeholders": {
+      "style": {
+        "type": "String"
+      }
+    }
+  },
+  "allStyles": "All styles",
+  "@allStyles": {
+    "description": "Button that closes the opened text and shows all four styles again; an Esc key cap follows it"
+  },
+  "scrollFurther": "More",
+  "@scrollFurther": {
+    "description": "Tooltip of the round arrow button that scrolls a long text on"
   },
   "rewriteTab": "Rewrite",
   "@rewriteTab": {
-    "description": "Header tab for the rewrite workspace"
+    "description": "Entry above the list of settings sections; leads back to the Rewrite page"
   },
-  "emptyPrimerSubtitle": "The tone you picked lands at your cursor. The alternatives wait here.",
+  "emptyPrimerSubtitle": "The style you picked lands at your cursor. The others wait here.",
   "@emptyPrimerSubtitle": {
-    "description": "Second line of the Rewrite empty state"
+    "description": "Second sentence on the empty Rewrite page"
   },
   "onboardingDoneDescription": "Once you’ve configured a provider in Settings, select text anywhere and use your shortcut.",
   "@onboardingDoneDescription": {
@@ -1214,6 +1525,18 @@
   "@onboardingDoneTitle": {
     "description": "Title of the final onboarding step"
   },
+  "onboardingStyleKeysLead": "Right after pasting,",
+  "@onboardingStyleKeysLead": {
+    "description": "Last step of the setup: fragment before the key cap ⌥1"
+  },
+  "onboardingStyleKeysBetween": "to",
+  "@onboardingStyleKeysBetween": {
+    "description": "Fragment between the key caps ⌥1 and ⌥4"
+  },
+  "onboardingStyleKeysTail": "switch the style.",
+  "@onboardingStyleKeysTail": {
+    "description": "Fragment after the key cap ⌥4"
+  },
   "shortcutsResetConfirm": "The three global shortcuts go back to their defaults.",
   "@shortcutsResetConfirm": {
     "description": "Body of the confirm dialog for resetting shortcuts"
@@ -1222,25 +1545,37 @@
   "@shortcutsFixedNote": {
     "description": "Note listing the two shortcuts that cannot be rebound"
   },
+  "shortcutsFixedTitle": "Fixed keys",
+  "@shortcutsFixedTitle": {
+    "description": "Title above shortcutsFixedNote"
+  },
+  "changeStyle": "Change the style",
+  "@changeStyle": {
+    "description": "Name of the row with the keys ⌥1 to ⌥4"
+  },
+  "changeStyleDescription": "Right after the paste and in the app window. In the window ⌥↵ applies the chosen style.",
+  "@changeStyleDescription": {
+    "description": "When the keys ⌥1 to ⌥4 work, and the key that applies a style"
+  },
   "emptyPrimerLead": "Select text in any app and press",
   "@emptyPrimerLead": {
-    "description": "Fragment before the correction-shortcut chip in the empty Variants column"
+    "description": "Fragment before the key caps of the correction shortcut, on the empty Rewrite page and in the first step of the setup"
   },
   "emptyPrimerRewriteTail": "to rewrite it.",
   "@emptyPrimerRewriteTail": {
-    "description": "Fragment after the correction-shortcut chip in the empty Variants column"
+    "description": "Fragment after the key caps of the correction shortcut. A comma at its start stands right behind the key caps, without a space"
   },
   "contextShortcutHintLead": "Select text and press",
   "@contextShortcutHintLead": {
-    "description": "Fragment before the replace-context chip under the Context field"
+    "description": "Fragment before the key caps of the replace shortcut under the Context field"
   },
   "contextShortcutHintReplace": "to replace this context, or",
   "@contextShortcutHintReplace": {
-    "description": "Fragment between the replace and append chips under the Context field"
+    "description": "Fragment between the key caps of the replace and append shortcuts under the Context field. A comma at its start stands right behind the key caps, without a space"
   },
   "contextShortcutHintAppend": "to append to it.",
   "@contextShortcutHintAppend": {
-    "description": "Fragment after the append-context chip under the Context field"
+    "description": "Fragment after the key caps of the append shortcut under the Context field. A comma at its start stands right behind the key caps, without a space"
   },
   "reasoningEffort": "Reasoning effort",
   "reasoningDescription": "Lower levels favor speed; higher levels allow deeper reasoning.",
@@ -1261,11 +1596,11 @@
   "reasoningSaveFailed": "Could not save reasoning effort. Try again.",
   "settingsNavAbout": "About",
   "@settingsNavAbout": {
-    "description": "Sidebar label for the About settings tab"
+    "description": "Settings sidebar about item"
   },
   "aboutSectionDescription": "Installed version, release channel and project links.",
   "@aboutSectionDescription": {
-    "description": "Description under the About section header"
+    "description": "Sentence below the title of the About section"
   },
   "aboutBuildLabel": "Build",
   "@aboutBuildLabel": {

@@ -5,8 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/main.dart';
+import 'package:make_it_sound_natural/screens/home/run_button.dart';
 import 'package:make_it_sound_natural/services/onboarding_service.dart';
-import 'package:make_it_sound_natural/theme/app_theme.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -59,7 +60,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.byKey(const Key('home-openSettings')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('settingsNav-appearance')));
     await tester.pumpAndSettle();
@@ -85,12 +86,9 @@ void main() {
         final dark =
             mode == ThemeMode.dark ||
             (mode == ThemeMode.system && system == Brightness.dark);
-        final background = dark
-            ? AppColors.darkBackground
-            : AppColors.background;
-        final muted = dark
-            ? AppColors.darkTextSecondary
-            : AppColors.textSecondary;
+        final palette = dark ? AppPalette.dark : AppPalette.light;
+        final background = palette.page;
+        final muted = palette.dim;
         await expectLater(tester, meetsGuideline(textContrastGuideline));
         await _expectLabelColors(
           tester,
@@ -101,14 +99,22 @@ void main() {
 
         await tester.tap(find.text('Rewrite'));
         await tester.pumpAndSettle();
-        await expectLater(tester, meetsGuideline(const _RewriteContrast()));
-        await _expectLabelColors(tester, 'SOURCE', muted, background);
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
         await _expectLabelColors(
           tester,
-          '⌘↵',
-          dark ? AppColors.darkTextPrimary : AppColors.textPrimary,
-          dark ? AppColors.darkField : AppColors.field,
+          'Text to improve',
+          muted,
+          palette.mute,
         );
+        for (final key in ['⌘', '↵']) {
+          await _expectLabelColors(
+            tester,
+            key,
+            palette.ink,
+            palette.mute,
+            within: RunButton,
+          );
+        }
       });
     }
   }
@@ -123,23 +129,36 @@ void main() {
     expect(find.text('Reset Appearance'), findsWidgets);
   });
 
+  testWidgets('a new theme is there at once', (tester) async {
+    await pumpAppearance(tester);
+    await tester.tap(find.byKey(const Key('appearanceTheme-light')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('appearanceTheme-dark')));
+    await tester.pump();
+
+    final label = tester.renderObject<RenderParagraph>(
+      find.text('Reset Appearance'),
+    );
+    expect(label.text.style?.color, AppPalette.dark.orange.ink);
+  });
+
   testWidgets('persists theme and font sizes', (tester) async {
     await pumpAppearance(tester);
 
     await tester.tap(find.byKey(const Key('appearanceTheme-dark')));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('appearance-menuFontSize')),
-      '17',
-    );
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('appearance-editorFontSize')),
-      '19',
-    );
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
+    Future<void> slideBelowTheEnd(String slider, int steps) async {
+      await tester.tap(find.byKey(Key(slider)));
+      await tester.sendKeyEvent(LogicalKeyboardKey.end);
+      for (var i = 0; i < steps; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    await slideBelowTheEnd('appearance-menuFontSize', 3);
+    await slideBelowTheEnd('appearance-editorFontSize', 5);
 
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(AppDefaults.appearancePreferencesKey);
@@ -149,25 +168,23 @@ void main() {
   });
 }
 
-// Flutter samples a 4 px margin and mistakes this short keycap's border
-// for its glyphs. Check its text bounds directly in both themes instead.
-class _RewriteContrast extends MinimumTextContrastGuideline {
-  const _RewriteContrast();
-
-  @override
-  bool shouldSkipNode(SemanticsData data) =>
-      data.label == '⌘↵' || super.shouldSkipNode(data);
-}
-
 // Sample the composited window so transparent ancestors cannot hide a
 // mismatch between the selected theme and the platform background.
 Future<void> _expectLabelColors(
   WidgetTester tester,
   String label,
   Color foreground,
-  Color background,
-) async {
-  final bounds = tester.getRect(find.text(label)).inflate(1);
+  Color background, {
+  Type? within,
+}) async {
+  final words = find.text(label);
+  final bounds = tester
+      .getRect(
+        within == null
+            ? words
+            : find.descendant(of: find.byType(within), matching: words),
+      )
+      .inflate(1);
   final layer = tester.binding.renderViews.single.debugLayer! as OffsetLayer;
   final colors = await tester.runAsync(() async {
     final image = await layer.toImage(bounds);

@@ -73,9 +73,12 @@ final class LLMServiceLogTests: XCTestCase {
         ))
 
         XCTAssertNil(result.content)
-        XCTAssertEqual(result.variantOrError, message)
+        XCTAssertEqual(result.variantOrError, "\(marker): [redacted]")
         let log = try readLog(excluding: [key, host, marker])
         XCTAssertTrue(log.contains("[LLMService] HTTP Status Code: 401"))
+        XCTAssertTrue(log.contains(
+            "[LLMService] Rewrite failed (reason: auth, provider: custom-stub)"
+        ))
         XCTAssertTrue(log.contains("API error body: \(body.utf8.count) bytes"))
     }
 

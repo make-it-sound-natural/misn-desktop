@@ -28,7 +28,7 @@ When you use the App to rewrite text:
 
 The App stores the following data locally on your device:
 
-- **Settings**: Your preferences (keyboard shortcuts, default variant selection, custom prompts)
+- **Settings**: Your preferences (keyboard shortcuts, default style, custom prompts)
 - **API Keys**: Your OpenAI, OpenRouter, and/or Anthropic API keys (stored in macOS Keychain)
 - **Context**: Optional context text you provide for better corrections (stored in the App's local settings and kept between launches until you change or clear it)
 - **Diagnostic logs**: Off by default. You can turn them on in Settings ›

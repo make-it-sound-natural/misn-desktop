@@ -1,68 +1,41 @@
 import 'package:flutter/material.dart';
+import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
+import 'package:make_it_sound_natural/theme/app_motion.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/widgets/app_field_box.dart';
+import 'package:make_it_sound_natural/widgets/app_field_frame.dart';
+import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
+import 'package:make_it_sound_natural/widgets/app_icon.dart';
+import 'package:make_it_sound_natural/widgets/app_menu.dart';
+import 'package:make_it_sound_natural/widgets/app_menu_button.dart';
+import 'package:make_it_sound_natural/widgets/app_off_fade.dart';
+import 'package:make_it_sound_natural/widgets/name_text.dart';
 
-const double _menuRowHeight = 26;
-const double _menuMaxHeight = 320;
-const double _menuMinWidth = 112;
-const double _menuMaxWidth = 340;
-const double _checkColumnWidth = 18;
-const double _groupHeaderHeight = 22;
+/// A line in the menu of an [AppPopupSelect]: a choice or a title.
+typedef AppPopupEntry<T> = AppMenuEntry<T>;
 
-/// Opacity applied to a disabled control's own content.
-const double _disabledAlpha = 0.38;
+/// A choice of an [AppPopupSelect].
+typedef AppPopupOption<T> = AppMenuItem<T>;
 
-/// One row in an [AppPopupSelect]: either a choice or a group heading.
+/// A title in the menu of an [AppPopupSelect].
+typedef AppPopupHeader<T> = AppMenuHeading<T>;
+
+/// Shows one of many values and opens a menu to choose another one.
 ///
-/// Modelled as a sealed pair rather than one class with a nullable `value`.
-/// Overloading null as "this is a heading" made the two states
-/// indistinguishable, so a select over a nullable type — or a forgotten
-/// `value` — silently produced a disabled heading instead of a compile error.
-sealed class AppPopupEntry<T> {
-  const AppPopupEntry(this.label);
-
-  /// Row text.
-  final String label;
-}
-
-/// A selectable entry.
-class AppPopupOption<T> extends AppPopupEntry<T> {
-  /// Creates a selectable entry.
-  const AppPopupOption({
-    required this.value,
-    required String label,
-    this.detail,
-  }) : super(label);
-
-  /// Value reported to `onChanged`.
-  final T value;
-
-  /// Optional trailing detail, for example an average latency.
-  final String? detail;
-}
-
-/// A non-selectable group heading.
-class AppPopupHeader<T> extends AppPopupEntry<T> {
-  /// Creates a group heading.
-  const AppPopupHeader(super.label);
-}
-
-/// A macOS-style pop-up button.
-///
-/// Material's `DropdownButton` opens a 48px-per-row menu over its own field;
-/// a Mac pop-up button shows a compact anchored menu that marks the current
-/// choice with a checkmark. This keeps the second behaviour, which is the one
-/// users read as native.
+/// The colours come from the nearest [AppHueScope]. As long as nothing is
+/// chosen it is filled with pink, the colour of everything that is missing.
 class AppPopupSelect<T> extends StatelessWidget {
-  /// Creates a pop-up select.
+  /// Creates a select.
   const AppPopupSelect({
     required this.value,
     required this.options,
     required this.onChanged,
     super.key,
-    this.monospaceLabels = false,
     this.placeholder,
-    this.shrinkWrap = false,
     this.enabled = true,
+    this.semanticLabel,
+    this.label,
   });
 
   /// Currently selected value.
@@ -74,17 +47,8 @@ class AppPopupSelect<T> extends StatelessWidget {
   /// Called with the chosen value.
   final ValueChanged<T> onChanged;
 
-  /// Renders labels in the mono face, for model ids and URLs.
-  final bool monospaceLabels;
-
   /// Shown when nothing is selected.
   final String? placeholder;
-
-  /// Sizes the control to its label instead of filling the available width.
-  ///
-  /// Needed where the control sits inline in an unbounded row, which cannot
-  /// give a flexible child any width to expand into.
-  final bool shrinkWrap;
 
   /// Whether the menu can be opened.
   ///
@@ -92,7 +56,13 @@ class AppPopupSelect<T> extends StatelessWidget {
   /// menu has been used reads as the app ignoring the user.
   final bool enabled;
 
-  AppPopupOption<T>? get _selected {
+  /// What is chosen here, for a screen reader. By default the [label].
+  final String? semanticLabel;
+
+  /// Name above the value. With it the select looks like a field of a dialog.
+  final String? label;
+
+  AppPopupOption<T>? get _chosen {
     for (final option in options) {
       if (option is AppPopupOption<T> && option.value == value) return option;
     }
@@ -101,218 +71,187 @@ class AppPopupSelect<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final selected = _selected;
-    final labelStyle = _labelStyle(theme);
-
-    final foreground = enabled
-        ? colorScheme.onSurface
-        : colorScheme.onSurface.withValues(alpha: _disabledAlpha);
-
-    return PopupMenuButton<T>(
-      enabled: enabled,
-      tooltip: '',
-      position: PopupMenuPosition.under,
-      constraints: const BoxConstraints(
-        minWidth: _menuMinWidth,
-        maxWidth: _menuMaxWidth,
-        maxHeight: _menuMaxHeight,
-      ),
-      // Highlights the current row and scrolls it into view.
-      initialValue: value,
+    final chosen = _chosen;
+    final words = chosen?.label ?? placeholder ?? '';
+    final label = this.label;
+    return AppMenuButton<T>(
+      entries: options,
+      selected: value,
       onSelected: onChanged,
-      itemBuilder: (context) => [
-        for (final option in options)
-          switch (option) {
-            AppPopupHeader<T>() => PopupMenuItem<T>(
-              enabled: false,
-              height: _groupHeaderHeight,
-              child: Padding(
-                padding: const EdgeInsets.only(left: _checkColumnWidth),
-                child: Text(
-                  option.label,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+      semanticLabel: semanticLabel ?? label,
+      semanticValue: words,
+      isEnabled: enabled,
+      radius: label == null ? null : _FieldLook.radius,
+      builder: (context, state) => label == null
+          ? AppPressScale(
+              isPressed: state.isPressed,
+              child: _PillLook(
+                words: words,
+                detail: chosen?.detail,
+                isChosen: chosen != null,
+                isEnabled: enabled,
+                isActive: state.isHovered || state.isOpen,
               ),
+            )
+          : _FieldLook(
+              label: label,
+              words: words,
+              detail: chosen?.detail,
+              isChosen: chosen != null,
+              isEnabled: enabled,
+              isHovered: state.isHovered,
+              isFocused: state.isFocused,
             ),
-            AppPopupOption<T>() => PopupMenuItem<T>(
-              value: option.value,
-              height: _menuRowHeight,
-              child: _MenuRow(
-                label: option.label,
-                detail: option.detail,
-                selected: option.value == value,
-                monospace: monospaceLabels,
-              ),
-            ),
-          },
-      ],
-      // `_Field` carries hover and focus itself: PopupMenuButton wraps its
-      // child in an InkWell, but the opaque fill below paints over the splash,
-      // so without this the control had no hover, no press and no focus ring —
-      // the only interactive thing in the app with none of the three.
-      child: _Field(
-        enabled: enabled,
-        height: AppSizes.controlHeight,
+    );
+  }
+}
+
+const double _gap = 12;
+
+/// The control between the settings.
+class _PillLook extends StatelessWidget {
+  const _PillLook({
+    required this.words,
+    required this.detail,
+    required this.isChosen,
+    required this.isEnabled,
+    required this.isActive,
+  });
+
+  final String words;
+  final String? detail;
+  final bool isChosen;
+  final bool isEnabled;
+  final bool isActive;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final hue = isChosen ? AppHueScope.of(context) : palette.pink;
+    final ink = isChosen ? palette.ink : hue.onSolid;
+    final detail = this.detail;
+    return AppOffFade(
+      isOff: !isEnabled,
+      child: TweenAnimationBuilder<Color?>(
+        tween: ColorTween(
+          end: isChosen
+              ? Color.lerp(hue.field, hue.solid, isActive ? 0.09 : 0)
+              : hue.solid,
+        ),
+        duration: AppMotion.of(context, AppMotion.fast),
+        curve: Curves.ease,
+        builder: (context, fill, child) => Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 16, 8),
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: child,
+        ),
         child: Row(
-          mainAxisSize: shrinkWrap ? MainAxisSize.min : MainAxisSize.max,
           children: [
-            _label(
-              shrinkWrap: shrinkWrap,
-              child: Text(
-                selected?.label ?? placeholder ?? '',
-                overflow: TextOverflow.ellipsis,
-                style: selected == null
-                    ? labelStyle.copyWith(color: colorScheme.onSurfaceVariant)
-                    : labelStyle.copyWith(color: foreground),
+            Expanded(
+              child: NameText(
+                words,
+                maxLines: 1,
+                style: AppTextStyles.strongOf(context).copyWith(color: ink),
               ),
             ),
-            if (selected?.detail != null) ...[
-              const SizedBox(width: AppSpacing.xs),
-              Text(
-                selected!.detail!,
-                style: labelStyle.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
+            if (detail != null) ...[
+              const SizedBox(width: _gap),
+              Text(detail, style: AppTextStyles.smallOf(context)),
             ],
-            const SizedBox(width: AppSpacing.xxs),
-            Icon(
-              Icons.unfold_more_rounded,
-              size: AppSizes.iconMd,
-              color: enabled
-                  ? colorScheme.onSurfaceVariant
-                  : colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+            const SizedBox(width: _gap),
+            AppIcon(
+              AppIcons.chevronDown,
+              size: 18,
+              stroke: 2.2,
+              color: ink,
             ),
           ],
         ),
       ),
     );
   }
-
-  Widget _label({required bool shrinkWrap, required Widget child}) {
-    return shrinkWrap ? child : Expanded(child: child);
-  }
-
-  TextStyle _labelStyle(ThemeData theme) {
-    final base = theme.textTheme.bodySmall ?? const TextStyle();
-    if (!monospaceLabels) {
-      return base.copyWith(color: theme.colorScheme.onSurface);
-    }
-    return base.copyWith(
-      color: theme.colorScheme.onSurface,
-      fontFamily: AppTextStyles.monoFontFamily,
-    );
-  }
 }
 
-/// The pop-up's visible field, with the states `PopupMenuButton` cannot paint.
-class _Field extends StatefulWidget {
-  const _Field({
-    required this.enabled,
-    required this.height,
-    required this.child,
-  });
-
-  final bool enabled;
-  final double height;
-  final Widget child;
-
-  @override
-  State<_Field> createState() => _FieldState();
-}
-
-class _FieldState extends State<_Field> {
-  bool _hovered = false;
-  bool _focused = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final focused = _focused && widget.enabled;
-
-    return FocusableActionDetector(
-      enabled: widget.enabled,
-      onShowHoverHighlight: (value) => setState(() => _hovered = value),
-      onShowFocusHighlight: (value) => setState(() => _focused = value),
-      mouseCursor: widget.enabled
-          ? SystemMouseCursors.click
-          : SystemMouseCursors.basic,
-      child: Container(
-        height: widget.height,
-        padding: const EdgeInsets.only(
-          left: AppSpacing.sm,
-          right: AppSpacing.xs,
-        ),
-        decoration: BoxDecoration(
-          color: switch ((widget.enabled, _hovered)) {
-            (false, _) => colorScheme.surfaceContainerHighest,
-            (true, true) => colorScheme.surfaceContainerHigh,
-            (true, false) => colorScheme.surfaceContainerLowest,
-          },
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          // Matches `inputDecorationTheme.focusedBorder` so a focused select
-          // and a focused text field read as the same state.
-          border: Border.all(
-            color: focused ? colorScheme.primary : theme.dividerColor,
-            width: focused ? 2 : 1,
-          ),
-        ),
-        child: widget.child,
-      ),
-    );
-  }
-}
-
-class _MenuRow extends StatelessWidget {
-  const _MenuRow({
+/// The control between the fields of a dialog. It looks like one of them.
+class _FieldLook extends StatelessWidget {
+  const _FieldLook({
     required this.label,
+    required this.words,
     required this.detail,
-    required this.selected,
-    required this.monospace,
+    required this.isChosen,
+    required this.isEnabled,
+    required this.isHovered,
+    required this.isFocused,
   });
 
   final String label;
+  final String words;
   final String? detail;
-  final bool selected;
-  final bool monospace;
+
+  /// Otherwise the words are only a hint, as in an empty field.
+  final bool isChosen;
+  final bool isEnabled;
+  final bool isHovered;
+  final bool isFocused;
+
+  static const double radius = 20;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final style = (theme.textTheme.bodySmall ?? const TextStyle()).copyWith(
-      color: theme.colorScheme.onSurface,
-      fontFamily: monospace ? AppTextStyles.monoFontFamily : null,
-    );
-
-    return Row(
-      children: [
-        SizedBox(
-          width: _checkColumnWidth,
-          child: selected
-              ? Icon(
-                  Icons.check_rounded,
-                  size: AppSizes.iconSm,
-                  color: theme.colorScheme.onSurface,
-                )
-              : null,
+    final small = AppTextStyles.smallOf(context);
+    final room = AppFieldBox.lineRoomOf(context);
+    final detail = this.detail;
+    return AppFieldFrameLook(
+      radius: radius,
+      isEnabled: isEnabled,
+      isHovered: isHovered,
+      hasFocus: isFocused,
+      child: Padding(
+        padding: EdgeInsetsDirectional.fromSTEB(20, 10, 16, room.below),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: room.above,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: small.copyWith(
+                      fontWeight: FontWeight.w500,
+                      height: 1.4,
+                    ),
+                  ),
+                  NameText(
+                    words,
+                    maxLines: 1,
+                    style: AppTextStyles.sayOf(
+                      context,
+                    ).copyWith(color: isChosen ? null : small.color),
+                  ),
+                ],
+              ),
+            ),
+            if (detail != null) ...[
+              const SizedBox(width: _gap),
+              Text(detail, style: small),
+            ],
+            const SizedBox(width: _gap),
+            // A little lower than the middle, because the name above the value
+            // is smaller than the value.
+            const Padding(
+              padding: EdgeInsets.only(top: 1),
+              child: AppIcon(AppIcons.chevronDown, size: 18, stroke: 2.2),
+            ),
+          ],
         ),
-        Flexible(
-          child: Text(label, overflow: TextOverflow.ellipsis, style: style),
-        ),
-        if (detail != null) ...[
-          const SizedBox(width: AppSpacing.xs),
-          Text(
-            detail!,
-            style: style.copyWith(color: theme.colorScheme.onSurfaceVariant),
-          ),
-        ],
-      ],
+      ),
     );
   }
 }

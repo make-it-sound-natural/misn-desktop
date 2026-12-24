@@ -1,0 +1,203 @@
+import XCTest
+@testable import Make_It_Sound_Natural
+
+/// Which reason the window hears for a failure.
+final class RewriteFailureTests: XCTestCase {
+    private func reason(
+        _ code: URLError.Code,
+        hasFixedAddress: Bool = true
+    ) -> RewriteFailureReason {
+        RewriteFailureReason(
+            networkError: URLError(code), hasFixedAddress: hasFixedAddress
+        )
+    }
+
+    private func reason(
+        status: Int,
+        body: String = "{}"
+    ) -> RewriteFailureReason {
+        LLMErrorMessageParser.errorInfo(
+            from: Data(body.utf8), statusCode: status
+        ).reason
+    }
+
+    func testWithoutAConnection() {
+        XCTAssertEqual(reason(.notConnectedToInternet), .offline)
+        XCTAssertEqual(reason(.cannotFindHost), .offline)
+        XCTAssertEqual(
+            reason(.notConnectedToInternet, hasFixedAddress: false), .offline
+        )
+    }
+
+    /// A local server may be off, or its address may have a mistake in it.
+    func testAnAddressThatTheUserHasTypedMayBeWrong() {
+        XCTAssertEqual(reason(.cannotFindHost, hasFixedAddress: false), .other)
+        XCTAssertEqual(
+            reason(.cannotConnectToHost, hasFixedAddress: false), .other
+        )
+    }
+
+    func testOtherTroubleOfTheNetwork() {
+        XCTAssertEqual(reason(.timedOut), .other)
+        XCTAssertEqual(reason(.secureConnectionFailed), .other)
+        let file = NSError(domain: NSCocoaErrorDomain, code: -1009)
+        XCTAssertEqual(
+            RewriteFailureReason(networkError: file, hasFixedAddress: true),
+            .other
+        )
+    }
+
+    func testAnswersOfTheProvider() {
+        XCTAssertEqual(reason(status: 401), .auth)
+        XCTAssertEqual(reason(status: 403), .auth)
+        XCTAssertEqual(reason(status: 402), .limit)
+        XCTAssertEqual(reason(status: 429), .limit)
+        XCTAssertEqual(reason(status: 500), .other)
+        XCTAssertEqual(
+            reason(status: 400, body: #"{"error":{"code":"invalid_api_key"}}"#),
+            .auth
+        )
+        XCTAssertEqual(
+            reason(status: 400, body: #"{"error":{"code":"insufficient_quota"}}"#),
+            .limit
+        )
+    }
+
+    func testWhatGoesToDart() {
+        XCTAssertEqual(
+            RewriteFailure(reason: .auth, message: "No", provider: "openai")
+                .arguments,
+            ["reason": "auth", "message": "No", "provider": "openai"]
+        )
+        XCTAssertNil(RewriteFailure.noAccess.arguments["provider"])
+    }
+
+    /// Dart has words for it in the language of the app.
+    func testAFailureWithoutAReasonHasNoEnglishWords() {
+        XCTAssertEqual(
+            RewriteFailure.unknown.arguments,
+            ["reason": "other", "message": ""]
+        )
+    }
+
+    // MARK: - What the service reports
+
+    private func failure(
+        of configuration: LLMService.Configuration,
+        session: URLSession
+    ) -> RewriteFailure? {
+        let task = RewriteTask()
+        let service = LLMService(session: session)
+        let isOver = expectation(description: "the rewrite is over")
+        service.processText(
+            "text", config: configuration, origin: .rewrite, task: task
+        ) { _, _, _ in isOver.fulfill() }
+        withExtendedLifetime(service) { wait(for: [isOver], timeout: 3) }
+        return task.failure
+    }
+
+    private func configuration(
+        provider: String = AppDefaults.openAiProvider,
+        key: String = "test-key"
+    ) -> LLMService.Configuration {
+        LLMService.Configuration(
+            provider: provider,
+            apiKey: key,
+            openRouterApiKey: "",
+            customProviderApiKey: key,
+            customProviderBaseUrl: "https://example.test/v1",
+            model: "test-model",
+            customPrompt: nil,
+            context: nil,
+            targetProfileInstruction: nil
+        )
+    }
+
+    func testTheTaskKnowsWhyItFailed() {
+        let transport = ScriptedLLMTransport(responses: [
+            (401, #"{"error":{"message":"Wrong key"}}"#)
+        ])
+        defer { transport.invalidate() }
+
+        let refused = failure(of: configuration(), session: transport.session)
+        let missing = failure(
+            of: configuration(key: ""), session: transport.session
+        )
+
+        XCTAssertEqual(refused?.reason, .auth)
+        XCTAssertEqual(refused?.provider, AppDefaults.openAiProvider)
+        XCTAssertEqual(missing?.reason, .setup)
+    }
+
+    /// Dart keeps the message about a refused key in the preferences.
+    func testAKeyInTheAnswerOfTheProviderIsNotShown() {
+        let keys = ["first-secret", "first-secret-and-more", "third-secret", "own-secret"]
+        let lead = String(
+            repeating: "a", count: LLMErrorMessageParser.maxUserErrorLength - 6
+        ) + " "
+        let transport = ScriptedLLMTransport(responses: keys.flatMap { key in
+            ["No \(key) here", lead + key].map {
+                (401, #"{"error":{"message":"\#($0)"}}"#)
+            }
+        })
+        defer { transport.invalidate() }
+        let configuration = LLMService.Configuration(
+            provider: "own",
+            apiKey: keys[0],
+            openRouterApiKey: keys[1],
+            anthropicApiKey: keys[2],
+            customProviderApiKey: keys[3],
+            customProviderBaseUrl: "https://example.test/v1",
+            model: "test-model",
+            customPrompt: nil,
+            context: nil,
+            targetProfileInstruction: nil
+        )
+
+        for key in keys {
+            let whole = failure(of: configuration, session: transport.session)
+            XCTAssertEqual(whole?.message, "No [redacted] here", key)
+
+            // Here the display cuts the key in half.
+            let halved = failure(of: configuration, session: transport.session)
+            XCTAssertEqual(halved?.message, lead + "[red…", key)
+        }
+    }
+
+    func testTheWindowSeesTheWordsOfMacOSWithoutAPrefix() {
+        let settings = URLSessionConfiguration.ephemeral
+        settings.protocolClasses = [UnreachableURLProtocol.self]
+        let session = URLSession(configuration: settings)
+        defer { session.invalidateAndCancel() }
+
+        let ours = failure(of: configuration(), session: session)
+        let own = failure(
+            of: configuration(provider: "local"), session: session
+        )
+
+        XCTAssertEqual(ours?.reason, .offline)
+        XCTAssertEqual(own?.reason, .other)
+        XCTAssertEqual(
+            own?.message, URLError(.cannotConnectToHost).localizedDescription
+        )
+    }
+}
+
+/// Nobody answers at any address.
+private final class UnreachableURLProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+
+    override class func canonicalRequest(
+        for request: URLRequest
+    ) -> URLRequest {
+        request
+    }
+
+    override func startLoading() {
+        client?.urlProtocol(
+            self, didFailWithError: URLError(.cannotConnectToHost)
+        )
+    }
+
+    override func stopLoading() {}
+}

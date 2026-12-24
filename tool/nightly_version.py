@@ -98,10 +98,34 @@ def check_artifact(version, plist, versions, bundles):
     return candidate
 
 
+def expired_releases(tags, feed, keep=5):
+    """Return the tags of the nightly releases that nobody needs any more.
+
+    The feed keeps all its items. Sparkle offers a Mac the newest one that runs
+    there, so besides the newest releases the last one for every minimum system
+    has to stay available.
+    """
+    releases = {
+        tag: split_version(tag[1:])[1:]
+        for tag in tags.splitlines()
+        if tag.startswith("v") and "-nightly." in tag
+    }
+    last_for_system = {}
+    for item in ET.fromstring(feed).iterfind("channel/item"):
+        version = item.findtext(f"{SPARKLE}shortVersionString")
+        system = item.findtext(f"{SPARKLE}minimumSystemVersion")
+        order = split_version(version)[1:]
+        if system not in last_for_system or order > last_for_system[system][0]:
+            last_for_system[system] = (order, f"v{version}")
+    needed = {tag for _, tag in last_for_system.values()}
+    newest_first = sorted(releases, key=releases.get, reverse=True)
+    return [tag for tag in newest_first[keep:] if tag not in needed]
+
+
 def main():
-    """Print GitHub output fields; all inputs are explicit for reproducible tests."""
+    """Print GitHub output fields or expired tags; all inputs are explicit for reproducible tests."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["generate", "check"])
+    parser.add_argument("command", choices=["generate", "check", "expired"])
     parser.add_argument("--tags", type=pathlib.Path, required=True)
     parser.add_argument("--feed", type=pathlib.Path, action="append", required=True)
     parser.add_argument("--base")
@@ -109,6 +133,12 @@ def main():
     parser.add_argument("--version")
     parser.add_argument("--plist", type=pathlib.Path)
     args = parser.parse_args()
+    if args.command == "expired":
+        if len(args.feed) > 1:
+            parser.error("expired reads one --feed")
+        for tag in expired_releases(args.tags.read_text(), args.feed[0].read_text()):
+            print(tag)
+        return
     versions, bundles = read_history(
         args.tags.read_text(), [feed.read_text() for feed in args.feed]
     )

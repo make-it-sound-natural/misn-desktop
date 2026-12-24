@@ -4,9 +4,13 @@ import XCTest
 /// Checks that bubble diagnostics record state without exposing error text.
 final class StatusBubbleLogTests: XCTestCase {
     private let appLog = TemporaryAppLog()
+    private var present: (() -> Void)!
 
     override func setUpWithError() throws {
         try super.setUpWithError()
+        // The panel stays off the screen here.
+        present = StatusBubble.shared.present
+        StatusBubble.shared.present = {}
         try appLog.install()
     }
 
@@ -14,29 +18,28 @@ final class StatusBubbleLogTests: XCTestCase {
         // The log goes first, so resetting the bubble writes nothing to it.
         appLog.remove()
         let bubble = StatusBubble.shared
-        bubble.updateState(.success)
+        bubble.updateState(.success(.nothing))
         RunLoop.current.run(until: Date().addingTimeInterval(0.1))
         bubble.hide()
+        bubble.present = present
         super.tearDown()
     }
 
-    func testErrorStateLogsItsCaseAndNoMessage() throws {
-        let marker = "marker-bubble-error-é"
+    func testStatesLogTheirCaseAndNoWords() throws {
+        let marker = "marker-bubble-words-é"
         let bubble = StatusBubble.shared
         bubble.setupUI()
 
-        bubble.updateState(.error(message: marker))
+        bubble.updateState(.success(.text(marker)))
+        bubble.updateState(.error(.auth))
         RunLoop.current.run(until: Date().addingTimeInterval(0.1))
-        bubble.showError(message: marker)
         bubble.hide()
 
         let log = try appLog.read()
-        XCTAssertTrue(log.contains("[StatusBubble] updateState() to: error"))
+        XCTAssertTrue(log.contains("[StatusBubble] updateState() to: success"))
+        XCTAssertTrue(log.contains("[StatusBubble] updateState() to: error (auth)"))
         XCTAssertTrue(log.contains(
-            "[StatusBubble] showError(), message length: \(marker.count)"
-        ))
-        XCTAssertTrue(log.contains(
-            "[StatusBubble] hide() called, currentState: error"
+            "[StatusBubble] hide() called, currentState: error (auth)"
         ))
         XCTAssertFalse(log.contains(marker))
     }

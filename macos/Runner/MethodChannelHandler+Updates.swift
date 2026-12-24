@@ -6,21 +6,9 @@ extension MethodChannelHandler {
     func handleCheckForUpdates(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         appLog.log("checkForUpdates called")
 
-        // Set up the callback to receive the result
-        SparkleUpdater.shared.onUpdateCheckComplete = { success, error in
-            DispatchQueue.main.async {
-                if success {
-                    result(["success": true, "error": NSNull()])
-                } else {
-                    result(["success": false, "error": error ?? "Unknown error"])
-                }
-            }
-            // Clear the callback after use
-            SparkleUpdater.shared.onUpdateCheckComplete = nil
+        SparkleUpdater.shared.checkForUpdates { outcome in
+            DispatchQueue.main.async { result(outcome.message) }
         }
-
-        // Trigger the update check
-        SparkleUpdater.shared.checkForUpdates()
     }
 
     func handleGetAppVersion(_ call: FlutterMethodCall, result: @escaping FlutterResult) {

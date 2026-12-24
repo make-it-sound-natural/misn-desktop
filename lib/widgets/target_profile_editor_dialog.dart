@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/target_profile.dart';
-import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
+import 'package:make_it_sound_natural/services/target_profile_service.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
+import 'package:make_it_sound_natural/widgets/app_field_box.dart';
 
 /// User-entered custom target profile values.
 class TargetProfileDraft {
@@ -19,13 +22,61 @@ class TargetProfileDraft {
   final String instruction;
 }
 
-/// Dialog for creating a custom target profile.
+/// Lets the user change an own [profile], or make a new one without it.
+///
+/// Returns the saved profile, or null when the user has cancelled.
+Future<TargetProfile?> showTargetProfileEditor({
+  required BuildContext context,
+  required TargetProfileService service,
+  TargetProfile? profile,
+}) async {
+  final others = await service.getAllProfiles();
+  if (!context.mounted) return null;
+  // Not the result of the dialog: Escape can close it while the profile is
+  // being saved.
+  Future<TargetProfile>? saved;
+  await showAppDialog<void>(
+    context: context,
+    builder: (context) => TargetProfileEditorDialog(
+      initialProfile: profile,
+      takenNames: [
+        for (final other in others)
+          if (other.id != profile?.id) other.name,
+      ],
+      onSave: (draft) => saved = profile == null
+          ? service.createCustomProfile(
+              name: draft.name,
+              instruction: draft.instruction,
+            )
+          : service.updateCustomProfile(
+              profile.id,
+              name: draft.name,
+              instruction: draft.instruction,
+            ),
+    ),
+  );
+  return saved;
+}
+
+/// Dialog for creating a custom target profile, or for changing one.
 class TargetProfileEditorDialog extends StatefulWidget {
   /// Creates a target profile editor dialog.
-  const TargetProfileEditorDialog({this.initialProfile, super.key});
+  const TargetProfileEditorDialog({
+    required this.onSave,
+    this.initialProfile,
+    this.takenNames = const [],
+    super.key,
+  });
 
   /// Profile to edit. When null, the dialog creates a new profile.
   final TargetProfile? initialProfile;
+
+  /// Names of the other profiles. The dialog accepts none of them.
+  final List<String> takenNames;
+
+  /// Saves the values. The dialog waits for it before it closes, so whoever
+  /// has opened it from another dialog can close that one in the same moment.
+  final Future<void> Function(TargetProfileDraft draft) onSave;
 
   @override
   State<TargetProfileEditorDialog> createState() =>
@@ -33,82 +84,84 @@ class TargetProfileEditorDialog extends StatefulWidget {
 }
 
 class _TargetProfileEditorDialogState extends State<TargetProfileEditorDialog> {
-  final _nameController = TextEditingController();
-  final _instructionController = TextEditingController();
+  late final _name = TextEditingController(text: widget.initialProfile?.name);
+  late final _instruction = TextEditingController(
+    text: widget.initialProfile?.instruction,
+  );
+  final _nameFocus = FocusNode();
 
-  bool get _canSave =>
-      _nameController.text.trim().isNotEmpty &&
-      _instructionController.text.trim().isNotEmpty;
+  bool _isNameTaken = false;
+  bool _isSaving = false;
 
-  @override
-  void initState() {
-    super.initState();
-    final initialProfile = widget.initialProfile;
-    if (initialProfile != null) {
-      _nameController.text = initialProfile.name;
-      _instructionController.text = initialProfile.instruction;
-    }
-    _nameController.addListener(_onChanged);
-    _instructionController.addListener(_onChanged);
-  }
+  bool get _isComplete =>
+      _name.text.trim().isNotEmpty && _instruction.text.trim().isNotEmpty;
+
+  bool _hasChanges() =>
+      _name.text != (widget.initialProfile?.name ?? '') ||
+      _instruction.text != (widget.initialProfile?.instruction ?? '');
 
   @override
   void dispose() {
-    _nameController
-      ..removeListener(_onChanged)
-      ..dispose();
-    _instructionController
-      ..removeListener(_onChanged)
-      ..dispose();
+    _name.dispose();
+    _instruction.dispose();
+    _nameFocus.dispose();
     super.dispose();
   }
 
-  void _onChanged() => setState(() {});
-
-  void _save() {
-    Navigator.of(context).pop(
-      TargetProfileDraft(
-        name: _nameController.text.trim(),
-        instruction: _instructionController.text.trim(),
-      ),
+  Future<void> _save() async {
+    if (!_isComplete || _isSaving) return;
+    final draft = TargetProfileDraft(
+      name: _name.text.trim(),
+      instruction: _instruction.text.trim(),
     );
+    if (widget.takenNames.any(
+      (taken) => TargetProfileService.isSameName(taken, draft.name),
+    )) {
+      setState(() => _isNameTaken = true);
+      _nameFocus.requestFocus();
+      return;
+    }
+    _isSaving = true;
+    try {
+      await widget.onSave(draft);
+    } finally {
+      _isSaving = false;
+    }
+    if (!mounted || !ModalRoute.of(context)!.isCurrent) return;
+    Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final title = widget.initialProfile == null
-        ? l10n.addCustom
-        : l10n.editPrompt;
-
+    String? noteFor(TextEditingController field) =>
+        field.text.trim().isEmpty ? l10n.fieldRequired : null;
     return AppDialogShell(
-      title: title,
+      title: widget.initialProfile == null
+          ? l10n.newTargetProfile
+          : l10n.editTargetProfile,
+      hasChanges: _hasChanges,
       content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
         children: [
-          TextField(
+          AppFieldBox(
             key: const Key('targetProfileNameField'),
-            controller: _nameController,
-            decoration: InputDecoration(
-              labelText: l10n.targetProfileName,
-              helperText: _nameController.text.trim().isEmpty
-                  ? l10n.fieldRequired
-                  : null,
-            ),
+            label: l10n.targetProfileName,
+            controller: _name,
+            focusNode: _nameFocus,
+            autofocus: true,
+            note: noteFor(_name),
+            error: _isNameTaken ? l10n.targetProfileNameTaken : null,
+            onChanged: (_) => setState(() => _isNameTaken = false),
+            onSubmitted: (_) => unawaited(_save()),
           ),
-          const SizedBox(height: AppSpacing.md),
-          TextField(
+          AppFieldBox(
             key: const Key('targetProfileInstructionField'),
-            controller: _instructionController,
-            minLines: 3,
-            maxLines: 5,
-            decoration: InputDecoration(
-              labelText: l10n.targetProfileInstruction,
-              helperText: _instructionController.text.trim().isEmpty
-                  ? l10n.fieldRequired
-                  : null,
-            ),
+            label: l10n.targetProfileInstruction,
+            controller: _instruction,
+            note: noteFor(_instruction),
+            lines: 3,
+            onChanged: (_) => setState(() {}),
           ),
         ],
       ),
@@ -118,7 +171,7 @@ class _TargetProfileEditorDialogState extends State<TargetProfileEditorDialog> {
           child: Text(l10n.cancel),
         ),
         FilledButton(
-          onPressed: _canSave ? _save : null,
+          onPressed: _isComplete ? () => unawaited(_save()) : null,
           child: Text(l10n.save),
         ),
       ],

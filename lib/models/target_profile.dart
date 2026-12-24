@@ -21,20 +21,18 @@ class TargetProfile {
     this.description,
   });
 
-  /// Creates a profile from persisted JSON data.
+  /// Creates a profile from persisted JSON data. Throws a [FormatException]
+  /// when that is not the data of a profile.
   factory TargetProfile.fromJson(Map<String, Object?> json) {
-    final id = json['id'] as String? ?? '';
-    final name = json['name'] as String? ?? '';
-    final instruction = json['instruction'] as String? ?? '';
-    final sourceName = json['source'] as String? ?? '';
-    final source = TargetProfileSource.values
-        .where((value) => value.name == sourceName)
-        .firstOrNull;
-
-    if (id.trim().isEmpty ||
-        name.trim().isEmpty ||
-        instruction.trim().isEmpty ||
-        source == null) {
+    String? textOf(String key) => switch (json[key]) {
+      final String text when text.trim().isNotEmpty => text,
+      _ => null,
+    };
+    final id = textOf('id');
+    final name = textOf('name');
+    final instruction = textOf('instruction');
+    final source = TargetProfileSource.values.asNameMap()[textOf('source')];
+    if (id == null || name == null || instruction == null || source == null) {
       throw const FormatException('Invalid target profile');
     }
 
@@ -43,7 +41,7 @@ class TargetProfile {
       name: name,
       instruction: instruction,
       source: source,
-      description: json['description'] as String?,
+      description: textOf('description'),
     );
   }
 

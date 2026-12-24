@@ -51,7 +51,7 @@ class SpeedTrackingService {
       });
       return _cache!;
     } on Exception catch (e) {
-      _log.warning('Error loading speed tracking data: $e');
+      _log.warning('Error loading speed tracking data', e);
       _cache = {};
       return _cache!;
     }
@@ -89,26 +89,6 @@ class SpeedTrackingService {
     _statsUpdatedController.add(null);
   }
 
-  /// Gets the average response time for the specified model.
-  /// Returns null if no data is available.
-  Future<double?> getAverageTime(String model) async {
-    final data = await _loadData();
-    final times = data[model];
-
-    if (times == null || times.isEmpty) {
-      return null;
-    }
-
-    final sum = times.reduce((a, b) => a + b);
-    return sum / times.length;
-  }
-
-  /// Gets the number of recorded calls for the specified model.
-  Future<int> getCallCount(String model) async {
-    final data = await _loadData();
-    return data[model]?.length ?? 0;
-  }
-
   /// Gets statistics for all models.
   /// Returns a map of model name to (average time, call count).
   Future<Map<String, ({double? avg, int count})>> getAllStats() async {
@@ -126,13 +106,6 @@ class SpeedTrackingService {
     }
 
     return stats;
-  }
-
-  /// Clears all timing data for a specific model.
-  Future<void> clearModel(String model) async {
-    final data = await _loadData();
-    data.remove(model);
-    await _saveData(data);
   }
 
   /// Clears all timing data.

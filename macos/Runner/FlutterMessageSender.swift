@@ -34,22 +34,43 @@ class FlutterMessageSender {
         }
     }
 
+    /// The user has taken another style in the bubble.
+    func sendStyleTaken(_ style: String, isReplaced: Bool) {
+        let args: [String: Any] = ["variant": style, "replaced": isReplaced]
+        DispatchQueue.main.async {
+            self.channel.invokeMethod("onStyleTaken", arguments: args)
+        }
+    }
+
+    /// A shortcut has brought no text.
+    func sendRewriteFailed(_ failure: RewriteFailure) {
+        DispatchQueue.main.async {
+            self.channel.invokeMethod(
+                "onRewriteFailed", arguments: failure.arguments
+            )
+        }
+    }
+
+    /// A run of the shortcut is over and has brought no text. The reason of a
+    /// failure follows when the window comes to the front.
+    func sendRewriteStopped() {
+        DispatchQueue.main.async {
+            self.channel.invokeMethod("onRewriteStopped", arguments: nil)
+        }
+    }
+
+    /// The model got no screenshot, but the rewrite has worked without it.
+    func sendScreenshotSkipped(_ warning: ScreenshotCaptureWarning) {
+        DispatchQueue.main.async {
+            self.channel.invokeMethod(
+                "onScreenshotSkipped", arguments: warning.rawValue
+            )
+        }
+    }
+
     func sendSuccess() {
         DispatchQueue.main.async {
             self.channel.invokeMethod("onSuccess", arguments: nil)
-        }
-    }
-
-    func sendError(_ error: String) {
-        DispatchQueue.main.async {
-            self.channel.invokeMethod("onError", arguments: error)
-        }
-    }
-
-    func sendProviderAuthFailure(provider: String, message: String) {
-        let args: [String: Any] = ["provider": provider, "message": message]
-        DispatchQueue.main.async {
-            self.channel.invokeMethod("onProviderAuthFailure", arguments: args)
         }
     }
 
@@ -73,6 +94,15 @@ class FlutterMessageSender {
         let args: [String: Any] = ["model": model, "seconds": seconds]
         DispatchQueue.main.async {
             self.channel.invokeMethod("onTimingData", arguments: args)
+        }
+    }
+
+    /// The user has turned "Reduce motion" of macOS on or off.
+    func sendReduceMotion(_ isReduced: Bool) {
+        DispatchQueue.main.async {
+            self.channel.invokeMethod(
+                "onReduceMotionChanged", arguments: isReduced
+            )
         }
     }
 }

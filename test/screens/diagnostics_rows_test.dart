@@ -9,6 +9,7 @@ import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/settings/advanced_section.dart';
 import 'package:make_it_sound_natural/screens/settings/diagnostics_rows.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
+import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -141,11 +142,8 @@ void main() {
 
       expect(tester.widget<Switch>(switchFinder).value, isFalse);
       expect(find.text("Couldn't create the logs folder"), findsOneWidget);
-      final toast = find.byType(SnackBar);
-      expect(
-        tester.widget<SnackBar>(toast).backgroundColor,
-        AppStatusColors.of(tester.element(toast)).warning,
-      );
+      final toast = tester.widget<AppToast>(find.byType(AppToast));
+      expect(toast.kind, AppToastKind.error);
     },
   );
 
@@ -161,7 +159,7 @@ void main() {
     expect(methodCalls.last.method, MethodChannelMethods.setDiagnosticsEnabled);
     expect(methodCalls.last.arguments, isFalse);
     expect(tester.widget<Switch>(switchFinder).value, isFalse);
-    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byType(AppToast), findsNothing);
   });
 
   testWidgets('Show in Finder asks native to open the folder', (tester) async {
@@ -171,10 +169,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(methodCalls.last.method, MethodChannelMethods.showDiagnosticsFolder);
-    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byType(AppToast), findsNothing);
   });
 
-  testWidgets('a folder that cannot be shown gives the folder warning', (
+  testWidgets('a folder that cannot be shown gives the folder error', (
     tester,
   ) async {
     showFails = true;
@@ -184,11 +182,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text("Couldn't create the logs folder"), findsOneWidget);
-    final toast = find.byType(SnackBar);
-    expect(
-      tester.widget<SnackBar>(toast).backgroundColor,
-      AppStatusColors.of(tester.element(toast)).warning,
-    );
+    final toast = tester.widget<AppToast>(find.byType(AppToast));
+    expect(toast.kind, AppToastKind.error);
+
+    showFails = false;
+    await tester.tap(showFinder);
+    await tester.pumpAndSettle();
+    expect(find.byType(AppToast), findsNothing, reason: 'it is there now');
   });
 
   testWidgets('Delete logs asks native to delete and confirms with a toast', (
@@ -201,14 +201,11 @@ void main() {
 
     expect(methodCalls.last.method, MethodChannelMethods.deleteDiagnostics);
     expect(find.text('Logs deleted'), findsOneWidget);
-    final toast = find.byType(SnackBar);
-    expect(
-      tester.widget<SnackBar>(toast).backgroundColor,
-      AppStatusColors.of(tester.element(toast)).success,
-    );
+    final toast = tester.widget<AppToast>(find.byType(AppToast));
+    expect(toast.kind, AppToastKind.success);
   });
 
-  testWidgets('a failed delete warns instead of confirming', (tester) async {
+  testWidgets('a failed delete shows an error', (tester) async {
     deleteFails = true;
     await pumpRows(tester);
 
@@ -218,11 +215,8 @@ void main() {
     expect(methodCalls.last.method, MethodChannelMethods.deleteDiagnostics);
     expect(find.text('Logs deleted'), findsNothing);
     expect(find.text("Couldn't delete the logs"), findsOneWidget);
-    final toast = find.byType(SnackBar);
-    expect(
-      tester.widget<SnackBar>(toast).backgroundColor,
-      AppStatusColors.of(tester.element(toast)).warning,
-    );
+    final toast = tester.widget<AppToast>(find.byType(AppToast));
+    expect(toast.kind, AppToastKind.error);
   });
 
   testWidgets(
@@ -251,11 +245,11 @@ void main() {
         final l10n = AppLocalizations.of(context)!;
         expect(find.text(l10n.diagnosticLogsDescription), findsOneWidget);
         expect(
-          find.widgetWithText(TextButton, l10n.showInFinder),
+          find.widgetWithText(OutlinedButton, l10n.showInFinder),
           findsOneWidget,
         );
         expect(
-          find.widgetWithText(TextButton, l10n.deleteLogs),
+          find.widgetWithText(OutlinedButton, l10n.deleteLogs),
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);

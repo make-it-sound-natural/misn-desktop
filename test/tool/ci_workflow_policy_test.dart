@@ -30,10 +30,20 @@ void main() {
 
     test('runs Dart checks on Ubuntu', () {
       expect(workflow, contains('dart:'));
-      expect(workflow, contains('name: Dart format, analyze, and tests'));
+      expect(
+        workflow,
+        contains('name: Dart format, analyze, and release policy'),
+      );
       expect(workflow, contains('runs-on: ubuntu-latest'));
       expect(workflow, contains('make lint-flutter'));
-      expect(workflow, contains('make test-flutter'));
+      expect(workflow, contains('make test-release'));
+    });
+
+    test('runs the Flutter tests where the fonts of the app are', () {
+      final [linux, mac] = workflow.split('  native:');
+
+      expect(linux, isNot(contains('make test-flutter')));
+      expect(mac, contains('make test-flutter'));
     });
 
     test('keeps native checks on macOS without full make test', () {

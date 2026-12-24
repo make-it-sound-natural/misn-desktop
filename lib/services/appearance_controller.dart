@@ -29,6 +29,8 @@ class AppearanceController extends ChangeNotifier {
   final SettingsService _settingsService;
 
   AppearancePreferences _preferences = const AppearancePreferences.defaults();
+  AppearancePreferences _saved = const AppearancePreferences.defaults();
+  int _changes = 0;
   AppearanceControllerState _state = AppearanceControllerState.initial;
 
   /// Current appearance preferences.
@@ -44,7 +46,8 @@ class AppearanceController extends ChangeNotifier {
   Future<void> load() async {
     _transition(AppearanceControllerState.loading);
     try {
-      _preferences = await _settingsService.getAppearancePreferences();
+      _saved = await _settingsService.getAppearancePreferences();
+      _preferences = _saved;
       _transition(AppearanceControllerState.ready);
     } on Exception {
       _transition(AppearanceControllerState.failed);
@@ -71,13 +74,18 @@ class AppearanceController extends ChangeNotifier {
     return _save(const AppearancePreferences.defaults());
   }
 
+  /// Shows [preferences] at once. What cannot be saved goes back, unless the
+  /// user has changed something else meanwhile.
   Future<void> _save(AppearancePreferences preferences) async {
+    final change = ++_changes;
     _preferences = preferences;
     _transition(AppearanceControllerState.saving);
     try {
       await _settingsService.setAppearancePreferences(preferences);
+      _saved = preferences;
       _transition(AppearanceControllerState.ready);
     } on Exception {
+      if (change == _changes) _preferences = _saved;
       _transition(AppearanceControllerState.failed);
     }
   }
@@ -102,11 +110,6 @@ class AppearanceScope extends InheritedNotifier<AppearanceController> {
     final scope = context.dependOnInheritedWidgetOfExactType<AppearanceScope>();
     assert(scope != null, 'AppearanceScope not found in widget tree');
     return scope!.notifier!;
-  }
-
-  /// Returns current appearance preferences.
-  static AppearancePreferences preferencesOf(BuildContext context) {
-    return controllerOf(context).preferences;
   }
 
   /// Returns current preferences or defaults when no scope is installed.

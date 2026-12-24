@@ -20,6 +20,10 @@ class ProviderCatalogValidationException implements Exception {
   String toString() => message;
 }
 
+/// Does what has to be done before a provider is saved. When it throws, the
+/// provider is not saved.
+typedef BeforeSavingProvider = Future<void> Function(LlmProviderEntry provider);
+
 /// Persists custom provider metadata and exposes all providers.
 class ProviderCatalogService {
   static const String _customProvidersKey = 'llm_custom_providers';
@@ -88,28 +92,82 @@ class ProviderCatalogService {
         .toList();
   }
 
-  /// Adds a custom provider and returns the saved entry.
+  /// Adds a custom provider and returns the saved entry. [beforeSaving] gets it
+  /// when its values are right.
   Future<LlmProviderEntry> addCustomProvider({
     required String displayName,
     required String baseUrl,
+    BeforeSavingProvider? beforeSaving,
   }) async {
-    final name = _normalizeRequired(
-      displayName,
-      CatalogValidationReason.providerNameRequired,
-      'Provider name is required.',
+    _check(problemWithName(displayName));
+    _check(problemWithUrl(baseUrl));
+    final name = displayName.trim();
+    final provider = LlmProviderEntry(
+      id: await _generateProviderId(name),
+      displayName: name,
+      baseUrl: _withoutSlash(baseUrl),
     );
-    final url = _normalizeUrl(baseUrl);
-    final id = await _generateProviderId(name);
-    final provider = LlmProviderEntry(id: id, displayName: name, baseUrl: url);
+    await beforeSaving?.call(provider);
     await _saveCustomProviders([...await customProviders(), provider]);
     return provider;
   }
 
-  /// Updates editable fields for a custom provider.
+  /// What is wrong with the [name] of a provider, or null when it can be saved.
+  static CatalogValidationReason? problemWithName(String name) {
+    if (name.trim().isEmpty) {
+      return CatalogValidationReason.providerNameRequired;
+    }
+    return _letterOrDigit.hasMatch(name)
+        ? null
+        : CatalogValidationReason.providerNameInvalid;
+  }
+
+  /// In any script, not only in the Latin one.
+  static final RegExp _letterOrDigit = RegExp(
+    r'[\p{L}\p{N}]',
+    unicode: true,
+  );
+
+  /// What is wrong with the address [url] of a provider, or null when it can be
+  /// saved.
+  static CatalogValidationReason? problemWithUrl(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return CatalogValidationReason.providerUrlRequired;
+    final uri = Uri.tryParse(trimmed);
+    final isUsable =
+        uri != null &&
+        !trimmed.contains(RegExp(r'\s')) &&
+        uri.isScheme('https') &&
+        uri.host.isNotEmpty &&
+        !uri.hasQuery &&
+        !uri.hasFragment;
+    return isUsable ? null : CatalogValidationReason.providerUrlInvalid;
+  }
+
+  static void _check(CatalogValidationReason? problem) {
+    if (problem == null) return;
+    throw ProviderCatalogValidationException(problem, switch (problem) {
+      CatalogValidationReason.providerNameRequired =>
+        'Provider name is required.',
+      CatalogValidationReason.providerNameInvalid =>
+        'Provider name must contain letters or numbers.',
+      CatalogValidationReason.providerUrlRequired => 'Base URL is required.',
+      CatalogValidationReason.providerUrlInvalid =>
+        'Base URL must be a valid HTTPS URL.',
+      _ => problem.name,
+    });
+  }
+
+  static String _withoutSlash(String url) =>
+      url.trim().replaceAll(RegExp(r'/+$'), '');
+
+  /// Updates editable fields for a custom provider. [beforeSaving] gets it with
+  /// the new values when they are right.
   Future<LlmProviderEntry> editCustomProvider({
     required String id,
     required String displayName,
     required String baseUrl,
+    BeforeSavingProvider? beforeSaving,
   }) async {
     final custom = await customProviders();
     final index = custom.indexWhere((entry) => entry.id == id);
@@ -119,17 +177,17 @@ class ProviderCatalogService {
         'Only custom providers can be edited.',
       );
     }
+    _check(problemWithName(displayName));
+    _check(problemWithUrl(baseUrl));
     final updated = custom[index].copyWith(
-      displayName: _normalizeRequired(
-        displayName,
-        CatalogValidationReason.providerNameRequired,
-        'Provider name is required.',
-      ),
-      baseUrl: _normalizeUrl(baseUrl),
+      displayName: displayName.trim(),
+      baseUrl: _withoutSlash(baseUrl),
     );
-    final next = [...custom];
-    next[index] = updated;
-    await _saveCustomProviders(next);
+    await beforeSaving?.call(updated);
+    await _saveCustomProviders([
+      for (final entry in await customProviders())
+        entry.id == id ? updated : entry,
+    ]);
     return updated;
   }
 
@@ -154,15 +212,6 @@ class ProviderCatalogService {
     return null;
   }
 
-  /// Converts API root or full chat URL into a chat completions URL.
-  static String normalizedChatCompletionsUrl(String rawUrl) {
-    final trimmed = rawUrl.trim().replaceAll(RegExp(r'/+$'), '');
-    if (trimmed.endsWith('/chat/completions')) {
-      return trimmed;
-    }
-    return '$trimmed/chat/completions';
-  }
-
   Future<void> _saveCustomProviders(List<LlmProviderEntry> providers) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
@@ -182,49 +231,13 @@ class ProviderCatalogService {
     return '$base-$counter';
   }
 
+  /// The Keychain knows a provider by its id, and takes only Latin letters and
+  /// digits there. A name without them gets a general id.
   String _slugify(String displayName) {
     final slug = displayName
         .toLowerCase()
         .replaceAll(RegExp('[^a-z0-9]+'), '-')
         .replaceAll(RegExp(r'^-+|-+$'), '');
-    if (slug.isEmpty) {
-      throw const ProviderCatalogValidationException(
-        CatalogValidationReason.providerNameInvalid,
-        'Provider name must contain letters or numbers.',
-      );
-    }
-    return slug;
-  }
-
-  String _normalizeRequired(
-    String value,
-    CatalogValidationReason reason,
-    String message,
-  ) {
-    final trimmed = value.trim();
-    if (trimmed.isEmpty) {
-      throw ProviderCatalogValidationException(reason, message);
-    }
-    return trimmed;
-  }
-
-  String _normalizeUrl(String value) {
-    final trimmed = _normalizeRequired(
-      value,
-      CatalogValidationReason.providerUrlRequired,
-      'Base URL is required.',
-    );
-    final uri = Uri.tryParse(trimmed);
-    if (uri == null ||
-        uri.scheme != 'https' ||
-        uri.host.isEmpty ||
-        uri.hasQuery ||
-        uri.hasFragment) {
-      throw const ProviderCatalogValidationException(
-        CatalogValidationReason.providerUrlInvalid,
-        'Base URL must be a valid HTTPS URL.',
-      );
-    }
-    return trimmed.replaceAll(RegExp(r'/+$'), '');
+    return slug.isEmpty ? 'provider' : slug;
   }
 }

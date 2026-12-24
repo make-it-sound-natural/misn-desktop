@@ -13,10 +13,13 @@ extension CorrectionVariantLocalizations on AppLocalizations {
     };
   }
 
-  /// Returns a localized label when possible, otherwise the variant fallback.
-  String correctionVariantDisplayLabel(CorrectionVariant variant) {
-    final kind = variant.kind;
-    if (kind == null) return variant.label;
-    return correctionVariantLabel(kind);
+  /// Returns a short line that says what a known variant kind is good for.
+  String correctionVariantHint(CorrectionVariantKind kind) {
+    return switch (kind) {
+      CorrectionVariantKind.balanced => balancedHint,
+      CorrectionVariantKind.casual => casualHint,
+      CorrectionVariantKind.formal => formalHint,
+      CorrectionVariantKind.concise => conciseHint,
+    };
   }
 }

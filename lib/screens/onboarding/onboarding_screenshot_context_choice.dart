@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/l10n/screenshot_context_localizations.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
-
-/// Saves, checks or requests Screen Recording for a Screenshot context mode.
-typedef ScreenshotContextPermissionAction =
-    Future<ScreenRecordingPermissionStatus> Function(
-      ScreenshotContextMode mode,
-    );
+import 'package:make_it_sound_natural/widgets/app_live_region.dart';
+import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
+import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
+import 'package:make_it_sound_natural/widgets/app_shake.dart';
+import 'package:make_it_sound_natural/widgets/appear.dart';
 
 /// Screenshot context mode choice with its Screen Recording status and the
 /// actions that recover a missing permission.
@@ -17,6 +17,7 @@ class OnboardingScreenshotContextChoice extends StatelessWidget {
   const OnboardingScreenshotContextChoice({
     required this.selectedMode,
     required this.status,
+    required this.misses,
     required this.onModeChanged,
     required this.onCheckAgain,
     required this.onOpenSettings,
@@ -28,6 +29,9 @@ class OnboardingScreenshotContextChoice extends StatelessWidget {
 
   /// Screen Recording status for [selectedMode], or null before Continue.
   final ScreenRecordingPermissionStatus? status;
+
+  /// How often a check has found nothing new.
+  final int misses;
 
   /// Called when the user picks another mode.
   final ValueChanged<ScreenshotContextMode> onModeChanged;
@@ -41,75 +45,77 @@ class OnboardingScreenshotContextChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final statusText = _statusText(l10n);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
       children: [
-        Semantics(
-          label: l10n.onboardingScreenshotModeLabel,
-          child: SegmentedButton<ScreenshotContextMode>(
-            key: const Key('onboarding-screenshot-mode-control'),
-            segments: [
-              for (final (mode, label, key) in [
-                (
-                  ScreenshotContextMode.off,
-                  l10n.screenshotContextOff,
-                  'off',
-                ),
-                (
-                  ScreenshotContextMode.fieldArea,
-                  l10n.screenshotContextFieldArea,
-                  'field-area',
-                ),
-                (
-                  ScreenshotContextMode.activeApplication,
-                  l10n.screenshotContextApplication,
-                  'application',
-                ),
-                (
-                  ScreenshotContextMode.fullScreen,
-                  l10n.screenshotContextFullScreen,
-                  'full-screen',
-                ),
-              ])
-                ButtonSegment<ScreenshotContextMode>(
-                  value: mode,
-                  label: Text(
-                    label,
-                    key: Key('onboarding-screenshot-mode-$key'),
-                  ),
-                ),
-            ],
-            selected: {selectedMode},
-            onSelectionChanged: (selection) => onModeChanged(selection.single),
+        ExcludeSemantics(
+          child: AppParagraph(
+            l10n.onboardingScreenshotModeLabel,
+            style: AppTextStyles.strongOf(context),
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
-        Semantics(
-          liveRegion: true,
-          child: Text(
-            key: const Key('onboarding-screenshot-status'),
-            _statusText(l10n),
-            style: Theme.of(context).textTheme.bodySmall,
+        AppSegmentedControl<ScreenshotContextMode>(
+          key: const Key('onboarding-screenshot-mode-control'),
+          semanticLabel: l10n.onboardingScreenshotModeLabel,
+          isCompact: false,
+          segments: [
+            for (final mode in ScreenshotContextMode.values)
+              AppSegment(
+                key: Key(switch (mode) {
+                  ScreenshotContextMode.off => 'onboarding-screenshot-mode-off',
+                  ScreenshotContextMode.fieldArea =>
+                    'onboarding-screenshot-mode-field-area',
+                  ScreenshotContextMode.activeApplication =>
+                    'onboarding-screenshot-mode-application',
+                  ScreenshotContextMode.fullScreen =>
+                    'onboarding-screenshot-mode-full-screen',
+                }),
+                value: mode,
+                label: l10n.screenshotContextLabel(mode),
+              ),
+          ],
+          selected: selectedMode,
+          onChanged: onModeChanged,
+        ),
+        AppLiveRegion.status(
+          message: statusText,
+          child: AppShake(
+            misses: misses,
+            child: Appear(
+              key: ValueKey(statusText),
+              child: AppParagraph(
+                key: const Key('onboarding-screenshot-status'),
+                statusText,
+                style: AppTextStyles.bodyOf(context),
+              ),
+            ),
           ),
         ),
         if (status?.isPending ?? false)
           Wrap(
-            spacing: AppSpacing.sm,
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              TextButton(
-                key: const Key('onboarding-screenshot-check-again'),
-                onPressed: onCheckAgain,
-                child: Text(l10n.onboardingCheckAgain),
+              Appear(
+                child: OutlinedButton(
+                  key: const Key('onboarding-screenshot-check-again'),
+                  onPressed: onCheckAgain,
+                  child: Text(l10n.onboardingCheckAgain),
+                ),
               ),
               // The helper window would cover the macOS prompt. Only the
               // first request can show it, and that returns
               // promptMayBeVisible, so the helper waits for the next check.
               // A check cannot tell whether the prompt is still up.
               if (status == ScreenRecordingPermissionStatus.manualGrantRequired)
-                TextButton(
-                  key: const Key('onboarding-screenshot-open-settings'),
-                  onPressed: onOpenSettings,
-                  child: Text(l10n.onboardingScreenshotOpenSettings),
+                Appear(
+                  child: OutlinedButton(
+                    key: const Key('onboarding-screenshot-open-settings'),
+                    onPressed: onOpenSettings,
+                    child: Text(l10n.onboardingScreenshotOpenSettings),
+                  ),
                 ),
             ],
           ),

@@ -569,10 +569,13 @@ jobs:
       - name: Delete old nightly releases
         run: |
           # Keep tags as the version ledger, including after release cleanup.
-          # Keep only last 5 nightly releases
+          # Keep the last 5 nightly releases, and the last one for every
+          # minimum system in the feed: older Macs are still offered it.
           gh release list --limit 50 --json tagName,isPrerelease \
             -q '.[] | select(.isPrerelease and (.tagName | contains("nightly"))) | .tagName' \
-            | tail -n +6 \
+            > build/nightly-releases.txt \
+            && python3 tool/nightly_version.py expired \
+              --tags build/nightly-releases.txt --feed "$FEED_PATH" \
             | xargs -I{} gh release delete {} --yes || true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

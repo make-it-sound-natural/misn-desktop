@@ -2,20 +2,49 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
+import 'package:make_it_sound_natural/l10n/correction_variant_localizations.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/models/correction_variant.dart';
+import 'package:make_it_sound_natural/screens/settings/settings_reset_row.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
-import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
+import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/shortcut_formatter.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
-import 'package:make_it_sound_natural/widgets/app_kbd_chip.dart';
-import 'package:make_it_sound_natural/widgets/app_settings_section.dart';
+import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
+import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
+import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
+import 'package:make_it_sound_natural/widgets/app_settings_rows.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:make_it_sound_natural/widgets/shortcut_change_dialog.dart';
 
-/// Settings section for global keyboard shortcuts configuration.
+/// The shortcuts that work in every app. The user can choose their keys.
+enum _Shortcut {
+  correction(AppDefaults.correctionShortcut),
+  replace(AppDefaults.replaceShortcut),
+  append(AppDefaults.appendShortcut);
+
+  const _Shortcut(this.defaultKeys);
+
+  final String defaultKeys;
+
+  String nameIn(AppLocalizations l10n) => switch (this) {
+    correction => l10n.shortcutCorrection,
+    replace => l10n.shortcutReplaceContext,
+    append => l10n.shortcutAppendContext,
+  };
+
+  String noteIn(AppLocalizations l10n) => switch (this) {
+    correction => l10n.shortcutCorrectionDescription,
+    replace => l10n.shortcutReplaceContextDescription,
+    append => l10n.shortcutAppendContextDescription,
+  };
+}
+
+/// The page of the shortcuts: those that can be changed, and the keys that
+/// always stay the same.
 class ShortcutsSettingsSection extends StatefulWidget {
-  /// Creates the shortcuts settings section widget.
+  /// Creates the page.
   const ShortcutsSettingsSection({super.key});
 
   @override
@@ -24,193 +53,179 @@ class ShortcutsSettingsSection extends StatefulWidget {
 }
 
 class _ShortcutsSettingsSectionState extends State<ShortcutsSettingsSection> {
-  final _settingsService = SettingsService();
-  final _shortcutService = ShortcutService();
+  final _settings = SettingsService();
+  final _service = ShortcutService();
 
-  String _currentShortcut = AppDefaults.correctionShortcut;
-  String _currentReplaceShortcut = AppDefaults.replaceShortcut;
-  String _currentAppendShortcut = AppDefaults.appendShortcut;
+  /// The keys as they are saved, for example `cmd+shift+k`.
+  final Map<_Shortcut, String> _keys = {
+    for (final shortcut in _Shortcut.values) shortcut: shortcut.defaultKeys,
+  };
 
   @override
   void initState() {
     super.initState();
-    unawaited(_loadSettings());
+    unawaited(_load());
   }
 
-  Future<void> _loadSettings() async {
-    final shortcut = await _settingsService.getShortcut();
-    final replaceShortcut = await _settingsService.getReplaceShortcut();
-    final appendShortcut = await _settingsService.getAppendShortcut();
-
-    if (mounted) {
-      setState(() {
-        _currentShortcut = shortcut;
-        _currentReplaceShortcut = replaceShortcut;
-        _currentAppendShortcut = appendShortcut;
-      });
-    }
+  Future<void> _load() async {
+    final keys = {
+      _Shortcut.correction: await _settings.getShortcut(),
+      _Shortcut.replace: await _settings.getReplaceShortcut(),
+      _Shortcut.append: await _settings.getAppendShortcut(),
+    };
+    if (mounted) setState(() => _keys.addAll(keys));
   }
 
-  Future<void> _changeShortcut(String type, String currentKey) async {
-    final newShortcut = await showDialog<String>(
+  Future<void> _save(_Shortcut shortcut, String keys) => switch (shortcut) {
+    _Shortcut.correction => _settings.setShortcut(keys),
+    _Shortcut.replace => _settings.setReplaceShortcut(keys),
+    _Shortcut.append => _settings.setAppendShortcut(keys),
+  };
+
+  Future<void> _register(_Shortcut shortcut, String keys) => switch (shortcut) {
+    _Shortcut.correction => _service.updateShortcut(keys),
+    _Shortcut.replace => _service.updateReplaceShortcut(keys),
+    _Shortcut.append => _service.updateAppendShortcut(keys),
+  };
+
+  Future<void> _change(_Shortcut shortcut) async {
+    final l10n = AppLocalizations.of(context)!;
+    final keys = await showAppDialog<String>(
       context: context,
       barrierDismissible: false,
       builder: (context) => ShortcutChangeDialog(
-        currentShortcut: currentKey,
+        name: shortcut.nameIn(l10n),
+        currentShortcut: _keys[shortcut]!,
       ),
     );
-
-    if (newShortcut != null && mounted) {
-      if (type == 'correction') {
-        await _settingsService.setShortcut(newShortcut);
-        await _shortcutService.updateShortcut(newShortcut);
-        setState(() => _currentShortcut = newShortcut);
-      } else if (type == 'replace') {
-        await _settingsService.setReplaceShortcut(newShortcut);
-        await _shortcutService.updateReplaceShortcut(newShortcut);
-        setState(() => _currentReplaceShortcut = newShortcut);
-      } else if (type == 'append') {
-        await _settingsService.setAppendShortcut(newShortcut);
-        await _shortcutService.updateAppendShortcut(newShortcut);
-        setState(() => _currentAppendShortcut = newShortcut);
-      }
-
-      if (mounted) {
-        showAppToast(
-          context,
-          AppLocalizations.of(context)!.shortcutSaved,
-          kind: AppToastKind.success,
-        );
-      }
-    }
+    if (keys == null) return;
+    await _save(shortcut, keys);
+    await _register(shortcut, keys);
+    if (!mounted) return;
+    setState(() => _keys[shortcut] = keys);
+    showAppToast(context, l10n.shortcutSaved, kind: AppToastKind.success);
   }
 
-  Future<void> _confirmResetShortcuts() async {
+  Future<void> _reset() async {
     final l10n = AppLocalizations.of(context)!;
-    // Discarding all three global shortcuts is as irreversible as deleting a
-    // model, which already confirms; this used to fire on a single click.
-    final confirmed = await showAppConfirmDialog(
+    final isSure = await showAppConfirmDialog(
       context: context,
-      title: l10n.shortcutsReset,
-      message: Text(l10n.shortcutsResetConfirm),
+      title: l10n.shortcutsResetTitle,
+      message: AppParagraph(l10n.shortcutsResetConfirm),
       confirmLabel: l10n.shortcutsReset,
       cancelLabel: l10n.cancel,
+      isDestructive: false,
     );
-    if (!confirmed || !mounted) return;
-    await _resetShortcutsToDefaults();
-  }
-
-  Future<void> _resetShortcutsToDefaults() async {
-    await _settingsService.resetShortcutsToDefaults();
-
-    const correction = AppDefaults.correctionShortcut;
-    const replace = AppDefaults.replaceShortcut;
-    const append = AppDefaults.appendShortcut;
-
-    await _shortcutService.updateShortcut(correction);
-    await _shortcutService.updateReplaceShortcut(replace);
-    await _shortcutService.updateAppendShortcut(append);
-
+    if (!isSure) return;
+    await _settings.resetShortcutsToDefaults();
+    await _service.syncShortcuts();
     if (!mounted) return;
     setState(() {
-      _currentShortcut = correction;
-      _currentReplaceShortcut = replace;
-      _currentAppendShortcut = append;
+      for (final shortcut in _Shortcut.values) {
+        _keys[shortcut] = shortcut.defaultKeys;
+      }
     });
-
-    if (!mounted) return;
-    showAppToast(
-      context,
-      AppLocalizations.of(context)!.shortcutsResetDone,
-      kind: AppToastKind.success,
-    );
-  }
-
-  Widget _buildShortcutRow({
-    required String title,
-    required String shortcut,
-    required String type,
-  }) {
-    return AppSettingsRow(
-      leading: const AppSettingsRowIcon(icon: Icons.keyboard_rounded),
-      title: title,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AppKbdChip(ShortcutFormatter.formatShortcutDisplay(shortcut)),
-          const SizedBox(width: AppSpacing.xs),
-          TextButton(
-            onPressed: () => _changeShortcut(type, shortcut),
-            child: Text(AppLocalizations.of(context)!.changeShortcut),
-          ),
-        ],
-      ),
-    );
+    showAppToast(context, l10n.shortcutsResetDone, kind: AppToastKind.success);
   }
 
   @override
   Widget build(BuildContext context) {
-    final section = AppSettingsSection(
-      title: AppLocalizations.of(context)!.settingsNavShortcuts,
-      subtitle: AppLocalizations.of(context)!.shortcutsSectionDescription,
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildShortcutRow(
-          title: AppLocalizations.of(context)!.shortcutCorrection,
-          shortcut: _currentShortcut,
-          type: 'correction',
+        AppSettingsRows(
+          children: [
+            for (final shortcut in _Shortcut.values)
+              AppSettingsRow(
+                title: shortcut.nameIn(l10n),
+                subtitle: shortcut.noteIn(l10n),
+                trailing: _KeysWithButton(
+                  keys: _keys[shortcut]!,
+                  button: OutlinedButton(
+                    key: Key('shortcuts-change-${shortcut.name}'),
+                    onPressed: () => _change(shortcut),
+                    child: Text(
+                      l10n.changeShortcut,
+                      semanticsLabel:
+                          '${l10n.changeShortcut}, ${shortcut.nameIn(l10n)}',
+                    ),
+                  ),
+                ),
+              ),
+            SettingsResetRow(
+              id: 'shortcuts',
+              label: l10n.shortcutsReset,
+              onReset: _reset,
+            ),
+          ],
         ),
-        const AppSettingsDivider(),
-        _buildShortcutRow(
-          title: AppLocalizations.of(context)!.shortcutReplaceContext,
-          shortcut: _currentReplaceShortcut,
-          type: 'replace',
+        AppSettingsGroup(
+          title: l10n.shortcutsFixedTitle,
+          note: l10n.shortcutsFixedNote,
         ),
-        const AppSettingsDivider(),
-        _buildShortcutRow(
-          title: AppLocalizations.of(context)!.shortcutAppendContext,
-          shortcut: _currentAppendShortcut,
-          type: 'append',
-        ),
-        const AppSettingsDivider(),
         AppSettingsRow(
-          leading: const AppSettingsRowIcon(icon: Icons.restart_alt_rounded),
-          title: AppLocalizations.of(context)!.shortcutsReset,
-          trailing: OutlinedButton(
-            key: const Key('shortcuts-reset'),
-            onPressed: () => unawaited(_confirmResetShortcuts()),
-            child: Text(AppLocalizations.of(context)!.shortcutsReset),
-          ),
+          title: l10n.changeStyle,
+          subtitle: l10n.changeStyleDescription,
+          isWide: true,
+          trailing: const _StyleKeys(),
         ),
       ],
     );
+  }
+}
 
-    // The Rewrite screen advertises four keys; this is where a user comes to
-    // learn the keyboard model, so it must not hide the two fixed ones.
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+class _KeysWithButton extends StatelessWidget {
+  const _KeysWithButton({required this.keys, required this.button});
+
+  final String keys;
+  final Widget button;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 16,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        section,
-        const SizedBox(height: AppSpacing.sm),
-        Padding(
-          padding: const EdgeInsets.only(left: AppSpacing.xxs),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.info_outline_rounded,
-                size: AppSizes.iconMd,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: Text(
-                  AppLocalizations.of(context)!.shortcutsFixedNote,
-                  style: AppTextStyles.rowSubtitleOf(context),
-                ),
-              ),
-            ],
-          ),
+        AppKeyCaps(
+          keys: ShortcutFormatter.keysOf(keys),
+          isBig: true,
         ),
+        button,
+      ],
+    );
+  }
+}
+
+/// ⌥1 to ⌥4, each beside the style that it shows.
+class _StyleKeys extends StatelessWidget {
+  const _StyleKeys();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final palette = AppPalette.of(context);
+    return Wrap(
+      spacing: 26,
+      runSpacing: 10,
+      children: [
+        for (final style in CorrectionVariantKind.values)
+          MergeSemantics(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 9,
+              children: [
+                AppKeyCaps(
+                  keys: ['⌥${style.index + 1}'],
+                  size: AppKeyCapSize.name,
+                  color: palette.ofTone(style).field,
+                  ink: palette.ofTone(style).ink,
+                ),
+                Flexible(child: Text(l10n.correctionVariantLabel(style))),
+              ],
+            ),
+          ),
       ],
     );
   }

@@ -6,11 +6,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logging/logging.dart';
+import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/models/correction_variant.dart';
+import 'package:make_it_sound_natural/screens/home/auth_failure_panel.dart';
+import 'package:make_it_sound_natural/screens/home/variant_card.dart';
 import 'package:make_it_sound_natural/screens/home_screen.dart';
-import 'package:make_it_sound_natural/widgets/app_inline_banner.dart';
-import 'package:make_it_sound_natural/widgets/variant_card.dart';
+import 'package:make_it_sound_natural/theme/app_theme.dart';
+import 'package:make_it_sound_natural/widgets/app_icon.dart';
+import 'package:make_it_sound_natural/widgets/app_toast.dart';
+import 'package:make_it_sound_natural/widgets/tone_wave.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -28,15 +34,16 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1000, 700));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
-      const MaterialApp(
-        localizationsDelegates: [
+      MaterialApp(
+        theme: AppTheme.light(menuFontSize: AppDefaults.menuFontSize),
+        localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        home: HomeScreen(),
+        home: const HomeScreen(),
       ),
     );
     await tester.pumpAndSettle();
@@ -577,7 +584,7 @@ Formal output.
     );
 
     testWidgets(
-      'variant headers use Material icons instead of emoji labels',
+      'variant headers use waves instead of emoji labels',
       (tester) async {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(
@@ -612,12 +619,23 @@ Formal output.
 
         expect(find.text('✨'), findsNothing);
         expect(find.text('📧'), findsNothing);
-        expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
-        expect(find.byIcon(Icons.business_center_outlined), findsOneWidget);
+        for (final kind in CorrectionVariantKind.values) {
+          expect(
+            find.descendant(
+              of: find.byWidgetPredicate(
+                (widget) => widget is VariantCard && widget.kind == kind,
+              ),
+              matching: find.byWidgetPredicate(
+                (widget) => widget is ToneWave && widget.tone == kind,
+              ),
+            ),
+            findsOneWidget,
+          );
+        }
       },
     );
 
-    testWidgets('native onError keeps variants as snackbar-only state', (
+    testWidgets('a failed shortcut keeps variants as snackbar-only state', (
       tester,
     ) async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -655,10 +673,10 @@ Formal output.
           .handlePlatformMessage(
             MethodChannelMethods.channelName,
             const StandardMethodCodec().encodeMethodCall(
-              const MethodCall(
-                MethodChannelMethods.onError,
-                errorMessage,
-              ),
+              const MethodCall(MethodChannelMethods.onRewriteFailed, {
+                'reason': 'other',
+                'message': errorMessage,
+              }),
             ),
             (_) {},
           );
@@ -751,7 +769,7 @@ Formal output.
     });
 
     testWidgets(
-      'source clear action is compact tertiary and Process remains primary',
+      'source clear action is a bare word and Process remains primary',
       (
         tester,
       ) async {
@@ -775,28 +793,21 @@ Formal output.
         await tester.pump();
 
         expect(find.text('Process'), findsOneWidget);
-        final clearIcon = find.byIcon(Icons.close_rounded);
-        expect(clearIcon, findsWidgets);
-        expect(find.text('Clear'), findsNothing);
-
-        final clearButtonFinder = find.ancestor(
-          of: clearIcon.first,
-          matching: find.byType(IconButton),
-        );
-        final clearButton = tester.widget<IconButton>(clearButtonFinder.first);
+        final clearButton = find.widgetWithText(TextButton, 'Clear');
+        expect(clearButton, findsOneWidget);
         expect(
-          clearButton.style?.backgroundColor?.resolve(<WidgetState>{}),
-          isNot(Colors.transparent),
+          find.descendant(
+            of: find.byKey(const Key('rewrite-source')),
+            matching: clearButton,
+          ),
+          findsOneWidget,
         );
-        expect(
-          clearButton.style?.shape?.resolve(<WidgetState>{}),
-          isA<RoundedRectangleBorder>(),
-        );
+        expect(find.byKey(const Key('rewrite-process')), findsOneWidget);
       },
     );
   });
 
-  group('HomeScreen LLM error SnackBar (errorStream)', () {
+  group('HomeScreen LLM error message', () {
     setUp(() {
       SharedPreferences.setMockInitialValues({
         'target_profile_selection_confirmed': true,
@@ -827,7 +838,7 @@ Formal output.
     });
 
     testWidgets(
-      'shows long-lived dismissible SnackBar when native sends onError',
+      'shows long-lived dismissible message when a shortcut fails',
       (
         tester,
       ) async {
@@ -850,10 +861,10 @@ Formal output.
             .handlePlatformMessage(
               MethodChannelMethods.channelName,
               const StandardMethodCodec().encodeMethodCall(
-                const MethodCall(
-                  MethodChannelMethods.onError,
-                  errorMessage,
-                ),
+                const MethodCall(MethodChannelMethods.onRewriteFailed, {
+                  'reason': 'other',
+                  'message': errorMessage,
+                }),
               ),
               (_) {},
             );
@@ -862,13 +873,19 @@ Formal output.
         await tester.pumpAndSettle();
 
         expect(find.textContaining(errorMessage), findsOneWidget);
-        final snackBar = tester.widget<SnackBar>(find.byType(SnackBar));
-        expect(snackBar.showCloseIcon, isTrue);
-        expect(snackBar.closeIconColor, equals(Colors.white));
-        expect(
-          snackBar.duration,
-          equals(const Duration(seconds: 120)),
+        final toast = find.byType(AppToast);
+        final close = find.descendant(
+          of: toast,
+          matching: find.byType(AppIcon),
         );
+        expect(tester.widget<AppIcon>(close).icon, AppIcons.x);
+        expect(IconTheme.of(tester.element(close)).color, Colors.white);
+
+        await tester.pump(const Duration(seconds: 119));
+        expect(toast, findsOneWidget);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(toast, findsNothing);
       },
     );
 
@@ -895,7 +912,8 @@ Formal output.
             .handlePlatformMessage(
               MethodChannelMethods.channelName,
               const StandardMethodCodec().encodeMethodCall(
-                const MethodCall(MethodChannelMethods.onProviderAuthFailure, {
+                const MethodCall(MethodChannelMethods.onRewriteFailed, {
+                  'reason': 'auth',
                   'provider': 'openrouter',
                   'message': 'Invalid API key. Check settings.',
                 }),
@@ -906,7 +924,7 @@ Formal output.
         await tester.pumpAndSettle();
 
         expect(
-          find.textContaining('Invalid API key. Check settings.'),
+          find.textContaining('The provider rejected the API key'),
           findsOneWidget,
         );
       },
@@ -1119,7 +1137,8 @@ Late output from a cancelled run.
       await tester.pumpAndSettle();
 
       expect(find.text('Applied'), findsOneWidget);
-      expect(find.text('Default'), findsNothing);
+      // The mark names the style that the shortcut pastes, also afterwards.
+      expect(find.text('Default'), findsOneWidget);
     });
   });
 
@@ -1185,11 +1204,9 @@ Late output from a cancelled run.
       await tester.tap(find.byKey(const Key('rewrite-process')));
       await tester.pumpAndSettle();
 
-      // Scoped by title: the "no API key yet" banner is also on screen, and
-      // both are AppInlineBanner now.
       final authBanner = find.ancestor(
         of: find.text('The provider rejected your API key.'),
-        matching: find.byType(AppInlineBanner),
+        matching: find.byType(AuthFailurePanel),
       );
       expect(authBanner, findsOneWidget);
       expect(
@@ -1287,9 +1304,9 @@ Late output from a cancelled run.
     });
 
     testWidgets('copy does not apply the variant', (tester) async {
-      // The whole card is an InkWell(onTap: onApply) and the SelectableText
-      // carries onApply too, so the copy button has to absorb its own tap.
-      // If it stops doing that, copying would paste into another app.
+      // A click on the free part of a card applies its text, so the copy
+      // button has to absorb its own tap. If it stops doing that, copying
+      // would paste into another app.
       SharedPreferences.setMockInitialValues({
         'target_profile_selection_confirmed': true,
         'target_profile_selected_id': 'americanEnglish',
@@ -1314,7 +1331,7 @@ Late output from a cancelled run.
       final copyButton = find
           .descendant(
             of: find.byType(VariantCard),
-            matching: find.byIcon(Icons.copy_rounded),
+            matching: find.byTooltip('Copy'),
           )
           .first;
       await tester.ensureVisible(copyButton);
@@ -1448,8 +1465,8 @@ Late output from a cancelled run.
       );
       expect(defaultCard, findsOneWidget);
       expect(
-        tester.widget<VariantCard>(defaultCard).name,
-        'Formal',
+        tester.widget<VariantCard>(defaultCard).kind,
+        CorrectionVariantKind.formal,
         reason: 'the tone the picker wrote must be the one a run pre-selects',
       );
     });

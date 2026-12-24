@@ -85,10 +85,13 @@ class LLMService {
 
     /// The completion's third argument is this request's record, nil
     /// when requests are not recorded.
+    /// - Parameter task: Cancels the rewrite. Then the completion does not hear
+    ///   of it. After a failure it knows the reason.
     func processText(
         _ text: String,
         config: Configuration,
         origin: RequestOrigin,
+        task: RewriteTask = RewriteTask(),
         completion: @escaping (String?, String?, RequestRecordHandle?) -> Void
     ) {
         logRequestSettings(config)
@@ -108,16 +111,15 @@ class LLMService {
         ))
         let rewrite = RewriteRequest(
             text: text, config: config, systemInstructions: finalInstructions,
-            record: record
+            record: record, task: task
         )
         let complete: (String?, String?) -> Void = { content, variantOrError in
+            guard task.finish() else { return }
             completion(content, variantOrError, record)
         }
 
         if let configurationError = config.setupError {
-            reportFailure(
-                configurationError, isAuthenticationFailure: false, for: rewrite
-            )
+            reportFailure(configurationError, reason: .setup, for: rewrite)
             complete(nil, configurationError)
             return
         }
@@ -292,6 +294,7 @@ app_context.
         let config: Configuration
         let systemInstructions: String
         let record: RequestRecordHandle?
+        let task: RewriteTask
     }
 
     private func executeRequest(
@@ -307,20 +310,20 @@ app_context.
             config: rewrite.config,
             systemInstructions: rewrite.systemInstructions
         ) else {
-            reportErrorResponse(
-                .init(
-                    message: "Failed to encode payload",
-                    isAuthenticationFailure: false
-                ),
-                rewrite: rewrite,
-                completion: completion
-            )
+            let message = "Failed to encode payload"
+            reportFailure(message, for: rewrite)
+            completion(nil, message)
             return
         }
         let startTime = Date()
 
         let task = session.dataTask(with: request) { [weak self] data, response, error in
             guard let self = self else { return }
+            guard rewrite.task.isRunning else {
+                self.appLog.log("Rewrite cancelled")
+                rewrite.record?.finish(content: nil, error: "Cancelled")
+                return
+            }
 
             let elapsed = Date().timeIntervalSince(startTime)
             self.appLog.log(
@@ -339,12 +342,9 @@ app_context.
 
             guard let httpResponse = response as? HTTPURLResponse else {
                 self.appLog.log("Error: Invalid response type")
-                self.reportFailure(
-                    "Invalid response",
-                    isAuthenticationFailure: false,
-                    for: rewrite
-                )
-                completion(nil, nil)
+                let message = "Invalid response"
+                self.reportFailure(message, for: rewrite)
+                completion(nil, message)
                 return
             }
 
@@ -363,12 +363,9 @@ app_context.
 
             guard let data = data else {
                 self.appLog.log("Error: No data received")
-                self.reportFailure(
-                    "No response data from AI service.",
-                    isAuthenticationFailure: false,
-                    for: rewrite
-                )
-                completion(nil, nil)
+                let message = "No response data from AI service."
+                self.reportFailure(message, for: rewrite)
+                completion(nil, message)
                 return
             }
 
@@ -380,7 +377,7 @@ app_context.
                 completion: completion
             )
         }
-        task.resume()
+        rewrite.task.send(task)
     }
 
     /// Sends `rewrite` again without the parameters the provider rejected,
@@ -392,7 +389,9 @@ app_context.
         format: LLMWireFormat,
         completion: @escaping (String?, String?) -> Void
     ) {
-        let errorInfo = parseErrorInfo(from: data, statusCode: statusCode)
+        let errorInfo = parseErrorInfo(
+            from: data, statusCode: statusCode, config: rewrite.config
+        )
         if !errorInfo.isAuthenticationFailure,
            let retryFormat = format.retrying(
                afterErrorData: data,
@@ -427,7 +426,16 @@ app_context.
             "(\(networkError.domain) \(networkError.code))"
         )
         appLog.debugOnly("Error: \(message)")
-        reportFailure(message, isAuthenticationFailure: false, for: rewrite)
+        let provider = rewrite.config.provider
+        reportFailure(
+            message,
+            shownAs: error.localizedDescription,
+            reason: RewriteFailureReason(
+                networkError: error,
+                hasFixedAddress: AppDefaults.builtInProviders.contains(provider)
+            ),
+            for: rewrite
+        )
         completion(nil, message)
     }
 
@@ -439,73 +447,47 @@ app_context.
         reportFailure(
             errorInfo.message,
             recordedAs: errorInfo.fullMessage,
-            isAuthenticationFailure: errorInfo.isAuthenticationFailure,
+            reason: errorInfo.reason,
             for: rewrite
         )
         completion(nil, errorInfo.message)
     }
 
-    /// Records the delegate's error even when the completion carries no error.
+    /// Leaves the reason in the task, and the error in the record and the log.
     ///
     /// `fullMessage` is the text before it was cut for display: the record
-    /// keeps all of it, and a key cut in half could not be redacted.
+    /// keeps all of it.
+    /// `shownMessage` is what the window writes behind the word "Error".
     private func reportFailure(
         _ message: String,
         recordedAs fullMessage: String? = nil,
         answer: String? = nil,
-        isAuthenticationFailure: Bool,
+        shownAs shownMessage: String? = nil,
+        reason: RewriteFailureReason = .other,
         for rewrite: RewriteRequest
     ) {
-        rewrite.record?.finish(
-            content: answer,
-            error: redactedRecordError(
-                fullMessage ?? message, config: rewrite.config
-            )
+        appLog.log(
+            "Rewrite failed (reason: \(reason.rawValue), " +
+            "provider: \(rewrite.config.provider))"
         )
-        delegate?.llmService(
-            self,
-            didFailWithError: message,
-            isAuthenticationFailure: isAuthenticationFailure,
+        appLog.debugOnly("Rewrite failed: \(message)")
+        rewrite.task.failure = RewriteFailure(
+            reason: reason,
+            // The window shows it, and Dart keeps the one about a refused key
+            // in the preferences. The keys belong only into the Keychain.
+            message: rewrite.config.withoutKeys(shownMessage ?? message),
             provider: rewrite.config.provider
         )
-    }
-
-    /// A shorter key is a placeholder for a local provider, not a secret;
-    /// replacing it would garble ordinary words and digits in the error text.
-    private static let shortestRedactedKeyLength = 8
-
-    /// Errors from the provider or system can repeat a key or endpoint host.
-    private func redactedRecordError(
-        _ message: String,
-        config: Configuration
-    ) -> String {
-        let keys = [
-            config.apiKey,
-            config.openRouterApiKey,
-            config.anthropicApiKey,
-            config.customProviderApiKey
-        ].filter { $0.count >= Self.shortestRedactedKeyLength }
-
-        var redacted = message
-        for key in keys {
-            redacted = redacted.replacingOccurrences(
-                of: key, with: "[redacted]", options: .literal
-            )
-        }
-        // A host means the same in any letter case, and an error can
-        // repeat it in a case the user did not type.
-        if let baseURL = config.customProviderBaseUrl,
-           let host = URL(string: baseURL)?.host, !host.isEmpty {
-            redacted = redacted.replacingOccurrences(
-                of: host, with: "[redacted]", options: .caseInsensitive
-            )
-        }
-        return redacted
+        rewrite.record?.finish(
+            content: answer,
+            error: rewrite.config.withoutKeysAndHost(fullMessage ?? message)
+        )
     }
 
     private func parseErrorInfo(
         from data: Data?,
-        statusCode: Int
+        statusCode: Int,
+        config: Configuration
     ) -> LLMErrorMessageParser.ErrorInfo {
         guard let data = data, !data.isEmpty else {
             appLog.log("Error: HTTP Error: \(statusCode)")
@@ -514,7 +496,11 @@ app_context.
 
         appLog.logSize(of: data, as: "Error: API error body")
 
-        return LLMErrorMessageParser.errorInfo(from: data, statusCode: statusCode)
+        return LLMErrorMessageParser.errorInfo(
+            from: data,
+            statusCode: statusCode,
+            redact: config.withoutKeys
+        )
     }
 
     private func handleSuccessResponse(
@@ -535,10 +521,7 @@ app_context.
             )
             appLog.debugOnly("Error: \(failure.message)")
             reportFailure(
-                failure.message,
-                answer: failure.answer,
-                isAuthenticationFailure: false,
-                for: rewrite
+                failure.message, answer: failure.answer, for: rewrite
             )
             completion(nil, failure.message)
             return
@@ -571,12 +554,6 @@ app_context.
     }
 }
 protocol LLMServiceDelegate: AnyObject {
-    func llmService(
-        _ service: LLMService,
-        didFailWithError error: String,
-        isAuthenticationFailure: Bool,
-        provider: String
-    )
     func llmService(_ service: LLMService, didReceiveTimingData: (String, TimeInterval))
 }
 

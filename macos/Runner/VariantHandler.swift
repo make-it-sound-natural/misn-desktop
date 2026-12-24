@@ -4,8 +4,10 @@ import Carbon
 /// Handles processing results and pasting variants
 class VariantHandler {
     struct ProcessingContext {
-        let fullContent: String?
-        let correctedText: String?
+        let fullContent: String
+        let correctedText: String
+        /// What the bubble shows beside the check mark after the paste.
+        let words: BubbleWords
         let lastActiveAppBundleId: String?
         let simulateKeyPress: (CGKeyCode, CGEventFlags) -> Void
         let log: (String) -> Void
@@ -47,42 +49,26 @@ class VariantHandler {
         self.restoreDelay = restoreDelay
     }
 
-    func handleProcessingResult(_ context: ProcessingContext) {
-        let fullContent = context.fullContent
-        let correctedText = context.correctedText
+    /// Returns whether the text was pasted into the other app.
+    @discardableResult
+    func handleProcessingResult(_ context: ProcessingContext) -> Bool {
         let log = context.log
-        guard let correctedText = correctedText, let fullContent = fullContent else {
-            handleFailure(log: log)
-            return
-        }
-
         log("OpenAI response received. Variants generated.")
-        delegate?.variantHandler(self, didGenerateVariants: fullContent)
+        delegate?.variantHandler(self, didGenerateVariants: context.fullContent)
 
         if checkWindowChanged(context.lastActiveAppBundleId, log: log) {
             handleWindowChanged()
-            return
+            return false
         }
 
         pasteAndRestore(
-            correctedText,
+            context.correctedText,
+            words: context.words,
             bundleId: context.lastActiveAppBundleId,
             simulateKeyPress: context.simulateKeyPress,
             log: log
         )
-    }
-
-    private func handleFailure(log: @escaping (String) -> Void) {
-        log("Error: Failed to get correction (callback returned nil)")
-        DispatchQueue.main.async {
-            if !self.statusBubble.isShowingError {
-                log("Hiding bubble (not showing error)")
-                self.statusBubble.hide()
-            } else {
-                log("Bubble showing error - not hiding")
-            }
-        }
-        delegate?.variantHandler(self, didFailWithError: "Failed to get correction")
+        return true
     }
 
     private func checkWindowChanged(_ lastActiveAppBundleId: String?, log: @escaping (String) -> Void) -> Bool {
@@ -107,6 +93,7 @@ class VariantHandler {
 
     private func pasteAndRestore(
         _ text: String,
+        words: BubbleWords,
         bundleId: String?,
         simulateKeyPress: @escaping (CGKeyCode, CGEventFlags) -> Void,
         log: @escaping (String) -> Void
@@ -120,10 +107,10 @@ class VariantHandler {
         usleep(pasteDelayMicroseconds)
 
         log("Simulating Cmd+V")
-        simulateKeyPress(CGKeyCode(kVK_ANSI_V), .maskCommand)
+        simulateKeyPress(CommandKey.code(for: "v"), .maskCommand)
 
         DispatchQueue.main.async {
-            self.statusBubble.updateState(.success)
+            self.statusBubble.updateState(.success(words))
         }
 
         let delay = restoreDelay(prepared.snapshot)
@@ -151,7 +138,6 @@ class VariantHandler {
 
 protocol VariantHandlerDelegate: AnyObject {
     func variantHandler(_ handler: VariantHandler, didGenerateVariants content: String)
-    func variantHandler(_ handler: VariantHandler, didFailWithError error: String)
     func variantHandler(_ handler: VariantHandler, didChangeWindow: Bool)
     /// - Parameters:
     ///   - pastedText: the exact text written into [bundleId]. Carried here so

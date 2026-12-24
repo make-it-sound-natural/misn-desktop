@@ -18,28 +18,4 @@ void main() {
       expect(CorrectionVariantKind.tryParseLabel('Custom'), isNull);
     });
   });
-
-  group('CorrectionVariant', () {
-    test('infers kind from known label', () {
-      final variant = CorrectionVariant(
-        label: 'Formal',
-        icon: '*',
-        text: 'Text',
-      );
-
-      expect(variant.kind, CorrectionVariantKind.formal);
-    });
-
-    test('withKind fills stable label and legacy icon', () {
-      final variant = CorrectionVariant.withKind(
-        variantKind: CorrectionVariantKind.concise,
-        text: 'Short.',
-      );
-
-      expect(variant.label, 'Concise');
-      expect(variant.icon, '✏️');
-      expect(variant.kind, CorrectionVariantKind.concise);
-      expect(variant.text, 'Short.');
-    });
-  });
 }

@@ -57,6 +57,7 @@ final class VariantHandlerTests: XCTestCase {
         handler.handleProcessingResult(VariantHandler.ProcessingContext(
             fullContent: "variants",
             correctedText: "polished text",
+            words: .nothing,
             lastActiveAppBundleId: activeBundleId,
             simulateKeyPress: { _, _ in
                 pastedTextSeenAtCmdV = self.pasteboard.string(forType: .string)
@@ -75,6 +76,27 @@ final class VariantHandlerTests: XCTestCase {
         XCTAssertNil(pasteboard.string(forType: .string))
     }
 
+    func testTheBubbleOffersTheStylesAfterThePaste() {
+        let words = BubbleWords.styles(StyleOffer(
+            current: .formal,
+            names: [.balanced: "Balanced", .formal: "Formal"],
+            onPick: { _ in },
+            onVisible: { _ in }
+        ))
+
+        makeHandler().handleProcessingResult(VariantHandler.ProcessingContext(
+            fullContent: "variants",
+            correctedText: "polished text",
+            words: words,
+            lastActiveAppBundleId: activeBundleId,
+            simulateKeyPress: { _, _ in },
+            log: { _ in }
+        ))
+
+        waitForDelay(0.12)
+        XCTAssertEqual(bubble.updatedState, .success(words))
+    }
+
     func testPasteSkipsRestoreWhenClipboardChangesBeforeDelay() {
         writePng(Data([0x89, 0x50, 0x4E, 0x47, 0x99]))
         let handler = makeHandler()
@@ -82,6 +104,7 @@ final class VariantHandlerTests: XCTestCase {
         handler.handleProcessingResult(VariantHandler.ProcessingContext(
             fullContent: "variants",
             correctedText: "polished text",
+            words: .nothing,
             lastActiveAppBundleId: activeBundleId,
             simulateKeyPress: { _, _ in
                 self.pasteboard.clearContents()
@@ -94,38 +117,6 @@ final class VariantHandlerTests: XCTestCase {
         XCTAssertEqual(pasteboard.string(forType: .string), "newer user copy")
     }
 
-    func testFailureDoesNotTouchClipboardAndRespectsIsShowingError() {
-        let pngData = Data([0x89, 0x50, 0x4E, 0x47, 0x99])
-        writePng(pngData)
-        let countBefore = pasteboard.changeCount
-        let handler = makeHandler()
-
-        bubble.isShowingError = false
-        handler.handleProcessingResult(VariantHandler.ProcessingContext(
-            fullContent: nil,
-            correctedText: nil,
-            lastActiveAppBundleId: activeBundleId,
-            simulateKeyPress: { _, _ in XCTFail("Must not paste on failure") },
-            log: { _ in }
-        ))
-        waitForMainQueue()
-        XCTAssertEqual(bubble.hideCallCount, 1)
-
-        bubble.isShowingError = true
-        handler.handleProcessingResult(VariantHandler.ProcessingContext(
-            fullContent: nil,
-            correctedText: nil,
-            lastActiveAppBundleId: activeBundleId,
-            simulateKeyPress: { _, _ in XCTFail("Must not paste on failure") },
-            log: { _ in }
-        ))
-        waitForMainQueue()
-        XCTAssertEqual(bubble.hideCallCount, 1)
-
-        XCTAssertEqual(pasteboard.changeCount, countBefore)
-        XCTAssertEqual(pasteboard.pasteboardItems?.first?.data(forType: .png), pngData)
-    }
-
     func testWindowChangedDoesNotTouchClipboardOrPaste() {
         let pngData = Data([0x89, 0x50, 0x4E, 0x47, 0x99])
         writePng(pngData)
@@ -135,6 +126,7 @@ final class VariantHandlerTests: XCTestCase {
         handler.handleProcessingResult(VariantHandler.ProcessingContext(
             fullContent: "variants",
             correctedText: "polished text",
+            words: .nothing,
             lastActiveAppBundleId: "com.example.other",
             simulateKeyPress: { _, _ in XCTFail("Must not paste on window change") },
             log: { _ in }
@@ -144,6 +136,23 @@ final class VariantHandlerTests: XCTestCase {
         XCTAssertEqual(bubble.updateStateCallCount, 1)
         XCTAssertEqual(pasteboard.changeCount, countBefore)
         XCTAssertEqual(pasteboard.pasteboardItems?.first?.data(forType: .png), pngData)
+    }
+
+    /// What the window has to hear besides may come only after a paste.
+    func testSaysWhetherItHasPasted() {
+        let isPasted = ["com.example.other", activeBundleId].map { bundleId in
+            makeHandler().handleProcessingResult(VariantHandler.ProcessingContext(
+                fullContent: "variants",
+                correctedText: "polished text",
+                words: .nothing,
+                lastActiveAppBundleId: bundleId,
+                simulateKeyPress: { _, _ in },
+                log: { _ in }
+            ))
+        }
+
+        XCTAssertEqual(isPasted, [false, true])
+        waitForDelay(0.12)
     }
 
     private func makeHandler() -> VariantHandler {

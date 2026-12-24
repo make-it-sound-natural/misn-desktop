@@ -33,7 +33,9 @@ class MethodChannelHandler {
     private var openRouterApiKey: String = AppDefaults.apiKey
     var anthropicApiKey: String = AppDefaults.apiKey
     private var customProviderApiKeys: [String: String] = [:]
-    private var customProviderBaseUrl: String = ""
+    /// By provider, as the keys are: a key must never go to the address of
+    /// another one.
+    private var customProviderBaseUrls: [String: String] = [:]
     private var context: String = AppDefaults.context
     var reasoningEffort = AppDefaults.reasoningEffort
     var requestSpeed = AppDefaults.requestSpeed
@@ -47,17 +49,21 @@ class MethodChannelHandler {
     var accessibilityContextMode: AccessibilityContextMode = .off
     private let keychain = KeychainService.shared
     var keyboardDiagnostics: KeyboardInputDiagnostics?
+    private var motionObserver: ReduceMotionObserver?
+    var bubbleTexts = BubbleTexts()
 
     // Delegate or callback to ShortcutHandler
     var onRegisterShortcut: (() -> Void)?
     var onReplaceText: ((String, @escaping (Bool) -> Void) -> Void)?
-    var onGenerateVariants: ((String, @escaping (String?, String?) -> Void) -> Void)?
+    var onGenerateVariants: ((String, @escaping (Result<String, RewriteEnd>) -> Void) -> Void)?
+    var onCancelRewrite: (() -> Void)?
     var onUpdateCorrectionShortcut: ((String) -> Void)?
     var onUpdateReplaceShortcut: ((String) -> Void)?
     var onUpdateAppendShortcut: ((String) -> Void)?
-    var onValidateShortcut: ((String, @escaping (Bool, String?) -> Void) -> Void)?
+    var onValidateShortcut: ((String, @escaping (Bool, ShortcutOwner?) -> Void) -> Void)?
     var onDisableShortcuts: (() -> Void)?
     var onEnableShortcuts: (() -> Void)?
+    var onBringToForeground: (() -> Void)?
 
     init(
         binaryMessenger: FlutterBinaryMessenger,
@@ -73,6 +79,7 @@ class MethodChannelHandler {
             binaryMessenger: binaryMessenger
         )
         messageSender = FlutterMessageSender(channel: channel)
+        motionObserver = ReduceMotionObserver(onChange: messageSender.sendReduceMotion)
         setupMethodCallHandler()
     }
 
@@ -96,16 +103,14 @@ class MethodChannelHandler {
         "registerShortcut": handleRegisterShortcut,
         "replaceTextInOriginalApp": handleReplaceText,
         "generateVariants": handleGenerateVariants,
+        "cancelRewrite": handleCancelRewrite,
         "checkAccessibilityPermissions": handleCheckAccessibilityPermissions,
         "requestAccessibilityPermission": handleRequestAccessibilityPermission,
         "setProvider": handleSetProvider,
-        "setApiKey": handleSetApiKey,
         "storeApiKey": handleStoreApiKey,
         "getStoredApiKey": handleGetStoredApiKey,
-        "setOpenRouterApiKey": handleSetOpenRouterApiKey,
         "storeOpenRouterApiKey": handleStoreOpenRouterApiKey,
         "getStoredOpenRouterApiKey": handleGetStoredOpenRouterApiKey,
-        "setAnthropicApiKey": handleSetAnthropicApiKey,
         "storeAnthropicApiKey": handleStoreAnthropicApiKey,
         "getStoredAnthropicApiKey": handleGetStoredAnthropicApiKey,
         "setCustomProviderConfig": handleSetCustomProviderConfig,
@@ -128,16 +133,21 @@ class MethodChannelHandler {
         "presentScreenRecordingPermissionGuide":
             handlePresentScreenRecordingPermissionGuide,
         "bringToForeground": handleBringToForeground,
+        "getReduceMotion": handleGetReduceMotion,
+        "setAppearance": handleSetAppearance,
+        "setBubbleTexts": handleSetBubbleTexts,
         "updateShortcut": handleUpdateShortcut,
         "updateReplaceShortcut": handleUpdateReplaceShortcut,
         "updateAppendShortcut": handleUpdateAppendShortcut,
         "validateShortcut": handleValidateShortcut,
+        "getKeyNames": { _, result in result(KeyCodeMapper.names()) },
         "disableShortcuts": handleDisableShortcuts,
         "enableShortcuts": handleEnableShortcuts,
         "getDefaultPrompt": handleGetDefaultPrompt,
         "getDiagnosticsEnabled": handleGetDiagnosticsEnabled,
         "setDiagnosticsEnabled": handleSetDiagnosticsEnabled,
         "showDiagnosticsFolder": handleShowDiagnosticsFolder,
+        "hasDiagnostics": handleHasDiagnostics,
         "deleteDiagnostics": handleDeleteDiagnostics,
         "appendLog": handleAppendLog,
         "acknowledgeKeyEvents": handleAcknowledgeKeyEvents,
@@ -184,20 +194,6 @@ class MethodChannelHandler {
         }
     }
 
-    private func handleGenerateVariants(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        guard let text = call.arguments as? String else {
-            result(FlutterError(code: "INVALID_ARGUMENT", message: "Text must be a string", details: nil))
-            return
-        }
-        onGenerateVariants?(text) { fullContent, error in
-            if let err = error {
-                result(FlutterError(code: "API_ERROR", message: err, details: nil))
-            } else {
-                result(fullContent)
-            }
-        }
-    }
-
     private func handleCheckAccessibilityPermissions(
         _ call: FlutterMethodCall,
         result: @escaping FlutterResult
@@ -222,15 +218,6 @@ class MethodChannelHandler {
         result(nil)
     }
 
-    private func handleSetApiKey(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        guard let key = call.arguments as? String else {
-            result(FlutterError(code: "INVALID_ARGUMENT", message: "API Key must be a string", details: nil))
-            return
-        }
-        apiKey = key
-        result(nil)
-    }
-
     private func handleStoreApiKey(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         storeKeychainValue(
             call,
@@ -243,19 +230,9 @@ class MethodChannelHandler {
     }
 
     private func handleGetStoredApiKey(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        readKeychainValue(result: result, account: "openai_api_key")
-    }
-
-    private func handleSetOpenRouterApiKey(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        guard let key = call.arguments as? String else {
-            result(FlutterError(
-                code: "INVALID_ARGUMENT",
-                message: "OpenRouter API Key must be a string",
-                details: nil))
-            return
+        readKeychainValue(result: result, account: "openai_api_key") { [weak self] value in
+            self?.apiKey = value
         }
-        openRouterApiKey = key
-        result(nil)
     }
 
     private func handleStoreOpenRouterApiKey(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -273,7 +250,9 @@ class MethodChannelHandler {
         _ call: FlutterMethodCall,
         result: @escaping FlutterResult
     ) {
-        readKeychainValue(result: result, account: "openrouter_api_key")
+        readKeychainValue(result: result, account: "openrouter_api_key") { [weak self] value in
+            self?.openRouterApiKey = value
+        }
     }
 
     private func handleSetCustomProviderConfig(
@@ -283,9 +262,15 @@ class MethodChannelHandler {
         guard let args = customProviderArguments(call, result: result) else {
             return
         }
-        customProviderBaseUrl = args.baseUrl ?? ""
-        customProviderApiKeys[args.provider] = args.apiKey ?? ""
+        customProviderBaseUrls[args.provider] = args.baseUrl
         result(nil)
+    }
+
+    /// Takes a key that has been saved. A new address comes with it, so no
+    /// rewrite can send the key of one address to the other one.
+    func keepCustomProvider(_ provider: String, apiKey: String, baseUrl: String?) {
+        customProviderApiKeys[provider] = apiKey
+        if let baseUrl { customProviderBaseUrls[provider] = baseUrl }
     }
 
     private func handleStoreCustomProviderApiKey(
@@ -308,12 +293,12 @@ class MethodChannelHandler {
             apiKey,
             forKey: devSecretKey(account: args.keychainAccount)
         )
-        customProviderApiKeys[args.provider] = apiKey
+        keepCustomProvider(args.provider, apiKey: apiKey, baseUrl: args.baseUrl)
         result(nil)
         #else
         do {
             try keychain.write(apiKey, account: args.keychainAccount)
-            customProviderApiKeys[args.provider] = apiKey
+            keepCustomProvider(args.provider, apiKey: apiKey, baseUrl: args.baseUrl)
             result(nil)
         } catch {
             result(FlutterError(
@@ -332,7 +317,9 @@ class MethodChannelHandler {
         guard let args = customProviderArguments(call, result: result) else {
             return
         }
-        readKeychainValue(result: result, account: args.keychainAccount)
+        readKeychainValue(result: result, account: args.keychainAccount) { [weak self] value in
+            self?.customProviderApiKeys[args.provider] = value
+        }
     }
 
     private func handleDeleteStoredCustomProviderApiKey(
@@ -472,7 +459,7 @@ class MethodChannelHandler {
         _ call: FlutterMethodCall,
         result: @escaping FlutterResult
     ) {
-        DispatchQueue.main.async {
+        ScreenRecordingPermissionGuideController.afterThisEvent {
             let guide = ScreenRecordingPermissionGuideController(
                 text: ScreenRecordingPermissionGuideText(
                     arguments: call.arguments
@@ -480,23 +467,6 @@ class MethodChannelHandler {
             )
             result(guide.presentModal())
         }
-    }
-
-    private func handleBringToForeground(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        appLog.log("bringToForeground called")
-        DispatchQueue.main.async { [appLog] in
-            NSApp.activate(ignoringOtherApps: true)
-            if let window = NSApp.mainWindow {
-                window.makeKeyAndOrderFront(nil)
-                appLog.log("Window brought to front")
-            } else if let window = NSApp.windows.first {
-                window.makeKeyAndOrderFront(nil)
-                appLog.log("First window brought to front")
-            } else {
-                appLog.log("No window found")
-            }
-        }
-        result(nil)
     }
 
     private func handleUpdateShortcut(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -531,10 +501,10 @@ class MethodChannelHandler {
             result(FlutterError(code: "INVALID_ARGUMENT", message: "Shortcut must be a string", details: nil))
             return
         }
-        onValidateShortcut?(shortcut) { isValid, conflict in
+        onValidateShortcut?(shortcut) { isValid, owner in
             let resultData: [String: Any] = [
                 "isValid": isValid,
-                "conflictName": conflict ?? NSNull()
+                "takenBy": owner?.rawValue ?? NSNull()
             ]
             result(resultData)
         }
@@ -633,9 +603,18 @@ extension MethodChannelHandler {
         #endif
     }
 
-    func readKeychainValue(result: @escaping FlutterResult, account: String) {
+    /// - Parameter updateMemory: Keeps the value, without white space around
+    ///   it as Dart reads it. The Keychain can have been locked when the app has
+    ///   started, and be open now.
+    func readKeychainValue(
+        result: @escaping FlutterResult,
+        account: String,
+        updateMemory: (String) -> Void
+    ) {
         #if DEBUG
-        result(UserDefaults.standard.string(forKey: devSecretKey(account: account)) ?? "")
+        let value = UserDefaults.standard.string(forKey: devSecretKey(account: account)) ?? ""
+        updateMemory(value.trimmingCharacters(in: .whitespacesAndNewlines))
+        result(value)
         #else
         if ProcessInfo.processInfo.environment[
             "XCTestConfigurationFilePath"
@@ -645,7 +624,9 @@ extension MethodChannelHandler {
         }
 
         do {
-            result(try keychain.read(account: account))
+            let value = try keychain.read(account: account)
+            updateMemory(value.trimmingCharacters(in: .whitespacesAndNewlines))
+            result(value)
         } catch {
             result(FlutterError(
                 code: "KEYCHAIN_ERROR",
@@ -667,7 +648,9 @@ extension MethodChannelHandler {
     func getCustomProviderApiKey(provider: String) -> String {
         customProviderApiKeys[provider] ?? ""
     }
-    func getCustomProviderBaseUrl() -> String { customProviderBaseUrl }
+    func getCustomProviderBaseUrl(provider: String) -> String {
+        customProviderBaseUrls[provider] ?? ""
+    }
     func getContext() -> String { context }
     func getDefaultVariant() -> String {
         appLog.log("getDefaultVariant returning: \(defaultVariant)")
@@ -698,12 +681,16 @@ extension MethodChannelHandler {
     func sendTextCaptured(_ text: String) { messageSender.sendTextCaptured(text) }
     func sendVariantsGenerated(_ content: String) { messageSender.sendVariantsGenerated(content) }
     func sendStoreContext(text: String, replace: Bool) { messageSender.sendStoreContext(text: text, replace: replace) }
-    func sendSuccess() { messageSender.sendSuccess() }
-    func sendError(_ error: String) { messageSender.sendError(error) }
-    func sendProviderAuthFailure(provider: String, message: String) {
-        messageSender.sendProviderAuthFailure(provider: provider, message: message)
+    func sendRewriteFailed(_ failure: RewriteFailure) { messageSender.sendRewriteFailed(failure) }
+    func sendRewriteStopped() { messageSender.sendRewriteStopped() }
+    func sendScreenshotSkipped(_ warning: ScreenshotCaptureWarning) {
+        messageSender.sendScreenshotSkipped(warning)
     }
+    func sendSuccess() { messageSender.sendSuccess() }
     func sendNotEditable(_ reason: String) { messageSender.sendNotEditable(reason) }
     func sendOpenSettings() { messageSender.sendOpenSettings() }
+    func sendStyleTaken(_ style: String, isReplaced: Bool) {
+        messageSender.sendStyleTaken(style, isReplaced: isReplaced)
+    }
     func sendTimingData(model: String, seconds: Double) { messageSender.sendTimingData(model: model, seconds: seconds) }
 }

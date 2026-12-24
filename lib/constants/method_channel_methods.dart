@@ -9,6 +9,19 @@ abstract class MethodChannelMethods {
   /// The name of the method channel for Flutter-Swift communication.
   static const String channelName = 'com.makeitsoundnatural/shortcut';
 
+  /// The name of the method channel for the window around the page.
+  static const String windowChannelName = 'com.makeitsoundnatural/window';
+
+  // Methods of the window channel (Flutter → Swift)
+  /// Shows the window, which stays invisible until the page is drawn.
+  static const String showWindow = 'showWindow';
+
+  /// Moves the window with the pointer until the mouse button is up.
+  static const String startWindowDrag = 'startWindowDrag';
+
+  /// Reports a click on a part of the page that serves as the title bar.
+  static const String clickTitleBar = 'clickTitleBar';
+
   // Outgoing methods (Flutter → Swift)
   /// Registers the global keyboard shortcut with the system.
   static const String registerShortcut = 'registerShortcut';
@@ -27,8 +40,8 @@ abstract class MethodChannelMethods {
   /// Generates text variants using the LLM service.
   static const String generateVariants = 'generateVariants';
 
-  /// Sets the OpenAI API key.
-  static const String setApiKey = 'setApiKey';
+  /// Stops the rewrite that goes on, whoever has started it.
+  static const String cancelRewrite = 'cancelRewrite';
 
   /// Stores the OpenAI API key in macOS Keychain.
   static const String storeApiKey = 'storeApiKey';
@@ -36,11 +49,8 @@ abstract class MethodChannelMethods {
   /// Reads the OpenAI API key from macOS Keychain.
   static const String getStoredApiKey = 'getStoredApiKey';
 
-  /// Sets the API provider (openai or openrouter).
+  /// Sets the provider by its id.
   static const String setProvider = 'setProvider';
-
-  /// Sets the OpenRouter API key.
-  static const String setOpenRouterApiKey = 'setOpenRouterApiKey';
 
   /// Stores the OpenRouter API key in macOS Keychain.
   static const String storeOpenRouterApiKey = 'storeOpenRouterApiKey';
@@ -48,16 +58,13 @@ abstract class MethodChannelMethods {
   /// Reads the OpenRouter API key from macOS Keychain.
   static const String getStoredOpenRouterApiKey = 'getStoredOpenRouterApiKey';
 
-  /// Sets the Anthropic API key.
-  static const String setAnthropicApiKey = 'setAnthropicApiKey';
-
   /// Stores the Anthropic API key in macOS Keychain.
   static const String storeAnthropicApiKey = 'storeAnthropicApiKey';
 
   /// Reads the Anthropic API key from macOS Keychain.
   static const String getStoredAnthropicApiKey = 'getStoredAnthropicApiKey';
 
-  /// Sets active custom provider config in native code.
+  /// Tells native the address of a custom provider.
   static const String setCustomProviderConfig = 'setCustomProviderConfig';
 
   /// Stores a custom provider API key in macOS Keychain.
@@ -123,6 +130,9 @@ abstract class MethodChannelMethods {
   /// Opens the local diagnostics folder in Finder.
   static const String showDiagnosticsFolder = 'showDiagnosticsFolder';
 
+  /// Asks whether there are diagnostic logs or rewrite request records.
+  static const String hasDiagnostics = 'hasDiagnostics';
+
   /// Deletes the local diagnostic logs and rewrite request records.
   static const String deleteDiagnostics = 'deleteDiagnostics';
 
@@ -147,14 +157,41 @@ abstract class MethodChannelMethods {
   /// Validates a shortcut for conflicts.
   static const String validateShortcut = 'validateShortcut';
 
+  /// Asks for the names that the keys of this keyboard have in a shortcut.
+  static const String getKeyNames = 'getKeyNames';
+
   /// Brings the app window to foreground.
   static const String bringToForeground = 'bringToForeground';
+
+  /// Gives the parts that macOS draws the theme and text size of the app.
+  static const String setAppearance = 'setAppearance';
+
+  /// Gives the bubble beside the pointer its words.
+  static const String setBubbleTexts = 'setBubbleTexts';
+
+  /// Asks whether the user has turned on "Reduce motion" in macOS.
+  static const String getReduceMotion = 'getReduceMotion';
 
   /// Tells native that Flutter received the key presses sent so far.
   static const String acknowledgeKeyEvents = 'acknowledgeKeyEvents';
 
   /// Reports key presses that left the focused text field unchanged.
   static const String reportTextInputStall = 'reportTextInputStall';
+
+  /// Asks the updater whether there is a newer version.
+  static const String checkForUpdates = 'checkForUpdates';
+
+  /// Asks for the version of the running app.
+  static const String getAppVersion = 'getAppVersion';
+
+  /// Asks when the updater has looked for a newer version last.
+  static const String getLastUpdateCheck = 'getLastUpdateCheck';
+
+  /// Asks whether the updater looks for newer versions by itself.
+  static const String getAutomaticUpdateChecks = 'getAutomaticUpdateChecks';
+
+  /// Sets whether the updater looks for newer versions by itself.
+  static const String setAutomaticUpdateChecks = 'setAutomaticUpdateChecks';
 
   // Incoming methods (Swift → Flutter)
   /// Stores context text (replace or append mode).
@@ -169,14 +206,21 @@ abstract class MethodChannelMethods {
   /// Notifies Flutter when variants are generated.
   static const String onVariantsGenerated = 'onVariantsGenerated';
 
+  /// Notifies Flutter that a run of the shortcut is over without a text.
+  static const String onRewriteStopped = 'onRewriteStopped';
+
+  /// Tells Flutter why a shortcut has failed.
+  static const String onRewriteFailed = 'onRewriteFailed';
+
+  /// Notifies Flutter that the user has taken another style outside of the
+  /// window.
+  static const String onStyleTaken = 'onStyleTaken';
+
+  /// Tells Flutter why a rewrite went without a screenshot.
+  static const String onScreenshotSkipped = 'onScreenshotSkipped';
+
   /// Notifies Flutter of a successful operation.
   static const String onSuccess = 'onSuccess';
-
-  /// Notifies Flutter of an error.
-  static const String onError = 'onError';
-
-  /// Notifies Flutter that a provider rejected the active API key.
-  static const String onProviderAuthFailure = 'onProviderAuthFailure';
 
   /// Notifies Flutter that text is not editable.
   static const String onNotEditable = 'onNotEditable';
@@ -186,4 +230,11 @@ abstract class MethodChannelMethods {
 
   /// Sends timing data for API calls.
   static const String onTimingData = 'onTimingData';
+
+  /// Notifies Flutter that "Reduce motion" was turned on or off in macOS.
+  static const String onReduceMotionChanged = 'onReduceMotionChanged';
+
+  // Error codes (Swift → Flutter)
+  /// The code of a rewrite that was stopped or replaced by a newer one.
+  static const String cancelledCode = 'CANCELLED';
 }

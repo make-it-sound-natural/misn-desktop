@@ -6,6 +6,7 @@ import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/models/appearance_preferences.dart';
+import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
@@ -186,6 +187,17 @@ void main() {
       );
     });
 
+    test('a saved style that nobody knows is the default one', () async {
+      SharedPreferences.setMockInitialValues({'default_variant': 'Poetic'});
+      expect(await SettingsService().getDefaultVariant(), AppDefaults.variant);
+
+      SharedPreferences.setMockInitialValues({'default_variant': 'Formal'});
+      expect(
+        await SettingsService().getDefaultVariant(),
+        CorrectionVariantKind.formal,
+      );
+    });
+
     test('uses centralized default settings when values are absent', () async {
       final service = SettingsService();
 
@@ -202,7 +214,7 @@ void main() {
       );
       expect(
         await service.getAccessibilityContextMode(),
-        AppDefaults.accessibilityContextMode,
+        AccessibilityContextMode.off,
       );
       expect(
         await service.getAppearancePreferences(),
@@ -300,25 +312,6 @@ void main() {
         AppDefaults.replaceShortcut,
       );
       expect(await service.getAppendShortcut(), AppDefaults.appendShortcut);
-    });
-
-    test('resets appearance preferences', () async {
-      final service = SettingsService();
-      await service.setAppearancePreferences(
-        const AppearancePreferences(
-          schemaVersion: AppDefaults.appearanceSchemaVersion,
-          themeMode: AppearanceThemeMode.dark,
-          menuFontSize: 17,
-          editorFontSize: 19,
-        ),
-      );
-
-      await service.resetAppearancePreferences();
-
-      expect(
-        await service.getAppearancePreferences(),
-        const AppearancePreferences.defaults(),
-      );
     });
 
     test('falls back to off for unknown screenshot context mode', () async {
@@ -427,7 +420,7 @@ void main() {
         expect(await migrate({}), AccessibilityContextMode.field);
 
         final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getInt('settings_schema_version'), 4);
+        expect(prefs.getInt('settings_schema_version'), 5);
       });
 
       test('upgrade with screenshot off gets field', () async {
@@ -559,6 +552,20 @@ void main() {
           RequestSpeed.standard,
         );
       });
+    });
+
+    test('forgets the height of the old source field', () async {
+      SharedPreferences.setMockInitialValues({
+        'settings_schema_version': 4,
+        'rewrite_source_editor_share': 0.4,
+        'rewrite_source_field_share': 0.3,
+      });
+
+      await SettingsService().migrateIfNeeded();
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.containsKey('rewrite_source_editor_share'), isFalse);
+      expect(prefs.getDouble('rewrite_source_field_share'), 0.3);
     });
 
     test('migrates legacy OpenAI API key to secure storage', () async {
@@ -889,6 +896,24 @@ void main() {
 
       expect(await service.getProviderAuthFailure('tokenguard'), isNull);
       expect(secureValues['tokenguard'], 'new-key');
+    });
+
+    test('keeps the width of the text field within its limits', () async {
+      SharedPreferences.setMockInitialValues({});
+      final service = SettingsService();
+      expect(await service.getSourceFieldShare(), AppDefaults.sourceFieldShare);
+
+      await service.setSourceFieldShare(0.5);
+      expect(await service.getSourceFieldShare(), 0.5);
+
+      await service.setSourceFieldShare(0.99);
+      expect(
+        await service.getSourceFieldShare(),
+        AppDefaults.sourceFieldShareMax,
+      );
+
+      await service.setSourceFieldShare(double.nan);
+      expect(await service.getSourceFieldShare(), AppDefaults.sourceFieldShare);
     });
   });
 }

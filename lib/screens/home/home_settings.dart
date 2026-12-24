@@ -7,16 +7,13 @@ import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
 
-/// Dismissing the setup prompt never enables rewrites.
+/// Whether the active provider can rewrite.
 enum ProviderSetup {
   /// Waiting for preferences or Keychain.
   checking,
 
-  /// Show the setup prompt.
+  /// No model is selected, its provider has no key, or macOS did not tell.
   missing,
-
-  /// Setup is incomplete but the user has closed the prompt.
-  dismissed,
 
   /// The selected model is visible and has a provider key.
   ready,
@@ -29,12 +26,22 @@ class HomeSettings extends ChangeNotifier {
 
   final SettingsService _settingsService;
   int _generation = 0;
+  bool _isDisposed = false;
+  Future<void> _lastCheck = Future<void>.value();
+  bool _showsPrompt = false;
 
-  /// Readiness of the active provider and visibility of the setup prompt.
+  /// Readiness of the active provider.
   ProviderSetup setup = ProviderSetup.checking;
 
+  /// Whether the setup prompt is on screen. It does not disappear while the
+  /// setup is checked again.
+  bool get showsSetupPrompt => _showsPrompt;
+
+  /// Done when [setup] is known.
+  Future<void> get checked => _lastCheck;
+
   /// Tone applied by the global shortcut.
-  String autoApplyVariant = AppDefaults.variant;
+  CorrectionVariantKind defaultVariant = AppDefaults.variant;
 
   /// Shortcut for rewriting selected text.
   String shortcut = AppDefaults.correctionShortcut;
@@ -46,7 +53,9 @@ class HomeSettings extends ChangeNotifier {
   String appendShortcut = AppDefaults.appendShortcut;
 
   /// Block rewrites while checking a potentially changed selection.
-  Future<void> refresh() async {
+  Future<void> refresh() => _lastCheck = _refresh();
+
+  Future<void> _refresh() async {
     final generation = ++_generation;
     if (setup != ProviderSetup.checking) {
       setup = ProviderSetup.checking;
@@ -57,7 +66,7 @@ class HomeSettings extends ChangeNotifier {
     final replace = await _settingsService.getReplaceShortcut();
     final append = await _settingsService.getAppendShortcut();
     if (generation != _generation) return;
-    autoApplyVariant = variant;
+    defaultVariant = variant;
     shortcut = correction;
     replaceShortcut = replace;
     appendShortcut = append;
@@ -71,51 +80,67 @@ class HomeSettings extends ChangeNotifier {
     }
     if (generation != _generation) return;
     setup = ready ? ProviderSetup.ready : ProviderSetup.missing;
+    _showsPrompt = !ready;
     notifyListeners();
   }
 
-  /// Hide the prompt until the next settings refresh.
+  /// Hide the prompt until the next settings refresh. That never enables
+  /// rewrites.
   void dismissSetup() {
-    setup = ProviderSetup.dismissed;
+    _showsPrompt = false;
     notifyListeners();
   }
 
-  /// Keep the selected tone in sync with the native shortcut.
-  Future<void> setAutoApplyVariant(String variant) async {
-    autoApplyVariant = variant;
+  /// Keep the selected tone in sync with the native shortcut. Returns false
+  /// when it could not be saved. The tone goes back then.
+  Future<bool> setDefaultVariant(CorrectionVariantKind variant) async {
+    defaultVariant = variant;
     notifyListeners();
-    await _settingsService.setDefaultVariant(variant);
-    await ShortcutService().setDefaultVariant(variant);
+    try {
+      await ShortcutService().setDefaultVariant(variant);
+      await _settingsService.setDefaultVariant(variant);
+      return true;
+    } on Exception catch (error) {
+      getLogger('HomeSettings').warning('Could not save the style', error);
+    }
+    final saved = await _settingsService.getDefaultVariant();
+    // Another tone can be on its way already.
+    if (!_isDisposed && defaultVariant == variant) {
+      defaultVariant = saved;
+      notifyListeners();
+    }
+    return false;
   }
 
-  /// Returns the display name of the active provider when it recorded an
-  /// authentication failure for the run that started at [requestStart].
-  Future<String?> authFailureProviderSince(DateTime requestStart) async {
+  /// The active provider and its own words when it has rejected the key since
+  /// [requestStart], otherwise null.
+  Future<({String providerName, String message})?> authFailureSince(
+    DateTime requestStart,
+  ) async {
     final provider = await _settingsService.getProvider();
     final failure = await _settingsService.getProviderAuthFailure(provider);
     if (failure == null || failure.occurredAt.isBefore(requestStart)) {
       return null;
     }
     final entry = await ProviderCatalogService().providerById(provider);
-    return entry?.displayName ?? provider;
+    return (
+      providerName: entry?.displayName ?? provider,
+      message: failure.message,
+    );
   }
 
   /// Find the preferred tone, falling back to the first available variant.
   Future<int> preferredVariantIndex(List<CorrectionVariant> variants) async {
-    final defaultVariant = await _settingsService.getDefaultVariant();
-    final defaultVariantKind = CorrectionVariantKind.tryParseLabel(
-      defaultVariant,
-    );
+    final preferred = await _settingsService.getDefaultVariant();
     final selectedIndex = variants.indexWhere(
-      (variant) => defaultVariantKind == null
-          ? variant.label == defaultVariant
-          : variant.kind == defaultVariantKind,
+      (variant) => variant.kind == preferred,
     );
     return selectedIndex == -1 ? 0 : selectedIndex;
   }
 
   @override
   void dispose() {
+    _isDisposed = true;
     _generation++;
     super.dispose();
   }

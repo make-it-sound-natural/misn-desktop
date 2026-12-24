@@ -51,7 +51,6 @@ void main() {
             });
 
         final service = ShortcutService();
-        final errorEvent = expectLater(service.errorStream, emits(marker));
         await expectLater(
           service.generateVariants('Text to rewrite'),
           throwsA(
@@ -60,13 +59,78 @@ void main() {
                 .having((error) => error.message, 'message', marker),
           ),
         );
-        await errorEvent;
 
         final messages = records.map((record) => record.message);
         expect(messages, anyElement(contains('API_ERROR')));
         expect(messages, everyElement(isNot(contains(marker))));
       },
     );
+
+    test('what native cannot do is logged without its words', () async {
+      SharedPreferences.setMockInitialValues({});
+      const marker = 'private words of native';
+      final service = ShortcutService();
+      final calls = <Future<Object?> Function()>[
+        service.initialize,
+        service.checkAccessibilityPermissions,
+        service.requestAccessibilityPermission,
+        () => service.replaceTextInOriginalApp('Text'),
+        () => service.setProvider('openai'),
+        () => service.setCustomProviderConfig(
+          provider: 'acme',
+          baseUrl: 'https://acme.example/v1',
+        ),
+        () => service.setContext('Context'),
+        () => service.setModel(provider: 'openai', model: 'gpt'),
+        () => service.setCustomPrompt('Prompt'),
+        () => service.setTargetProfile(null, selectionRequired: false),
+        service.getDefaultPrompt,
+        service.getDiagnosticsEnabled,
+        () => service.setDiagnosticsEnabled(enabled: true),
+        service.showDiagnosticsFolder,
+        service.deleteDiagnostics,
+        service.disableShortcuts,
+        service.enableShortcuts,
+        service.bringToForeground,
+        () => service.checkScreenRecordingPermission(
+          ScreenshotContextMode.fullScreen,
+        ),
+        () => service.requestScreenRecordingPermission(
+          ScreenshotContextMode.fullScreen,
+        ),
+      ];
+
+      // These let a missing native side through.
+      final shortcuts = <Future<Object?> Function()>[
+        () => service.updateShortcut('cmd+k'),
+        () => service.updateReplaceShortcut('cmd+k'),
+        () => service.updateAppendShortcut('cmd+k'),
+      ];
+
+      for (final (error, calls) in [
+        (
+          PlatformException(code: 'BROKEN', message: marker),
+          [...calls, ...shortcuts],
+        ),
+        (MissingPluginException(marker), calls),
+      ]) {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (_) async => throw error);
+        for (final call in calls) {
+          records.clear();
+          await call();
+
+          final warnings = records.where(
+            (record) => record.level == Level.WARNING,
+          );
+          expect(warnings, isNotEmpty);
+          for (final warning in warnings) {
+            expect(warning.message, isNot(contains(marker)));
+            expect(warning.error, isA<Exception>());
+          }
+        }
+      }
+    });
 
     test('setting a target profile logs its id, not its name', () async {
       const profile = TargetProfile(
@@ -324,7 +388,7 @@ void main() {
     });
   });
 
-  group('ShortcutService onError', () {
+  group('ShortcutService provider failures', () {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -342,21 +406,22 @@ void main() {
           );
     });
 
-    test('onError emits errorStream and ShortcutStatus.error', () async {
+    test('onRewriteFailed emits what the provider says', () async {
       final service = ShortcutService();
       final errors = <String>[];
-      final statuses = <ShortcutStatus>[];
-      service.errorStream.listen(errors.add);
-      service.statusStream.listen(statuses.add);
+      final subscription = service.failureStream.listen(
+        (failure) => errors.add(failure.message),
+      );
+      addTearDown(subscription.cancel);
 
       await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .handlePlatformMessage(
             MethodChannelMethods.channelName,
             const StandardMethodCodec().encodeMethodCall(
-              const MethodCall(
-                MethodChannelMethods.onError,
-                'Insufficient credits or quota.',
-              ),
+              const MethodCall(MethodChannelMethods.onRewriteFailed, {
+                'reason': 'limit',
+                'message': 'Insufficient credits or quota.',
+              }),
             ),
             (_) {},
           );
@@ -364,21 +429,24 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
 
       expect(errors, equals(['Insufficient credits or quota.']));
-      expect(statuses, contains(ShortcutStatus.error));
     });
 
     test(
-      'onProviderAuthFailure records settings state and keeps error message',
+      'a refused key is recorded in the settings and keeps its message',
       () async {
         final service = ShortcutService();
         final errors = <String>[];
-        service.errorStream.listen(errors.add);
+        final subscription = service.failureStream.listen(
+          (failure) => errors.add(failure.message),
+        );
+        addTearDown(subscription.cancel);
 
         await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .handlePlatformMessage(
               MethodChannelMethods.channelName,
               const StandardMethodCodec().encodeMethodCall(
-                const MethodCall(MethodChannelMethods.onProviderAuthFailure, {
+                const MethodCall(MethodChannelMethods.onRewriteFailed, {
+                  'reason': 'auth',
                   'provider': 'openrouter',
                   'message': 'Invalid API key. Check settings.',
                 }),
@@ -396,7 +464,8 @@ void main() {
       },
     );
 
-    test('onSuccess clears active provider auth failure', () async {
+    test('variants clear active provider auth failure', () async {
+      ShortcutService();
       SharedPreferences.setMockInitialValues({'api_provider': 'openrouter'});
       final settings = SettingsService();
       await settings.recordProviderAuthFailure(
@@ -408,7 +477,10 @@ void main() {
           .handlePlatformMessage(
             MethodChannelMethods.channelName,
             const StandardMethodCodec().encodeMethodCall(
-              const MethodCall(MethodChannelMethods.onSuccess),
+              const MethodCall(
+                MethodChannelMethods.onVariantsGenerated,
+                '---BALANCED---\nDone.',
+              ),
             ),
             (_) {},
           );
@@ -467,6 +539,27 @@ void main() {
         }
       },
     );
+
+    test('loadAndSyncSettings sends what the user has set up', () async {
+      SharedPreferences.setMockInitialValues({
+        'user_context': 'For a client',
+        'custom_prompt': 'Be brief',
+        'default_variant': 'Formal',
+      });
+      await ShortcutService().loadAndSyncSettings();
+
+      expect(argumentOf(MethodChannelMethods.setContext), 'For a client');
+      expect(argumentOf(MethodChannelMethods.setCustomPrompt), 'Be brief');
+      expect(argumentOf(MethodChannelMethods.setDefaultVariant), 'Formal');
+      expect(
+        methodCalls.map((call) => call.method),
+        containsAll([
+          MethodChannelMethods.updateShortcut,
+          MethodChannelMethods.updateReplaceShortcut,
+          MethodChannelMethods.updateAppendShortcut,
+        ]),
+      );
+    });
 
     test('syncs no destination when the saved model is unavailable', () async {
       for (final saved in [
@@ -1212,8 +1305,22 @@ void main() {
       expect(calls.single.arguments, {
         'provider': 'tokenguard',
         'baseUrl': 'https://tokenguard.int.agrd.dev/api/v1',
-        'apiKey': 'custom-key',
       });
+      expect(
+        methodCalls
+            .where(
+              (call) =>
+                  call.method ==
+                  MethodChannelMethods.getStoredCustomProviderApiKey,
+            )
+            .single
+            .arguments,
+        {'provider': 'tokenguard'},
+      );
+      expect(
+        methodCalls.where((call) => '${call.arguments}'.contains('custom-key')),
+        isEmpty,
+      );
     });
   });
 
@@ -1245,16 +1352,18 @@ void main() {
           );
     });
 
-    test('loadAndSyncSettings sends stored Anthropic key', () async {
+    test('loadAndSyncSettings has native read the Anthropic key', () async {
       await ShortcutService().loadAndSyncSettings();
 
       final calls = methodCalls
           .where(
-            (call) => call.method == MethodChannelMethods.setAnthropicApiKey,
+            (call) =>
+                call.method == MethodChannelMethods.getStoredAnthropicApiKey,
           )
           .toList();
       expect(calls, hasLength(1));
-      expect(calls.single.arguments, 'ant-key');
+      // Native has it then. It does not go back again.
+      expect(methodCalls.where((call) => call.arguments == 'ant-key'), isEmpty);
     });
   });
 }

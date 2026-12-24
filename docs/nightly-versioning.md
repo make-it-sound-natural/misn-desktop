@@ -21,6 +21,9 @@ before publication. Do not widen the suffix without a migration review.
   Tags and both feeds contribute, so gaps and removed releases do not collide.
 - Keep tags when deleting old nightly release assets. Tags also record a
   release whose appcast publication or commit did not finish.
+- The cleanup keeps the five newest releases and, for every minimum system in
+  the feed, the last release that runs there. Sparkle goes on offering that one
+  to Macs that are too old for the newer ones.
 - Reject a candidate that is not newer than every known nightly date/sequence
   and every published numeric bundle version. Clock rollback, stale restarts,
   an unexpected version scheme, or a higher existing bundle stop publication.
