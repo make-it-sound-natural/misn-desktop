@@ -118,6 +118,22 @@ final class BubbleViewTests: XCTestCase {
         }
     }
 
+    // MARK: - The clock
+
+    func testWithoutAMovementTheClockGoesToTheEndAtOnce() {
+        let clock = FrameClock()
+        var steps: [Double] = []
+        clock.step = { steps.append($0); return $0 < .infinity }
+
+        clock.run(animated: true)
+        XCTAssertTrue(clock.isRunning)
+        XCTAssertTrue(steps.isEmpty)
+
+        clock.run(animated: false)
+        XCTAssertFalse(clock.isRunning)
+        XCTAssertEqual(steps, [.infinity])
+    }
+
     // MARK: - Place
 
     func testStandsBelowThePointerOnTheRight() {

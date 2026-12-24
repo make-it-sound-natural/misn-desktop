@@ -63,28 +63,23 @@ final class PillButton: NSButton {
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
-        trackingAreas.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(
-            rect: pill,
-            options: [.mouseEnteredAndExited, .activeAlways],
-            owner: self
-        ))
+        trackPointer(in: pill)
     }
 
-    override func mouseEntered(with event: NSEvent) { hover.isOn = true; move() }
-    override func mouseExited(with event: NSEvent) { hover.isOn = false; move() }
+    override func mouseEntered(with event: NSEvent) { hover.isOn = true; clock.run() }
+    override func mouseExited(with event: NSEvent) { hover.isOn = false; clock.run() }
 
-    override func mouseDown(with event: NSEvent) { press.isOn = true; move() }
+    override func mouseDown(with event: NSEvent) { press.isOn = true; clock.run() }
 
     override func mouseDragged(with event: NSEvent) {
         press.isOn = pill.contains(convert(event.locationInWindow, from: nil))
-        move()
+        clock.run()
     }
 
     override func mouseUp(with event: NSEvent) {
         guard press.isOn else { return }
         press.isOn = false
-        move()
+        clock.run()
         sendAction(action, to: target)
     }
 
@@ -116,14 +111,6 @@ final class PillButton: NSButton {
     }
 
     // MARK: - Drawing
-
-    private func move() {
-        if ReduceMotionObserver.isReduced {
-            _ = advance(.infinity)
-        } else {
-            clock.start()
-        }
-    }
 
     private func advance(_ seconds: Double) -> Bool {
         let moves = [hover.advance(seconds), press.advance(seconds)]

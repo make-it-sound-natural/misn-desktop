@@ -66,6 +66,7 @@
 		MARKVIEW01 /* MarkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = MARKVIEW02 /* MarkView.swift */; };
 		MARKMOTION01 /* MarkMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = MARKMOTION02 /* MarkMotion.swift */; };
 		FRAMECLOCK01 /* FrameClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = FRAMECLOCK02 /* FrameClock.swift */; };
+		POINTERTRACK01 /* PointerTracking.swift in Sources */ = {isa = PBXBuildFile; fileRef = POINTERTRACK02 /* PointerTracking.swift */; };
 		BUBBLEWORDS01 /* BubbleWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = BUBBLEWORDS02 /* BubbleWords.swift */; };
 		BUBBLEVIEW01 /* BubbleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BUBBLEVIEW02 /* BubbleView.swift */; };
 		BUBBLEPALETTE01 /* BubblePalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = BUBBLEPALETTE02 /* BubblePalette.swift */; };
@@ -334,6 +335,7 @@
 		MARKVIEW02 /* MarkView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarkView.swift; sourceTree = "<group>"; };
 		MARKMOTION02 /* MarkMotion.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarkMotion.swift; sourceTree = "<group>"; };
 		FRAMECLOCK02 /* FrameClock.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FrameClock.swift; sourceTree = "<group>"; };
+		POINTERTRACK02 /* PointerTracking.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PointerTracking.swift; sourceTree = "<group>"; };
 		BUBBLEWORDS02 /* BubbleWords.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BubbleWords.swift; sourceTree = "<group>"; };
 		BUBBLEVIEW02 /* BubbleView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BubbleView.swift; sourceTree = "<group>"; };
 		BUBBLEPALETTE02 /* BubblePalette.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BubblePalette.swift; sourceTree = "<group>"; };
@@ -658,6 +660,7 @@
 				MARKVIEW02 /* MarkView.swift */,
 				MARKMOTION02 /* MarkMotion.swift */,
 				FRAMECLOCK02 /* FrameClock.swift */,
+				POINTERTRACK02 /* PointerTracking.swift */,
 				BUBBLEWORDS02 /* BubbleWords.swift */,
 				BUBBLEVIEW02 /* BubbleView.swift */,
 				BUBBLEPALETTE02 /* BubblePalette.swift */,
@@ -1087,6 +1090,7 @@
 				MARKVIEW01 /* MarkView.swift in Sources */,
 				MARKMOTION01 /* MarkMotion.swift in Sources */,
 				FRAMECLOCK01 /* FrameClock.swift in Sources */,
+				POINTERTRACK01 /* PointerTracking.swift in Sources */,
 				BUBBLEWORDS01 /* BubbleWords.swift in Sources */,
 				BUBBLEVIEW01 /* BubbleView.swift in Sources */,
 				BUBBLEPALETTE01 /* BubblePalette.swift in Sources */,

@@ -100,7 +100,7 @@ final class BubbleView: NSView {
         pill.addSubview(view)
         motion.open(to: view.frame.width)
         layOut()
-        move(animated)
+        clock.run(animated: animated)
     }
 
     /// Back to the disc of a new run, without a movement.
@@ -147,14 +147,6 @@ final class BubbleView: NSView {
 
     // MARK: - Unfolding
 
-    private func move(_ animated: Bool) {
-        if animated {
-            clock.start()
-        } else {
-            _ = advance(.infinity)
-        }
-    }
-
     private func advance(_ seconds: Double) -> Bool {
         let isMoving = motion.advance(seconds)
         layOut()
@@ -198,22 +190,4 @@ private extension NSView {
         animation.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil) + delay
         layer.add(animation, forKey: "movement")
     }
-}
-
-/// A view that tells when the pointer leaves it, also while another app is in
-/// front.
-final class HoverView: NSView {
-    var onLeave: () -> Void = {}
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        trackingAreas.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(
-            rect: bounds,
-            options: [.mouseEnteredAndExited, .activeAlways],
-            owner: self
-        ))
-    }
-
-    override func mouseExited(with event: NSEvent) { onLeave() }
 }

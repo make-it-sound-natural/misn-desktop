@@ -44,12 +44,7 @@ final class StyleKeyButton: NSButton {
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
-        trackingAreas.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(
-            rect: bounds,
-            options: [.mouseEnteredAndExited, .activeAlways],
-            owner: self
-        ))
+        trackPointer(in: bounds)
     }
 
     override func mouseEntered(with event: NSEvent) { hover(true) }
@@ -57,11 +52,7 @@ final class StyleKeyButton: NSButton {
 
     private func hover(_ isOver: Bool) {
         self.isOver = isOver
-        if ReduceMotionObserver.isReduced {
-            _ = advance(.infinity)
-        } else {
-            clock.start()
-        }
+        clock.run()
         onHover(isOver)
     }
 

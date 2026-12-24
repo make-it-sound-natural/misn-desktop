@@ -78,11 +78,7 @@ final class StyleKeysView: NSView {
 
     private func settle(animated: Bool) {
         motion.go(to: current, naming: hovered ?? current)
-        if animated {
-            clock.start()
-        } else {
-            _ = advance(.infinity)
-        }
+        clock.run(animated: animated)
     }
 
     private func advance(_ seconds: Double) -> Bool {

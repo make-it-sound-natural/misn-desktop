@@ -15,6 +15,17 @@ final class FrameClock {
 
     deinit { timer?.invalidate() }
 
+    /// Moves until `step` returns false. Without a movement `step` goes to the
+    /// end at once: it gets endless seconds.
+    func run(animated: Bool = !ReduceMotionObserver.isReduced) {
+        if animated {
+            start()
+        } else {
+            stop()
+            _ = step(.infinity)
+        }
+    }
+
     func start() {
         guard timer == nil else { return }
         last = CACurrentMediaTime()
