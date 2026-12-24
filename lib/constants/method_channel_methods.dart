@@ -52,7 +52,7 @@ abstract class MethodChannelMethods {
   /// Reads the OpenAI API key from macOS Keychain.
   static const String getStoredApiKey = 'getStoredApiKey';
 
-  /// Sets the API provider (openai or openrouter).
+  /// Sets the provider by its id.
   static const String setProvider = 'setProvider';
 
   /// Sets the OpenRouter API key.
