@@ -24,7 +24,9 @@ final class ShortcutHandlerRunTests: XCTestCase {
     }
 
     override func tearDown() {
-        session.invalidateAndCancel()
+        // A run can outlive its test and still make a request. In a closed
+        // session that crashes the app, so the session stays open.
+        session.getAllTasks { $0.forEach { $0.cancel() } }
         ScriptedURLProtocol.handler = nil
         super.tearDown()
     }
