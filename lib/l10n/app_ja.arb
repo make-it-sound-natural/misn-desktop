@@ -70,6 +70,7 @@
   "bubbleDone": "完了",
   "bubbleWindowChanged": "ウィンドウが変わりました",
   "bubbleSetup": "プロバイダーの設定が必要です",
+  "bubbleLanguage": "対象言語を選択してください",
   "bubbleAuth": "キーが拒否されました",
   "bubbleOffline": "接続がありません",
   "bubbleError": "エラー",
@@ -408,6 +409,7 @@
     "description": "Finish onboarding button"
   },
   "rewriteFailureSetup": "設定がまだ完了していません",
+  "rewriteFailureLanguage": "対象言語がまだ選択されていません",
   "rewriteFailureAccess": "アクセシビリティが許可されていません",
   "rewriteFailureSelection": "テキストが選択されていないか、コピーできませんでした",
   "rewriteFailureAuth": "プロバイダーが APIキーを拒否しました",

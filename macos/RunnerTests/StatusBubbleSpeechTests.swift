@@ -83,6 +83,7 @@ final class StatusBubbleSpeechTests: XCTestCase {
         let texts = BubbleTexts()
 
         XCTAssertEqual(texts.word(for: .setup), "Set up a provider")
+        XCTAssertEqual(texts.word(for: .language), "Choose a target language")
         XCTAssertEqual(texts.word(for: .offline), "No connection")
         XCTAssertEqual(texts.word(for: .limit), "Error")
     }

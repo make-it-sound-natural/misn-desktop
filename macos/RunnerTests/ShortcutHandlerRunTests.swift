@@ -151,7 +151,7 @@ final class ShortcutHandlerRunTests: XCTestCase {
         drainMainQueue()
 
         XCTAssertEqual(dart.names, ["onTextCaptured", "onRewriteStopped"])
-        XCTAssertEqual(bubble.explained, [.setup])
+        XCTAssertEqual(bubble.explained, [.language])
 
         passTime()
         XCTAssertEqual(

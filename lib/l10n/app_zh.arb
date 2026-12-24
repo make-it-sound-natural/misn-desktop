@@ -70,6 +70,7 @@
   "bubbleDone": "已完成",
   "bubbleWindowChanged": "窗口已更改",
   "bubbleSetup": "需要设置提供商",
+  "bubbleLanguage": "请选择目标语言",
   "bubbleAuth": "密钥被拒绝",
   "bubbleOffline": "没有网络连接",
   "bubbleError": "错误",
@@ -408,6 +409,7 @@
     "description": "Finish onboarding button"
   },
   "rewriteFailureSetup": "尚未完成设置",
+  "rewriteFailureLanguage": "尚未选择目标语言",
   "rewriteFailureAccess": "没有辅助功能权限",
   "rewriteFailureSelection": "未选中文本或复制失败",
   "rewriteFailureAuth": "提供商拒绝了 API 密钥",

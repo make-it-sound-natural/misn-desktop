@@ -3,8 +3,10 @@ import Foundation
 /// Why a shortcut or a rewrite has failed. Dart reads the raw value, see
 /// `lib/models/rewrite_failure.dart`.
 enum RewriteFailureReason: String {
-    /// The provider, the model, the API key, or the target language is missing.
+    /// The provider, the model, or the API key is missing.
     case setup
+    /// Nobody has chosen the target language yet.
+    case language
     /// macOS does not let this app read and write in other apps.
     case access
     /// Nothing is selected, or the other app did not hand it out.
@@ -42,7 +44,7 @@ struct RewriteFailure: Equatable {
         reason: .selection, message: "No text selected or copy failed"
     )
     static let noTargetLanguage = RewriteFailure(
-        reason: .setup, message: "Choose a target language before rewriting."
+        reason: .language, message: "Choose a target language before rewriting."
     )
     /// Nobody has told us why. Without a message the window says in the
     /// language of the app that the user can try again.

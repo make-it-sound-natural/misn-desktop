@@ -70,6 +70,7 @@
   "bubbleDone": "Listo",
   "bubbleWindowChanged": "Ventana cambiada",
   "bubbleSetup": "Configura un proveedor",
+  "bubbleLanguage": "Elige un idioma de destino",
   "bubbleAuth": "Clave rechazada",
   "bubbleOffline": "Sin conexión",
   "bubbleError": "Se produjo un error",
@@ -408,6 +409,7 @@
     "description": "Finish onboarding button"
   },
   "rewriteFailureSetup": "la configuración aún no está completa",
+  "rewriteFailureLanguage": "aún no has elegido el idioma de destino",
   "rewriteFailureAccess": "falta el permiso de Accesibilidad",
   "rewriteFailureSelection": "no hay texto seleccionado o no se pudo copiar",
   "rewriteFailureAuth": "el proveedor rechazó la clave de API",

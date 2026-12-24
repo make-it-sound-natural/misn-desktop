@@ -10,6 +10,7 @@ extension RewriteFailureLocalizations on AppLocalizations {
   String rewriteFailureText(RewriteFailure failure) {
     return switch (failure.reason) {
       RewriteFailureReason.setup => rewriteFailureSetup,
+      RewriteFailureReason.language => rewriteFailureLanguage,
       RewriteFailureReason.access => rewriteFailureAccess,
       RewriteFailureReason.selection => rewriteFailureSelection,
       RewriteFailureReason.auth => rewriteFailureAuth,

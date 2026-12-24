@@ -70,6 +70,7 @@
   "bubbleDone": "Готово",
   "bubbleWindowChanged": "Окно сменилось",
   "bubbleSetup": "Нужен провайдер",
+  "bubbleLanguage": "Выберите целевой язык",
   "bubbleAuth": "Ключ отклонён",
   "bubbleOffline": "Нет сети",
   "bubbleError": "Ошибка",
@@ -408,6 +409,7 @@
     "description": "Finish onboarding button"
   },
   "rewriteFailureSetup": "настройка ещё не закончена",
+  "rewriteFailureLanguage": "целевой язык ещё не выбран",
   "rewriteFailureAccess": "нет Универсального доступа",
   "rewriteFailureSelection": "текст не выделен или не скопировался",
   "rewriteFailureAuth": "провайдер отклонил API-ключ",

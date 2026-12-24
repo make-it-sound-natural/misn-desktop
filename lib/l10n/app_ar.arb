@@ -70,6 +70,7 @@
   "bubbleDone": "تم",
   "bubbleWindowChanged": "تغيّرت النافذة",
   "bubbleSetup": "يلزم إعداد مزوّد",
+  "bubbleLanguage": "اختر اللغة المستهدفة",
   "bubbleAuth": "المفتاح مرفوض",
   "bubbleOffline": "لا يوجد اتصال",
   "bubbleError": "خطأ",
@@ -408,6 +409,7 @@
     "description": "Finish onboarding button"
   },
   "rewriteFailureSetup": "لم يكتمل الإعداد بعد",
+  "rewriteFailureLanguage": "لم تُختَر اللغة المستهدفة بعد",
   "rewriteFailureAccess": "إذن تسهيلات الاستخدام غير ممنوح",
   "rewriteFailureSelection": "لم يُحدَّد أي نص أو تعذّر نسخه",
   "rewriteFailureAuth": "رفض المزوّد مفتاح API",

@@ -4,8 +4,11 @@ import 'package:flutter/foundation.dart';
 ///
 /// Native sends the names of these values, see `RewriteFailure.swift`.
 enum RewriteFailureReason {
-  /// The provider, the model, the API key, or the target language is missing.
+  /// The provider, the model, or the API key is missing.
   setup,
+
+  /// Nobody has chosen the target language yet.
+  language,
 
   /// macOS does not let this app read and write in other apps.
   access,

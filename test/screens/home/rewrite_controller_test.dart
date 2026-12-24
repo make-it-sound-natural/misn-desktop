@@ -207,6 +207,19 @@ void main() {
       expect(controller.state.isProcessing, isFalse);
     });
 
+    test('says that the language is missing', () async {
+      generate = (_) => throw PlatformException(
+        code: 'API_ERROR',
+        details: const {'reason': 'language', 'message': 'No language'},
+      );
+      source.text = 'one';
+      await controller.toggle();
+
+      final failure = news.whereType<RunFailed>().single.failure;
+      expect(failure.reason, RewriteFailureReason.language);
+      expect(news.whereType<SetupNeeded>(), isEmpty);
+    });
+
     test('ends without a word when it was stopped elsewhere', () async {
       generate = (_) => throw PlatformException(code: 'CANCELLED');
       source.text = 'one';

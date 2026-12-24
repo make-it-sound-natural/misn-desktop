@@ -16,6 +16,7 @@ extension BubbleTexts on AppLocalizations {
     'done': bubbleDone,
     'windowChanged': bubbleWindowChanged,
     'setup': bubbleSetup,
+    'language': bubbleLanguage,
     'auth': bubbleAuth,
     'offline': bubbleOffline,
     'error': bubbleError,

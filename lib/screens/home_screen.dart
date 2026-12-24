@@ -61,6 +61,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   );
   bool _isActive = true;
 
+  /// Whether the dialog with the target languages waits for an answer.
+  bool _isAskingForLanguage = false;
+
   /// What the user has to know, but has not seen, because another app was in
   /// front.
   HomeNews? _unread;
@@ -130,6 +133,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final current = await service.getSelectedProfile();
     await Future<void>.delayed(Duration.zero);
     if (!mounted) return;
+    _isAskingForLanguage = true;
     final selected = await showAppDialog<TargetProfile>(
       context: context,
       hue: AppPalette.of(context).green,
@@ -140,7 +144,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         forceSelection: true,
       ),
     );
+    _isAskingForLanguage = false;
     if (selected == null || !mounted) return;
+    dismissAppToast(
+      message: _failureText(
+        const RewriteFailure(reason: RewriteFailureReason.language),
+      ),
+    );
     final profile = await service.selectProfile(selected.id);
     await _shortcutService.setTargetProfile(profile, selectionRequired: false);
   }
@@ -213,26 +223,46 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (_isActive) showAppToast(context, message, kind: kind);
   }
 
-  void _tellFailure(RewriteFailure failure) {
+  String _failureText(RewriteFailure failure) {
     final l10n = AppLocalizations.of(context)!;
     // A provider speaks English also to users of an Arabic app.
     final words = isolatedIn(
       Directionality.of(context),
       l10n.rewriteFailureText(failure),
     );
+    return l10n.errorLabel(words);
+  }
+
+  void _tellFailure(RewriteFailure failure) {
+    final l10n = AppLocalizations.of(context)!;
     showAppToast(
       context,
-      l10n.errorLabel(words),
+      _failureText(failure),
       kind: AppToastKind.error,
-      action: failure.reason == RewriteFailureReason.auth
-          ? AppToastAction(label: l10n.checkApiKey, onPressed: _checkKey)
-          : null,
+      action: switch (failure.reason) {
+        RewriteFailureReason.auth => AppToastAction(
+          label: l10n.checkApiKey,
+          onPressed: _checkKey,
+        ),
+        // The dialog with the languages may be open already.
+        RewriteFailureReason.language when !_isAskingForLanguage =>
+          AppToastAction(
+            label: l10n.chooseTargetLanguage,
+            onPressed: _chooseLanguage,
+          ),
+        _ => null,
+      },
     );
   }
 
   void _checkKey() {
     dismissAppToast();
     _openSettings(SettingsSectionId.aiProvider);
+  }
+
+  void _chooseLanguage() {
+    dismissAppToast();
+    _openSettings(SettingsSectionId.language);
   }
 
   /// Opens a [section] of the settings, or the one that was open last. When

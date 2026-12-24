@@ -274,6 +274,10 @@
   "@bubbleSetup": {
     "description": "VoiceOver, for the bubble beside the pointer: nothing can be rewritten before the user has set up a provider"
   },
+  "bubbleLanguage": "Choose a target language",
+  "@bubbleLanguage": {
+    "description": "VoiceOver, for the bubble beside the pointer: nothing can be rewritten before the user has chosen a target language"
+  },
   "bubbleAuth": "Key rejected",
   "@bubbleAuth": {
     "description": "VoiceOver, for the bubble beside the pointer: the provider has rejected the API key"
@@ -1205,7 +1209,11 @@
   },
   "rewriteFailureSetup": "The setup is not finished yet",
   "@rewriteFailureSetup": {
-    "description": "Why a rewrite has failed, comes after “Error:”. The provider, the model, the API key, or the target language is missing"
+    "description": "Why a rewrite has failed, comes after “Error:”. The provider, the model, or the API key is missing"
+  },
+  "rewriteFailureLanguage": "No target language has been chosen yet",
+  "@rewriteFailureLanguage": {
+    "description": "Why a rewrite has failed, comes after “Error:”"
   },
   "rewriteFailureAccess": "Accessibility permission is missing",
   "@rewriteFailureAccess": {

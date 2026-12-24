@@ -70,6 +70,7 @@
   "bubbleDone": "Pronto",
   "bubbleWindowChanged": "Janela alterada",
   "bubbleSetup": "Configure um provedor",
+  "bubbleLanguage": "Escolha um idioma de destino",
   "bubbleAuth": "Chave rejeitada",
   "bubbleOffline": "Sem conexão",
   "bubbleError": "Erro",
@@ -408,6 +409,7 @@
     "description": "Finish onboarding button"
   },
   "rewriteFailureSetup": "a configuração ainda não foi concluída",
+  "rewriteFailureLanguage": "o idioma de destino ainda não foi escolhido",
   "rewriteFailureAccess": "falta a permissão de Acessibilidade",
   "rewriteFailureSelection": "nenhum texto selecionado ou a cópia falhou",
   "rewriteFailureAuth": "o provedor rejeitou a chave de API",

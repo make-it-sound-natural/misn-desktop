@@ -339,7 +339,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
         if methodChannelHandler?.requiresTargetProfileSelection() == true {
             task.finish()
-            handleMissingLanguage()
+            endRun(with: .noTargetLanguage)
             return
         }
 

@@ -13,18 +13,17 @@ extension ShortcutHandler {
     func handleRewriteFailure(_ failure: RewriteFailure) {
         appLog.log("LLM request failed")
         appLog.debugOnly("LLM request failed: \(failure.message)")
+        endRun(with: failure)
+    }
+
+    /// The text is in the window, but it was not rewritten.
+    func endRun(with failure: RewriteFailure) {
         DispatchQueue.main.async {
             self.showEnd(with: failure)
             self.comeForward.start(after: Self.errorPause) {
                 self.report(failure)
             }
         }
-    }
-
-    /// The text is in the window, but nobody has chosen the language yet.
-    func handleMissingLanguage() {
-        showEnd(with: .noTargetLanguage)
-        askForSetup(.noTargetLanguage)
     }
 
     /// - Parameter hasStoppedRun: Whether the shortcut has ended an earlier

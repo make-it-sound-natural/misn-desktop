@@ -263,6 +263,52 @@ void main() {
       expect(appToastMessage.value, isNull);
     });
 
+    testWidgets('about a missing language leads to the languages', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+      await native.report(MethodChannelMethods.onRewriteFailed, {
+        'reason': 'language',
+        'message': 'Choose a target language before rewriting.',
+      });
+      await tester.pumpAndSettle();
+      expect(openPage(tester), isNull);
+      expect(
+        appToastMessage.value,
+        'Error: No target language has been chosen yet',
+      );
+
+      await tester.tap(find.text('Choose Target Language'));
+      await tester.pumpAndSettle();
+
+      expect(openPage(tester), 'Language');
+      expect(appToastMessage.value, isNull);
+    });
+
+    testWidgets('about a missing language goes when one is chosen', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        ...readyPreferences,
+        'target_profile_selection_confirmed': false,
+      });
+      await pumpHome(tester);
+      await native.report(MethodChannelMethods.onRewriteFailed, {
+        'reason': 'language',
+        'message': 'Choose a target language before rewriting.',
+      });
+      await tester.pumpAndSettle();
+      expect(appToastMessage.value, startsWith('Error: No target language'));
+      // The title of the dialog, and no button that leads to the same.
+      expect(find.text('Choose Target Language'), findsOneWidget);
+
+      await tester.tap(find.text('British English'));
+      await tester.pumpAndSettle();
+
+      expect(appToastMessage.value, isNull);
+      expect(openPage(tester), isNull);
+    });
+
     testWidgets('about a failure waits, also for the user of another app', (
       tester,
     ) async {

@@ -15,6 +15,7 @@ struct BubbleTexts: Equatable {
     var done = "Done"
     var windowChanged = "Window changed"
     var setup = "Set up a provider"
+    var language = "Choose a target language"
     var auth = "Key rejected"
     var offline = "No connection"
     var error = "Error"
@@ -42,6 +43,7 @@ struct BubbleTexts: Equatable {
         read("done", \.done)
         read("windowChanged", \.windowChanged)
         read("setup", \.setup)
+        read("language", \.language)
         read("auth", \.auth)
         read("offline", \.offline)
         read("error", \.error)
@@ -51,6 +53,7 @@ struct BubbleTexts: Equatable {
     func word(for reason: RewriteFailureReason) -> String {
         switch reason {
         case .setup: return setup
+        case .language: return language
         case .auth: return auth
         case .offline: return offline
         case .access, .selection, .limit, .other: return error

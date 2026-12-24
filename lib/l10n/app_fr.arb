@@ -70,6 +70,7 @@
   "bubbleDone": "Terminé",
   "bubbleWindowChanged": "Fenêtre changée",
   "bubbleSetup": "Configurez un fournisseur",
+  "bubbleLanguage": "Choisissez une langue cible",
   "bubbleAuth": "Clé rejetée",
   "bubbleOffline": "Pas de connexion",
   "bubbleError": "Erreur",
@@ -408,6 +409,7 @@
     "description": "Finish onboarding button"
   },
   "rewriteFailureSetup": "la configuration n’est pas encore terminée",
+  "rewriteFailureLanguage": "aucune langue cible n’a encore été choisie",
   "rewriteFailureAccess": "l’autorisation d’accessibilité n’est pas accordée",
   "rewriteFailureSelection": "aucun texte sélectionné ou copie impossible",
   "rewriteFailureAuth": "le fournisseur a rejeté la clé API",

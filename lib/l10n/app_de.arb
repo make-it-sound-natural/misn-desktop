@@ -70,6 +70,7 @@
   "bubbleDone": "Fertig",
   "bubbleWindowChanged": "Fenster gewechselt",
   "bubbleSetup": "Anbieter einrichten",
+  "bubbleLanguage": "Zielsprache wählen",
   "bubbleAuth": "Schlüssel abgelehnt",
   "bubbleOffline": "Keine Verbindung",
   "bubbleError": "Fehler",
@@ -408,6 +409,7 @@
     "description": "Finish onboarding button"
   },
   "rewriteFailureSetup": "Die Einrichtung ist noch nicht abgeschlossen",
+  "rewriteFailureLanguage": "Es ist noch keine Zielsprache gewählt",
   "rewriteFailureAccess": "Die Berechtigung für Bedienungshilfen fehlt",
   "rewriteFailureSelection": "Kein Text ausgewählt oder Kopieren fehlgeschlagen",
   "rewriteFailureAuth": "Der Anbieter hat den API-Schlüssel abgelehnt",
