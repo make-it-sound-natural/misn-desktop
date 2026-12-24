@@ -32,8 +32,10 @@ Future<TargetProfile?> showTargetProfileEditor({
 }) async {
   final others = await service.getAllProfiles();
   if (!context.mounted) return null;
+  // Not the result of the dialog: Escape can close it while the profile is
+  // being saved.
   Future<TargetProfile>? saved;
-  await showAppDialog<TargetProfileDraft>(
+  await showAppDialog<void>(
     context: context,
     builder: (context) => TargetProfileEditorDialog(
       initialProfile: profile,
@@ -60,9 +62,9 @@ Future<TargetProfile?> showTargetProfileEditor({
 class TargetProfileEditorDialog extends StatefulWidget {
   /// Creates a target profile editor dialog.
   const TargetProfileEditorDialog({
+    required this.onSave,
     this.initialProfile,
     this.takenNames = const [],
-    this.onSave,
     super.key,
   });
 
@@ -74,7 +76,7 @@ class TargetProfileEditorDialog extends StatefulWidget {
 
   /// Saves the values. The dialog waits for it before it closes, so whoever
   /// has opened it from another dialog can close that one in the same moment.
-  final Future<void> Function(TargetProfileDraft draft)? onSave;
+  final Future<void> Function(TargetProfileDraft draft) onSave;
 
   @override
   State<TargetProfileEditorDialog> createState() =>
@@ -121,12 +123,12 @@ class _TargetProfileEditorDialogState extends State<TargetProfileEditorDialog> {
     }
     _isSaving = true;
     try {
-      await widget.onSave?.call(draft);
+      await widget.onSave(draft);
     } finally {
       _isSaving = false;
     }
     if (!mounted || !ModalRoute.of(context)!.isCurrent) return;
-    Navigator.of(context).pop(draft);
+    Navigator.of(context).pop();
   }
 
   @override

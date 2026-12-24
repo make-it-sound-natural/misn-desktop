@@ -83,7 +83,7 @@ void main() {
   });
 
   testWidgets('Escape closes target profile editor', (tester) async {
-    await pumpDialog(tester, const TargetProfileEditorDialog());
+    await pumpDialog(tester, TargetProfileEditorDialog(onSave: (_) async {}));
     await tester.tap(find.byKey(const Key('targetProfileNameField')));
     await tester.pump();
 
