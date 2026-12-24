@@ -399,6 +399,13 @@ void main() {
       tester,
     ) async {
       await pumpHome(tester);
+      // The window rewrites the text that the shortcut has pasted.
+      await native.report(MethodChannelMethods.onTextCaptured, 'one');
+      await native.report(
+        MethodChannelMethods.onVariantsGenerated,
+        markedVariants('one'),
+      );
+      await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('rewrite-source')), 'one');
       await tester.pump();
       await tester.tap(find.byKey(const Key('rewrite-process')));

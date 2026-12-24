@@ -301,9 +301,17 @@ class RewriteController extends ChangeNotifier {
     if (index != null) unawaited(apply(index));
   }
 
+  /// Whether the shortcut has taken another text than the one behind the
+  /// results. The native side replaces what it has pasted for that text, so
+  /// none of these variants may go there. Before the first shortcut there is
+  /// nothing to replace, and the native side knows that.
+  bool get _isOfAnotherText =>
+      _capturedText.isNotEmpty &&
+      _state.sourceText.trim() != _capturedText.trim();
+
   /// Copies a variant and puts it into the other app in the place of what the
-  /// shortcut has pasted there. While a run goes on, its old results only
-  /// wait.
+  /// shortcut has pasted there. A variant of another text is only copied. While
+  /// a run goes on, its old results only wait.
   Future<void> apply(int index) async {
     if (_state.isProcessing || index >= _state.variants.length) return;
     _flash(index);
@@ -333,9 +341,9 @@ class RewriteController extends ChangeNotifier {
     final variant = variants[index];
     final paste = ++_paste;
     unawaited(Clipboard.setData(ClipboardData(text: variant.text)));
-    final isReplaced = await _shortcutService.replaceTextInOriginalApp(
-      variant.text,
-    );
+    final isReplaced =
+        !_isOfAnotherText &&
+        await _shortcutService.replaceTextInOriginalApp(variant.text);
     // The user has chosen another one meanwhile. A second click on the same
     // one changes nothing.
     if (_wanted != choice) return;

@@ -499,6 +499,37 @@ void main() {
       expect((news.last as VariantApplied).isReplaced, isFalse);
     });
 
+    test(
+      'only copies a variant of a text that is not in the other app',
+      () async {
+        await report(MethodChannelMethods.onSuccess);
+        source.text = 'a letter';
+        await controller.toggle();
+        calls.clear();
+        await controller.apply(0);
+
+        expect(
+          calls,
+          isNot(contains(MethodChannelMethods.replaceTextInOriginalApp)),
+        );
+        expect(controller.state.selectedIndex, 0);
+        expect(controller.state.appliedIndex, isNull);
+        final told = news.last as VariantApplied;
+        expect(told.variant.text, 'a letter balanced');
+        expect(told.isReplaced, isFalse);
+      },
+    );
+
+    test('replaces the text again that the window has rewritten', () async {
+      await runShortcut(word: 'chat\n');
+      await controller.toggle();
+      expect(controller.state.sourceText, 'chat');
+      await controller.apply(0);
+
+      expect(controller.state.appliedIndex, 0);
+      expect((news.last as VariantApplied).isReplaced, isTrue);
+    });
+
     test('does not happen while a new run goes on', () async {
       await report(MethodChannelMethods.onTextCaptured, 'next');
       calls.clear();
