@@ -427,7 +427,7 @@ void main() {
         expect(await migrate({}), AccessibilityContextMode.field);
 
         final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getInt('settings_schema_version'), 4);
+        expect(prefs.getInt('settings_schema_version'), 5);
       });
 
       test('upgrade with screenshot off gets field', () async {
@@ -559,6 +559,20 @@ void main() {
           RequestSpeed.standard,
         );
       });
+    });
+
+    test('forgets the height of the old source field', () async {
+      SharedPreferences.setMockInitialValues({
+        'settings_schema_version': 4,
+        'rewrite_source_editor_share': 0.4,
+        'rewrite_source_field_share': 0.3,
+      });
+
+      await SettingsService().migrateIfNeeded();
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.containsKey('rewrite_source_editor_share'), isFalse);
+      expect(prefs.getDouble('rewrite_source_field_share'), 0.3);
     });
 
     test('migrates legacy OpenAI API key to secure storage', () async {

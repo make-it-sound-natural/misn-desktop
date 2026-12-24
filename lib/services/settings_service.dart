@@ -21,7 +21,7 @@ class SettingsService {
   static const _legacyPreview = 'google/gemini-3-flash-preview';
 
   // Schema version for settings migration
-  static const int _currentSchemaVersion = 4;
+  static const int _currentSchemaVersion = 5;
   static const String _schemaVersionKey = 'settings_schema_version';
 
   static const String _apiKeyKey = 'openai_api_key';
@@ -123,6 +123,10 @@ class SettingsService {
     if (fromVersion < 4) {
       await _preserveOpenRouterSelection(prefs, fromVersion);
     }
+
+    // Migration v4 -> v5: the share of the source text was a height. It is a
+    // width now and has a key of its own.
+    if (fromVersion < 5) await prefs.remove('rewrite_source_editor_share');
   }
 
   Future<void> _preserveOpenRouterSelection(
