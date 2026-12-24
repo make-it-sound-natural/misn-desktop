@@ -1,13 +1,16 @@
 import Cocoa
 
 /// The part of the bubble that unfolds after a rewrite: the name of the style
-/// and the keys ⌥1 to ⌥4, each in the colour of its style.
+/// and the keys ⌥1 to ⌥4, each in the colour of its style. A style without a name
+/// has no key; the others move together and keep their digits.
 final class StyleKeysView: NSView {
     /// Called with the style whose key was clicked.
     var onPick: (StyleTone) -> Void = { _ in }
 
     private(set) var current: StyleTone
     private let names: [StyleTone: String]
+    /// The styles that have a key, in the order of the keys.
+    private let tones: [StyleTone]
     private let palette: BubblePalette
     private let metrics: Metrics
     private let isMirrored: Bool
@@ -29,14 +32,15 @@ final class StyleKeysView: NSView {
     ) {
         self.current = current
         self.names = names
+        tones = StyleTone.allCases.filter { names[$0] != nil }
         self.palette = palette
         self.isMirrored = isMirrored
         metrics = Metrics(names: Array(names.values), scale: scale)
-        motion = StyleMotion(at: current)
+        motion = StyleMotion(at: current, among: tones)
         marker = KeyMarkerView(color: palette.ink)
         super.init(frame: NSRect(x: 0, y: 0, width: metrics.width, height: Metrics.height))
         clock.step = { [weak self] seconds in self?.advance(seconds) ?? false }
-        for tone in StyleTone.allCases { addKey(tone) }
+        for (index, tone) in tones.enumerated() { addKey(tone, at: index) }
         addSubview(marker)
         placeMarker()
     }
@@ -56,9 +60,9 @@ final class StyleKeysView: NSView {
         settle(animated: animated)
     }
 
-    private func addKey(_ tone: StyleTone) {
+    private func addKey(_ tone: StyleTone, at index: Int) {
         let key = StyleKeyButton(tone: tone, palette: palette, font: metrics.digitFont)
-        key.frame = keyFrame(at: Double(tone.digit - 1))
+        key.frame = keyFrame(at: Double(index))
         key.setAccessibilityLabel(names[tone] ?? tone.rawValue)
         key.isCurrent = tone == current
         key.onPress = { [weak self] in self?.onPick(tone) }
@@ -176,7 +180,9 @@ extension StyleKeysView {
         let keysLeft: CGFloat
         let width: CGFloat
 
-        /// - Parameter scale: The size of the menu text divided by its default.
+        /// - Parameters:
+        ///   - names: Of the styles that have a key.
+        ///   - scale: The size of the menu text divided by its default.
         init(names: [String], scale: CGFloat) {
             let grown = min(scale, 1.3)
             let size = 13.5 * grown
@@ -188,7 +194,8 @@ extension StyleKeysView {
             // The widest name counts, so the keys never move.
             let widest = names.map { Self.text($0, font, .black).size().width }.max() ?? 0
             keysLeft = Self.innerPadding + widest.rounded(.up) + Self.nameGap
-            width = keysLeft + Self.optionWidth + 4 * (key + Self.keyGap) + Self.outerPadding
+            let keys = CGFloat(names.count) * (key + Self.keyGap)
+            width = keysLeft + Self.optionWidth + keys + Self.outerPadding
         }
 
         static func text(_ words: String, _ font: NSFont, _ color: NSColor) -> NSAttributedString {

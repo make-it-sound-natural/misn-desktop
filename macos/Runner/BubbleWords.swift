@@ -22,6 +22,7 @@ enum BubbleWords: Equatable {
 /// The styles that the bubble offers after it has pasted one of them.
 struct StyleOffer: Equatable {
     var current: StyleTone
+    /// The names of the styles that have a text. No other style is offered.
     let names: [StyleTone: String]
     /// Gets the style that was clicked.
     let onPick: (StyleTone) -> Void

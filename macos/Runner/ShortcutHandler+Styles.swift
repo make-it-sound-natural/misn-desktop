@@ -8,20 +8,20 @@ extension ShortcutHandler {
     /// what the bubble shows after the paste.
     func offerStyles(of content: String, pasted: String) -> BubbleWords {
         guard let current = StyleTone(rawValue: pasted) else { return .nothing }
-        var texts: [StyleTone: String] = [:]
-        for tone in StyleTone.allCases {
-            texts[tone] = llmService.pasteableVariant(from: content, variant: tone.rawValue)
+        let found = StyleTone.allCases.compactMap { tone in
+            llmService.pasteableVariant(from: content, variant: tone.rawValue).map { (tone, $0) }
         }
+        let texts = Dictionary(uniqueKeysWithValues: found)
         DispatchQueue.main.async {
             self.styleSwapper.start(texts, current: current)
         }
         return .styles(StyleOffer(
             current: current,
-            names: bubbleTexts.styles,
+            names: bubbleTexts.styles.filter { texts[$0.key] != nil },
             onPick: { [weak self] in self?.styleSwapper.take($0) },
             onVisible: { [weak self] isVisible in
                 if isVisible {
-                    self?.shortcutManager?.enableStyleKeys()
+                    self?.shortcutManager?.enableStyleKeys(for: Array(texts.keys))
                 } else {
                     self?.shortcutManager?.disableStyleKeys()
                 }

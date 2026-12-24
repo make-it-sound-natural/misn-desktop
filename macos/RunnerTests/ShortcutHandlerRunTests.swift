@@ -246,6 +246,20 @@ final class ShortcutHandlerRunTests: XCTestCase {
         XCTAssertEqual(handler.styleSwapper.current, .formal)
     }
 
+    /// A click on it would do nothing.
+    func testAStyleWithoutATextIsNotOffered() throws {
+        let content = "---BALANCED---\nb\n\n---CASUAL---\n \n\n"
+            + "---FORMAL---\nf\n\n---CONCISE---\nn"
+
+        let words = makeHandler().offerStyles(of: content, pasted: "Formal")
+
+        guard case .styles(let offer) = words else { return XCTFail("no styles") }
+        XCTAssertEqual(offer.current, .formal)
+        XCTAssertEqual(offer.names, [
+            .balanced: "Balanced", .formal: "Formal", .concise: "Concise"
+        ])
+    }
+
     // MARK: - Stopping
 
     func testTheWindowStopsARunOfTheShortcut() {

@@ -27,7 +27,7 @@ final class StatusBubbleOfferTests: XCTestCase {
     private var styles: BubbleWords {
         .styles(StyleOffer(
             current: .balanced,
-            names: [:],
+            names: BubbleTexts().styles,
             onPick: { _ in },
             onVisible: { [weak self] in self?.visible.append($0) }
         ))

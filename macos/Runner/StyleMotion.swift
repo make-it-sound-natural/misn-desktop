@@ -15,6 +15,8 @@ struct StyleMotion {
     /// How visible the name of each style is.
     private(set) var names: [StyleTone: Double]
 
+    /// The styles that have a key, in the order of the keys.
+    private let tones: [StyleTone]
     private var framed: StyleTone
     private var frameBefore: Double
     private var frameTime = Double.infinity
@@ -23,10 +25,11 @@ struct StyleMotion {
     private var nameTime = Double.infinity
 
     /// Stands still on a style.
-    init(at tone: StyleTone) {
+    init(at tone: StyleTone, among tones: [StyleTone] = StyleTone.allCases) {
+        self.tones = tones
         framed = tone
         named = tone
-        frame = Self.place(of: tone)
+        frame = Self.place(of: tone, among: tones)
         names = [tone: 1]
         frameBefore = frame
         namesBefore = names
@@ -55,11 +58,11 @@ struct StyleMotion {
     mutating func advance(_ seconds: Double) -> Bool {
         frameTime += seconds
         nameTime += seconds
-        let way = Self.place(of: framed) - frameBefore
+        let way = Self.place(of: framed, among: tones) - frameBefore
         frame = frameBefore + way * Self.slide.at(frameTime / Self.sliding)
         let gone = Ease.soft.at(nameTime / Self.going)
         let come = Ease.soft.at((nameTime - Self.pause) / Self.coming)
-        for tone in StyleTone.allCases {
+        for tone in tones {
             let before = namesBefore[tone] ?? 0
             names[tone] = tone == named ? before + (1 - before) * come : before * (1 - gone)
         }
@@ -68,5 +71,7 @@ struct StyleMotion {
 
     private static let slide = Ease(CGPoint(x: 0.3, y: 0.7), CGPoint(x: 0.2, y: 1))
 
-    private static func place(of tone: StyleTone) -> Double { Double(tone.digit - 1) }
+    private static func place(of tone: StyleTone, among tones: [StyleTone]) -> Double {
+        Double(tones.firstIndex(of: tone) ?? 0)
+    }
 }

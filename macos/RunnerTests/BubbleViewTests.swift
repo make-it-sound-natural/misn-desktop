@@ -106,7 +106,9 @@ final class BubbleViewTests: XCTestCase {
     }
 
     func testTheFrameLetsClicksThroughToTheKeys() {
-        let view = StyleKeysView(current: .casual, names: [:], palette: .light)
+        let view = StyleKeysView(
+            current: .casual, names: BubbleTexts().styles, palette: .light
+        )
         let container = NSView(frame: view.frame)
         container.addSubview(view)
         let keys = view.subviews.compactMap { $0 as? StyleKeyButton }
@@ -116,6 +118,45 @@ final class BubbleViewTests: XCTestCase {
             let middle = NSPoint(x: key.frame.midX, y: key.frame.midY)
             XCTAssertIdentical(view.hitTest(container.convert(middle, from: view)), key)
         }
+    }
+
+    // MARK: - Styles without a text
+
+    private func keys(of view: StyleKeysView) -> [StyleKeyButton] {
+        view.subviews.compactMap { $0 as? StyleKeyButton }
+    }
+
+    /// The styles that have a text move together and keep their digits.
+    func testOnlyTheStylesWithATextHaveAKey() throws {
+        for tones in [
+            [.casual], [.balanced, .concise], [.balanced, .formal, .concise], StyleTone.allCases
+        ] as [[StyleTone]] {
+            let names = BubbleTexts().styles.filter { tones.contains($0.key) }
+            for isMirrored in [false, true] {
+                let view = StyleKeysView(
+                    current: tones[0], names: names, palette: .light, isMirrored: isMirrored
+                )
+                let keys = keys(of: view)
+
+                XCTAssertEqual(keys.map(\.tone), tones)
+                XCTAssertEqual(keys.map(\.title), tones.map { String($0.digit) })
+                for (key, next) in zip(keys, keys.dropFirst()) {
+                    XCTAssertEqual(next.frame.minX - key.frame.maxX, 8, accuracy: 0.01)
+                }
+                let end = try XCTUnwrap(keys.last).frame.maxX
+                XCTAssertLessThanOrEqual(end, view.bounds.maxX - (isMirrored ? 0 : 16))
+            }
+        }
+    }
+
+    func testTheFrameSlidesPastAStyleWithoutAText() {
+        var motion = StyleMotion(at: .balanced, among: [.balanced, .formal, .concise])
+
+        motion.go(to: .formal, naming: .formal)
+        _ = motion.advance(.infinity)
+
+        XCTAssertEqual(motion.frame, 1)
+        XCTAssertEqual(motion.names[.formal], 1)
     }
 
     // MARK: - The clock

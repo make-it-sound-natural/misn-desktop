@@ -4,9 +4,9 @@ import Carbon
 /// styles, because in every other moment they type a character.
 extension ShortcutManager {
 
-    func enableStyleKeys() {
+    func enableStyleKeys(for tones: [StyleTone]) {
         guard styleKeyRefs.isEmpty else { return }
-        for tone in StyleTone.allCases {
+        for tone in tones {
             var ref: EventHotKeyRef?
             registerHotKey("alt+\(tone.digit)", id: tone.shortcutID, ref: &ref)
             // A key that the user has as an own shortcut keeps its meaning.
