@@ -13,6 +13,7 @@ import 'package:make_it_sound_natural/screens/home_screen.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_gate.dart';
 import 'package:make_it_sound_natural/services/onboarding_service.dart';
 import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
+import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Knows nothing and keeps nothing.
@@ -215,6 +216,30 @@ void main() {
       isNot(contains(MethodChannelMethods.requestScreenRecordingPermission)),
     );
     expect(find.byKey(const Key('onboarding-complete')), findsOneWidget);
+  });
+
+  testWidgets('an opt-in that native does not take is not saved', (
+    tester,
+  ) async {
+    addTearDown(dismissAppToast);
+    setScreenshotOnboardingState();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == MethodChannelMethods.setAccessibilityContextMode) {
+            throw PlatformException(code: 'broken');
+          }
+          return null;
+        });
+
+    await pumpGate(tester);
+    await tester.tap(find.byKey(const Key('onboarding-nearby-text-switch')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('onboarding-continue')));
+    await tester.pumpAndSettle();
+
+    expect(appToastMessage.value, startsWith('Could not save App context.'));
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('accessibility_context_mode'), isNull);
   });
 
   testWidgets('Continue without the opt-in keeps the migrated App context', (

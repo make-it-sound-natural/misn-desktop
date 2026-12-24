@@ -143,8 +143,9 @@ class _OnboardingGateState extends State<OnboardingGate> {
   Future<void> _chooseAccessibilityContextMode(
     AccessibilityContextMode mode,
   ) async {
-    await _settingsService.setAccessibilityContextMode(mode);
+    // It throws when native does not take the mode. Then nothing is saved.
     await _shortcutService.setAccessibilityContextMode(mode);
+    await _settingsService.setAccessibilityContextMode(mode);
   }
 
   @override
