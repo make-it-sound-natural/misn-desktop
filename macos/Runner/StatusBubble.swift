@@ -188,14 +188,6 @@ class StatusBubble: NSPanel {
         }
     }
 
-    /// Returns true if currently showing an error state
-    var isShowingError: Bool {
-        if case .error = currentState {
-            return true
-        }
-        return false
-    }
-
     /// Hides the bubble immediately.
     func hide() {
         appLog.log("hide() called, currentState: \(currentState.caseName)")

@@ -94,38 +94,6 @@ final class VariantHandlerTests: XCTestCase {
         XCTAssertEqual(pasteboard.string(forType: .string), "newer user copy")
     }
 
-    func testFailureDoesNotTouchClipboardAndRespectsIsShowingError() {
-        let pngData = Data([0x89, 0x50, 0x4E, 0x47, 0x99])
-        writePng(pngData)
-        let countBefore = pasteboard.changeCount
-        let handler = makeHandler()
-
-        bubble.isShowingError = false
-        handler.handleProcessingResult(VariantHandler.ProcessingContext(
-            fullContent: nil,
-            correctedText: nil,
-            lastActiveAppBundleId: activeBundleId,
-            simulateKeyPress: { _, _ in XCTFail("Must not paste on failure") },
-            log: { _ in }
-        ))
-        waitForMainQueue()
-        XCTAssertEqual(bubble.hideCallCount, 1)
-
-        bubble.isShowingError = true
-        handler.handleProcessingResult(VariantHandler.ProcessingContext(
-            fullContent: nil,
-            correctedText: nil,
-            lastActiveAppBundleId: activeBundleId,
-            simulateKeyPress: { _, _ in XCTFail("Must not paste on failure") },
-            log: { _ in }
-        ))
-        waitForMainQueue()
-        XCTAssertEqual(bubble.hideCallCount, 1)
-
-        XCTAssertEqual(pasteboard.changeCount, countBefore)
-        XCTAssertEqual(pasteboard.pasteboardItems?.first?.data(forType: .png), pngData)
-    }
-
     func testWindowChangedDoesNotTouchClipboardOrPaste() {
         let pngData = Data([0x89, 0x50, 0x4E, 0x47, 0x99])
         writePng(pngData)

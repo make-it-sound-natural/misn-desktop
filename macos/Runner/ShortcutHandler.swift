@@ -498,12 +498,6 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         methodChannelHandler?.sendVariantsGenerated(content)
     }
 
-    func variantHandler(_ handler: VariantHandler, didFailWithError error: String) {
-        appLog.log("Variant handler error: \(error)")
-        methodChannelHandler?.sendRewriteStopped()
-        report(RewriteFailure(reason: .other, message: error))
-    }
-
     func variantHandler(_ handler: VariantHandler, didChangeWindow: Bool) {
         if didChangeWindow {
             appLog.log("Window changed during processing")

@@ -4,8 +4,8 @@ import Carbon
 /// Handles processing results and pasting variants
 class VariantHandler {
     struct ProcessingContext {
-        let fullContent: String?
-        let correctedText: String?
+        let fullContent: String
+        let correctedText: String
         let lastActiveAppBundleId: String?
         let simulateKeyPress: (CGKeyCode, CGEventFlags) -> Void
         let log: (String) -> Void
@@ -50,16 +50,9 @@ class VariantHandler {
     /// Returns whether the text was pasted into the other app.
     @discardableResult
     func handleProcessingResult(_ context: ProcessingContext) -> Bool {
-        let fullContent = context.fullContent
-        let correctedText = context.correctedText
         let log = context.log
-        guard let correctedText = correctedText, let fullContent = fullContent else {
-            handleFailure(log: log)
-            return false
-        }
-
         log("OpenAI response received. Variants generated.")
-        delegate?.variantHandler(self, didGenerateVariants: fullContent)
+        delegate?.variantHandler(self, didGenerateVariants: context.fullContent)
 
         if checkWindowChanged(context.lastActiveAppBundleId, log: log) {
             handleWindowChanged()
@@ -67,25 +60,12 @@ class VariantHandler {
         }
 
         pasteAndRestore(
-            correctedText,
+            context.correctedText,
             bundleId: context.lastActiveAppBundleId,
             simulateKeyPress: context.simulateKeyPress,
             log: log
         )
         return true
-    }
-
-    private func handleFailure(log: @escaping (String) -> Void) {
-        log("Error: Failed to get correction (callback returned nil)")
-        DispatchQueue.main.async {
-            if !self.statusBubble.isShowingError {
-                log("Hiding bubble (not showing error)")
-                self.statusBubble.hide()
-            } else {
-                log("Bubble showing error - not hiding")
-            }
-        }
-        delegate?.variantHandler(self, didFailWithError: "Failed to get correction")
     }
 
     private func checkWindowChanged(_ lastActiveAppBundleId: String?, log: @escaping (String) -> Void) -> Bool {
@@ -154,7 +134,6 @@ class VariantHandler {
 
 protocol VariantHandlerDelegate: AnyObject {
     func variantHandler(_ handler: VariantHandler, didGenerateVariants content: String)
-    func variantHandler(_ handler: VariantHandler, didFailWithError error: String)
     func variantHandler(_ handler: VariantHandler, didChangeWindow: Bool)
     /// - Parameters:
     ///   - pastedText: the exact text written into [bundleId]. Carried here so
