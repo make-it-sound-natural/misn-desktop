@@ -86,7 +86,10 @@ class AppButtonStyles {
   ButtonStyle get riskyRound => _round(_style(_riskyLook));
 
   /// Side of a round button.
-  double get roundSize => 22 + 14 * scale;
+  double get roundSize => roundSizeAt(scale);
+
+  /// [roundSize] at a [scale] of the text.
+  static double roundSizeAt(double scale) => 22 + 14 * scale;
 
   @override
   bool operator ==(Object other) =>

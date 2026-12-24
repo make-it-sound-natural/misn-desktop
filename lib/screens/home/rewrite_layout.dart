@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
+import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 
 /// The sizes of everything on the Rewrite page: the two fields, the ring
 /// button below them, and the four cards.
@@ -162,7 +163,7 @@ class RewriteLayout {
 
   /// Height of a round button, which sets the height of the row with the
   /// buttons of a card.
-  double get buttonHeight => math.max(36, 22 + 14 * scale);
+  double get buttonHeight => math.max(36, AppButtonStyles.roundSizeAt(scale));
 
   /// The [share] that a card needs for a text that is [textHeight] high.
   double shareFor(double textHeight) {

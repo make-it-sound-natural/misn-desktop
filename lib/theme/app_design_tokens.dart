@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/theme/app_fonts.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 
@@ -11,7 +12,7 @@ import 'package:make_it_sound_natural/theme/app_palette.dart';
 /// `AppearancePreferences.editorFontSize`.
 abstract final class AppTextStyles {
   /// Menu font size at which the sizes below are what they are in the design.
-  static const double defaultMenuFontSize = 14;
+  static const double defaultMenuFontSize = AppDefaults.menuFontSize;
 
   static const double _bodySize = 13.5;
 
