@@ -37,6 +37,9 @@ class AppHue {
   /// Waves and other thick lines, which need less contrast than text.
   final Color line;
 
+  /// The side of a key with the face [solid].
+  Color get edge => Color.lerp(const Color(0xFF000000), solid, 0.72)!;
+
   /// The same hue with another [field].
   AppHue withField(Color field) => AppHue(
     field: field,
@@ -318,6 +321,20 @@ class AppPalette extends ThemeExtension<AppPalette> {
     return theme.extension<AppPalette>() ??
         (theme.brightness == Brightness.dark ? dark : light);
   }
+
+  /// The knob of a switch, in both themes.
+  Color get knob => const Color(0xFFFFFFFF);
+
+  /// Fill of a button on a message. It darkens every hue.
+  Color get shade => const Color(0x33000000);
+
+  /// Shadow of a message, which stands out by its own fill.
+  BoxShadow get messageShadow => const BoxShadow(
+    color: Color(0x42141820),
+    offset: Offset(0, 10),
+    blurRadius: 25,
+    spreadRadius: 4,
+  );
 
   /// Hue for controls that belong to no style.
   AppHue get neutral => AppHue(

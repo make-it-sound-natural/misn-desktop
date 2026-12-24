@@ -286,7 +286,7 @@ class _CapFace extends StatelessWidget {
             borderRadius: BorderRadius.circular(0.28 * size),
             boxShadow: [
               BoxShadow(
-                color: Color.lerp(Colors.black, hue.solid, 0.72)!,
+                color: hue.edge,
                 offset: Offset(0, height),
               ),
             ],

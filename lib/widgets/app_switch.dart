@@ -111,7 +111,7 @@ class _SwitchLook extends StatelessWidget {
                 width: width,
                 height: _knob,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppPalette.of(context).knob,
                   borderRadius: BorderRadius.circular(_knob / 2),
                 ),
               ),

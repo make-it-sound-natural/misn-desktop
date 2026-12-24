@@ -28,7 +28,7 @@ built as a shared widget or token, then used on a screen.
 ## Colors
 
 All colors come from `AppPalette.of(context)` (`lib/theme/app_palette.dart`).
-No literal colors in widgets.
+No literal colors in widgets, except in a mask that is never seen itself.
 
 | Token | Light | Dark | For |
 | --- | --- | --- | --- |
@@ -43,10 +43,12 @@ No literal colors in widgets.
 | `grey` | `#A5ABB2` | `#757B84` | what is off or cancelled |
 | `bad` | `#B71C1C` | `#FF9D96` | wrong input, risky buttons |
 | `night` | `#2B2E34` | `#3B3F49` | messages and tips without a hue |
+| `knob` | `#FFFFFF` | `#FFFFFF` | the knob of a switch |
+| `shade` | black, 20 % | black, 20 % | a button on a message |
 
 An `AppHue` is a color with everything that is drawn in it: `field` (soft
 fill), `ink` (text on it), `solid` (main button, chosen option), `onSolid`
-(text on that), and `line` (waves).
+(text on that), `line` (waves), and `edge` (the side of a key).
 
 | Hue | Style | Settings sections |
 | --- | --- | --- |
@@ -104,7 +106,8 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
 - Buttons, chips, and messages are pills. Cards and editors have a radius of
   26 to 28, dialogs 30, fields in a dialog 20, menus 20 with rows of 14.
 - There are no borders around things. A field of color, or a hairline between
-  rows, is enough. Menus and dialogs have `palette.shadows`.
+  rows, is enough. Menus and dialogs have `palette.shadows`, a message has
+  `palette.messageShadow`.
 - The gap between neighbors is 8 px, between cards 12 px, around the page
   20 px. A settings row has 20 px above and below.
 - A sign, the words beside it, and the control at the end have one middle.

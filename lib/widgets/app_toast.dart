@@ -198,13 +198,7 @@ class AppToast extends StatelessWidget {
             strokeAlign: BorderSide.strokeAlignOutside,
           ),
           boxShadow: [
-            if (!_isBeside)
-              const BoxShadow(
-                color: Color(0x42141820),
-                offset: Offset(0, 10),
-                blurRadius: 25,
-                spreadRadius: 4,
-              ),
+            if (!_isBeside) palette.messageShadow,
           ],
         ),
         child: Row(
@@ -306,7 +300,7 @@ class _ToastButton extends StatelessWidget {
           _buttonStyle(
             context,
             hue,
-            fill: Colors.black.withValues(alpha: 0.2),
+            fill: AppPalette.of(context).shade,
           ).copyWith(
             textStyle: WidgetStatePropertyAll(style.copyWith(height: 1.35)),
           ),
