@@ -1,17 +1,5 @@
 import Foundation
 
-struct ScreenRecordingPermissionGuidePresentation {
-    let manualAddRequired: Bool
-
-    var showsDragInstructions: Bool {
-        manualAddRequired
-    }
-
-    var showsRevealInFinder: Bool {
-        manualAddRequired
-    }
-}
-
 struct ScreenRecordingPermissionGuideText {
     let title: String
     let message: String
@@ -22,14 +10,10 @@ struct ScreenRecordingPermissionGuideText {
     let cancel: String
     let stillMissing: String
     let debugHint: String
+    /// Whether macOS does not have the app in its list yet. Then the guide shows
+    /// how to drag it there and offers to show it in the Finder.
     let manualAddRequired: Bool
     let openSettingsOnAppear: Bool
-
-    var presentation: ScreenRecordingPermissionGuidePresentation {
-        ScreenRecordingPermissionGuidePresentation(
-            manualAddRequired: manualAddRequired
-        )
-    }
 
     init(arguments: Any?) {
         let data = arguments as? [String: Any] ?? [:]

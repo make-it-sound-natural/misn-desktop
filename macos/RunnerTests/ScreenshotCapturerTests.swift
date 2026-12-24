@@ -269,18 +269,6 @@ final class ScreenshotCapturerTests: XCTestCase {
         let text = ScreenRecordingPermissionGuideText(arguments: [:])
 
         XCTAssertTrue(text.manualAddRequired)
-        XCTAssertTrue(text.presentation.showsDragInstructions)
-        XCTAssertTrue(text.presentation.showsRevealInFinder)
-    }
-
-    func testPermissionGuideTextHidesManualAddControlsWhenAppIsListed() {
-        let text = ScreenRecordingPermissionGuideText(
-            arguments: ["manualAddRequired": false]
-        )
-
-        XCTAssertFalse(text.manualAddRequired)
-        XCTAssertFalse(text.presentation.showsDragInstructions)
-        XCTAssertFalse(text.presentation.showsRevealInFinder)
     }
 
     func testListedPermissionGuideContentOmitsManualAddViews() {

@@ -60,7 +60,7 @@ final class ScreenRecordingPermissionGuideView: NSView {
         let icon = DraggableAppIcon(appURL: appURL, hint: text.dragInstruction)
         low = max(low, add(icon, left: Self.margin - outline, top: Self.top - outline) - outline)
 
-        if text.presentation.showsDragInstructions {
+        if text.manualAddRequired {
             let row = DraggableAppPermissionView(
                 appURL: appURL,
                 title: appURL.deletingPathExtension().lastPathComponent,
@@ -76,7 +76,7 @@ final class ScreenRecordingPermissionGuideView: NSView {
         if let developerHint {
             low = add(block(developerHint, .small(scale)), left: Self.textLeft, top: low + 10)
         }
-        let leading = text.presentation.showsRevealInFinder
+        let leading = text.manualAddRequired
             ? [openSettings, revealInFinder]
             : [openSettings]
         low = addButtons(leading: leading, top: low + Self.blockGap)
