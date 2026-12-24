@@ -117,6 +117,7 @@
 		OPENAIPARSE01 /* LLMResponseParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = OPENAIPARSE02 /* LLMResponseParser.swift */; };
 		OPENAISERVIC1 /* LLMService.swift in Sources */ = {isa = PBXBuildFile; fileRef = OPENAISERVIC2 /* LLMService.swift */; };
 		LLMDBGLOG01 /* LLMService+DebugLogging.swift in Sources */ = {isa = PBXBuildFile; fileRef = LLMDBGLOG02 /* LLMService+DebugLogging.swift */; };
+		LLMREDACT01 /* LLMService+Redaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = LLMREDACT02 /* LLMService+Redaction.swift */; };
 		MODELSET01 /* MethodChannelHandler+ModelSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = MODELSET02 /* MethodChannelHandler+ModelSettings.swift */; };
 		ANTHKEY01 /* MethodChannelHandler+AnthropicKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = ANTHKEY02 /* MethodChannelHandler+AnthropicKey.swift */; };
 		LLMCOMPAT01 /* LLMCompatibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = LLMCOMPAT02 /* LLMCompatibility.swift */; };
@@ -361,6 +362,7 @@
 		OPENAIPARSE02 /* LLMResponseParser.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LLMResponseParser.swift; sourceTree = "<group>"; };
 		OPENAISERVIC2 /* LLMService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LLMService.swift; sourceTree = "<group>"; };
 		LLMDBGLOG02 /* LLMService+DebugLogging.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "LLMService+DebugLogging.swift"; sourceTree = "<group>"; };
+		LLMREDACT02 /* LLMService+Redaction.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "LLMService+Redaction.swift"; sourceTree = "<group>"; };
 		MODELSET02 /* MethodChannelHandler+ModelSettings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "MethodChannelHandler+ModelSettings.swift"; sourceTree = "<group>"; };
 		ANTHKEY02 /* MethodChannelHandler+AnthropicKey.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "MethodChannelHandler+AnthropicKey.swift"; sourceTree = "<group>"; };
 		LLMCOMPAT02 /* LLMCompatibility.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "LLMCompatibility.swift"; sourceTree = "<group>"; };
@@ -683,6 +685,7 @@
 				LLMERRPARS02 /* LLMErrorMessageParser.swift */,
 				OPENAISERVIC2 /* LLMService.swift */,
 				LLMDBGLOG02 /* LLMService+DebugLogging.swift */,
+				LLMREDACT02 /* LLMService+Redaction.swift */,
 				MODELSET02 /* MethodChannelHandler+ModelSettings.swift */,
 				ANTHKEY02 /* MethodChannelHandler+AnthropicKey.swift */,
 				LLMCOMPAT02 /* LLMCompatibility.swift */,
@@ -1113,6 +1116,7 @@
 				LLMERRPARS01 /* LLMErrorMessageParser.swift in Sources */,
 				OPENAISERVIC1 /* LLMService.swift in Sources */,
 				LLMDBGLOG01 /* LLMService+DebugLogging.swift in Sources */,
+				LLMREDACT01 /* LLMService+Redaction.swift in Sources */,
 				MODELSET01 /* MethodChannelHandler+ModelSettings.swift in Sources */,
 				ANTHKEY01 /* MethodChannelHandler+AnthropicKey.swift in Sources */,
 				LLMCOMPAT01 /* LLMCompatibility.swift in Sources */,

@@ -205,8 +205,10 @@ final class LLMServiceRequestRecordTests: XCTestCase {
 
         let result = processTextAndWait(service, config: configuration)
 
-        XCTAssertEqual(result.failure?.message, message)
-        XCTAssertEqual(result.variantOrError, message)
+        // The user knows the address, but must not find a key on the screen.
+        let shown = "Key [redacted] was rejected by \(marker).test."
+        XCTAssertEqual(result.failure?.message, shown)
+        XCTAssertEqual(result.variantOrError, shown)
         XCTAssertEqual(try singleRecord()["response"] as? [String: String], [
             "error": "Key [redacted] was rejected by [redacted]."
         ])
@@ -232,7 +234,8 @@ final class LLMServiceRequestRecordTests: XCTestCase {
 
         let shown = try XCTUnwrap(result.variantOrError)
         XCTAssertEqual(shown.count, limit)
-        XCTAssertTrue(shown.hasPrefix(lead + marker.prefix(4)))
+        XCTAssertTrue(shown.hasPrefix(lead + "[red"))
+        XCTAssertFalse(shown.contains(marker.prefix(4)))
         XCTAssertEqual(try singleRecord()["response"] as? [String: String], [
             "error": lead + "[redacted] rejected."
         ])
@@ -288,7 +291,7 @@ final class LLMServiceRequestRecordTests: XCTestCase {
 
         let result = processTextAndWait(service, config: configuration)
 
-        XCTAssertEqual(result.variantOrError, message)
+        XCTAssertEqual(result.variantOrError, "Model 1 refused [redacted] 1 time.")
         XCTAssertEqual(try singleRecord()["response"] as? [String: String], [
             "error": "Model 1 refused [redacted] 1 time."
         ])

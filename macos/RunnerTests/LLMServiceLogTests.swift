@@ -73,7 +73,7 @@ final class LLMServiceLogTests: XCTestCase {
         ))
 
         XCTAssertNil(result.content)
-        XCTAssertEqual(result.variantOrError, message)
+        XCTAssertEqual(result.variantOrError, "\(marker): [redacted]")
         let log = try readLog(excluding: [key, host, marker])
         XCTAssertTrue(log.contains("[LLMService] HTTP Status Code: 401"))
         XCTAssertTrue(log.contains(

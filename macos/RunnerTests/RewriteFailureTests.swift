@@ -129,6 +129,41 @@ final class RewriteFailureTests: XCTestCase {
         XCTAssertEqual(missing?.reason, .setup)
     }
 
+    /// Dart keeps the message about a refused key in the preferences.
+    func testAKeyInTheAnswerOfTheProviderIsNotShown() {
+        let keys = ["first-secret", "first-secret-and-more", "third-secret", "own-secret"]
+        let lead = String(
+            repeating: "a", count: LLMErrorMessageParser.maxUserErrorLength - 6
+        ) + " "
+        let transport = ScriptedLLMTransport(responses: keys.flatMap { key in
+            ["No \(key) here", lead + key].map {
+                (401, #"{"error":{"message":"\#($0)"}}"#)
+            }
+        })
+        defer { transport.invalidate() }
+        let configuration = LLMService.Configuration(
+            provider: "own",
+            apiKey: keys[0],
+            openRouterApiKey: keys[1],
+            anthropicApiKey: keys[2],
+            customProviderApiKey: keys[3],
+            customProviderBaseUrl: "https://example.test/v1",
+            model: "test-model",
+            customPrompt: nil,
+            context: nil,
+            targetProfileInstruction: nil
+        )
+
+        for key in keys {
+            let whole = failure(of: configuration, session: transport.session)
+            XCTAssertEqual(whole?.message, "No [redacted] here", key)
+
+            // Here the display cuts the key in half.
+            let halved = failure(of: configuration, session: transport.session)
+            XCTAssertEqual(halved?.message, lead + "[red…", key)
+        }
+    }
+
     func testTheWindowSeesTheWordsOfMacOSWithoutAPrefix() {
         let settings = URLSessionConfiguration.ephemeral
         settings.protocolClasses = [UnreachableURLProtocol.self]

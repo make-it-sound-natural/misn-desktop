@@ -389,7 +389,9 @@ app_context.
         format: LLMWireFormat,
         completion: @escaping (String?, String?) -> Void
     ) {
-        let errorInfo = parseErrorInfo(from: data, statusCode: statusCode)
+        let errorInfo = parseErrorInfo(
+            from: data, statusCode: statusCode, config: rewrite.config
+        )
         if !errorInfo.isAuthenticationFailure,
            let retryFormat = format.retrying(
                afterErrorData: data,
@@ -454,7 +456,7 @@ app_context.
     /// Leaves the reason in the task, and the error in the record and the log.
     ///
     /// `fullMessage` is the text before it was cut for display: the record
-    /// keeps all of it, and a key cut in half could not be redacted.
+    /// keeps all of it.
     /// `shownMessage` is what the window writes behind the word "Error".
     private func reportFailure(
         _ message: String,
@@ -470,53 +472,21 @@ app_context.
         appLog.debugOnly("Rewrite failed: \(message)")
         rewrite.task.failure = RewriteFailure(
             reason: reason,
-            message: shownMessage ?? message,
+            // The window shows it, and Dart keeps the one about a refused key
+            // in the preferences. The keys belong only into the Keychain.
+            message: rewrite.config.withoutKeys(shownMessage ?? message),
             provider: rewrite.config.provider
         )
         rewrite.record?.finish(
             content: nil,
-            error: redactedRecordError(
-                fullMessage ?? message, config: rewrite.config
-            )
+            error: rewrite.config.withoutKeysAndHost(fullMessage ?? message)
         )
-    }
-
-    /// A shorter key is a placeholder for a local provider, not a secret;
-    /// replacing it would garble ordinary words and digits in the error text.
-    private static let shortestRedactedKeyLength = 8
-
-    /// Errors from the provider or system can repeat a key or endpoint host.
-    private func redactedRecordError(
-        _ message: String,
-        config: Configuration
-    ) -> String {
-        let keys = [
-            config.apiKey,
-            config.openRouterApiKey,
-            config.anthropicApiKey,
-            config.customProviderApiKey
-        ].filter { $0.count >= Self.shortestRedactedKeyLength }
-
-        var redacted = message
-        for key in keys {
-            redacted = redacted.replacingOccurrences(
-                of: key, with: "[redacted]", options: .literal
-            )
-        }
-        // A host means the same in any letter case, and an error can
-        // repeat it in a case the user did not type.
-        if let baseURL = config.customProviderBaseUrl,
-           let host = URL(string: baseURL)?.host, !host.isEmpty {
-            redacted = redacted.replacingOccurrences(
-                of: host, with: "[redacted]", options: .caseInsensitive
-            )
-        }
-        return redacted
     }
 
     private func parseErrorInfo(
         from data: Data?,
-        statusCode: Int
+        statusCode: Int,
+        config: Configuration
     ) -> LLMErrorMessageParser.ErrorInfo {
         guard let data = data, !data.isEmpty else {
             appLog.log("Error: HTTP Error: \(statusCode)")
@@ -528,7 +498,11 @@ app_context.
             appLog.debugOnly("Error: API Error Body: \(errorBody)")
         }
 
-        return LLMErrorMessageParser.errorInfo(from: data, statusCode: statusCode)
+        return LLMErrorMessageParser.errorInfo(
+            from: data,
+            statusCode: statusCode,
+            redact: config.withoutKeys
+        )
     }
 
     private func handleSuccessResponse(

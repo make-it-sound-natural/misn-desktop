@@ -15,8 +15,15 @@ enum LLMErrorMessageParser {
     /// Maximum length for API error text that the window of the app shows.
     static let maxUserErrorLength = 200
 
-    static func errorInfo(from data: Data?, statusCode: Int) -> ErrorInfo {
-        let fullMessage = fullMessage(from: data, statusCode: statusCode)
+    /// - Parameter redact: Takes the secrets out of the text of the provider.
+    ///   That has to happen before the text is cut: nobody recognises half a
+    ///   key any more.
+    static func errorInfo(
+        from data: Data?,
+        statusCode: Int,
+        redact: (String) -> String = { $0 }
+    ) -> ErrorInfo {
+        let fullMessage = redact(fullMessage(from: data, statusCode: statusCode))
         return ErrorInfo(
             message: truncateForUser(
                 fullMessage, maxLength: maxUserErrorLength
