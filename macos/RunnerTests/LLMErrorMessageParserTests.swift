@@ -5,11 +5,11 @@ final class LLMErrorMessageParserTests: XCTestCase {
 
     func testNilOrEmptyBodyReturnsHttpStatus() {
         XCTAssertEqual(
-            LLMErrorMessageParser.userMessage(from: nil, statusCode: 402),
+            LLMErrorMessageParser.errorInfo(from: nil, statusCode: 402).message,
             "HTTP Error: 402"
         )
         XCTAssertEqual(
-            LLMErrorMessageParser.userMessage(from: Data(), statusCode: 500),
+            LLMErrorMessageParser.errorInfo(from: Data(), statusCode: 500).message,
             "HTTP Error: 500"
         )
     }
@@ -19,14 +19,14 @@ final class LLMErrorMessageParserTests: XCTestCase {
         {"error":{"message":"Need more credits","code":402,"metadata":{}}}
         """
         let data = Data(json.utf8)
-        let msg = LLMErrorMessageParser.userMessage(from: data, statusCode: 402)
+        let msg = LLMErrorMessageParser.errorInfo(from: data, statusCode: 402).message
         XCTAssertTrue(msg.contains("credits"), "Expected provider message: \(msg)")
     }
 
     func testNumeric402WhenMessageEmptyUsesMappedString() {
         let json = #"{"error":{"code":402,"message":""}}"#
         let data = Data(json.utf8)
-        let msg = LLMErrorMessageParser.userMessage(from: data, statusCode: 402)
+        let msg = LLMErrorMessageParser.errorInfo(from: data, statusCode: 402).message
         XCTAssertEqual(
             msg,
             "Insufficient credits or quota. Check your provider account."
@@ -36,7 +36,7 @@ final class LLMErrorMessageParserTests: XCTestCase {
     func testOpenAIStringCodes() {
         let json = #"{"error":{"code":"invalid_api_key"}}"#
         let data = Data(json.utf8)
-        let msg = LLMErrorMessageParser.userMessage(from: data, statusCode: 401)
+        let msg = LLMErrorMessageParser.errorInfo(from: data, statusCode: 401).message
         XCTAssertEqual(msg, "Invalid API key. Check settings.")
     }
 
@@ -68,7 +68,7 @@ final class LLMErrorMessageParserTests: XCTestCase {
     func testTopLevelErrorString() {
         let json = #"{"error":"Simple provider error"}"#
         let data = Data(json.utf8)
-        let msg = LLMErrorMessageParser.userMessage(from: data, statusCode: 400)
+        let msg = LLMErrorMessageParser.errorInfo(from: data, statusCode: 400).message
         XCTAssertEqual(msg, "Simple provider error")
     }
 
@@ -76,7 +76,7 @@ final class LLMErrorMessageParserTests: XCTestCase {
         let long = String(repeating: "a", count: 250)
         let json = #"{"error":{"message":"\#(long)"}}"#
         let data = Data(json.utf8)
-        let msg = LLMErrorMessageParser.userMessage(from: data, statusCode: 400)
+        let msg = LLMErrorMessageParser.errorInfo(from: data, statusCode: 400).message
         XCTAssertEqual(msg.count, LLMErrorMessageParser.maxUserErrorLength)
         XCTAssertTrue(msg.hasSuffix("…"))
     }
@@ -92,10 +92,10 @@ final class LLMErrorMessageParserTests: XCTestCase {
         """
         let data = Data(json.utf8)
 
-        let msg = LLMErrorMessageParser.userMessage(
+        let msg = LLMErrorMessageParser.errorInfo(
             from: data,
             statusCode: 400
-        )
+        ).message
 
         XCTAssertEqual(msg, "Model does not support image input")
     }
@@ -105,10 +105,10 @@ final class LLMErrorMessageParserTests: XCTestCase {
         {"error":{"message":"Failed to deserialize the JSON body into the target type: messages[1]: unknown variant image_url, expected text","type":"invalid_request_error"}}
         """
 
-        let msg = LLMErrorMessageParser.userMessage(
+        let msg = LLMErrorMessageParser.errorInfo(
             from: Data(json.utf8),
             statusCode: 400
-        )
+        ).message
 
         XCTAssertTrue(msg.contains("unknown variant image_url"))
     }
@@ -129,7 +129,7 @@ final class LLMErrorMessageParserTests: XCTestCase {
     func testInvalidJsonFallsBackToHttp() {
         let data = Data("{not-json".utf8)
         XCTAssertEqual(
-            LLMErrorMessageParser.userMessage(from: data, statusCode: 503),
+            LLMErrorMessageParser.errorInfo(from: data, statusCode: 503).message,
             "HTTP Error: 503"
         )
     }

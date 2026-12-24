@@ -26,14 +26,6 @@ enum LLMErrorMessageParser {
         )
     }
 
-    /// Produces a short user-visible string from an API error body (or nil).
-    static func userMessage(from data: Data?, statusCode: Int) -> String {
-        truncateForUser(
-            fullMessage(from: data, statusCode: statusCode),
-            maxLength: maxUserErrorLength
-        )
-    }
-
     /// The provider's error text at any length, or the message that stands
     /// in for a body without one.
     static func fullMessage(from data: Data?, statusCode: Int) -> String {
