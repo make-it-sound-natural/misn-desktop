@@ -140,6 +140,43 @@ final class LLMServiceLogTests: XCTestCase {
         }
     }
 
+    func testUnreadableChatAnswerLogsItsSizeAndNoText() throws {
+        let marker = "marker-unreadable-answer-日"
+        let body = #"{"choices":[{"message":{"content":"[\"\#(marker)\"]"}}]}"#
+
+        let result = run(
+            status: 200, body: body, config: config(provider: "custom-stub")
+        )
+
+        XCTAssertNil(result.content)
+        let log = try readLog(excluding: [marker])
+        XCTAssertTrue(log.contains(
+            "[ChatCompletionsFormat] Error: Unexpected answer: " +
+            "\(marker.utf8.count + 4) bytes"
+        ))
+    }
+
+    func testTheLogSaysHowAChatAnswerWasReadAndWhatFailed() throws {
+        for (answer, line) in [
+            (#"{\"balanced\":\"secret\"}"#, "[LooseVariantsReader] " +
+                "Read as broken object, " +
+                "blank variants: casual, formal, concise"),
+            (#"---BALANCED---\nsecret\n---CASUAL---\nsecret"#,
+             "Read as marker lines, blank variants: formal, concise"),
+            ("secret", "[LooseVariantsReader] Read as plain text"),
+            (#"{\"balanced\":\"\"}"#,
+             "[ChatCompletionsFormat] Error: Empty rewrite: 15 bytes")
+        ] {
+            _ = run(
+                status: 200,
+                body: #"{"choices":[{"message":{"content":"\#(answer)"}}]}"#,
+                config: config(provider: "custom-stub")
+            )
+
+            XCTAssertTrue(try readLog(excluding: ["secret"]).contains(line))
+        }
+    }
+
     func testUnparseableChatCompletionLogsItsShapeAndNoValues() throws {
         let type = "marker-unrecognized-type"
         let value = "marker-unrecognized-content"

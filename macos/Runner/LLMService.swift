@@ -452,11 +452,12 @@ app_context.
     private func reportFailure(
         _ message: String,
         recordedAs fullMessage: String? = nil,
+        answer: String? = nil,
         isAuthenticationFailure: Bool,
         for rewrite: RewriteRequest
     ) {
         rewrite.record?.finish(
-            content: nil,
+            content: answer,
             error: redactedRecordError(
                 fullMessage ?? message, config: rewrite.config
             )
@@ -511,10 +512,7 @@ app_context.
             return LLMErrorMessageParser.errorInfo(from: nil, statusCode: statusCode)
         }
 
-        appLog.log("Error: API error body: \(data.count) bytes")
-        if let errorBody = String(data: data, encoding: .utf8) {
-            appLog.debugOnly("Error: API Error Body: \(errorBody)")
-        }
+        appLog.logSize(of: data, as: "Error: API error body")
 
         return LLMErrorMessageParser.errorInfo(from: data, statusCode: statusCode)
     }
@@ -527,7 +525,7 @@ app_context.
         completion: @escaping (String?, String?) -> Void
     ) {
         let content: String
-        switch format.variantsContent(from: data) {
+        switch format.variantsContent(from: data, rewriting: rewrite.text) {
         case .success(let variantsContent):
             content = variantsContent
         case .failure(let failure):
@@ -538,6 +536,7 @@ app_context.
             appLog.debugOnly("Error: \(failure.message)")
             reportFailure(
                 failure.message,
+                answer: failure.answer,
                 isAuthenticationFailure: false,
                 for: rewrite
             )
@@ -563,7 +562,11 @@ app_context.
         appLog.debugOnly("Selected variant:\n\(bestVariant)")
         appLog.debugOnly("═══════════════════════════════════════════")
 
-        rewrite.record?.finish(content: fullContent, error: nil)
+        if let record = rewrite.record {
+            record.finish(
+                content: format.looseAnswer(in: data) ?? fullContent, error: nil
+            )
+        }
         completion(fullContent, bestVariant)
     }
 }
@@ -592,7 +595,10 @@ extension LLMService {
         guard let (startMarker, endMarker) = markers[variant] else {
             return extractVariant(from: content, variant: "Balanced")
         }
-        guard let range = content.range(of: startMarker) else { return content }
+        // Only the marker text starts like this. A plain text can hold a marker
+        // too, and must not be cut there.
+        guard content.hasPrefix(VariantName.allCases[0].marker),
+              let range = content.range(of: startMarker) else { return content }
         let startIndex = range.upperBound
         if let endMarker = endMarker,
            let endRange = content.range(of: endMarker, range: startIndex..<content.endIndex) {

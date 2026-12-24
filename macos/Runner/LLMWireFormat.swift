@@ -14,14 +14,22 @@ protocol LLMWireFormat {
         systemInstructions: String
     ) -> URLRequest?
 
-    /// The system instructions as `makeRequest` sends them: a reduced
-    /// format can add its own section.
+    /// The system instructions as `makeRequest` sends them: a format can add
+    /// its own section.
     func sentInstructions(_ systemInstructions: String) -> String
 
-    /// The marker text with the four variants, or the message to show.
+    /// The marker text with the four variants, or the message to show. A chat
+    /// provider can also answer with nothing but the new text, which comes back
+    /// as it is.
+    /// - Parameter selectedText: The text that the model has rewritten.
     func variantsContent(
-        from data: Data
+        from data: Data,
+        rewriting selectedText: String
     ) -> Result<String, LLMResponseFailure>
+
+    /// What the model has written, for the request record, when the variants
+    /// came in another form than the schema asks for.
+    func looseAnswer(in data: Data) -> String?
 
     /// The format to retry with after a non-200 response, or `nil` when
     /// the error should be reported as is.
@@ -33,6 +41,8 @@ protocol LLMWireFormat {
 }
 
 extension LLMWireFormat {
+    func looseAnswer(in data: Data) -> String? { nil }
+
     func sentInstructions(_ systemInstructions: String) -> String {
         systemInstructions
     }
@@ -94,7 +104,24 @@ extension DirectLLMWireFormat {
 }
 
 struct LLMResponseFailure: Error {
+    static let emptyRewrite = Self(
+        message: "The model returned an empty rewrite.",
+        logName: "Empty rewrite"
+    )
+    static let unexpectedAnswer = Self(
+        message: "The model returned an unexpected answer.",
+        logName: "Unexpected answer"
+    )
+    static let cutOff = Self(
+        message: "The response was cut off before it finished.",
+        logName: "Answer cut off"
+    )
+
     let message: String
+    /// What the model has written, for the request record.
+    var answer: String?
+    /// What the log calls the failure.
+    var logName = "Unusable answer"
 }
 
 /// A caseless enum because Swift cannot call a static method declared in a

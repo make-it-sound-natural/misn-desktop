@@ -338,10 +338,10 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
             ) else {
                 let message = fullContent == nil
                     ? savedError ?? "Request failed. Try again."
-                    : "The model returned an empty rewrite."
-                if let fullContent {
+                    : LLMResponseFailure.emptyRewrite.message
+                if fullContent != nil {
                     // The service finished this record without an error.
-                    record?.finish(content: fullContent, error: message)
+                    record?.setError(message)
                 }
                 self.handleLlmFailure(message: message)
                 return

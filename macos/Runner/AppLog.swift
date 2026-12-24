@@ -50,6 +50,14 @@ struct AppLog {
         )
     }
 
+    /// Writes how long a text from outside is. The text itself, which must not
+    /// be persisted, goes only to the debug console.
+    func logSize(of text: Data, as name: String) {
+        let size = "\(text.count) bytes"
+        log("\(name): \(size)")
+        debugOnly("\(name): \(String(data: text, encoding: .utf8) ?? size)")
+    }
+
     /// Builds and prints the message only for the debug console.
     func debugOnly(_ message: @autoclosure () -> String) {
         guard isDebugBuild else { return }

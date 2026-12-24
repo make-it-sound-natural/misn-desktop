@@ -36,7 +36,8 @@ The custom-provider `response_format` fallback shares the same retry budget:
 each rejected parameter can be removed once, for at most three requests total.
 Either rejection order works without restoring an already removed field.
 Model, credentials, context, image attachment, and other options stay intact.
-The response-format fallback adds the existing JSON-only output instruction.
+Every chat request carries the JSON-only output instruction, because a provider
+can ignore `response_format` without an error.
 Authentication, quota, server errors, unrelated validation failures, and
 repeated rejection of an already removed field do not trigger another retry.
 
