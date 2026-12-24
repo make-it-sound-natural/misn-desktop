@@ -508,7 +508,7 @@ void main() {
     }
 
     testWidgets('another mode', (tester) async {
-      final page = await WritingPage.pump(tester, saved: {_mode: 'fieldArea'});
+      final page = await WritingPage.open(tester, saved: {_mode: 'fieldArea'});
 
       await chooseInVain(page, 'Application');
 
@@ -522,7 +522,7 @@ void main() {
     });
 
     testWidgets('Off', (tester) async {
-      final page = await WritingPage.pump(tester, saved: {_mode: 'fieldArea'});
+      final page = await WritingPage.open(tester, saved: {_mode: 'fieldArea'});
 
       await chooseInVain(page, 'Off');
 
@@ -531,7 +531,7 @@ void main() {
     });
 
     testWidgets('Off while a mode waits', (tester) async {
-      final page = await WritingPage.pump(
+      final page = await WritingPage.open(
         tester,
         saved: {_waitingMode: 'fullScreen'},
         permission: 'manualGrantRequired',

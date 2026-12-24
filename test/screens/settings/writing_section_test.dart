@@ -96,7 +96,7 @@ void main() {
       tester,
     ) async {
       addTearDown(dismissAppToast);
-      final page = await WritingPage.pump(
+      final page = await WritingPage.open(
         tester,
         saved: {_style: 'Casual', _contextMode: 'field'},
       );
