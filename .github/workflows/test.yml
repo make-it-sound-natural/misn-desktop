@@ -49,9 +49,6 @@ jobs:
       - name: Test nightly release allocation
         run: make test-release
 
-      - name: Run Flutter tests
-        run: make test-flutter
-
   native:
     name: Native macOS checks
     needs: dart
@@ -102,6 +99,10 @@ jobs:
 
       - name: Run SwiftLint
         run: SWIFTLINT="$PWD/.cache/swiftlint/swiftlint" make lint-swift
+
+      # The tests compare pixels and use the fonts of macOS.
+      - name: Run Flutter tests
+        run: make test-flutter
 
       - name: Run macOS XCTest
         run: make test-macos

@@ -36,6 +36,13 @@ void main() {
       expect(workflow, contains('make test-flutter'));
     });
 
+    test('runs the Flutter tests where the fonts of the app are', () {
+      final [linux, mac] = workflow.split('  native:');
+
+      expect(linux, isNot(contains('make test-flutter')));
+      expect(mac, contains('make test-flutter'));
+    });
+
     test('keeps native checks on macOS without full make test', () {
       expect(workflow, contains('native:'));
       expect(workflow, contains('name: Native macOS checks'));
