@@ -49,7 +49,8 @@ class AppSegmentedControl<T> extends StatefulWidget {
   /// The choices in the order in which they stand.
   final List<AppSegment<T>> segments;
 
-  /// Value of the chosen one. Without a match nothing is chosen.
+  /// Value of the chosen one. Without a match nothing is chosen. The first
+  /// value after null is there at once.
   final T? selected;
 
   /// Called with another choice. Null turns the control off.
@@ -105,7 +106,8 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>>
       _disposeFocusNodes();
       _focusNodes = _createFocusNodes();
     }
-    if (widget.selected != oldWidget.selected) {
+    // The first choice after none has nowhere to slide from.
+    if (oldWidget.selected != null && widget.selected != oldWidget.selected) {
       _slide.duration = AppMotion.of(context, AppMotion.move);
       unawaited(_slide.forward(from: 0));
     }
@@ -197,6 +199,10 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>>
                       onTap: isEnabled || _hasFocus ? () => _choose(i) : null,
                       builder: (context, state) => _SegmentWord(
                         segment.label,
+                        // A saved value that is read a little later just
+                        // stands there. Only a change from one choice to
+                        // another one moves.
+                        key: ValueKey(widget.selected != null),
                         look: look,
                         isChosen: i == chosen,
                         isOff: !isEnabled,
@@ -269,6 +275,7 @@ class _SegmentWord extends StatelessWidget {
     required this.isOff,
     required this.isHovered,
     required this.isPressed,
+    super.key,
   });
 
   final String label;

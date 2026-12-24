@@ -71,33 +71,27 @@ class _AccessibilityContextSettingsRowState
         title: l10n.accessibilityContext,
         subtitle: l10n.accessibilityContextHelper,
         isWide: true,
-        trailing: KeyedSubtree(
-          // The saved mode is chosen from the start, nothing slides while the
-          // page opens.
-          key: ValueKey(saved != null),
-          child: AppSegmentedControl<AccessibilityContextMode>(
-            key: const Key('accessibilityContextModeField'),
-            semanticLabel: l10n.accessibilityContext,
-            isExpanded: true,
-            segments: [
-              for (final mode in AccessibilityContextMode.values)
-                AppSegment(
-                  value: mode,
-                  label: switch (mode) {
-                    AccessibilityContextMode.off =>
-                      l10n.accessibilityContextOff,
-                    AccessibilityContextMode.field =>
-                      l10n.accessibilityContextField,
-                    AccessibilityContextMode.fieldAndNearby =>
-                      l10n.accessibilityContextFieldAndNearby,
-                  },
-                ),
-            ],
-            selected: saved,
-            onChanged: onChosen == null
-                ? null
-                : (mode) => unawaited(_choose(mode, onChosen)),
-          ),
+        trailing: AppSegmentedControl<AccessibilityContextMode>(
+          key: const Key('accessibilityContextModeField'),
+          semanticLabel: l10n.accessibilityContext,
+          isExpanded: true,
+          segments: [
+            for (final mode in AccessibilityContextMode.values)
+              AppSegment(
+                value: mode,
+                label: switch (mode) {
+                  AccessibilityContextMode.off => l10n.accessibilityContextOff,
+                  AccessibilityContextMode.field =>
+                    l10n.accessibilityContextField,
+                  AccessibilityContextMode.fieldAndNearby =>
+                    l10n.accessibilityContextFieldAndNearby,
+                },
+              ),
+          ],
+          selected: saved,
+          onChanged: onChosen == null
+              ? null
+              : (mode) => unawaited(_choose(mode, onChosen)),
         ),
       ),
     );

@@ -37,20 +37,15 @@ class DefaultVariantSettingsRow extends StatelessWidget {
         title: l10n.defaultVariant,
         subtitle: l10n.defaultVariantHelper,
         isWide: true,
-        trailing: KeyedSubtree(
-          // The saved style is chosen from the start, it is not picked while
-          // the page opens.
-          key: ValueKey(saved != null),
-          child: AppTonePicker(
-            key: const Key('preferences-defaultVariant'),
-            semanticLabel: l10n.defaultVariant,
-            value: saved,
-            onChanged: onChosen == null
-                ? null
-                : (variant) {
-                    if (variant != saved) onChosen(variant);
-                  },
-          ),
+        trailing: AppTonePicker(
+          key: const Key('preferences-defaultVariant'),
+          semanticLabel: l10n.defaultVariant,
+          value: saved,
+          onChanged: onChosen == null
+              ? null
+              : (variant) {
+                  if (variant != saved) onChosen(variant);
+                },
         ),
       ),
     );

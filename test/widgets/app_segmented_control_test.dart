@@ -233,6 +233,39 @@ void main() {
       expect(_fill(tester), _place(tester, 'Medium'));
     });
 
+    testWidgets('shows a value that is read later without any motion', (
+      tester,
+    ) async {
+      final saved = ValueNotifier<String?>(null);
+      addTearDown(saved.dispose);
+      await pumpControl(
+        tester,
+        ValueListenableBuilder(
+          valueListenable: saved,
+          builder: (context, value, _) => _Row(selected: value),
+        ),
+      );
+
+      saved.value = 'Medium';
+      await tester.pump();
+
+      expect(_fill(tester), _place(tester, 'Medium'));
+      expect(_colorOf(tester, 'Medium'), AppPalette.light.page);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('keeps the focus when the first choice is made with a key', (
+      tester,
+    ) async {
+      await pumpControl(tester, const _Setting(selected: null));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+
+      expect(_focused(), 'Low (default)');
+      expect(_fill(tester), _place(tester, 'Low (default)'));
+    });
+
     testWidgets('does not slide when macOS asks for less motion', (
       tester,
     ) async {

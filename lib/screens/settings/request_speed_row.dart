@@ -53,22 +53,17 @@ class RequestSpeedRow extends StatelessWidget {
           title: l10n.requestSpeed,
           subtitle: note,
           isWide: true,
-          trailing: KeyedSubtree(
-            // The saved value just stands there as soon as it is read. Only
-            // what the user chooses moves.
-            key: ValueKey(saved == null),
-            child: AppSegmentedControl<RequestSpeed>(
-              key: const Key('apiProvider-speedPicker'),
-              semanticLabel: l10n.requestSpeed,
-              semanticHint: note,
-              isExpanded: true,
-              segments: [
-                for (final speed in RequestSpeed.values)
-                  AppSegment(value: speed, label: _optionLabel(l10n, speed)),
-              ],
-              selected: saved,
-              onChanged: isOffered ? onChosen : null,
-            ),
+          trailing: AppSegmentedControl<RequestSpeed>(
+            key: const Key('apiProvider-speedPicker'),
+            semanticLabel: l10n.requestSpeed,
+            semanticHint: note,
+            isExpanded: true,
+            segments: [
+              for (final speed in RequestSpeed.values)
+                AppSegment(value: speed, label: _optionLabel(l10n, speed)),
+            ],
+            selected: saved,
+            onChanged: isOffered ? onChosen : null,
           ),
         );
       },

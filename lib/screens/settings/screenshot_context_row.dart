@@ -203,7 +203,7 @@ class _ScreenshotContextSettingsRowState
       subtitle: l10n.screenshotContextHelper,
       isWide: true,
       trailing: Column(
-        // The saved mode is chosen from the start, nothing slides or unfolds
+        // The saved mode is chosen from the start, so the note does not unfold
         // while the page opens.
         key: ValueKey(_mode != null),
         mainAxisSize: MainAxisSize.min,

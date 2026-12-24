@@ -66,6 +66,46 @@ void main() {
     );
   });
 
+  testWidgets('shows a style that is read later without any motion', (
+    tester,
+  ) async {
+    final saved = ValueNotifier<CorrectionVariantKind?>(null);
+    addTearDown(saved.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(menuFontSize: 14),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ValueListenableBuilder(
+            valueListenable: saved,
+            builder: (context, value, _) =>
+                AppTonePicker(value: value, onChanged: (_) {}),
+          ),
+        ),
+      ),
+    );
+
+    saved.value = CorrectionVariantKind.formal;
+    await tester.pump();
+
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('keeps the focus when the first style is picked with a key', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const _Picker());
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    expect(_pickedIn(tester), CorrectionVariantKind.balanced);
+    expect(_focused(tester), CorrectionVariantKind.balanced);
+  });
+
   testWidgets('picks the first style with Enter when none is chosen', (
     tester,
   ) async {

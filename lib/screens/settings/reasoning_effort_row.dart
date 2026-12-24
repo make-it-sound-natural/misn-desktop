@@ -61,22 +61,17 @@ class ReasoningEffortRow extends StatelessWidget {
             ),
           ),
           isWide: true,
-          trailing: KeyedSubtree(
-            // The saved value just stands there as soon as it is read. Only
-            // what the user chooses moves.
-            key: ValueKey(saved == null),
-            child: AppSegmentedControl<ReasoningEffort>(
-              key: const Key('apiProvider-reasoningPicker'),
-              semanticLabel: l10n.reasoningEffort,
-              semanticHint: l10n.reasoningFallback,
-              isExpanded: true,
-              segments: [
-                for (final effort in ReasoningEffort.values)
-                  AppSegment(value: effort, label: _optionLabel(l10n, effort)),
-              ],
-              selected: saved,
-              onChanged: onChosen,
-            ),
+          trailing: AppSegmentedControl<ReasoningEffort>(
+            key: const Key('apiProvider-reasoningPicker'),
+            semanticLabel: l10n.reasoningEffort,
+            semanticHint: l10n.reasoningFallback,
+            isExpanded: true,
+            segments: [
+              for (final effort in ReasoningEffort.values)
+                AppSegment(value: effort, label: _optionLabel(l10n, effort)),
+            ],
+            selected: saved,
+            onChanged: onChosen,
           ),
         );
       },

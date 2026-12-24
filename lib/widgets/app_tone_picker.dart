@@ -24,7 +24,7 @@ class AppTonePicker extends StatelessWidget {
     this.semanticLabel,
   });
 
-  /// The chosen style.
+  /// The chosen style. The first one after null is there at once.
   final CorrectionVariantKind? value;
 
   /// Called with the style that somebody picks.
@@ -71,6 +71,7 @@ class AppTonePicker extends StatelessWidget {
                     child: _ToneField(
                       tone: tone,
                       isChosen: tone == value,
+                      hasChoice: value != null,
                       onTap: onChanged == null ? null : () => onChanged(tone),
                     ),
                   ),
@@ -87,11 +88,15 @@ class _ToneField extends StatefulWidget {
   const _ToneField({
     required this.tone,
     required this.isChosen,
+    required this.hasChoice,
     required this.onTap,
   });
 
   final CorrectionVariantKind tone;
   final bool isChosen;
+
+  /// Whether this style or another one is chosen.
+  final bool hasChoice;
   final VoidCallback? onTap;
 
   @override
@@ -147,6 +152,9 @@ class _ToneFieldState extends State<_ToneField>
           focusNode: focusNode,
           radius: _ToneFieldLook.radius,
           builder: (context, state) => _ToneFieldLook(
+            // A saved style that is read a little later just stands there.
+            // Only a change from one style to another one moves.
+            key: ValueKey(widget.hasChoice),
             tone: widget.tone,
             isChosen: widget.isChosen,
             isEnabled: widget.onTap != null,
@@ -169,6 +177,7 @@ class _ToneFieldLook extends StatelessWidget {
     required this.isEnabled,
     required this.isHovered,
     required this.isRunning,
+    super.key,
   });
 
   static const double radius = 22;
