@@ -166,7 +166,7 @@ class _LanguageSettingsSectionState extends State<LanguageSettingsSection> {
                 child: AppAnimatedRows(
                   items: profiles,
                   idOf: (profile) => profile.id,
-                  itemBuilder: (context, profile, _) => TargetProfileRow(
+                  itemBuilder: (context, profile) => TargetProfileRow(
                     profile: profile,
                     isChosen: profile.id == chosen?.id,
                     onChoose: (profile) => unawaited(_use(profile)),

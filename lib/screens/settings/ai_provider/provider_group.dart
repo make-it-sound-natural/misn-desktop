@@ -55,7 +55,7 @@ class ProviderGroup extends StatelessWidget {
         AppAnimatedRows<LlmModelEntry>(
           items: models,
           idOf: (model) => model.slug,
-          itemBuilder: (context, model, _) => ProviderModelRow(
+          itemBuilder: (context, model) => ProviderModelRow(
             model: model,
             isSelected:
                 settings.selection ==

@@ -37,11 +37,7 @@ class AppAnimatedRows<T> extends StatefulWidget {
   final Object Function(T item) idOf;
 
   /// Builds the row of an item.
-  ///
-  /// `isFresh` is true for a row that was added after the list was first
-  /// shown. It stays true.
-  // ignore: avoid_positional_boolean_parameters
-  final Widget Function(BuildContext context, T item, bool isFresh) itemBuilder;
+  final Widget Function(BuildContext context, T item) itemBuilder;
 
   /// How a new row comes.
   final AppRowEntrance entrance;
@@ -54,6 +50,8 @@ class _AppAnimatedRowsState<T> extends State<AppAnimatedRows<T>> {
   /// The rows on the screen, also those that fold away. It is a copy, because
   /// the owner of the items may change the list in its place.
   late List<T> _shown = [...widget.items];
+
+  /// The rows that were added after the list was first shown.
   final Set<Object> _fresh = {};
 
   Set<Object> _idsOf(List<T> items) => {for (final x in items) widget.idOf(x)};
@@ -100,7 +98,7 @@ class _AppAnimatedRowsState<T> extends State<AppAnimatedRows<T>> {
               isLeaving: !items.contains(id),
               entrance: widget.entrance,
               onGone: () => _remove(id),
-              child: widget.itemBuilder(context, row, _fresh.contains(id)),
+              child: widget.itemBuilder(context, row),
             ),
       ],
     );

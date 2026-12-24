@@ -17,11 +17,11 @@ void main() {
         items: items,
         idOf: (item) => item.id,
         entrance: entrance ?? AppRowEntrance.slide,
-        itemBuilder: (context, item, isFresh) => SizedBox(
+        itemBuilder: (context, item) => SizedBox(
           height: height,
           child: TextButton(
             onPressed: () {},
-            child: Text(isFresh ? '${item.name} (new)' : item.name),
+            child: Text(item.name),
           ),
         ),
       );
@@ -52,6 +52,17 @@ void main() {
 
   double top(WidgetTester tester, String name) =>
       tester.getTopLeft(find.widgetWithText(TextButton, name)).dy;
+  double opacity(WidgetTester tester, String name) => tester
+      .widgetList<FadeTransition>(
+        find.ancestor(
+          of: find.text(name),
+          matching: find.descendant(
+            of: find.byType(AppAnimatedRows<_Item>),
+            matching: find.byType(FadeTransition),
+          ),
+        ),
+      )
+      .fold(1, (opacity, fade) => opacity * fade.opacity.value);
   double end(WidgetTester tester) => tester.getTopLeft(below).dy;
 
   testWidgets('the first rows just stand there', (tester) async {
@@ -73,7 +84,7 @@ void main() {
     var last = height;
     for (var time = 20; time <= 220; time += 20) {
       await tester.pump(const Duration(milliseconds: 20));
-      expect(top(tester, 'two (new)'), height);
+      expect(top(tester, 'two'), height);
       expect(list, isNot(paints..clipRect()));
       expect(top(tester, 'three'), greaterThan(last));
       last = top(tester, 'three');
@@ -81,6 +92,21 @@ void main() {
     expect(last, 2 * height);
     await tester.pump(const Duration(milliseconds: 1));
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('a new row fades in, the others do not', (tester) async {
+    await pumpRows(tester, [_one, _three]);
+    await pumpRows(tester, [_one, _two, _three]);
+    expect(opacity(tester, 'two'), 0);
+
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 110));
+    expect(opacity(tester, 'two'), inExclusiveRange(0, 1));
+    expect(opacity(tester, 'one'), 1);
+    expect(opacity(tester, 'three'), 1);
+
+    await tester.pumpAndSettle();
+    expect(opacity(tester, 'two'), 1);
   });
 
   testWidgets('new rows wait until the old ones are gone', (tester) async {
@@ -91,12 +117,12 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 100));
     expect(end(tester), inExclusiveRange(height, 2 * height));
-    expect(find.text('three (new)'), findsNothing);
+    expect(find.text('three'), findsNothing);
 
     await tester.pump(const Duration(milliseconds: 101));
     await tester.pump();
     expect(find.text('one'), findsNothing);
-    expect(find.text('three (new)'), findsOneWidget);
+    expect(find.text('three'), findsOneWidget);
     expect(top(tester, 'two'), 0);
     expect(end(tester), height);
 
@@ -164,7 +190,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('one'), findsNothing);
-    expect(find.text('three (new)'), findsOneWidget);
+    expect(find.text('three'), findsOneWidget);
     expect(end(tester), 2 * height);
   });
 
@@ -204,9 +230,11 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(position.pixels, greaterThan(0));
+      expect(opacity(tester, 'two'), inExclusiveRange(0, 1));
+      expect(opacity(tester, 'one'), 1);
       await tester.pumpAndSettle();
       expect(
-        tester.getBottomLeft(find.widgetWithText(TextButton, 'two (new)')).dy,
+        tester.getBottomLeft(find.widgetWithText(TextButton, 'two')).dy,
         600 - 90,
       );
     });
@@ -217,7 +245,7 @@ void main() {
       await tester.pump();
 
       expect(
-        tester.getBottomLeft(find.widgetWithText(TextButton, 'two (new)')).dy,
+        tester.getBottomLeft(find.widgetWithText(TextButton, 'two')).dy,
         600 - 90,
       );
       expect(tester.hasRunningAnimations, isFalse);

@@ -125,7 +125,7 @@ class _Page extends StatelessWidget {
           items: settings.providers,
           idOf: (provider) => provider.id,
           entrance: AppRowEntrance.reveal,
-          itemBuilder: (context, provider, _) => ProviderGroup(
+          itemBuilder: (context, provider) => ProviderGroup(
             provider: provider,
             settings: settings,
             actions: actions,
