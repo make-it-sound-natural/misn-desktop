@@ -38,6 +38,7 @@ extension ShortcutHandler {
 
     /// The window opens the settings, where the user adds what is missing.
     func askForSetup(_ failure: RewriteFailure) {
+        log(failure)
         comeForward.start(after: Self.setupPause) {
             self.methodChannelHandler?.sendRewriteFailed(failure)
         }
@@ -46,8 +47,14 @@ extension ShortcutHandler {
     /// Writes the reason into our window. An older one that still waits for its
     /// time is no news any more.
     func report(_ failure: RewriteFailure) {
+        log(failure)
         comeForward.cancel()
         methodChannelHandler?.sendRewriteFailed(failure)
+    }
+
+    /// Only the reason: the message can repeat text of the user.
+    private func log(_ failure: RewriteFailure) {
+        appLog.log("Shortcut failed: \(failure.reason.rawValue)")
     }
 
     /// The bubble, and our window if it is open, stop showing a run.
