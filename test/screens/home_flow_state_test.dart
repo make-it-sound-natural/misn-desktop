@@ -3,13 +3,10 @@ import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/screens/home_flow_state.dart';
 
 void main() {
-  CorrectionVariant variant(String label) {
-    return CorrectionVariant(
-      label: label,
-      icon: '*',
-      text: '$label text',
-    );
-  }
+  CorrectionVariant variant(String label) => CorrectionVariant(
+    kind: CorrectionVariantKind.tryParseLabel(label)!,
+    text: '$label text',
+  );
 
   group('HomeFlowState', () {
     test('starts empty', () {

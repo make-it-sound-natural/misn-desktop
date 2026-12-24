@@ -129,9 +129,7 @@ class HomeSettings extends ChangeNotifier {
       defaultVariant,
     );
     final selectedIndex = variants.indexWhere(
-      (variant) => defaultVariantKind == null
-          ? variant.label == defaultVariant
-          : variant.kind == defaultVariantKind,
+      (variant) => variant.kind == defaultVariantKind,
     );
     return selectedIndex == -1 ? 0 : selectedIndex;
   }

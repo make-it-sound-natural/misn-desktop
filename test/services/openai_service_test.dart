@@ -107,20 +107,12 @@ void main() {
       final variants = service.parseVariants(content);
 
       expect(variants.length, 4);
-      expect(variants[0].label, 'Balanced');
-      expect(variants[0].icon, '✨');
       expect(variants[0].kind, CorrectionVariantKind.balanced);
       expect(variants[0].text, 'This is balanced text.');
-      expect(variants[1].label, 'Casual');
-      expect(variants[1].icon, '💬');
       expect(variants[1].kind, CorrectionVariantKind.casual);
       expect(variants[1].text, 'Hey, casual text here!');
-      expect(variants[2].label, 'Formal');
-      expect(variants[2].icon, '📧');
       expect(variants[2].kind, CorrectionVariantKind.formal);
       expect(variants[2].text, 'Please find the formal text enclosed.');
-      expect(variants[3].label, 'Concise');
-      expect(variants[3].icon, '✏️');
       expect(variants[3].kind, CorrectionVariantKind.concise);
       expect(variants[3].text, 'Short.');
     });
@@ -158,8 +150,8 @@ void main() {
       // BALANCED captures everything up to content.length (no next marker)
       // CONCISE captures from its marker to end
       expect(variants.length, 2);
-      expect(variants[0].label, 'Balanced');
-      expect(variants[1].label, 'Concise');
+      expect(variants[0].kind, CorrectionVariantKind.balanced);
+      expect(variants[1].kind, CorrectionVariantKind.concise);
       expect(variants[1].text, 'Only concise.');
     });
 
@@ -169,13 +161,13 @@ void main() {
       final variants = service.parseVariants(content);
 
       expect(variants.length, 4);
-      expect(variants[0].label, 'Balanced');
+      expect(variants[0].kind, CorrectionVariantKind.balanced);
       expect(variants[0].text, content);
-      expect(variants[1].label, 'Casual');
+      expect(variants[1].kind, CorrectionVariantKind.casual);
       expect(variants[1].text, content);
-      expect(variants[2].label, 'Formal');
+      expect(variants[2].kind, CorrectionVariantKind.formal);
       expect(variants[2].text, content);
-      expect(variants[3].label, 'Concise');
+      expect(variants[3].kind, CorrectionVariantKind.concise);
       expect(variants[3].text, content);
     });
 
@@ -209,8 +201,14 @@ void main() {
       final variants = service.parseVariants(content);
 
       // Empty balanced and formal should be skipped
-      expect(variants.any((v) => v.label == 'Casual'), isTrue);
-      expect(variants.any((v) => v.label == 'Concise'), isTrue);
+      expect(
+        variants.any((v) => v.kind == CorrectionVariantKind.casual),
+        isTrue,
+      );
+      expect(
+        variants.any((v) => v.kind == CorrectionVariantKind.concise),
+        isTrue,
+      );
     });
 
     test('handles content before first marker', () {

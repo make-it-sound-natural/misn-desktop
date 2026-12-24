@@ -14,26 +14,15 @@ class OpenAIService {
 
   /// Generates text correction variants for the given text.
   ///
-  /// [text] is the text to improve. [context] is optional user context.
-  /// Returns a list of correction variants with different styles.
+  /// [text] is the text to improve. The native side adds the context that is
+  /// saved in the settings. Returns a list of correction variants with
+  /// different styles.
   ///
   /// Throws a [RewriteException] when that fails, and a
   /// [RewriteCancelledException] when the rewrite was stopped or a newer one
   /// has taken its place.
-  Future<List<CorrectionVariant>> generateVariants(
-    String text, {
-    String? context,
-  }) async {
+  Future<List<CorrectionVariant>> generateVariants(String text) async {
     try {
-      // Delegate to native shortcut service (background).
-      // Context is handled inside the native layer if not passed,
-      // but if passed explicitly (e.g. from UI override), native
-      // layer should use it. Currently native generateVariants only
-      // accepts text. Context is managed via setContext/getContext
-      // in native. If the UI context field differs from saved
-      // context, we might need to update it first. For now, we
-      // assume the context in Settings/Native is the source of truth.
-
       final content = await ShortcutService().generateVariants(text);
       return parseVariants(content);
     } on Exception catch (e) {
@@ -93,8 +82,8 @@ class OpenAIService {
       );
       if (text != null && text.isNotEmpty) {
         variants.append(
-          CorrectionVariant.withKind(
-            variantKind: CorrectionVariantKind.balanced,
+          CorrectionVariant(
+            kind: CorrectionVariantKind.balanced,
             text: text,
           ),
         );
@@ -109,8 +98,8 @@ class OpenAIService {
       );
       if (text != null && text.isNotEmpty) {
         variants.append(
-          CorrectionVariant.withKind(
-            variantKind: CorrectionVariantKind.casual,
+          CorrectionVariant(
+            kind: CorrectionVariantKind.casual,
             text: text,
           ),
         );
@@ -121,8 +110,8 @@ class OpenAIService {
       final text = extractFrom(formalIndex, formalMarker.length, conciseIndex);
       if (text != null && text.isNotEmpty) {
         variants.append(
-          CorrectionVariant.withKind(
-            variantKind: CorrectionVariantKind.formal,
+          CorrectionVariant(
+            kind: CorrectionVariantKind.formal,
             text: text,
           ),
         );
@@ -135,8 +124,8 @@ class OpenAIService {
           .trim();
       if (text.isNotEmpty) {
         variants.append(
-          CorrectionVariant.withKind(
-            variantKind: CorrectionVariantKind.concise,
+          CorrectionVariant(
+            kind: CorrectionVariantKind.concise,
             text: text,
           ),
         );
@@ -148,26 +137,26 @@ class OpenAIService {
       final fallbackText = content.trim();
       variants
         ..add(
-          CorrectionVariant.withKind(
-            variantKind: CorrectionVariantKind.balanced,
+          CorrectionVariant(
+            kind: CorrectionVariantKind.balanced,
             text: fallbackText,
           ),
         )
         ..add(
-          CorrectionVariant.withKind(
-            variantKind: CorrectionVariantKind.casual,
+          CorrectionVariant(
+            kind: CorrectionVariantKind.casual,
             text: fallbackText,
           ),
         )
         ..add(
-          CorrectionVariant.withKind(
-            variantKind: CorrectionVariantKind.formal,
+          CorrectionVariant(
+            kind: CorrectionVariantKind.formal,
             text: fallbackText,
           ),
         )
         ..add(
-          CorrectionVariant.withKind(
-            variantKind: CorrectionVariantKind.concise,
+          CorrectionVariant(
+            kind: CorrectionVariantKind.concise,
             text: fallbackText,
           ),
         );

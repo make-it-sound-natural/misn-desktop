@@ -198,7 +198,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case VariantCopied():
         _say(l10n.copiedToClipboard);
       case VariantApplied(:final variant, :final isReplaced):
-        final label = l10n.correctionVariantDisplayLabel(variant);
+        final label = l10n.correctionVariantLabel(variant.kind);
         showAppToast(
           context,
           isReplaced

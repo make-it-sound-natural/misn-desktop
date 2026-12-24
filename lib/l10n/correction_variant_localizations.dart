@@ -22,11 +22,4 @@ extension CorrectionVariantLocalizations on AppLocalizations {
       CorrectionVariantKind.concise => conciseHint,
     };
   }
-
-  /// Returns a localized label when possible, otherwise the variant fallback.
-  String correctionVariantDisplayLabel(CorrectionVariant variant) {
-    final kind = variant.kind;
-    if (kind == null) return variant.label;
-    return correctionVariantLabel(kind);
-  }
 }
