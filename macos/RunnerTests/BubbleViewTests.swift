@@ -149,10 +149,34 @@ final class BubbleViewTests: XCTestCase {
         }
     }
 
+    /// Like those of a string. If they swung, they would hit the ring.
+    func testTheEndsOfTheWaveStayPutWhenARunIsStopped() {
+        // It may stop at any place of the wave.
+        for before in stride(from: 10, to: 130, by: 10) {
+            var motion = MarkMotion(at: .running)
+            for _ in 0..<before { _ = motion.advance(to: .running, seconds: 1 / 60) }
+
+            while motion.advance(to: .cancelled, seconds: 1 / 60) {
+                for end in motion.line.ends {
+                    XCTAssertEqual(end.y, 0, accuracy: 0.5, "after \(before) frames")
+                }
+            }
+        }
+    }
+
     func testTheRunningMarkKeepsMoving() {
         var motion = MarkMotion(at: .running)
         for _ in 0..<600 {
             XCTAssertTrue(motion.advance(to: .running, seconds: 1 / 60))
         }
+    }
+}
+
+private extension CGPath {
+    /// The first and the last point of a line.
+    var ends: [CGPoint] {
+        var points: [CGPoint] = []
+        applyWithBlock { points.append($0.pointee.points[0]) }
+        return [points.first, points.last].compactMap { $0 }
     }
 }

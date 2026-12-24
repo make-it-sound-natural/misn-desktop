@@ -29,6 +29,9 @@ struct MarkMotion {
     /// Where the ring breaks, in degrees.
     private static let breakAngle = -38.0
     private static let turn = 2 * Double.pi
+    /// How fast the wave flows under the pointer in the window, in periods per
+    /// second. The bubble only needs it for `hold`.
+    private static let slowFlow = 0.55
 
     private var gap = 0.0
     private var amplitude = 1.0
@@ -138,17 +141,26 @@ struct MarkMotion {
         return path.copy(using: &rotation) ?? path
     }
 
+    /// How firmly the ends of the wave are held, from 0 to 1.
+    ///
+    /// Like those of a string they stay put as long as it flows, and after that
+    /// until it is nearly home. If they swung, they would hit the ring.
+    private var hold: Double {
+        let toHome = abs(phase - phase.rounded())
+        return 1 - max(0, 1 - flow / Self.slowFlow) * max(0, 1 - 5 * toHome)
+    }
+
     /// The wave, or the sign it has turned into.
     var line: CGPath {
         let breath = 1 + flow * 0.38 * sin(Self.turn * clock * 1.15) - flow * 0.12
+        let hold = hold
         let path = CGMutablePath()
         for index in 0...Self.points {
             let along = Double(index) / Double(Self.points)
-            // While the wave flows its ends stay put, like a string.
-            let hold = 1 - min(1, flow) * pow(2 * along - 1, 4)
+            let share = 1 - hold * pow(2 * along - 1, 4)
             var point = CGPoint(
                 x: (along - 0.5) * 42,
-                y: -12.9 * amplitude * breath * sin(Self.turn * (along - phase)) * hold
+                y: -12.9 * amplitude * breath * sin(Self.turn * (along - phase)) * share
             )
             if let sign {
                 point.x += (sign[index].x - point.x) * morph
