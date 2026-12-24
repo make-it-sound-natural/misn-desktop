@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
@@ -63,7 +64,7 @@ class SettingsStatus extends ChangeNotifier {
   bool? hasAccess;
 
   /// The style that is pasted right away.
-  CorrectionVariantKind defaultVariant = CorrectionVariantKind.balanced;
+  CorrectionVariantKind defaultVariant = AppDefaults.variant;
 
   /// Reads everything again.
   Future<void> refresh() async {
@@ -75,9 +76,7 @@ class SettingsStatus extends ChangeNotifier {
     if (_isDisposed || generation != _generation) return;
     aiProviderProblem = problem;
     isScreenshotWaiting = pendingMode != null;
-    defaultVariant =
-        CorrectionVariantKind.tryParseLabel(variant) ??
-        CorrectionVariantKind.balanced;
+    defaultVariant = variant;
     notifyListeners();
     await checkAccess();
   }

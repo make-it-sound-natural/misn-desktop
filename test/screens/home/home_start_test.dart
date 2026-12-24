@@ -50,7 +50,7 @@ void main() {
       'openai_model': '',
     });
     final saved = SettingsService();
-    await saved.setDefaultVariant('Formal');
+    await saved.setDefaultVariant(CorrectionVariantKind.formal);
     await saved.setSourceFieldShare(0.4);
     FakeNative();
 

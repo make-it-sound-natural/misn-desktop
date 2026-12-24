@@ -496,12 +496,12 @@ class ShortcutService {
   }
 
   /// Sets the default variant in the native layer.
-  Future<void> setDefaultVariant(String variant) async {
+  Future<void> setDefaultVariant(CorrectionVariantKind variant) async {
     try {
-      _log.info('Sending setDefaultVariant to native: $variant');
+      _log.info('Sending setDefaultVariant to native: ${variant.wireValue}');
       await _channel.invokeMethod(
         MethodChannelMethods.setDefaultVariant,
-        variant,
+        variant.wireValue,
       );
     } on PlatformException catch (e) {
       _log.warning('Failed to set default variant: ${e.message}');

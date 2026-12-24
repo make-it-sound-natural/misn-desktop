@@ -6,6 +6,7 @@ import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/models/appearance_preferences.dart';
+import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
@@ -183,6 +184,17 @@ void main() {
           expect(await settings.getProvider(), 'openai');
           expect(await settings.getModel(), 'gpt-6-luna');
         },
+      );
+    });
+
+    test('a saved style that nobody knows is the default one', () async {
+      SharedPreferences.setMockInitialValues({'default_variant': 'Poetic'});
+      expect(await SettingsService().getDefaultVariant(), AppDefaults.variant);
+
+      SharedPreferences.setMockInitialValues({'default_variant': 'Formal'});
+      expect(
+        await SettingsService().getDefaultVariant(),
+        CorrectionVariantKind.formal,
       );
     });
 

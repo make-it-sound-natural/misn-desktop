@@ -43,7 +43,7 @@ class HomeSettings extends ChangeNotifier {
   Future<void> get checked => _lastCheck;
 
   /// Tone applied by the global shortcut.
-  CorrectionVariantKind defaultVariant = _kindOf(AppDefaults.variant);
+  CorrectionVariantKind defaultVariant = AppDefaults.variant;
 
   /// Shortcut for rewriting selected text.
   String shortcut = AppDefaults.correctionShortcut;
@@ -53,10 +53,6 @@ class HomeSettings extends ChangeNotifier {
 
   /// Shortcut for appending context.
   String appendShortcut = AppDefaults.appendShortcut;
-
-  static CorrectionVariantKind _kindOf(String variant) =>
-      CorrectionVariantKind.tryParseLabel(variant) ??
-      CorrectionVariantKind.balanced;
 
   /// Block rewrites while checking a potentially changed selection.
   Future<void> refresh() => _lastCheck = _refresh();
@@ -72,7 +68,7 @@ class HomeSettings extends ChangeNotifier {
     final replace = await _settingsService.getReplaceShortcut();
     final append = await _settingsService.getAppendShortcut();
     if (generation != _generation) return;
-    defaultVariant = _kindOf(variant);
+    defaultVariant = variant;
     shortcut = correction;
     replaceShortcut = replace;
     appendShortcut = append;
@@ -101,8 +97,8 @@ class HomeSettings extends ChangeNotifier {
   Future<void> setDefaultVariant(CorrectionVariantKind variant) async {
     defaultVariant = variant;
     notifyListeners();
-    await _settingsService.setDefaultVariant(variant.wireValue);
-    await ShortcutService().setDefaultVariant(variant.wireValue);
+    await _settingsService.setDefaultVariant(variant);
+    await ShortcutService().setDefaultVariant(variant);
   }
 
   /// The active provider and its own words when it has rejected the key since
@@ -124,12 +120,9 @@ class HomeSettings extends ChangeNotifier {
 
   /// Find the preferred tone, falling back to the first available variant.
   Future<int> preferredVariantIndex(List<CorrectionVariant> variants) async {
-    final defaultVariant = await _settingsService.getDefaultVariant();
-    final defaultVariantKind = CorrectionVariantKind.tryParseLabel(
-      defaultVariant,
-    );
+    final preferred = await _settingsService.getDefaultVariant();
     final selectedIndex = variants.indexWhere(
-      (variant) => variant.kind == defaultVariantKind,
+      (variant) => variant.kind == preferred,
     );
     return selectedIndex == -1 ? 0 : selectedIndex;
   }

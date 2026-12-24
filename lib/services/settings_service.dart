@@ -7,6 +7,7 @@ import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/models/appearance_preferences.dart';
+import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/models/provider_auth_failure.dart';
 import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
@@ -511,16 +512,20 @@ class SettingsService {
     await prefs.setString(_shortcutAppendKey, AppDefaults.appendShortcut);
   }
 
-  /// Gets the default variant preference.
-  Future<String> getDefaultVariant() async {
+  /// Gets the default variant preference. A saved value that nobody knows
+  /// counts as none.
+  Future<CorrectionVariantKind> getDefaultVariant() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_defaultVariantKey) ?? AppDefaults.variant;
+    return CorrectionVariantKind.tryParseLabel(
+          prefs.getString(_defaultVariantKey) ?? '',
+        ) ??
+        AppDefaults.variant;
   }
 
   /// Saves the default variant preference.
-  Future<void> setDefaultVariant(String variant) async {
+  Future<void> setDefaultVariant(CorrectionVariantKind variant) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_defaultVariantKey, variant);
+    await prefs.setString(_defaultVariantKey, variant.wireValue);
   }
 
   /// Gets the screenshot context mode.

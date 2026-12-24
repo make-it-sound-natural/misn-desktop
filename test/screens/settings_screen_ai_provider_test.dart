@@ -45,7 +45,7 @@ void main() {
       'app_shortcut': AppDefaults.correctionShortcut,
       'app_shortcut_replace': AppDefaults.replaceShortcut,
       'app_shortcut_append': AppDefaults.appendShortcut,
-      'default_variant': AppDefaults.variant,
+      'default_variant': AppDefaults.variant.wireValue,
       'custom_prompt': '',
       'request_speed': requestSpeed,
       'target_profile_selection_confirmed': true,

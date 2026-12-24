@@ -134,7 +134,10 @@ void main() {
 
     expect(find.byType(AppMenuRow<CorrectionVariantKind>), findsNothing);
     expect(find.text('one balanced'), findsOneWidget);
-    expect(await SettingsService().getDefaultVariant(), 'Balanced');
+    expect(
+      await SettingsService().getDefaultVariant(),
+      CorrectionVariantKind.balanced,
+    );
   });
 
   group('The setup bar', () {

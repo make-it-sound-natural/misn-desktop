@@ -36,20 +36,16 @@ class _DefaultVariantSettingsRowState extends State<DefaultVariantSettingsRow> {
     final saved = await _settingsService.getDefaultVariant();
     // A choice that was quicker than this is newer.
     if (!mounted || _variant != null) return;
-    setState(() {
-      _variant =
-          CorrectionVariantKind.tryParseLabel(saved) ??
-          CorrectionVariantKind.balanced;
-    });
+    setState(() => _variant = saved);
   }
 
   Future<void> _choose(CorrectionVariantKind variant) async {
     if (variant == _variant) return;
     final status = SettingsStatusScope.maybeRead(context);
     setState(() => _variant = variant);
-    await _settingsService.setDefaultVariant(variant.wireValue);
+    await _settingsService.setDefaultVariant(variant);
     unawaited(status?.refresh());
-    await _shortcutService.setDefaultVariant(variant.wireValue);
+    await _shortcutService.setDefaultVariant(variant);
   }
 
   @override

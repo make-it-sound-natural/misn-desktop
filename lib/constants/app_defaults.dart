@@ -1,3 +1,4 @@
+import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
@@ -42,7 +43,7 @@ class AppDefaults {
   static const RequestSpeed requestSpeed = RequestSpeed.standard;
 
   /// Default correction variant used when no variant has been saved.
-  static const String variant = 'Balanced';
+  static const CorrectionVariantKind variant = CorrectionVariantKind.balanced;
 
   /// Part of the width that the text field takes beside the context field.
   static const double sourceFieldShare = 0.6;
