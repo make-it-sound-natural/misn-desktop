@@ -503,21 +503,24 @@ class ShortcutService {
     await _syncRequestSettings(provider);
   }
 
-  /// Sets the default variant in the native layer.
+  /// Sets the default variant in the native layer. Throws when
+  /// native fails.
   Future<void> setDefaultVariant(CorrectionVariantKind variant) =>
       _channel.invokeMethod<void>(
         MethodChannelMethods.setDefaultVariant,
         variant.wireValue,
       );
 
-  /// Sets screenshot context mode in the native layer.
+  /// Sets screenshot context mode in the native layer. Throws when
+  /// native fails.
   Future<void> setScreenshotContextMode(ScreenshotContextMode mode) =>
       _channel.invokeMethod<void>(
         MethodChannelMethods.setScreenshotContextMode,
         mode.value,
       );
 
-  /// Sets App context (Accessibility) mode in the native layer.
+  /// Sets App context (Accessibility) mode in the native layer. Throws when
+  /// native fails.
   Future<void> setAccessibilityContextMode(AccessibilityContextMode mode) =>
       _channel.invokeMethod<void>(
         MethodChannelMethods.setAccessibilityContextMode,
