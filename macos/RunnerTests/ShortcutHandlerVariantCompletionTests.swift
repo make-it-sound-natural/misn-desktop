@@ -10,6 +10,7 @@ final class MockStatusBubble: StatusBubbleControlling {
     var updatedState: StatusBubble.State?
     /// The reasons of the errors that it has shown.
     var explained: [RewriteFailureReason] = []
+    var isRunning = false
 
     func show(at position: NSPoint, state: StatusBubble.State) {
         showCallCount += 1
@@ -19,6 +20,7 @@ final class MockStatusBubble: StatusBubbleControlling {
 
     func hide() {
         hideCallCount += 1
+        isRunning = false
     }
 
     func updateState(_ state: StatusBubble.State) {
@@ -28,6 +30,7 @@ final class MockStatusBubble: StatusBubbleControlling {
     }
 
     private func note(_ state: StatusBubble.State) {
+        isRunning = state == .processing
         if case .error(let reason) = state { explained.append(reason) }
     }
 }

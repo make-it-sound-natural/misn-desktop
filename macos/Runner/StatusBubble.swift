@@ -80,6 +80,8 @@ class StatusBubble: NSPanel {
     /// Whether the bubble is on screen and not on its way out.
     private(set) var isShown = false
 
+    var isRunning: Bool { isShown && currentState == .processing }
+
     /// The side to which the pill has opened. It stays there while the words
     /// change.
     var opensLeft: Bool?

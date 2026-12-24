@@ -90,9 +90,6 @@ final class RewriteSlot {
 
     func cancel() { replace(with: nil) }
 
-    /// Whether a rewrite goes on that the shortcut has started.
-    var hasShortcutRun: Bool { shortcutTask?.isRunning ?? false }
-
     /// Stops the rewrite if the shortcut has started it, and says whether one
     /// was running.
     @discardableResult

@@ -174,6 +174,7 @@ final class ShortcutHandlerRunTests: XCTestCase {
         field = .init(isEditable: false, reason: "A button")
         let handler = makeHandler()
         copyText(for: handler)
+        bubble.isRunning = true
 
         handler.performCorrection()
         handler.contextCapturer(ContextCapturer(), didFailWithNotEditable: "A list")
@@ -188,6 +189,33 @@ final class ShortcutHandlerRunTests: XCTestCase {
         drainMainQueue()
         handler.performCorrection()
         XCTAssertEqual(bubble.shownState, .error(.notEditable))
+    }
+
+    /// A copied context has shown its own words in the bubble and taken it away.
+    func testARunWithoutABubbleDoesNotHideThatTheFieldTakesNoText() {
+        hasAccess = true
+        field = .init(isEditable: false, reason: "A button")
+        let handler = makeHandler()
+        copyText(for: handler)
+
+        handler.performCorrection()
+
+        XCTAssertEqual(bubble.shownState, .error(.notEditable))
+    }
+
+    func testTheBubbleOfACopyStaysWhenTheNextFieldTakesNoText() {
+        hasAccess = true
+        let handler = makeHandler()
+        handler.performCorrection()
+        drainMainQueue()
+
+        field = .init(isEditable: false, reason: "A button")
+        handler.performCorrection()
+        drainMainQueue()
+
+        XCTAssertEqual(bubble.shownState, .processing)
+        XCTAssertEqual(bubble.explained, [])
+        XCTAssertEqual(dart.names, ["onNotEditable"])
     }
 
     // MARK: - A copy that another one replaces

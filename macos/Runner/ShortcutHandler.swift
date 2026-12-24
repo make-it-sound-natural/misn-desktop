@@ -42,7 +42,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     private var lastActiveWindowID: CGWindowID?
     private var lastCursorPosition: NSPoint?
 
-    let rewrites = RewriteSlot()
+    private let rewrites = RewriteSlot()
     /// The shortcut has stopped a run that our window still shows. The next copy
     /// that ends pays that, and a copy that a newer one replaces never ends.
     private var isEndOwed = false

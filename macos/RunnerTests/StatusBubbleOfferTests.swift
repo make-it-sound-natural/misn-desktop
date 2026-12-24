@@ -59,6 +59,19 @@ final class StatusBubbleOfferTests: XCTestCase {
         XCTAssertEqual(visible, [true])
     }
 
+    func testRunsOnlyWhileItTurnsOnTheScreen() {
+        XCTAssertFalse(bubble.isRunning)
+
+        bubble.show(at: .zero, state: .processing)
+        XCTAssertTrue(bubble.isRunning)
+
+        bubble.hide()
+        XCTAssertFalse(bubble.isRunning)
+
+        bubble.show(at: .zero, state: .error(.notEditable))
+        XCTAssertFalse(bubble.isRunning)
+    }
+
     // MARK: - Another app
 
     private func tell(_ name: Notification.Name, app: NSRunningApplication? = nil) {
