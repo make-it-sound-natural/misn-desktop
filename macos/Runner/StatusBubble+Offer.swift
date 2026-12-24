@@ -58,10 +58,8 @@ extension StatusBubble {
     /// The text stands in the app that is in front now. In every other one
     /// ⌥1 to ⌥4 are characters again.
     private func watchTheAppInFront() {
-        let workspace = NSWorkspace.shared
-        let front = workspace.frontmostApplication?.processIdentifier
-        let center = workspace.notificationCenter
-        let anotherApp = center.addObserver(
+        let front = appInFront()
+        let anotherApp = workspaceCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification,
             object: nil,
             queue: nil
@@ -70,7 +68,7 @@ extension StatusBubble {
             let number = (app as? NSRunningApplication)?.processIdentifier
             if number != front { self?.hide() }
         }
-        let anotherSpace = center.addObserver(
+        let anotherSpace = workspaceCenter.addObserver(
             forName: NSWorkspace.activeSpaceDidChangeNotification,
             object: nil,
             queue: nil
@@ -83,7 +81,7 @@ extension StatusBubble {
         shownOffer = nil
         offerMonitors.forEach(NSEvent.removeMonitor)
         offerMonitors = []
-        offerObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
+        offerObservers.forEach(workspaceCenter.removeObserver)
         offerObservers = []
         bubbleView.onLeave = {}
         styleKeys = nil

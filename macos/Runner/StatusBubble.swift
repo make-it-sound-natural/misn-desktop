@@ -63,6 +63,15 @@ class StatusBubble: NSPanel {
     /// There the user chooses the style in the window itself.
     var isOwnWindowInFront: () -> Bool = { NSApp.isActive && NSApp.mainWindow != nil }
 
+    /// The process of the app in front. Like `workspaceCenter`, a test replaces
+    /// it, because on a real Mac another app can come to the front at any time.
+    var appInFront: () -> pid_t? = {
+        NSWorkspace.shared.frontmostApplication?.processIdentifier
+    }
+
+    /// Tells when another app or another space comes to the front.
+    var workspaceCenter = NSWorkspace.shared.notificationCenter
+
     /// The size of the text in the app divided by its default.
     var textScale: CGFloat = 1
 

@@ -6,14 +6,20 @@ final class StatusBubbleOfferTests: XCTestCase {
     private let bubble = StatusBubble.shared
     private var visible: [Bool] = []
     private var presented = 0
+    /// The tests run beside each other in several apps, and each of them can
+    /// come to the front. The bubble must hear only of what a test tells it.
+    private let center = NotificationCenter()
+    private let realCenter = StatusBubble.shared.workspaceCenter
 
     override func setUp() {
         super.setUp()
+        bubble.workspaceCenter = center
         keepOffScreen(bubble) { [weak self] in self?.presented += 1 }
     }
 
     override func tearDown() {
         bubble.hide()
+        bubble.workspaceCenter = realCenter
         super.tearDown()
     }
 
@@ -75,7 +81,7 @@ final class StatusBubbleOfferTests: XCTestCase {
     // MARK: - Another app
 
     private func tell(_ name: Notification.Name, app: NSRunningApplication? = nil) {
-        NSWorkspace.shared.notificationCenter.post(
+        center.post(
             name: name,
             object: NSWorkspace.shared,
             userInfo: app.map { [NSWorkspace.applicationUserInfoKey: $0] }
@@ -84,11 +90,13 @@ final class StatusBubbleOfferTests: XCTestCase {
 
     /// There ⌥1 to ⌥4 have to type their characters.
     func testAnotherAppInFrontEndsTheOffer() throws {
-        let workspace = NSWorkspace.shared
-        let front = try XCTUnwrap(workspace.frontmostApplication)
-        let other = try XCTUnwrap(workspace.runningApplications.first {
+        let front = NSRunningApplication.current
+        let other = try XCTUnwrap(NSWorkspace.shared.runningApplications.first {
             $0.processIdentifier != front.processIdentifier
         })
+        let appInFront = bubble.appInFront
+        bubble.appInFront = { front.processIdentifier }
+        addTeardownBlock { [bubble] in bubble.appInFront = appInFront }
         succeed(with: styles)
 
         tell(NSWorkspace.didActivateApplicationNotification, app: front)
@@ -98,6 +106,10 @@ final class StatusBubbleOfferTests: XCTestCase {
         XCTAssertEqual(visible, [true, false])
         XCTAssertNil(bubble.shownOffer)
         XCTAssertTrue(bubble.offerObservers.isEmpty)
+    }
+
+    func testHearsOfOtherAppsFromMacOS() {
+        XCTAssertTrue(realCenter === NSWorkspace.shared.notificationCenter)
     }
 
     func testAnotherSpaceEndsTheOffer() {
