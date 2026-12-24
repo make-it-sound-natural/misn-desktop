@@ -4,9 +4,10 @@ import Cocoa
 /// ⌥1 to ⌥4 or with a click.
 extension ShortcutHandler {
 
-    /// Prepares the bubble for the paste that follows.
-    func offerStyles(of content: String, pasted: String) {
-        guard let current = StyleTone(rawValue: pasted) else { return }
+    /// Prepares the exchange of the text that is about to be pasted, and says
+    /// what the bubble shows after the paste.
+    func offerStyles(of content: String, pasted: String) -> BubbleWords {
+        guard let current = StyleTone(rawValue: pasted) else { return .nothing }
         var texts: [StyleTone: String] = [:]
         for tone in StyleTone.allCases {
             texts[tone] = llmService.pasteableVariant(from: content, variant: tone.rawValue)
@@ -14,7 +15,7 @@ extension ShortcutHandler {
         DispatchQueue.main.async {
             self.styleSwapper.start(texts, current: current)
         }
-        statusBubble.offer(.styles(StyleOffer(
+        return .styles(StyleOffer(
             current: current,
             names: bubbleTexts.styles,
             onPick: { [weak self] in self?.styleSwapper.take($0) },
@@ -25,7 +26,7 @@ extension ShortcutHandler {
                     self?.shortcutManager?.disableStyleKeys()
                 }
             }
-        )))
+        ))
     }
 
     var bubbleTexts: BubbleTexts { methodChannelHandler?.bubbleTexts ?? BubbleTexts() }
@@ -37,8 +38,7 @@ extension ShortcutHandler {
             statusBubble.select(tone)
         } else {
             if let text = styleSwapper.text(of: tone) { ClipboardService.setContent(text) }
-            statusBubble.offer(.text(bubbleTexts.copied, duration: 3.2))
-            statusBubble.updateState(.success)
+            statusBubble.updateState(.success(.text(bubbleTexts.copied, duration: 3.2)))
         }
         methodChannelHandler?.sendStyleTaken(tone.rawValue, isReplaced: isReplaced)
     }

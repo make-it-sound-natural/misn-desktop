@@ -42,21 +42,21 @@ final class StatusBubbleSnapshotTests: XCTestCase {
 
         let states: [(String, StatusBubble.State)] = [
             ("processing", .processing),
-            ("success", .success),
+            ("success", .success(.nothing)),
             ("cancelled", .cancelled),
-            ("error", .error(message: "preview")),
+            ("error", .error(.other)),
         ]
 
         for (name, state) in states {
             switch state {
             case .processing:
                 bubble.showProcessing()
-            case .success:
-                bubble.showSuccess()
+            case .success(let words):
+                bubble.showSuccess(words)
             case .cancelled:
                 bubble.showCancelled()
-            case .error(let message):
-                bubble.showError(message: message)
+            case .error:
+                bubble.showError()
             }
 
             // Let the layer tree pick up the state change before capturing.

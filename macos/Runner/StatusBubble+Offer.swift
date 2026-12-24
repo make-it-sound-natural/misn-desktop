@@ -3,11 +3,6 @@ import Cocoa
 /// The four styles in the bubble: taking another one, and when they go.
 extension StatusBubble {
 
-    /// - Parameter words: Shown by the next success beside the check mark.
-    func offer(_ words: BubbleWords) {
-        DispatchQueue.main.async { self.words = words }
-    }
-
     func unfoldStyles(_ offer: StyleOffer) {
         let keys = unfold { palette, isMirrored in
             StyleKeysView(
@@ -38,7 +33,7 @@ extension StatusBubble {
     /// Our window shows the same styles, so the bubble would only be in the way.
     /// An error stays: the window comes to the front because of it.
     @objc func ownAppCameToFront() {
-        if currentState == .success, dismissTimer != nil { hide() }
+        if case .success = currentState, dismissTimer != nil { hide() }
     }
 
     // MARK: - The pointer and the keyboard

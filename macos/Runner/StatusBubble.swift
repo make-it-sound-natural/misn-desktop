@@ -7,18 +7,26 @@ class StatusBubble: NSPanel {
 
     enum State: Equatable {
         case processing
-        case success
+        /// With what stands beside the check mark.
+        case success(BubbleWords)
         case cancelled
-        case error(message: String)
+        /// The bubble shows a sign for all of them. VoiceOver says the reason.
+        case error(RewriteFailureReason)
 
-        /// The state name without any associated error text.
+        /// The state for the log, without any words.
         var caseName: String {
             switch self {
             case .processing: return "processing"
             case .success: return "success"
             case .cancelled: return "cancelled"
-            case .error: return "error"
+            case .error(let reason): return "error (\(reason.rawValue))"
             }
+        }
+
+        /// How long the bubble stays.
+        var duration: TimeInterval {
+            if case .success(let words) = self { return words.duration }
+            return BubbleWords.nothing.duration
         }
     }
 
@@ -43,12 +51,6 @@ class StatusBubble: NSPanel {
     var dismissTimer: Timer?
     private(set) var currentState: State = .processing
     var mouseTrackingMonitor: Any?
-
-    /// What the next success shows beside the check mark.
-    var words = BubbleWords.nothing
-
-    /// Why the next error has come.
-    var reason = RewriteFailureReason.other
 
     /// Whether this run only copies the selected text as context.
     var isCopying = false
@@ -119,8 +121,6 @@ class StatusBubble: NSPanel {
         dismissTimer?.invalidate()
         dismissTimer = nil
         endOffer()
-        words = .nothing
-        reason = .other
         isCopying = false
 
         appear(at: position)
@@ -169,9 +169,9 @@ class StatusBubble: NSPanel {
                 self.showProcessing()
                 self.startMouseTracking()
 
-            case .success:
+            case .success(let words):
                 self.stopMouseTracking()
-                self.showSuccess()
+                self.showSuccess(words)
                 self.scheduleDismiss()
 
             case .cancelled:
@@ -179,9 +179,9 @@ class StatusBubble: NSPanel {
                 self.showCancelled()
                 self.scheduleDismiss()
 
-            case .error(let message):
+            case .error:
                 self.stopMouseTracking()
-                self.showError(message: message)
+                self.showError()
                 self.scheduleDismiss()
             }
             self.speak(state)

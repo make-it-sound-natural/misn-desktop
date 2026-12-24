@@ -22,8 +22,6 @@ final class StatusBubbleSpeechTests: XCTestCase {
     override func tearDown() {
         bubble.hide()
         bubble.isCopying = false
-        bubble.words = .nothing
-        bubble.reason = .other
         bubble.texts = BubbleTexts()
         bubble.announce = { _ in }
         bubble.isOwnWindowInFront = isOwnWindowInFront
@@ -36,12 +34,12 @@ final class StatusBubbleSpeechTests: XCTestCase {
     }
 
     private func offerStyles() {
-        bubble.offer(.styles(StyleOffer(
+        show(.success(.styles(StyleOffer(
             current: .balanced,
             names: bubble.texts.styles,
             onPick: { _ in },
             onVisible: { [weak self] in self?.visible.append($0) }
-        )))
+        ))))
     }
 
     private var label: String? { bubble.bubbleView.accessibilityLabel() }
@@ -64,10 +62,8 @@ final class StatusBubbleSpeechTests: XCTestCase {
 
     func testTheEndIsAnnounced() {
         offerStyles()
-        show(.success)
         show(.cancelled)
-        bubble.explain(.auth)
-        show(.error(message: "Incorrect API key provided: sk-1"))
+        show(.error(.auth))
 
         XCTAssertEqual(
             spoken, ["Balanced", "Window changed", "Falscher Schlüssel"]
@@ -77,7 +73,6 @@ final class StatusBubbleSpeechTests: XCTestCase {
 
     func testAnotherStyleIsAnnounced() {
         offerStyles()
-        show(.success)
 
         bubble.select(.formal)
 
@@ -96,9 +91,8 @@ final class StatusBubbleSpeechTests: XCTestCase {
 
     func testOverOurOwnWindowThereIsNothingToChoose() {
         bubble.isOwnWindowInFront = { true }
-        offerStyles()
 
-        show(.success)
+        offerStyles()
 
         XCTAssertTrue(visible.isEmpty)
         XCTAssertEqual(bubble.containerView.frame.width, BubbleView.disc)
@@ -106,7 +100,6 @@ final class StatusBubbleSpeechTests: XCTestCase {
 
     func testTheStylesGoWhenOurWindowComes() {
         offerStyles()
-        show(.success)
 
         bubble.ownAppCameToFront()
 
@@ -115,7 +108,7 @@ final class StatusBubbleSpeechTests: XCTestCase {
     }
 
     func testAnErrorStaysWhenOurWindowComes() {
-        show(.error(message: "message"))
+        show(.error(.other))
 
         bubble.ownAppCameToFront()
 

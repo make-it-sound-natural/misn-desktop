@@ -1,7 +1,7 @@
 import Foundation
 
 /// What stands beside the check mark after a success.
-enum BubbleWords {
+enum BubbleWords: Equatable {
     /// The check mark says it all.
     case nothing
     /// The four styles, the user can take another one.
@@ -20,11 +20,16 @@ enum BubbleWords {
 }
 
 /// The styles that the bubble offers after it has pasted one of them.
-struct StyleOffer {
+struct StyleOffer: Equatable {
     var current: StyleTone
     let names: [StyleTone: String]
     /// Gets the style that was clicked.
     let onPick: (StyleTone) -> Void
     /// Gets true when the styles appear and false when they go.
     let onVisible: (Bool) -> Void
+
+    /// Two offers are the same when they look the same.
+    static func == (one: StyleOffer, other: StyleOffer) -> Bool {
+        one.current == other.current && one.names == other.names
+    }
 }

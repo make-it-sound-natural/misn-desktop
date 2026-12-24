@@ -6,6 +6,8 @@ class VariantHandler {
     struct ProcessingContext {
         let fullContent: String
         let correctedText: String
+        /// What the bubble shows beside the check mark after the paste.
+        var words = BubbleWords.nothing
         let lastActiveAppBundleId: String?
         let simulateKeyPress: (CGKeyCode, CGEventFlags) -> Void
         let log: (String) -> Void
@@ -61,6 +63,7 @@ class VariantHandler {
 
         pasteAndRestore(
             context.correctedText,
+            words: context.words,
             bundleId: context.lastActiveAppBundleId,
             simulateKeyPress: context.simulateKeyPress,
             log: log
@@ -90,6 +93,7 @@ class VariantHandler {
 
     private func pasteAndRestore(
         _ text: String,
+        words: BubbleWords,
         bundleId: String?,
         simulateKeyPress: @escaping (CGKeyCode, CGEventFlags) -> Void,
         log: @escaping (String) -> Void
@@ -106,7 +110,7 @@ class VariantHandler {
         simulateKeyPress(CommandKey.code(for: "v"), .maskCommand)
 
         DispatchQueue.main.async {
-            self.statusBubble.updateState(.success)
+            self.statusBubble.updateState(.success(words))
         }
 
         let delay = restoreDelay(prepared.snapshot)

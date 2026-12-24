@@ -207,9 +207,8 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
     /// Show setup feedback even while onboarding has no Settings listener.
     func captureAndProcessText(config: LLMService.Configuration, openSettings: () -> Void) {
-        if let error = config.setupError {
-            statusBubble.explain(.setup)
-            statusBubble.show(at: NSEvent.mouseLocation, state: .error(message: error))
+        if config.setupError != nil {
+            statusBubble.show(at: NSEvent.mouseLocation, state: .error(.setup))
             openSettings()
             return
         }
@@ -415,6 +414,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
             let processingContext = VariantHandler.ProcessingContext(
                 fullContent: fullContent,
                 correctedText: variant,
+                words: self.offerStyles(of: fullContent, pasted: style),
                 lastActiveAppBundleId: task.appBundleId,
                 simulateKeyPress: { keyCode, flags in
                     CommandKey.press(keyCode, flags)
@@ -425,7 +425,6 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                 log: self.appLog.log
             )
 
-            self.offerStyles(of: fullContent, pasted: style)
             let isPasted = self.variantHandler.handleProcessingResult(processingContext)
             // Only now, our window must not get in the way of the paste. And
             // without a paste the window has more important news.

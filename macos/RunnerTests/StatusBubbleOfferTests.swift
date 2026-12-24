@@ -18,8 +18,7 @@ final class StatusBubbleOfferTests: XCTestCase {
     }
 
     private func succeed(with words: BubbleWords) {
-        bubble.offer(words)
-        bubble.updateState(.success)
+        bubble.updateState(.success(words))
         let isDrawn = expectation(description: "the main queue is empty")
         DispatchQueue.main.async { isDrawn.fulfill() }
         wait(for: [isDrawn], timeout: 1)

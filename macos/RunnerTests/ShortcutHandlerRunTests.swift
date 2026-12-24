@@ -233,16 +233,17 @@ final class ShortcutHandlerRunTests: XCTestCase {
         // It is never in front, so nothing is pasted here.
         task.appBundleId = "com.example.no-app"
 
-        makeHandler().startLlmProcessing(
+        let handler = makeHandler()
+        handler.startLlmProcessing(
             selectedText: "text",
             defaultVariant: style.rawValue,
             config: bridge.rewriteConfiguration(),
             capture: nil,
             task: task
         )
-        waitUntil { self.bubble.offeredStyle != nil }
+        waitUntil { handler.styleSwapper.current != nil }
 
-        XCTAssertEqual(bubble.offeredStyle, .formal)
+        XCTAssertEqual(handler.styleSwapper.current, .formal)
     }
 
     // MARK: - Stopping

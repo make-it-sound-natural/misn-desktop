@@ -10,7 +10,7 @@ extension StatusBubble {
 
     /// Shows the check mark and, after a moment, the words beside it. Over our
     /// own window it stays a check mark, the window has the same words.
-    func showSuccess() {
+    func showSuccess(_ words: BubbleWords) {
         endOffer()
         let unfolds = !isOwnWindowInFront()
         switch words {
@@ -32,10 +32,7 @@ extension StatusBubble {
     }
 
     /// Shows the error state with a compact “!” indicator (no provider text).
-    /// - Parameter message: Retained for logging; not shown in the bubble.
-    func showError(message: String) {
-        appLog.log("showError(), message length: \(message.count)")
-        appLog.debugOnly("showError() with message: \(message)")
+    func showError() {
         draw(.error, result: palette.failed)
         present()
     }
@@ -61,16 +58,11 @@ extension StatusBubble {
         return view
     }
 
-    /// How long the bubble stays in its present state.
-    private var duration: TimeInterval {
-        currentState == .success ? words.duration : BubbleWords.nothing.duration
-    }
-
     /// Schedules automatic dismissal (success, cancelled, error).
     /// Uses `.common` run-loop mode so the timer still fires during event tracking.
     func scheduleDismiss() {
         dismissTimer?.invalidate()
-        let timer = Timer(timeInterval: duration, repeats: false) { [weak self] _ in
+        let timer = Timer(timeInterval: currentState.duration, repeats: false) { [weak self] _ in
             self?.hide()
         }
         RunLoop.main.add(timer, forMode: .common)

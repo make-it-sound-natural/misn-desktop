@@ -13,7 +13,8 @@ final class StyleSwapper {
     /// Gets the style and whether its text now stands in the other app.
     private let onTaken: (StyleTone, Bool) -> Void
     private var texts: [StyleTone: String] = [:]
-    private var current: StyleTone?
+    /// The style whose text stands in the other app.
+    private(set) var current: StyleTone?
     private var next: StyleTone?
     /// Counts the pastes and the stops, so that the end of an old exchange is
     /// recognised.

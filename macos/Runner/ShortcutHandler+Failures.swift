@@ -60,7 +60,6 @@ extension ShortcutHandler {
     /// The bubble, and our window if it is open, stop showing a run.
     private func showEnd(with failure: RewriteFailure) {
         methodChannelHandler?.sendRewriteStopped()
-        statusBubble.explain(failure.reason)
-        statusBubble.updateState(.error(message: failure.message))
+        statusBubble.updateState(.error(failure.reason))
     }
 }

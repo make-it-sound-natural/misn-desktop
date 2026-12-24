@@ -52,12 +52,10 @@ class ContextCapturer {
                 }
 
                 self.delegate?.contextCapturer(self, didCaptureText: selectedText, replace: replace)
-                if let words = self.delegate?.bubbleTexts {
-                    StatusBubble.shared.offer(
-                        .text(replace ? words.contextReplaced : words.contextAppended)
-                    )
-                }
-                StatusBubble.shared.updateState(.success)
+                let texts = self.delegate?.bubbleTexts ?? BubbleTexts()
+                StatusBubble.shared.updateState(.success(
+                    .text(replace ? texts.contextReplaced : texts.contextAppended)
+                ))
             }
         )
     }
