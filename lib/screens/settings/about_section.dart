@@ -66,23 +66,21 @@ class _AboutSettingsSectionState extends State<AboutSettingsSection> {
 
   /// What the people who make the app need to know about it. They read
   /// English, so the names of the values are English in every language.
-  String _diagnosticsIn(AppLocalizations l10n) => [
+  String get _diagnostics => [
     _appName,
     'Version: ${_app?.version ?? AppVersion.unknown}',
     'Build: ${_app?.build ?? AppVersion.unknown}',
-    'Channel: ${_channelIn(l10n)}',
+    'Channel: ${(_app?.releaseChannel ?? AppReleaseChannel.unknown).label}',
   ].join('\n');
 
   void _copyDiagnostics() {
-    final l10n = AppLocalizations.of(context)!;
-    unawaited(Clipboard.setData(ClipboardData(text: _diagnosticsIn(l10n))));
-    showAppToast(context, l10n.copiedToClipboard);
+    unawaited(Clipboard.setData(ClipboardData(text: _diagnostics)));
+    showAppToast(context, AppLocalizations.of(context)!.copiedToClipboard);
   }
 
   void _reportIssue() {
-    final body = _diagnosticsIn(AppLocalizations.of(context)!);
     final page = Uri.parse('$_repository/issues/new');
-    unawaited(_open(page.replace(queryParameters: {'body': body})));
+    unawaited(_open(page.replace(queryParameters: {'body': _diagnostics})));
   }
 
   Future<void> _open(Uri page) async {

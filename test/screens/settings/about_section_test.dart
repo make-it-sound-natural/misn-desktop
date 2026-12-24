@@ -173,6 +173,30 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('to a new issue tells the developers in English', (
+      tester,
+    ) async {
+      final page = harnessOf(tester);
+      page.native.answers['getAppVersion'] = () => {
+        'version': '1.2.3',
+        'build': '45',
+        'releaseChannel': 'nightly',
+      };
+      await page.pump(locale: const Locale('ru'));
+      expect(find.text('Ночной'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('about-reportIssue')));
+      await tester.pump();
+
+      expect(
+        Uri.parse(opened.single).queryParameters['body'],
+        'Make It Sound Natural\n'
+        'Version: 1.2.3\n'
+        'Build: 45\n'
+        'Channel: Nightly',
+      );
+    });
+
     testWidgets('works with the keyboard', (tester) async {
       final page = harnessOf(tester);
       await page.pump();

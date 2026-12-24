@@ -69,7 +69,7 @@ enum AppReleaseChannel {
 
   const AppReleaseChannel(this.label);
 
-  /// User-visible English fallback label.
+  /// English name, for the developers of the app.
   final String label;
 
   /// Parses the native channel identifier.
