@@ -587,6 +587,81 @@ void main() {
       expect(own.single.baseUrl, 'https://llm.example.com/v1');
     });
 
+    for (final (:name, :address) in [
+      (name: '🙂', address: 'https://llm.example.com/v1'),
+      (name: 'Gateway', address: 'https://llm.example.com/my models'),
+    ]) {
+      test('stays as it was when the Keychain does not take its key, also as '
+          '"$name" at $address', () async {
+        // Such values were taken by an earlier version.
+        final before = [
+          jsonEncode({'id': gateway, 'displayName': name, 'baseUrl': address}),
+        ];
+        usePreferences(more: {'llm_custom_providers': before});
+        final settings = await open();
+        native.answers[MethodChannelMethods.storeCustomProviderApiKey] = () =>
+            throw lockedKeychain;
+
+        await expectLater(
+          settings.saveProvider(
+            name: 'Mine',
+            baseUrl: url,
+            key: 'my-key',
+            old: listingOf(settings, gateway).entry,
+          ),
+          throwsA(isA<PlatformException>()),
+        );
+
+        expect(await saved('llm_custom_providers'), before);
+      });
+    }
+
+    for (final isNew in [true, false]) {
+      test('is not saved before its key when it is '
+          '${isNew ? 'new' : 'changed'}', () async {
+        final settings = await open();
+        final before = await saved('llm_custom_providers');
+        Object? meanwhile;
+        native.answers[MethodChannelMethods.storeCustomProviderApiKey] =
+            () async {
+              meanwhile = await saved('llm_custom_providers');
+              return null;
+            };
+
+        await settings.saveProvider(
+          name: 'Mine',
+          baseUrl: url,
+          key: 'my-key',
+          old: isNew ? null : listingOf(settings, gateway).entry,
+        );
+
+        expect(meanwhile, before);
+        final own = await ProviderCatalogService().customProviders();
+        expect(own.last.baseUrl, url);
+      });
+    }
+
+    test('gets no key when its values are wrong', () async {
+      final settings = await open();
+
+      for (final old in [null, listingOf(settings, gateway).entry]) {
+        await expectLater(
+          settings.saveProvider(
+            name: 'Mine',
+            baseUrl: 'http://a.test',
+            key: 'my-key',
+            old: old,
+          ),
+          throwsA(isA<ProviderCatalogValidationException>()),
+        );
+      }
+
+      expect(
+        native.argumentsOf(MethodChannelMethods.storeCustomProviderApiKey),
+        isEmpty,
+      );
+    });
+
     test('is deleted with its models and its key', () async {
       final settings = await open();
 

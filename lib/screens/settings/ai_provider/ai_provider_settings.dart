@@ -141,46 +141,37 @@ class AiProviderSettings extends ChangeNotifier {
     required String key,
     LlmProviderEntry? old,
   }) => _change(() async {
-    final saved = old == null
-        ? await _providerCatalog.addCustomProvider(
-            displayName: name,
-            baseUrl: baseUrl,
-          )
-        : await _saveOver(old, name: name, baseUrl: baseUrl);
-    try {
+    // The key comes first, and with its address: macOS can ask for a password
+    // before it takes the key, and the old one must not meet the new address
+    // when the app is closed meanwhile.
+    Future<void> keepKey(LlmProviderEntry provider) async {
       if (key.isNotEmpty) {
-        // With its address, or for a moment one of them would be there with
-        // the old one of the other.
         await _settings.setCustomProviderApiKey(
-          saved.id,
+          provider.id,
           key,
-          baseUrl: saved.baseUrl,
+          baseUrl: provider.baseUrl,
         );
       } else if (old == null) {
         // The id comes from the name, so an earlier provider can have had it.
         // Its key must not go to the new address.
-        await _settings.deleteCustomProviderApiKey(saved.id);
+        await _settings.deleteCustomProviderApiKey(provider.id);
       }
-    } on PlatformException {
-      if (old == null) {
-        await _providerCatalog.deleteCustomProvider(saved.id);
-      } else {
-        await _saveOver(old, name: old.displayName, baseUrl: old.baseUrl);
-      }
-      rethrow;
     }
+
+    final saved = old == null
+        ? await _providerCatalog.addCustomProvider(
+            displayName: name,
+            baseUrl: baseUrl,
+            beforeSaving: keepKey,
+          )
+        : await _providerCatalog.editCustomProvider(
+            id: old.id,
+            displayName: name,
+            baseUrl: baseUrl,
+            beforeSaving: keepKey,
+          );
     if (key.isEmpty) await _shareAddress(saved);
   });
-
-  Future<LlmProviderEntry> _saveOver(
-    LlmProviderEntry old, {
-    required String name,
-    required String baseUrl,
-  }) => _providerCatalog.editCustomProvider(
-    id: old.id,
-    displayName: name,
-    baseUrl: baseUrl,
-  );
 
   /// Deletes a provider of the user with its models and its key.
   ///

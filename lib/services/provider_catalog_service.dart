@@ -20,6 +20,10 @@ class ProviderCatalogValidationException implements Exception {
   String toString() => message;
 }
 
+/// Does what has to be done before a provider is saved. When it throws, the
+/// provider is not saved.
+typedef BeforeSavingProvider = Future<void> Function(LlmProviderEntry provider);
+
 /// Persists custom provider metadata and exposes all providers.
 class ProviderCatalogService {
   static const String _customProvidersKey = 'llm_custom_providers';
@@ -88,10 +92,12 @@ class ProviderCatalogService {
         .toList();
   }
 
-  /// Adds a custom provider and returns the saved entry.
+  /// Adds a custom provider and returns the saved entry. [beforeSaving] gets it
+  /// when its values are right.
   Future<LlmProviderEntry> addCustomProvider({
     required String displayName,
     required String baseUrl,
+    BeforeSavingProvider? beforeSaving,
   }) async {
     _check(problemWithName(displayName));
     _check(problemWithUrl(baseUrl));
@@ -101,6 +107,7 @@ class ProviderCatalogService {
       displayName: name,
       baseUrl: _withoutSlash(baseUrl),
     );
+    await beforeSaving?.call(provider);
     await _saveCustomProviders([...await customProviders(), provider]);
     return provider;
   }
@@ -154,11 +161,13 @@ class ProviderCatalogService {
   static String _withoutSlash(String url) =>
       url.trim().replaceAll(RegExp(r'/+$'), '');
 
-  /// Updates editable fields for a custom provider.
+  /// Updates editable fields for a custom provider. [beforeSaving] gets it with
+  /// the new values when they are right.
   Future<LlmProviderEntry> editCustomProvider({
     required String id,
     required String displayName,
     required String baseUrl,
+    BeforeSavingProvider? beforeSaving,
   }) async {
     final custom = await customProviders();
     final index = custom.indexWhere((entry) => entry.id == id);
@@ -174,9 +183,11 @@ class ProviderCatalogService {
       displayName: displayName.trim(),
       baseUrl: _withoutSlash(baseUrl),
     );
-    final next = [...custom];
-    next[index] = updated;
-    await _saveCustomProviders(next);
+    await beforeSaving?.call(updated);
+    await _saveCustomProviders([
+      for (final entry in await customProviders())
+        entry.id == id ? updated : entry,
+    ]);
     return updated;
   }
 
