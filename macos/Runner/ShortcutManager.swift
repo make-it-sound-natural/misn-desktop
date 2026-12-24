@@ -119,22 +119,24 @@ class ShortcutManager {
         enableShortcuts()
     }
 
+    /// Tells whether a shortcut can be used, and what has its keys when it is
+    /// taken.
     func validateShortcut(
         _ shortcut: String,
-        completion: @escaping (Bool, String?) -> Void
+        completion: @escaping (Bool, ShortcutOwner?) -> Void
     ) {
         guard let (keyCode, modifiers) = parseShortcut(shortcut) else {
-            completion(false, "Invalid format")
+            completion(false, nil)
             return
         }
 
-        if let conflict = checkConfiguredShortcutConflict(keyCode, modifiers) {
-            completion(false, conflict)
+        if let owner = configuredOwner(keyCode, modifiers) {
+            completion(false, owner)
             return
         }
 
-        if let conflict = checkSystemShortcutConflict(keyCode, modifiers) {
-            completion(false, conflict)
+        if let owner = systemOwner(keyCode, modifiers) {
+            completion(false, owner)
             return
         }
 
@@ -246,64 +248,72 @@ class ShortcutManager {
         return (code, modifiers)
     }
 
-    private func checkConfiguredShortcutConflict(
+    private func configuredOwner(
         _ keyCode: UInt32,
         _ modifiers: UInt32
-    ) -> String? {
+    ) -> ShortcutOwner? {
         if let correction = currentCorrectionShortcut,
            let (corrCode, corrMods) = parseShortcut(correction),
            corrCode == keyCode, corrMods == modifiers {
-            return "Correction Shortcut"
+            return .correction
         }
 
         if let replace = currentReplaceShortcut,
            let (repCode, repMods) = parseShortcut(replace),
            repCode == keyCode, repMods == modifiers {
-            return "Replace Context Shortcut"
+            return .replaceContext
         }
 
         if let append = currentAppendShortcut,
            let (appCode, appMods) = parseShortcut(append),
            appCode == keyCode, appMods == modifiers {
-            return "Append Context Shortcut"
+            return .appendContext
         }
 
         return nil
     }
 
-    private func checkSystemShortcutConflict(_ keyCode: UInt32, _ modifiers: UInt32) -> String? {
+    private func systemOwner(_ keyCode: UInt32, _ modifiers: UInt32) -> ShortcutOwner? {
         if modifiers == cmdKey {
-            return checkCmdShortcuts(keyCode)
+            return ownerWithCmd(keyCode)
         }
 
         if modifiers == (cmdKey | shiftKey) {
-            return checkCmdShiftShortcuts(keyCode)
+            return ownerWithCmdShift(keyCode)
         }
 
         return nil
     }
 
-    private func checkCmdShortcuts(_ keyCode: UInt32) -> String? {
-        let conflicts = [
-            "c": "Copy",
-            "v": "Paste",
-            "x": "Cut",
-            "z": "Undo",
-            "a": "Select All",
-            "q": "Quit",
-            "w": "Close Window",
-            "space": "Spotlight",
-            "tab": "App Switcher"
+    private func ownerWithCmd(_ keyCode: UInt32) -> ShortcutOwner? {
+        let owners: [String: ShortcutOwner] = [
+            "c": .copy,
+            "v": .paste,
+            "x": .cut,
+            "z": .undo,
+            "a": .selectAll,
+            "q": .quit,
+            "w": .closeWindow,
+            "space": .spotlight,
+            "tab": .appSwitcher
         ]
-        return conflicts.first { KeyCodeMapper.keyCode(for: $0.key) == keyCode }?.value
+        return owners.first { KeyCodeMapper.keyCode(for: $0.key) == keyCode }?.value
     }
 
-    private func checkCmdShiftShortcuts(_ keyCode: UInt32) -> String? {
+    private func ownerWithCmdShift(_ keyCode: UInt32) -> ShortcutOwner? {
         if keyCode == kVK_ANSI_3 || keyCode == kVK_ANSI_4 || keyCode == kVK_ANSI_5 {
-            return "Screenshots"
+            return .screenshots
         }
         return nil
     }
+}
+
+/// What already uses the keys of a shortcut. Flutter knows these names, see
+/// `shortcut_owner.dart`.
+enum ShortcutOwner: String, CaseIterable {
+    case correction, replaceContext, appendContext
+    case copy, paste, cut, undo, selectAll, quit, closeWindow
+    case spotlight, appSwitcher, screenshots
 }
 
 protocol ShortcutManagerDelegate: AnyObject {

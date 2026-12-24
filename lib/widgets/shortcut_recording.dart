@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:make_it_sound_natural/models/shortcut_owner.dart';
 import 'package:make_it_sound_natural/utils/shortcut_formatter.dart';
 
 /// How far the recording of a new shortcut is.
@@ -26,7 +27,7 @@ enum ShortcutRecordingState {
 typedef _Record = ({
   ShortcutRecordingState state,
   String shortcut,
-  String? takenBy,
+  ShortcutOwner? takenBy,
 });
 
 /// Makes a shortcut out of the keys that are pressed.
@@ -62,9 +63,9 @@ class ShortcutRecording extends ChangeNotifier {
   /// first key.
   String get shortcut => _now.shortcut;
 
-  /// What already uses a refused shortcut, as native calls it. Null when the
-  /// shortcut cannot be used for another reason.
-  String? get takenBy => _now.takenBy;
+  /// What already uses a refused shortcut. Null when the shortcut cannot be
+  /// used for another reason.
+  ShortcutOwner? get takenBy => _now.takenBy;
 
   /// Takes a key that was pressed or released.
   void onKey(KeyEvent event) {
@@ -128,7 +129,7 @@ class ShortcutRecording extends ChangeNotifier {
   void validate() => _goTo(ShortcutRecordingState.validating);
 
   /// The shortcut cannot be used.
-  void refuse({required String? takenBy}) => _become((
+  void refuse({required ShortcutOwner? takenBy}) => _become((
     state: ShortcutRecordingState.refused,
     shortcut: shortcut,
     takenBy: takenBy,

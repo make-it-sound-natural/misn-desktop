@@ -60,7 +60,7 @@ class MethodChannelHandler {
     var onUpdateCorrectionShortcut: ((String) -> Void)?
     var onUpdateReplaceShortcut: ((String) -> Void)?
     var onUpdateAppendShortcut: ((String) -> Void)?
-    var onValidateShortcut: ((String, @escaping (Bool, String?) -> Void) -> Void)?
+    var onValidateShortcut: ((String, @escaping (Bool, ShortcutOwner?) -> Void) -> Void)?
     var onDisableShortcuts: (() -> Void)?
     var onEnableShortcuts: (() -> Void)?
     var onBringToForeground: (() -> Void)?
@@ -519,10 +519,10 @@ class MethodChannelHandler {
             result(FlutterError(code: "INVALID_ARGUMENT", message: "Shortcut must be a string", details: nil))
             return
         }
-        onValidateShortcut?(shortcut) { isValid, conflict in
+        onValidateShortcut?(shortcut) { isValid, owner in
             let resultData: [String: Any] = [
                 "isValid": isValid,
-                "conflictName": conflict ?? NSNull()
+                "takenBy": owner?.rawValue ?? NSNull()
             ]
             result(resultData)
         }

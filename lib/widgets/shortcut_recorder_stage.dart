@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/l10n/shortcut_conflict_localizations.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
+import 'package:make_it_sound_natural/models/shortcut_owner.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
@@ -39,8 +40,8 @@ class ShortcutRecorderStage extends StatelessWidget {
   /// The keys as they are saved, for example `cmd+shift+k`.
   final String shortcut;
 
-  /// What already uses the shortcut, as native calls it.
-  final String? takenBy;
+  /// What already uses the shortcut.
+  final ShortcutOwner? takenBy;
 
   String _wordsIn(AppLocalizations l10n) => switch (state) {
     ShortcutRecordingState.idle => l10n.pressKeyCombination,
@@ -50,7 +51,7 @@ class ShortcutRecorderStage extends StatelessWidget {
     ShortcutRecordingState.validating => l10n.validatingShortcut,
     ShortcutRecordingState.refused => switch (takenBy) {
       null => l10n.shortcutInvalid,
-      final name => l10n.shortcutConflictsWith(l10n.shortcutConflictName(name)),
+      final owner => l10n.shortcutConflictsWith(l10n.shortcutOwnerName(owner)),
     },
   };
 

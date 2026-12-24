@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/models/shortcut_owner.dart';
 import 'package:make_it_sound_natural/widgets/shortcut_recording.dart';
 
 import '../services/native_side_stub.dart';
@@ -206,9 +207,9 @@ void main() {
   testWidgets('new keys replace what was recorded before', (tester) async {
     start();
     await press(tester, [cmd, keyJ]);
-    recording.refuse(takenBy: 'Paste');
+    recording.refuse(takenBy: ShortcutOwner.paste);
     expect(recording.state, ShortcutRecordingState.refused);
-    expect(recording.takenBy, 'Paste');
+    expect(recording.takenBy, ShortcutOwner.paste);
     expect(recording.shortcut, 'cmd+j');
 
     await hold(tester, cmd);
@@ -227,13 +228,13 @@ void main() {
   ) async {
     start();
     await press(tester, [cmd, keyJ]);
-    recording.refuse(takenBy: 'Paste');
+    recording.refuse(takenBy: ShortcutOwner.paste);
 
     await hold(tester, shift);
     recording.abandon();
     expect(recording.state, ShortcutRecordingState.refused);
     expect(recording.shortcut, 'cmd+j');
-    expect(recording.takenBy, 'Paste');
+    expect(recording.takenBy, ShortcutOwner.paste);
 
     // The key comes up later, and that means nothing any more.
     await release(tester, shift);

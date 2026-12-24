@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/models/shortcut_owner.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_panel.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
 import 'package:make_it_sound_natural/widgets/shortcut_change_dialog.dart';
@@ -359,7 +360,7 @@ void main() {
     testWidgets('says what has the keys already', (tester) async {
       native.answers[MethodChannelMethods.validateShortcut] = () => {
         'isValid': false,
-        'conflictName': 'Replace Context Shortcut',
+        'takenBy': ShortcutOwner.replaceContext.name,
       };
       await open(tester, locale: const Locale('de'));
       await press(tester, [cmd, shift, keyJ]);
@@ -382,7 +383,7 @@ void main() {
     for (final (what, answer) in <(String, Object? Function())>[
       (
         'a key that native does not know',
-        () => {'isValid': false, 'conflictName': 'Invalid format'},
+        () => {'isValid': false, 'takenBy': null},
       ),
       ('an answer without a name', () => {'isValid': false}),
       ('no answer', () => null),
@@ -865,7 +866,7 @@ void main() {
           for (final locale in AppLocalizations.supportedLocales) {
             native.answers[MethodChannelMethods.validateShortcut] = () => {
               'isValid': false,
-              'conflictName': 'Append Context Shortcut',
+              'takenBy': ShortcutOwner.appendContext.name,
             };
             await open(
               tester,

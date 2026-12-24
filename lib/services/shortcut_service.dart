@@ -14,6 +14,7 @@ import 'package:make_it_sound_natural/models/rewrite_failure.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/models/screenshot_skip_reason.dart';
+import 'package:make_it_sound_natural/models/shortcut_owner.dart';
 import 'package:make_it_sound_natural/models/style_taken.dart';
 import 'package:make_it_sound_natural/models/target_profile.dart';
 import 'package:make_it_sound_natural/services/provider_catalog_service.dart';
@@ -705,9 +706,9 @@ class ShortcutService {
 
   /// Asks native whether [shortcut] can be used.
   ///
-  /// `takenBy` is the English name of what uses it already. It is null when the
+  /// `takenBy` is what uses it already. It is null when the
   /// shortcut cannot be used for another reason.
-  Future<({bool isValid, String? takenBy})> validateShortcut(
+  Future<({bool isValid, ShortcutOwner? takenBy})> validateShortcut(
     String shortcut,
   ) async {
     final answer = await _tryInvoke<Object>(
@@ -716,9 +717,10 @@ class ShortcutService {
     );
     return switch (answer) {
       {'isValid': true} => (isValid: true, takenBy: null),
-      // Not a name: native does not know one of the keys.
-      {'conflictName': 'Invalid format'} => (isValid: false, takenBy: null),
-      {'conflictName': final String name} => (isValid: false, takenBy: name),
+      {'takenBy': final name} => (
+        isValid: false,
+        takenBy: ShortcutOwner.fromName(name),
+      ),
       _ => (isValid: false, takenBy: null),
     };
   }

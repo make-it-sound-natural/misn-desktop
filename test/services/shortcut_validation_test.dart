@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
+import 'package:make_it_sound_natural/models/shortcut_owner.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 
 import 'native_side_stub.dart';
@@ -12,14 +13,14 @@ void main() {
 
   setUp(() => native = NativeSideStub());
 
-  Future<({bool isValid, String? takenBy})> answerTo(Object? answer) {
+  Future<({bool isValid, ShortcutOwner? takenBy})> answerTo(Object? answer) {
     native.answers[MethodChannelMethods.validateShortcut] = () => answer;
     return ShortcutService().validateShortcut('cmd+shift+k');
   }
 
   test('a free shortcut is valid', () async {
     expect(
-      await answerTo({'isValid': true, 'conflictName': null}),
+      await answerTo({'isValid': true, 'takenBy': null}),
       (isValid: true, takenBy: null),
     );
     expect(native.argumentsOf(MethodChannelMethods.validateShortcut), [
@@ -28,21 +29,23 @@ void main() {
   });
 
   test('a taken shortcut names what uses it', () async {
-    expect(
-      await answerTo({'isValid': false, 'conflictName': 'Spotlight'}),
-      (isValid: false, takenBy: 'Spotlight'),
-    );
+    for (final owner in ShortcutOwner.values) {
+      expect(
+        await answerTo({'isValid': false, 'takenBy': owner.name}),
+        (isValid: false, takenBy: owner),
+      );
+    }
   });
 
   test('any other failure has no name', () async {
     const refused = (isValid: false, takenBy: null);
 
     expect(
-      await answerTo({'isValid': false, 'conflictName': 'Invalid format'}),
+      await answerTo({'isValid': false, 'takenBy': 'somebody newer'}),
       refused,
     );
     expect(
-      await answerTo({'isValid': false, 'conflictName': null}),
+      await answerTo({'isValid': false, 'takenBy': null}),
       refused,
     );
     expect(await answerTo(null), refused);
