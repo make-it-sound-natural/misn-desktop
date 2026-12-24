@@ -14,6 +14,7 @@ import 'package:make_it_sound_natural/screens/home/rewrite_controller.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_keys.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_workspace.dart';
 import 'package:make_it_sound_natural/screens/home/setup_bar.dart';
+import 'package:make_it_sound_natural/screens/settings/default_variant_row.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
@@ -170,11 +171,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _saveDefaultVariant(CorrectionVariantKind variant) async {
-    if (await _settings.setDefaultVariant(variant) || !mounted) return;
+    final isSaved = await _settings.setDefaultVariant(variant);
+    if (!mounted) return;
+    if (isSaved) {
+      dismissAppToast(subject: DefaultVariantSettingsRow.settingName);
+      return;
+    }
     showAppToast(
       context,
       AppLocalizations.of(context)!.defaultVariantSaveFailed,
       kind: AppToastKind.error,
+      subject: DefaultVariantSettingsRow.settingName,
     );
   }
 

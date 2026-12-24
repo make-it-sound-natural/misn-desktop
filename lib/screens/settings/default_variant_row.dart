@@ -15,6 +15,10 @@ class DefaultVariantSettingsRow extends StatelessWidget {
   /// Creates the row of the default style.
   const DefaultVariantSettingsRow({super.key});
 
+  /// The setting. Messages about it are shown with this subject, also those of
+  /// the menu on Home.
+  static const String settingName = 'default style';
+
   Future<void> _save(
     CorrectionVariantKind variant,
     SettingsStatus? status,
@@ -28,7 +32,7 @@ class DefaultVariantSettingsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return SavedChoice<CorrectionVariantKind>(
-      name: 'default style',
+      name: settingName,
       read: SettingsService().getDefaultVariant,
       save: (variant) => _save(variant, SettingsStatusScope.maybeRead(context)),
       failure: l10n.defaultVariantSaveFailed,

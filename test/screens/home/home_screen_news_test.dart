@@ -169,6 +169,7 @@ void main() {
     native.failing.clear();
     await chooseFormal();
     expect(shown(), CorrectionVariantKind.formal);
+    expect(appToastMessage.value, isNull, reason: 'it is no longer true');
   });
 
   group('The setup bar', () {
