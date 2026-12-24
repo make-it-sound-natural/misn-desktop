@@ -125,15 +125,8 @@ class ShortcutService {
   static final ShortcutService _instance = ShortcutService._internal();
 
   /// Initializes the shortcut service and registers global shortcuts.
-  Future<void> initialize() async {
-    try {
-      await _channel.invokeMethod(MethodChannelMethods.registerShortcut);
-    } on PlatformException catch (e) {
-      _log.warning('Failed to register shortcut: ${e.message}');
-    } on MissingPluginException catch (e) {
-      _log.warning('Shortcut channel not available: $e');
-    }
-  }
+  Future<void> initialize() =>
+      _tryInvoke<void>(MethodChannelMethods.registerShortcut);
 
   /// Loads settings from storage and syncs them to the native layer.
   Future<void> loadAndSyncSettings() async {
@@ -284,54 +277,30 @@ class ShortcutService {
   }
 
   /// Checks if accessibility permissions are granted.
-  Future<bool> checkAccessibilityPermissions() async {
-    try {
-      final isTrusted = await _channel.invokeMethod<bool>(
+  Future<bool> checkAccessibilityPermissions() async =>
+      await _tryInvoke<bool>(
         MethodChannelMethods.checkAccessibilityPermissions,
-      );
-      return isTrusted ?? false;
-    } on PlatformException catch (e) {
-      _log.warning('Failed to check permissions: ${e.message}');
-      return false;
-    } on MissingPluginException catch (e) {
-      _log.warning('Accessibility permission channel unavailable: $e');
-      return false;
-    }
-  }
+      ) ??
+      false;
 
   /// Requests Accessibility permission through the native prompt or settings.
-  Future<bool> requestAccessibilityPermission() async {
-    try {
-      final isTrusted = await _channel.invokeMethod<bool>(
+  Future<bool> requestAccessibilityPermission() async =>
+      await _tryInvoke<bool>(
         MethodChannelMethods.requestAccessibilityPermission,
-      );
-      return isTrusted ?? false;
-    } on PlatformException catch (e) {
-      _log.warning('Failed to request Accessibility permission: ${e.message}');
-      return false;
-    } on MissingPluginException catch (e) {
-      _log.warning('Accessibility permission channel unavailable: $e');
-      return false;
-    }
-  }
+      ) ??
+      false;
 
   /// Replaces this app's own previous paste in the app the text came from.
   ///
   /// Returns false when the native side declined — no tracked app, nothing
   /// pasted by us, or the field has changed since — in which case the text is
   /// only on the clipboard.
-  Future<bool> replaceTextInOriginalApp(String text) async {
-    try {
-      final replaced = await _channel.invokeMethod<bool>(
+  Future<bool> replaceTextInOriginalApp(String text) async =>
+      await _tryInvoke<bool>(
         MethodChannelMethods.replaceTextInOriginalApp,
         text,
-      );
-      return replaced ?? false;
-    } on PlatformException catch (e) {
-      _log.warning('Failed to replace text: ${e.message}');
-      return false;
-    }
-  }
+      ) ??
+      false;
 
   /// Generates variants using the native background service.
   ///
@@ -360,7 +329,7 @@ class ShortcutService {
       return result;
     } on PlatformException catch (e) {
       if (e.code == MethodChannelMethods.cancelledCode) rethrow;
-      _log.warning('Failed to generate variants: ${e.code}');
+      _log.warning('Failed to generate variants: ${e.code}', e);
       // Without a message the screen has words of its own.
       final failure = await _readFailure(e.details, message: e.message ?? '');
       throw PlatformException(
@@ -412,9 +381,23 @@ class ShortcutService {
   }
 
   /// Calls native. When that fails, the result is null and the log says why.
-  Future<T?> _tryInvoke<T>(String method, [Object? arguments]) async {
+  Future<T?> _tryInvoke<T>(String method, [Object? arguments]) =>
+      _orLog(method, () => _channel.invokeMethod<T>(method, arguments));
+
+  /// Tells native something. When that fails, the result is false and the log
+  /// says why.
+  Future<bool> _isDone(String method, [Object? arguments]) async =>
+      await _orLog(method, () async {
+        await _channel.invokeMethod<void>(method, arguments);
+        return true;
+      }) ??
+      false;
+
+  /// The result of [call], which calls [method] of native, or null when native
+  /// fails. Then the log says why.
+  Future<T?> _orLog<T>(String method, Future<T?> Function() call) async {
     try {
-      return await _channel.invokeMethod<T>(method, arguments);
+      return await call();
     } on PlatformException catch (e) {
       _log.warning('$method failed: ${e.code}', e);
     } on MissingPluginException catch (e) {
@@ -424,47 +407,22 @@ class ShortcutService {
   }
 
   /// Sets the OpenAI API key in the native layer.
-  Future<void> setApiKey(String apiKey) async {
-    try {
-      await _channel.invokeMethod(MethodChannelMethods.setApiKey, apiKey);
-    } on PlatformException catch (e) {
-      _log.warning('Failed to set API key: ${e.message}');
-    }
-  }
+  Future<void> setApiKey(String apiKey) =>
+      _tryInvoke<void>(MethodChannelMethods.setApiKey, apiKey);
 
   /// Sets the API provider in the native layer.
   Future<void> setProvider(String provider) async {
-    try {
-      _log.info('Sending setProvider to native: $provider');
-      await _channel.invokeMethod(MethodChannelMethods.setProvider, provider);
-    } on PlatformException catch (e) {
-      _log.warning('Failed to set provider: ${e.message}');
-    }
+    _log.info('Sending setProvider to native: $provider');
+    await _tryInvoke<void>(MethodChannelMethods.setProvider, provider);
   }
 
   /// Sets the OpenRouter API key in the native layer.
-  Future<void> setOpenRouterApiKey(String apiKey) async {
-    try {
-      await _channel.invokeMethod(
-        MethodChannelMethods.setOpenRouterApiKey,
-        apiKey,
-      );
-    } on PlatformException catch (e) {
-      _log.warning('Failed to set OpenRouter API key: ${e.message}');
-    }
-  }
+  Future<void> setOpenRouterApiKey(String apiKey) =>
+      _tryInvoke<void>(MethodChannelMethods.setOpenRouterApiKey, apiKey);
 
   /// Sets the Anthropic API key in the native layer.
-  Future<void> setAnthropicApiKey(String apiKey) async {
-    try {
-      await _channel.invokeMethod(
-        MethodChannelMethods.setAnthropicApiKey,
-        apiKey,
-      );
-    } on PlatformException catch (e) {
-      _log.warning('Failed to set Anthropic API key: ${e.message}');
-    }
-  }
+  Future<void> setAnthropicApiKey(String apiKey) =>
+      _tryInvoke<void>(MethodChannelMethods.setAnthropicApiKey, apiKey);
 
   /// Tells native the address of a provider that the user has added. Without an
   /// [apiKey] native keeps the one that it has read.
@@ -472,27 +430,15 @@ class ShortcutService {
     required String provider,
     required String baseUrl,
     String? apiKey,
-  }) async {
-    try {
-      await _channel.invokeMethod(
-        MethodChannelMethods.setCustomProviderConfig,
-        {'provider': provider, 'baseUrl': baseUrl, 'apiKey': ?apiKey},
-      );
-    } on PlatformException catch (e) {
-      _log.warning('Failed to set custom provider config: ${e.message}');
-    } on MissingPluginException catch (e) {
-      _log.warning('Custom provider channel unavailable: $e');
-    }
-  }
+  }) => _tryInvoke<void>(MethodChannelMethods.setCustomProviderConfig, {
+    'provider': provider,
+    'baseUrl': baseUrl,
+    'apiKey': ?apiKey,
+  });
 
   /// Sets the user context in the native layer.
-  Future<void> setContext(String context) async {
-    try {
-      await _channel.invokeMethod(MethodChannelMethods.setContext, context);
-    } on PlatformException catch (e) {
-      _log.warning('Failed to set context: ${e.message}');
-    }
-  }
+  Future<void> setContext(String context) =>
+      _tryInvoke<void>(MethodChannelMethods.setContext, context);
 
   /// Applies the reasoning budget supported by [provider].
   Future<void> setReasoningEffort(
@@ -526,20 +472,16 @@ class ShortcutService {
 
   Future<void> _syncRequestSettings(String provider) async {
     final settings = SettingsService();
-    try {
-      await setReasoningEffort(
-        await settings.getReasoningEffort(),
-        provider: provider,
-      );
-      await setRequestSpeed(
-        await settings.getRequestSpeed(),
-        provider: provider,
-      );
-    } on PlatformException catch (e) {
-      _log.warning('Failed to sync request settings: ${e.message}');
-    } on MissingPluginException catch (e) {
-      _log.warning('Request settings channel unavailable: $e');
-    }
+    final effort = await settings.getReasoningEffort();
+    await _orLog(
+      MethodChannelMethods.setReasoningEffort,
+      () => setReasoningEffort(effort, provider: provider),
+    );
+    final speed = await settings.getRequestSpeed();
+    await _orLog(
+      MethodChannelMethods.setRequestSpeed,
+      () => setRequestSpeed(speed, provider: provider),
+    );
   }
 
   /// Sets the LLM model in the native layer, with the reasoning and speed
@@ -548,13 +490,9 @@ class ShortcutService {
     required String provider,
     required String model,
   }) async {
-    try {
-      _log.info('Sending setModel to native: $model');
-      await _channel.invokeMethod(MethodChannelMethods.setModel, model);
-      await _syncRequestSettings(provider);
-    } on PlatformException catch (e) {
-      _log.warning('Failed to set model: ${e.message}');
-    }
+    _log.info('Sending setModel to native: $model');
+    await _tryInvoke<void>(MethodChannelMethods.setModel, model);
+    await _syncRequestSettings(provider);
   }
 
   /// Sets the default variant in the native layer.
@@ -601,50 +539,32 @@ class ShortcutService {
   /// Checks Screen Recording permission without showing a prompt.
   Future<ScreenRecordingPermissionStatus> checkScreenRecordingPermission(
     ScreenshotContextMode mode,
-  ) async {
-    if (mode == ScreenshotContextMode.off) {
-      return ScreenRecordingPermissionStatus.granted;
-    }
-
-    try {
-      final response = await _channel.invokeMapMethod<String, String>(
-        MethodChannelMethods.checkScreenRecordingPermission,
-        mode.value,
-      );
-      return ScreenRecordingPermissionStatus.fromValue(response?['status']);
-    } on PlatformException catch (e) {
-      _log.warning('Failed to check Screen Recording permission: ${e.message}');
-      return ScreenRecordingPermissionStatus.manualGrantRequired;
-    } on MissingPluginException catch (e) {
-      _log.warning('Screen Recording permission check unavailable: $e');
-      return ScreenRecordingPermissionStatus.manualGrantRequired;
-    }
-  }
+  ) => _askForScreenRecording(
+    MethodChannelMethods.checkScreenRecordingPermission,
+    mode,
+  );
 
   /// Requests Screen Recording permission for screenshot context.
   Future<ScreenRecordingPermissionStatus> requestScreenRecordingPermission(
+    ScreenshotContextMode mode,
+  ) => _askForScreenRecording(
+    MethodChannelMethods.requestScreenRecordingPermission,
+    mode,
+  );
+
+  /// Off needs no permission. When native does not answer, the user has to look
+  /// in System Settings.
+  Future<ScreenRecordingPermissionStatus> _askForScreenRecording(
+    String method,
     ScreenshotContextMode mode,
   ) async {
     if (mode == ScreenshotContextMode.off) {
       return ScreenRecordingPermissionStatus.granted;
     }
-
-    try {
-      _log.info('Requesting Screen Recording permission: ${mode.value}');
-      final response = await _channel.invokeMapMethod<String, String>(
-        MethodChannelMethods.requestScreenRecordingPermission,
-        mode.value,
-      );
-      return ScreenRecordingPermissionStatus.fromValue(response?['status']);
-    } on PlatformException catch (e) {
-      _log.warning(
-        'Failed to request Screen Recording permission: ${e.message}',
-      );
-      return ScreenRecordingPermissionStatus.manualGrantRequired;
-    } on MissingPluginException catch (e) {
-      _log.warning('Screen Recording permission channel unavailable: $e');
-      return ScreenRecordingPermissionStatus.manualGrantRequired;
-    }
+    final answer = await _tryInvoke<Map<Object?, Object?>>(method, mode.value);
+    return ScreenRecordingPermissionStatus.fromValue(
+      answer?['status'] as String?,
+    );
   }
 
   /// Shows the native Screen Recording permission helper.
@@ -660,9 +580,8 @@ class ShortcutService {
     required String debugHint,
     bool manualAddRequired = true,
     bool openSettingsOnAppear = false,
-  }) async {
-    try {
-      final isGranted = await _channel.invokeMethod<bool>(
+  }) async =>
+      await _tryInvoke<bool>(
         MethodChannelMethods.presentScreenRecordingPermissionGuide,
         {
           'title': title,
@@ -677,27 +596,13 @@ class ShortcutService {
           'manualAddRequired': manualAddRequired,
           'openSettingsOnAppear': openSettingsOnAppear,
         },
-      );
-      return isGranted ?? false;
-    } on PlatformException catch (e) {
-      _log.warning(
-        'Failed to present Screen Recording permission guide: ${e.message}',
-      );
-      return false;
-    } on MissingPluginException catch (e) {
-      _log.warning('Screen Recording permission guide unavailable: $e');
-      return false;
-    }
-  }
+      ) ??
+      false;
 
   /// Sets the custom prompt template in the native layer.
   Future<void> setCustomPrompt(String prompt) async {
-    try {
-      _log.info('Sending setCustomPrompt to native (length: ${prompt.length})');
-      await _channel.invokeMethod(MethodChannelMethods.setCustomPrompt, prompt);
-    } on PlatformException catch (e) {
-      _log.warning('Failed to set custom prompt: ${e.message}');
-    }
+    _log.info('Sending setCustomPrompt to native (length: ${prompt.length})');
+    await _tryInvoke<void>(MethodChannelMethods.setCustomPrompt, prompt);
   }
 
   /// Sets the active target profile in the native layer.
@@ -705,74 +610,34 @@ class ShortcutService {
     TargetProfile? profile, {
     required bool selectionRequired,
   }) async {
-    try {
-      _log.info(
-        'Sending setTargetProfile to native: ${profile?.id ?? 'none'}, '
-        'selectionRequired=$selectionRequired',
-      );
-      await _channel.invokeMethod(MethodChannelMethods.setTargetProfile, {
-        'id': profile?.id,
-        'instruction': profile?.instruction,
-        'selectionRequired': selectionRequired,
-      });
-    } on PlatformException catch (e) {
-      _log.warning('Failed to set target profile: ${e.message}');
-    }
+    _log.info(
+      'Sending setTargetProfile to native: ${profile?.id ?? 'none'}, '
+      'selectionRequired=$selectionRequired',
+    );
+    await _tryInvoke<void>(MethodChannelMethods.setTargetProfile, {
+      'id': profile?.id,
+      'instruction': profile?.instruction,
+      'selectionRequired': selectionRequired,
+    });
   }
 
   /// Gets the default prompt template from the native layer.
-  Future<String> getDefaultPrompt() async {
-    try {
-      final result = await _channel.invokeMethod<String>(
-        MethodChannelMethods.getDefaultPrompt,
-      );
-      return result ?? '';
-    } on PlatformException catch (e) {
-      _log.warning('Failed to get default prompt: ${e.message}');
-      return '';
-    }
-  }
+  Future<String> getDefaultPrompt() async =>
+      await _tryInvoke<String>(MethodChannelMethods.getDefaultPrompt) ?? '';
 
   /// Reads the persisted diagnostics switch from native.
-  Future<bool> getDiagnosticsEnabled() async {
-    try {
-      final enabled = await _channel.invokeMethod<bool>(
-        MethodChannelMethods.getDiagnosticsEnabled,
-      );
-      return enabled ?? false;
-    } on PlatformException catch (e) {
-      _log.warning('Failed to read diagnostics setting: ${e.code}');
-      return false;
-    }
-  }
+  Future<bool> getDiagnosticsEnabled() async =>
+      await _tryInvoke<bool>(MethodChannelMethods.getDiagnosticsEnabled) ??
+      false;
 
   /// Updates the native switch, returning false if the folder cannot be made.
-  Future<bool> setDiagnosticsEnabled({required bool enabled}) async {
-    try {
-      await _channel.invokeMethod<void>(
-        MethodChannelMethods.setDiagnosticsEnabled,
-        enabled,
-      );
-      return true;
-    } on PlatformException catch (e) {
-      _log.warning('Failed to set diagnostics setting: ${e.code}');
-      return false;
-    }
-  }
+  Future<bool> setDiagnosticsEnabled({required bool enabled}) =>
+      _isDone(MethodChannelMethods.setDiagnosticsEnabled, enabled);
 
   /// Asks native to create and open the diagnostics folder in Finder,
   /// returning false if the folder cannot be made.
-  Future<bool> showDiagnosticsFolder() async {
-    try {
-      await _channel.invokeMethod<void>(
-        MethodChannelMethods.showDiagnosticsFolder,
-      );
-      return true;
-    } on PlatformException catch (e) {
-      _log.warning('Failed to show diagnostics folder: ${e.code}');
-      return false;
-    }
-  }
+  Future<bool> showDiagnosticsFolder() =>
+      _isDone(MethodChannelMethods.showDiagnosticsFolder);
 
   /// Whether there are logs or request records to delete.
   ///
@@ -782,72 +647,41 @@ class ShortcutService {
       await _tryInvoke<bool>(MethodChannelMethods.hasDiagnostics) ?? true;
 
   /// Deletes local request records, returning false if native reports an error.
-  Future<bool> deleteDiagnostics() async {
-    try {
-      await _channel.invokeMethod<void>(MethodChannelMethods.deleteDiagnostics);
-      return true;
-    } on PlatformException catch (e) {
-      _log.warning('Failed to delete diagnostics: ${e.code}');
-      return false;
-    }
-  }
+  Future<bool> deleteDiagnostics() =>
+      _isDone(MethodChannelMethods.deleteDiagnostics);
 
   /// Temporarily disables global shortcuts (e.g., during shortcut recording).
   Future<void> disableShortcuts() async {
-    try {
-      _log.info('Sending disableShortcuts to native');
-      await _channel.invokeMethod(MethodChannelMethods.disableShortcuts);
-    } on PlatformException catch (e) {
-      _log.warning('Failed to disable shortcuts: ${e.message}');
-    }
+    _log.info('Sending disableShortcuts to native');
+    await _tryInvoke<void>(MethodChannelMethods.disableShortcuts);
   }
 
   /// Re-enables global shortcuts.
   Future<void> enableShortcuts() async {
-    try {
-      _log.info('Sending enableShortcuts to native');
-      await _channel.invokeMethod(MethodChannelMethods.enableShortcuts);
-    } on PlatformException catch (e) {
-      _log.warning('Failed to enable shortcuts: ${e.message}');
-    }
+    _log.info('Sending enableShortcuts to native');
+    await _tryInvoke<void>(MethodChannelMethods.enableShortcuts);
   }
 
   /// Updates the correction shortcut.
-  Future<void> updateShortcut(String shortcut) async {
-    try {
-      _log.info('Sending updateShortcut to native: $shortcut');
-      await _channel.invokeMethod(
-        MethodChannelMethods.updateShortcut,
-        shortcut,
-      );
-    } on PlatformException catch (e) {
-      _log.warning('Failed to update shortcut: ${e.message}');
-    }
-  }
+  Future<void> updateShortcut(String shortcut) =>
+      _sendShortcut(MethodChannelMethods.updateShortcut, shortcut);
 
   /// Updates the replace context shortcut.
-  Future<void> updateReplaceShortcut(String shortcut) async {
-    try {
-      _log.info('Sending updateReplaceShortcut to native: $shortcut');
-      await _channel.invokeMethod(
-        MethodChannelMethods.updateReplaceShortcut,
-        shortcut,
-      );
-    } on PlatformException catch (e) {
-      _log.warning('Failed to update replace shortcut: ${e.message}');
-    }
-  }
+  Future<void> updateReplaceShortcut(String shortcut) =>
+      _sendShortcut(MethodChannelMethods.updateReplaceShortcut, shortcut);
 
   /// Updates the append context shortcut.
-  Future<void> updateAppendShortcut(String shortcut) async {
+  Future<void> updateAppendShortcut(String shortcut) =>
+      _sendShortcut(MethodChannelMethods.updateAppendShortcut, shortcut);
+
+  /// Only what native refuses ends here. [syncShortcuts] lets everything else
+  /// through, after it has given the shortcuts their keys back.
+  Future<void> _sendShortcut(String method, String shortcut) async {
+    _log.info('Sending $method to native: $shortcut');
     try {
-      _log.info('Sending updateAppendShortcut to native: $shortcut');
-      await _channel.invokeMethod(
-        MethodChannelMethods.updateAppendShortcut,
-        shortcut,
-      );
+      await _channel.invokeMethod<void>(method, shortcut);
     } on PlatformException catch (e) {
-      _log.warning('Failed to update append shortcut: ${e.message}');
+      _log.warning('$method failed: ${e.code}', e);
     }
   }
 
@@ -980,11 +814,7 @@ class ShortcutService {
   /// Brings the app window to foreground.
   Future<void> bringToForeground() async {
     _log.info('Requesting bringToForeground');
-    try {
-      await _channel.invokeMethod(MethodChannelMethods.bringToForeground);
-    } on Exception catch (e) {
-      _log.warning('bringToForeground error: $e');
-    }
+    await _tryInvoke<void>(MethodChannelMethods.bringToForeground);
   }
 
   /// Gives the parts that macOS draws, such as the bubble and the menus, the

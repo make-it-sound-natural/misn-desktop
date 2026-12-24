@@ -51,7 +51,7 @@ class SpeedTrackingService {
       });
       return _cache!;
     } on Exception catch (e) {
-      _log.warning('Error loading speed tracking data: $e');
+      _log.warning('Error loading speed tracking data', e);
       _cache = {};
       return _cache!;
     }

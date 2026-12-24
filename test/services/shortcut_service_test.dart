@@ -66,6 +66,62 @@ void main() {
       },
     );
 
+    test('what native cannot do is logged without its words', () async {
+      SharedPreferences.setMockInitialValues({});
+      const marker = 'private words of native';
+      final service = ShortcutService();
+      final calls = <Future<Object?> Function()>[
+        service.initialize,
+        service.checkAccessibilityPermissions,
+        service.requestAccessibilityPermission,
+        () => service.replaceTextInOriginalApp('Text'),
+        () => service.setProvider('openai'),
+        () => service.setCustomProviderConfig(
+          provider: 'acme',
+          baseUrl: 'https://acme.example/v1',
+        ),
+        () => service.setContext('Context'),
+        () => service.setModel(provider: 'openai', model: 'gpt'),
+        () => service.setCustomPrompt('Prompt'),
+        () => service.setTargetProfile(null, selectionRequired: false),
+        service.getDefaultPrompt,
+        service.getDiagnosticsEnabled,
+        () => service.setDiagnosticsEnabled(enabled: true),
+        service.showDiagnosticsFolder,
+        service.deleteDiagnostics,
+        service.disableShortcuts,
+        service.enableShortcuts,
+        service.bringToForeground,
+        () => service.checkScreenRecordingPermission(
+          ScreenshotContextMode.fullScreen,
+        ),
+        () => service.requestScreenRecordingPermission(
+          ScreenshotContextMode.fullScreen,
+        ),
+      ];
+
+      for (final error in [
+        PlatformException(code: 'BROKEN', message: marker),
+        MissingPluginException(marker),
+      ]) {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (_) async => throw error);
+        for (final call in calls) {
+          records.clear();
+          await call();
+
+          final warnings = records.where(
+            (record) => record.level == Level.WARNING,
+          );
+          expect(warnings, isNotEmpty);
+          for (final warning in warnings) {
+            expect(warning.message, isNot(contains(marker)));
+            expect(warning.error, isA<Exception>());
+          }
+        }
+      }
+    });
+
     test('setting a target profile logs its id, not its name', () async {
       const profile = TargetProfile(
         id: 'custom-profile-id',

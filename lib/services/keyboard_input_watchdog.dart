@@ -131,9 +131,9 @@ class KeyboardInputWatchdog {
     try {
       await _channel.invokeMethod<void>(method, arguments);
     } on PlatformException catch (e) {
-      _log.warning('Keyboard diagnostics call $method failed: ${e.message}');
+      _log.warning('Keyboard diagnostics call $method failed: ${e.code}', e);
     } on MissingPluginException catch (e) {
-      _log.warning('Keyboard diagnostics channel unavailable: $e');
+      _log.warning('Keyboard diagnostics channel unavailable', e);
     }
   }
 }
