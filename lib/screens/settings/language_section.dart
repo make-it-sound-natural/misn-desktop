@@ -73,8 +73,6 @@ class _LanguageSettingsSectionState extends State<LanguageSettingsSection> {
   }
 
   Future<void> _find() async {
-    // Enter may come twice before the dialog has the keyboard.
-    if (ModalRoute.of(context)?.isCurrent != true) return;
     final before = _chosen;
     final picked = await showAppDialog<TargetProfile>(
       context: context,

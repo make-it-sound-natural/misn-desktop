@@ -473,7 +473,7 @@ void main() {
       final before = tester.getRect(panel);
 
       Navigator.of(tester.element(find.text('Second'))).pop();
-      openNote(tester.element(find.text('open')));
+      openNote(tester.element(find.text('First', skipOffstage: false)));
       await tester.pump();
       expect(tester.getRect(panel), before);
       for (var time = 0; time < 260; time += 20) {
@@ -493,7 +493,7 @@ void main() {
     ) async {
       await showFirst(tester);
       final first = tester.getSize(panel);
-      final page = tester.element(find.text('open', skipOffstage: false));
+      final page = tester.state(find.byType(Navigator)).context;
       openNote(page);
       await tester.pumpAndSettle();
       openSecond(page);
@@ -517,7 +517,7 @@ void main() {
       tester,
     ) async {
       await showFirst(tester);
-      final page = tester.element(find.text('open', skipOffstage: false));
+      final page = tester.state(find.byType(Navigator)).context;
       unawaited(
         showDialog<void>(
           context: page,
@@ -558,7 +558,7 @@ void main() {
 
     testWidgets('may close before it was ever drawn', (tester) async {
       await showFirst(tester, reducesMotion: true);
-      final page = tester.element(find.text('open', skipOffstage: false));
+      final page = tester.state(find.byType(Navigator)).context;
       openSecond(page);
       Navigator.of(page).pop();
       await tester.pump();

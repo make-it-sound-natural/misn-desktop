@@ -31,10 +31,7 @@ Future<TargetProfile?> showTargetProfileEditor({
   TargetProfile? profile,
 }) async {
   final others = await service.getAllProfiles();
-  // Enter may come twice before the dialog has the keyboard.
-  if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) {
-    return null;
-  }
+  if (!context.mounted) return null;
   Future<TargetProfile>? saved;
   await showAppDialog<TargetProfileDraft>(
     context: context,

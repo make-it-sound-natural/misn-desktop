@@ -320,7 +320,8 @@ buttons.
   enough.
 - Buttons stand from the least to the most important.
 - Always `showAppDialog`. A dialog that opens from another one takes its place
-  and grows out of it, the one below keeps its state.
+  and grows out of it, the one below keeps its state. It opens nothing when
+  something else is in front already, so a key that comes twice is no problem.
 
 ## Messages
 

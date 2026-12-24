@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -39,22 +41,41 @@ void main() {
         );
   });
 
+  Future<void> pumpHome(WidgetTester tester) => tester.pumpWidget(
+    const MaterialApp(
+      localizationsDelegates: [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: Locale('en'),
+      home: HomeScreen(),
+    ),
+  );
+
+  testWidgets('asks also when another page has come up meanwhile', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+    unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            MaterialPageRoute<void>(builder: (_) => const Text('settings')),
+          ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('settings'), findsOneWidget);
+    expect(find.text('Choose Target Language'), findsOneWidget);
+  });
+
   testWidgets('requires target profile selection on first launch', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        localizationsDelegates: [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        supportedLocales: AppLocalizations.supportedLocales,
-        locale: Locale('en'),
-        home: HomeScreen(),
-      ),
-    );
+    await pumpHome(tester);
     await tester.pumpAndSettle();
 
     expect(find.text('Choose Target Language'), findsOneWidget);

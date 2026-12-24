@@ -255,6 +255,10 @@ class _Buttons extends StatelessWidget {
 /// click beside it closes it, unless [barrierDismissible] is false or
 /// a [PopScope] inside of it says no, such as that of an [AppDialogShell].
 ///
+/// Nothing opens, and the result is null, when something else is in front of
+/// the page or the dialog around [context]. Enter may come twice before the
+/// first dialog has the keyboard.
+///
 /// A dialog that is opened over another one, or right after another one was
 /// closed, takes its place: see [AppDialogRoute].
 Future<T?> showAppDialog<T>({
@@ -262,7 +266,8 @@ Future<T?> showAppDialog<T>({
   required WidgetBuilder builder,
   AppHue? hue,
   bool barrierDismissible = true,
-}) {
+}) async {
+  if (!(ModalRoute.of(context)?.isCurrent ?? true)) return null;
   return Navigator.of(context, rootNavigator: true).push(
     AppDialogRoute<T>(
       context: context,

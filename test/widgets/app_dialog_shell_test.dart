@@ -43,6 +43,34 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('pressing Enter twice opens one dialog', (tester) async {
+    final results = <bool>[];
+    await pumpDialogPage(
+      tester,
+      onOpen: (context) async => results.add(
+        await showAppConfirmDialog(
+          context: context,
+          title: 'Sure?',
+          message: const Text('body'),
+          confirmLabel: 'Yes',
+          cancelLabel: 'No',
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab, platform: 'macos');
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter, platform: 'macos');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter, platform: 'macos');
+    await tester.pumpAndSettle();
+    expect(results, [false], reason: 'the second one does not open');
+
+    await tester.tap(find.text('Yes'));
+    await tester.pumpAndSettle();
+    expect(panel, findsNothing);
+    expect(results, [false, true]);
+  });
+
   testWidgets('renders title, subtitle, content and actions', (tester) async {
     await pumpDialog(
       tester,

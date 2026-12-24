@@ -18,8 +18,6 @@ Future<TargetProfileRemovalResult?> askToDeleteTargetProfile({
   required TargetProfileService service,
   required TargetProfile profile,
 }) async {
-  // Enter may come twice before the dialog has the keyboard.
-  if (ModalRoute.of(context)?.isCurrent != true) return null;
   Future<TargetProfileRemovalResult>? removal;
   await showAppDialog<void>(
     context: context,

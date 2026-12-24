@@ -136,7 +136,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     _isAskingForLanguage = true;
     final selected = await showAppDialog<TargetProfile>(
-      context: context,
+      // It must come, also when the settings lie over this page by now.
+      context: Navigator.of(context).context,
       hue: AppPalette.of(context).green,
       barrierDismissible: false,
       builder: (context) => TargetProfilePickerDialog(
