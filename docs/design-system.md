@@ -342,6 +342,7 @@ The bubble in other programs is drawn by AppKit in the same colors
 - After a paste it opens and shows the style and four keys. `⌥1` to `⌥4` or a
   click take another style. It goes after five seconds or when the user types
   on, and it stays while the pointer is on it.
+- A style that has no text has no key. The other keys keep their digits.
 - It never takes the focus and is left out of the screenshots that are sent
   with a rewrite.
 
