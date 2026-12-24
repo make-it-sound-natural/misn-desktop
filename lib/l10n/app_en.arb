@@ -96,10 +96,6 @@
   "@configure": {
     "description": "Button to open settings"
   },
-  "textCorrectedSuccess": "Text corrected successfully!",
-  "@textCorrectedSuccess": {
-    "description": "Success message"
-  },
   "errorLabel": "Error: {error}",
   "@errorLabel": {
     "description": "Error message format",
@@ -202,10 +198,6 @@
   "@checkAgain": {
     "description": "Button to recheck permission"
   },
-  "openAI": "OpenAI",
-  "@openAI": {
-    "description": "Section title"
-  },
   "apiKey": "API key",
   "@apiKey": {
     "description": "Input label"
@@ -221,10 +213,6 @@
   "apiKeyRemoveHint": "Saving an empty field removes the saved key",
   "@apiKeyRemoveHint": {
     "description": "Below the field that changes a saved API key"
-  },
-  "apiKeyHelper": "Auto-saves when you click away",
-  "@apiKeyHelper": {
-    "description": "Input helper text"
   },
   "model": "Model",
   "@model": {
@@ -383,10 +371,6 @@
   "@validatingShortcut": {
     "description": "Loading state message"
   },
-  "savingShortcut": "Saving...",
-  "@savingShortcut": {
-    "description": "Loading state message"
-  },
   "cancel": "Cancel",
   "@cancel": {
     "description": "Cancel button text"
@@ -414,14 +398,6 @@
   "defaultVariantSaveFailed": "Could not save the default variant. Try again.",
   "@defaultVariantSaveFailed": {
     "description": "Error message when the default style could not be saved"
-  },
-  "showAdvanced": "Show Advanced Settings",
-  "@showAdvanced": {
-    "description": "Link text to show advanced settings"
-  },
-  "hideAdvanced": "Hide Advanced Settings",
-  "@hideAdvanced": {
-    "description": "Link text to hide advanced settings"
   },
   "advancedSettings": "Advanced",
   "@advancedSettings": {
@@ -591,18 +567,6 @@
       }
     }
   },
-  "buildAndChannelLabel": "Build {build} • {channel}",
-  "@buildAndChannelLabel": {
-    "description": "Subtitle showing app build number and release channel",
-    "placeholders": {
-      "build": {
-        "type": "String"
-      },
-      "channel": {
-        "type": "String"
-      }
-    }
-  },
   "copyAppDiagnostics": "Copy diagnostics",
   "@copyAppDiagnostics": {
     "description": "Button to copy app version diagnostics"
@@ -639,22 +603,6 @@
   "@provider": {
     "description": "Label of the provider field in the dialog that adds a model"
   },
-  "openaiApiKey": "OpenAI API key",
-  "@openaiApiKey": {
-    "description": "Label for OpenAI API key input"
-  },
-  "openaiApiKeyHelper": "Your OpenAI API key",
-  "@openaiApiKeyHelper": {
-    "description": "Helper text for OpenAI API key"
-  },
-  "openrouterApiKey": "OpenRouter API key",
-  "@openrouterApiKey": {
-    "description": "Label for OpenRouter API key input"
-  },
-  "openrouterApiKeyHelper": "Your OpenRouter API key",
-  "@openrouterApiKeyHelper": {
-    "description": "Helper text for OpenRouter API key"
-  },
   "settingsNavShortcuts": "Shortcuts",
   "@settingsNavShortcuts": {
     "description": "Settings sidebar shortcuts item"
@@ -670,10 +618,6 @@
   "apiKeySecurityNote": "API keys are stored in macOS Keychain. Each key is sent only to its provider. Automatic model updates for OpenAI and Anthropic send no rewrite text.",
   "@apiKeySecurityNote": {
     "description": "Security note below providersAndModels"
-  },
-  "openRouterModels": "OpenRouter Models",
-  "@openRouterModels": {
-    "description": "Title for OpenRouter model management panel"
   },
   "customProviders": "Custom Providers",
   "@customProviders": {
@@ -698,10 +642,6 @@
   "deleteProviderTitle": "Delete provider?",
   "@deleteProviderTitle": {
     "description": "Confirmation dialog title for deleting a custom provider"
-  },
-  "noCustomProviders": "No custom providers yet.",
-  "@noCustomProviders": {
-    "description": "Empty state text for custom provider management"
   },
   "providerName": "Provider name",
   "@providerName": {

@@ -6,7 +6,6 @@ Map<String, String> textsOf(Map<String, Object?> arb) => {
 
 /// Texts that may be the same in all languages.
 const Set<String> _sharedTexts = {
-  'openAI',
   'openRouter',
   'balanced',
   'casual',
