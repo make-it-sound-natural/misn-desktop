@@ -104,11 +104,6 @@ class AppearanceScope extends InheritedNotifier<AppearanceController> {
     return scope!.notifier!;
   }
 
-  /// Returns current appearance preferences.
-  static AppearancePreferences preferencesOf(BuildContext context) {
-    return controllerOf(context).preferences;
-  }
-
   /// Returns current preferences or defaults when no scope is installed.
   static AppearancePreferences maybePreferencesOf(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppearanceScope>();

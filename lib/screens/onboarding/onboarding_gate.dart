@@ -18,18 +18,10 @@ import 'package:make_it_sound_natural/utils/logger.dart';
 /// Decides whether to show first-run onboarding or the main app.
 class OnboardingGate extends StatefulWidget {
   /// Creates an onboarding gate.
-  const OnboardingGate({
-    super.key,
-    OnboardingService? service,
-    ShortcutService? shortcutService,
-    SettingsService? settingsService,
-  }) : _service = service,
-       _shortcutService = shortcutService,
-       _settingsService = settingsService;
+  const OnboardingGate({super.key, OnboardingService? service})
+    : _service = service;
 
   final OnboardingService? _service;
-  final ShortcutService? _shortcutService;
-  final SettingsService? _settingsService;
 
   @override
   State<OnboardingGate> createState() => _OnboardingGateState();
@@ -38,10 +30,8 @@ class OnboardingGate extends StatefulWidget {
 class _OnboardingGateState extends State<OnboardingGate> {
   late final OnboardingService _service =
       widget._service ?? OnboardingService();
-  late final ShortcutService _shortcutService =
-      widget._shortcutService ?? ShortcutService();
-  late final SettingsService _settingsService =
-      widget._settingsService ?? SettingsService();
+  final _shortcutService = ShortcutService();
+  final _settingsService = SettingsService();
   final Logger _log = getLogger('OnboardingGate');
   OnboardingSetupState _state = const OnboardingSetupState.initial();
   AccessibilityContextMode _accessibilityContextMode =

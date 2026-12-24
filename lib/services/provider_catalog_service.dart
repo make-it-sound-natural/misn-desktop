@@ -201,15 +201,6 @@ class ProviderCatalogService {
     return null;
   }
 
-  /// Converts API root or full chat URL into a chat completions URL.
-  static String normalizedChatCompletionsUrl(String rawUrl) {
-    final trimmed = _withoutSlash(rawUrl);
-    if (trimmed.endsWith('/chat/completions')) {
-      return trimmed;
-    }
-    return '$trimmed/chat/completions';
-  }
-
   Future<void> _saveCustomProviders(List<LlmProviderEntry> providers) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(

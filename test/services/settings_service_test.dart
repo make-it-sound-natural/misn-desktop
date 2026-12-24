@@ -202,7 +202,7 @@ void main() {
       );
       expect(
         await service.getAccessibilityContextMode(),
-        AppDefaults.accessibilityContextMode,
+        AccessibilityContextMode.off,
       );
       expect(
         await service.getAppearancePreferences(),
@@ -300,25 +300,6 @@ void main() {
         AppDefaults.replaceShortcut,
       );
       expect(await service.getAppendShortcut(), AppDefaults.appendShortcut);
-    });
-
-    test('resets appearance preferences', () async {
-      final service = SettingsService();
-      await service.setAppearancePreferences(
-        const AppearancePreferences(
-          schemaVersion: AppDefaults.appearanceSchemaVersion,
-          themeMode: AppearanceThemeMode.dark,
-          menuFontSize: 17,
-          editorFontSize: 19,
-        ),
-      );
-
-      await service.resetAppearancePreferences();
-
-      expect(
-        await service.getAppearancePreferences(),
-        const AppearancePreferences.defaults(),
-      );
     });
 
     test('falls back to off for unknown screenshot context mode', () async {

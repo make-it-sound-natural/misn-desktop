@@ -169,21 +169,6 @@ void main() {
       );
     });
 
-    test('normalizes chat completions endpoint', () {
-      expect(
-        ProviderCatalogService.normalizedChatCompletionsUrl(
-          'https://tokenguard.int.agrd.dev/api/v1',
-        ),
-        'https://tokenguard.int.agrd.dev/api/v1/chat/completions',
-      );
-      expect(
-        ProviderCatalogService.normalizedChatCompletionsUrl(
-          'https://tokenguard.int.agrd.dev/api/v1/chat/completions',
-        ),
-        'https://tokenguard.int.agrd.dev/api/v1/chat/completions',
-      );
-    });
-
     test('rejects empty values and non-https url', () async {
       final service = ProviderCatalogService();
 

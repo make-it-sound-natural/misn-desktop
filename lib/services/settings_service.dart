@@ -610,11 +610,6 @@ class SettingsService {
     );
   }
 
-  /// Restores local appearance preferences to defaults.
-  Future<void> resetAppearancePreferences() async {
-    await setAppearancePreferences(const AppearancePreferences.defaults());
-  }
-
   /// Reads a Keychain value; a non-null [legacyKey] migrates a value saved
   /// in SharedPreferences by older versions. Keys that never lived there
   /// pass `null` and never touch SharedPreferences.

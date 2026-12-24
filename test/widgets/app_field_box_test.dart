@@ -129,7 +129,7 @@ void main() {
     for (
       var menuFontSize = AppDefaults.menuFontSizeMin;
       menuFontSize <= AppDefaults.menuFontSizeMax;
-      menuFontSize += AppDefaults.menuFontSizeStep
+      menuFontSize++
     ) {
       await tester.pumpWidget(
         MaterialApp(

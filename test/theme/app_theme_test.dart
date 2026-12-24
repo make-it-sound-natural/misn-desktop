@@ -39,7 +39,7 @@ void main() {
       for (
         var menuFontSize = AppDefaults.menuFontSizeMin;
         menuFontSize <= AppDefaults.menuFontSizeMax;
-        menuFontSize += AppDefaults.menuFontSizeStep
+        menuFontSize++
       ) {
         final roles = AppTheme.light(menuFontSize: menuFontSize).textTheme;
         for (final style in [

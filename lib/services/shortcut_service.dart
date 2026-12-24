@@ -1034,19 +1034,4 @@ class ShortcutService {
   /// Whether the user has turned on "Reduce motion" in macOS.
   Future<bool> getReduceMotion() async =>
       await _tryInvoke<bool>(MethodChannelMethods.getReduceMotion) ?? false;
-
-  /// Disposes of all stream controllers and cleans up resources.
-  void dispose() {
-    unawaited(_statusController.close());
-    unawaited(_textCapturedController.close());
-    unawaited(_variantsGeneratedController.close());
-    unawaited(_rewriteCancelledController.close());
-    unawaited(_failureController.close());
-    unawaited(_styleTakenController.close());
-    unawaited(_screenshotSkippedController.close());
-    unawaited(_reduceMotionController.close());
-    unawaited(_errorController.close());
-    unawaited(_notEditableController.close());
-    unawaited(_openSettingsController.close());
-  }
 }
