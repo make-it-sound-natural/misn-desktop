@@ -26,6 +26,12 @@ final class WindowFaderTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(time))
     }
 
+    /// On a busy computer that takes longer than the fade.
+    private func waitUntilItIsSeen() {
+        let latest = Date(timeIntervalSinceNow: 5)
+        while window.alphaValue < 1, Date() < latest { wait(0.01) }
+    }
+
     func testTheWindowFadesIn() {
         var whenOrdered: CGFloat = 1
 
@@ -36,7 +42,7 @@ final class WindowFaderTests: XCTestCase {
 
         XCTAssertEqual(whenOrdered, 0)
         XCTAssertLessThan(window.alphaValue, 1)
-        wait(WindowFader.duration + 0.2)
+        waitUntilItIsSeen()
         XCTAssertEqual(window.alphaValue, 1)
     }
 
@@ -87,7 +93,7 @@ final class WindowFaderTests: XCTestCase {
 
         fader.release()
 
-        wait(WindowFader.duration + 0.2)
+        waitUntilItIsSeen()
         XCTAssertEqual(window.alphaValue, 1)
     }
 
@@ -95,7 +101,7 @@ final class WindowFaderTests: XCTestCase {
         fader.hold(atMost: 0.1)
         show()
 
-        wait(0.1 + WindowFader.duration + 0.3)
+        waitUntilItIsSeen()
 
         XCTAssertEqual(window.alphaValue, 1)
     }

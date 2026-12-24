@@ -49,9 +49,13 @@ final class PillButtonTests: XCTestCase {
         ))
     }
 
-    /// Lets the movements come to rest.
+    /// Lets the movements come to rest. On a busy computer they take longer.
     private func rest() {
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: Glide.duration + 0.1))
+        let latest = Date(timeIntervalSinceNow: 5)
+        while button.isMoving, Date() < latest {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01))
+        }
+        XCTAssertFalse(button.isMoving)
     }
 
     /// A place on the pill beside the letters.

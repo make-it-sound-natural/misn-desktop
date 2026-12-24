@@ -48,6 +48,9 @@ final class PillButton: NSButton {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// Whether the pointer has just changed something that is still moving.
+    var isMoving: Bool { clock.isRunning }
+
     /// The button without the room for the ring.
     var pill: NSRect { bounds.insetBy(dx: Self.ringRoom, dy: Self.ringRoom) }
 
