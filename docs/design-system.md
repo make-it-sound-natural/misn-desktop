@@ -63,7 +63,8 @@ fill), `ink` (text on it), `solid` (main button, chosen option), `onSolid`
 - `palette.onRaised(hue)` is the field color inside a dialog. In the dark a
   dialog is lighter than the page, so its fields are too.
 - Text has a contrast of at least `4.5:1`; the words of a button under the
-  pointer at least `4:1`. `test/theme/app_theme_test.dart` checks every pair.
+  pointer at least `4:1`. `test/theme/app_palette_test.dart` checks the text,
+  `test/theme/app_theme_test.dart` the buttons and the tooltips.
 
 ## Type
 

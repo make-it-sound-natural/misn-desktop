@@ -32,20 +32,17 @@ void main() {
       }
 
       test('keeps text readable outside the hues', () {
-        for (final ground in [palette.page, palette.raised, palette.mute]) {
-          expect(_contrast(palette.ink, ground), greaterThan(4.5));
-          expect(_contrast(palette.dim, ground), greaterThan(4.5));
-          expect(_contrast(palette.bad, ground), greaterThan(4.5));
-        }
-      });
-
-      test('keeps its ink readable on the other grounds', () {
         for (final ground in [
+          palette.page,
+          palette.raised,
+          palette.mute,
           palette.muteStrong,
           palette.menu,
           palette.menuActive,
         ]) {
           expect(_contrast(palette.ink, ground), greaterThan(4.5));
+          expect(_contrast(palette.dim, ground), greaterThan(4.5));
+          expect(_contrast(palette.bad, ground), greaterThan(4.5));
         }
       });
 
