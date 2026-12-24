@@ -141,6 +141,19 @@ void main() {
       );
     });
 
+    test('does not search a long translation for shared words', () {
+      final source = [for (var i = 0; i < 400; i++) 'quelle$i 12 12'];
+      final rewritten = [for (var i = 0; i < 400; i++) 'source$i 12 12'];
+
+      final corrections = TextCorrections.between(
+        source.join(' '),
+        '${rewritten.join(' ')}.',
+      );
+
+      expect(corrections.isNewText, isTrue);
+      expect(corrections.spans.whereType<KeptSpan>(), isEmpty);
+    });
+
     test('shows a very long changed text as one replacement', () {
       final source = 'one two three '.padRight(14 * 1500, 'one two three ');
       final rewritten = 'six five four '.padRight(14 * 1500, 'six five four ');

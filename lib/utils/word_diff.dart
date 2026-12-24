@@ -53,12 +53,10 @@ List<WordEdit> compareWords(List<String> a, List<String> b) {
   return edits.list;
 }
 
-/// A table of this size, for two texts of about five hundred words, is filled
-/// within a few milliseconds.
-const int _quickTable = 1 << 20;
-
-/// A table above this size takes too much time and memory.
-const int _largestTable = 1 << 24;
+/// A table of this size, for two texts of about a thousand words and spaces,
+/// is filled within a few milliseconds. A larger one, for each of the four
+/// variants, would hold up the frame that shows them.
+const int _largestTable = 1 << 20;
 
 void _compare(WordEdits edits, List<String> a, List<String> b) {
   var start = 0;
@@ -81,14 +79,15 @@ void _compare(WordEdits edits, List<String> a, List<String> b) {
 }
 
 /// Long texts are compared part by part, between words that surely belong
-/// together.
+/// together. A long part without such words, a translation for example, counts
+/// as replaced.
 void _compareMiddle(WordEdits edits, List<String> a, List<String> b) {
-  final size = (a.length + 1) * (b.length + 1);
-  if (size <= _quickTable) return _compareWithTable(edits, a, b);
+  if ((a.length + 1) * (b.length + 1) <= _largestTable) {
+    return _compareWithTable(edits, a, b);
+  }
 
   final landmarks = _landmarks(a, b);
   if (landmarks.isEmpty) {
-    if (size <= _largestTable) return _compareWithTable(edits, a, b);
     edits
       ..push(WordEditKind.remove, a.join())
       ..push(WordEditKind.add, b.join());
