@@ -13,8 +13,9 @@ import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
 /// and a row of buttons.
 ///
 /// It takes its colour from `showAppDialog`. Escape closes it, and a click
-/// beside it too unless the route forbids that. A dialog that needs an answer
-/// is not [dismissible]: only its own buttons close it.
+/// beside it too unless the route forbids that or the dialog [hasChanges]. A
+/// dialog that needs an answer is not [dismissible]: only its own buttons close
+/// it.
 class AppDialogShell extends StatelessWidget {
   /// Creates the shared dialog shell.
   const AppDialogShell({
@@ -27,6 +28,7 @@ class AppDialogShell extends StatelessWidget {
     this.leadingAction,
     this.compact = true,
     this.dismissible = true,
+    this.hasChanges,
     this.scrollsContent = true,
   });
 
@@ -57,6 +59,10 @@ class AppDialogShell extends StatelessWidget {
   /// Whether Escape and a click beside the dialog close it.
   final bool dismissible;
 
+  /// Tells whether the user would lose something that was typed or chosen
+  /// here. A click beside the dialog does not close it then, Escape still does.
+  final ValueGetter<bool>? hasChanges;
+
   /// Whether the whole [content] scrolls when the window is too low for it.
   ///
   /// Otherwise the content gets the height that is left and has to shrink by
@@ -69,12 +75,21 @@ class AppDialogShell extends StatelessWidget {
   /// Windows up to this height get tighter dialogs.
   static const double _lowWindow = 640;
 
+  /// Decides about a click beside the dialog, when it comes.
+  void _onPop(BuildContext context, {required bool isClosed}) {
+    final hasChanges = this.hasChanges;
+    if (isClosed || !dismissible || hasChanges == null) return;
+    if (!hasChanges()) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final scale = AppTextStyles.scaleOf(context);
     final isLow = MediaQuery.sizeOf(context).height <= _lowWindow;
     final dialog = PopScope(
-      canPop: dismissible,
+      canPop: dismissible && hasChanges == null,
+      onPopInvokedWithResult: (isClosed, _) =>
+          _onPop(context, isClosed: isClosed),
       child: AppDialogEscapeDismiss(
         enabled: dismissible,
         child: Dialog(
@@ -237,8 +252,8 @@ class _Buttons extends StatelessWidget {
 /// Shows a dialog, usually an [AppDialogShell], behind a veil in its colour.
 ///
 /// Without a [hue] the dialog has the colour of the place that opens it. A
-/// click beside it closes it, unless [barrierDismissible] is false or a
-/// [PopScope] inside of it says no.
+/// click beside it closes it, unless [barrierDismissible] is false or
+/// a [PopScope] inside of it says no, such as that of an [AppDialogShell].
 ///
 /// A dialog that is opened over another one, or right after another one was
 /// closed, takes its place: see [AppDialogRoute].

@@ -100,6 +100,7 @@ class _ProviderModelDialogState extends State<_ProviderModelDialog> {
       saveLabel: isNew ? l10n.addModel : l10n.save,
       saveKey: const Key('apiProvider-saveModel'),
       canSave: provider != null,
+      hasOtherChanges: provider?.id != widget.provider?.id,
       onSave: _save,
       fields: [_slug],
       contentBuilder: (submit) => [

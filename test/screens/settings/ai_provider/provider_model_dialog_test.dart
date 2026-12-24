@@ -104,6 +104,22 @@ void main() {
       expect(results, [(provider: providers.last, slug: 'llama-4')]);
     });
 
+    testWidgets('is not lost with a press beside it once a provider is '
+        'chosen', (tester) async {
+      const beside = Offset(20, 300);
+      final results = await open(tester, provider: providers[1]);
+
+      await choose(tester, 'Gateway');
+      await tester.tapAt(beside);
+      await tester.pumpAndSettle();
+      expect(selectOf(tester).value, gateway);
+
+      await choose(tester, 'OpenAI');
+      await tester.tapAt(beside);
+      await tester.pumpAndSettle();
+      expect(results, [null]);
+    });
+
     testWidgets('has a name as its provider writes it', (tester) async {
       await open(tester);
       expect(find.text('Format: model-id'), findsOneWidget);

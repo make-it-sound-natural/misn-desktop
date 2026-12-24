@@ -88,7 +88,6 @@ void main() {
   for (final (name, close) in <(String, Future<void> Function(WidgetTester))>[
     ('Cancel', (tester) => tester.tap(find.text('Cancel'))),
     ('Escape', (tester) => tester.sendKeyEvent(LogicalKeyboardKey.escape)),
-    ('a press beside it', (tester) => tester.tapAt(const Offset(20, 300))),
   ]) {
     testWidgets('$name closes it, but not while it saves', (tester) async {
       final answer = Completer<String?>();
@@ -112,6 +111,47 @@ void main() {
       expect(results, [null]);
     });
   }
+
+  testWidgets('a press beside it closes it, but not while it saves', (
+    tester,
+  ) async {
+    const beside = Offset(20, 300);
+    final answer = Completer<String?>();
+    final results = await open(tester, answer: (_) => answer.future);
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+
+    await tester.tapAt(beside);
+    await tester.pumpAndSettle();
+    expect(dialog, findsOneWidget);
+
+    answer.complete(null);
+    await tester.pumpAndSettle();
+    await tester.tapAt(beside);
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+    expect(results, [null]);
+  });
+
+  testWidgets('a press beside it loses nothing that was typed', (tester) async {
+    const beside = Offset(20, 300);
+    final last = find.byKey(const ValueKey(1));
+    final results = await open(tester);
+    await tester.enterText(last, 'new');
+    await tester.pump();
+
+    await tester.tapAt(beside);
+    await tester.pumpAndSettle();
+    expect(dialog, findsOneWidget);
+    expect(find.text('new'), findsOneWidget);
+
+    await tester.enterText(last, 'old');
+    await tester.pump();
+    await tester.tapAt(beside);
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+    expect(results, [null]);
+  });
 
   testWidgets('saves only once, however often one asks', (tester) async {
     final answer = Completer<String?>();

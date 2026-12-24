@@ -204,6 +204,28 @@ void main() {
     expect(await TargetProfileService().getCustomProfiles(), isEmpty);
   });
 
+  testWidgets('a click beside it closes it only while nothing is changed', (
+    tester,
+  ) async {
+    const beside = Offset(20, 20);
+    final own = ownProfile('own');
+    saveTargetProfiles([own]);
+    await openEditor(tester, profile: own);
+    await tester.enterText(instruction, 'Cold and long.');
+    await tester.pumpAndSettle();
+
+    await tester.tapAt(beside);
+    await tester.pumpAndSettle();
+    expect(find.text('Cold and long.'), findsOneWidget);
+
+    await tester.enterText(instruction, own.instruction);
+    await tester.pumpAndSettle();
+    await tester.tapAt(beside);
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(results, [null]);
+  });
+
   testWidgets('pressing Enter twice opens it once', (tester) async {
     await openEditor(tester, isPressedTwice: true);
 

@@ -7,7 +7,11 @@ import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
 /// What a dialog knows about one of its text fields.
 class DialogField {
   /// Creates a field that begins with [text].
-  DialogField([String? text]) : text = TextEditingController(text: text);
+  DialogField([String? text])
+    : _first = text ?? '',
+      text = TextEditingController(text: text);
+
+  final String _first;
 
   /// The text.
   final TextEditingController text;
@@ -21,6 +25,9 @@ class DialogField {
   /// The text without the spaces around it.
   String get value => text.text.trim();
 
+  /// Whether another text stands there than at first.
+  bool get isChanged => text.text != _first;
+
   /// Lets go of the text and the focus.
   void dispose() {
     text.dispose();
@@ -31,7 +38,8 @@ class DialogField {
 /// A dialog that saves what the user types into it, a value of the type [V].
 ///
 /// It stays open until that has worked, so nothing typed is lost when it has
-/// not. Meanwhile nothing closes it, and it does not save twice.
+/// not. Meanwhile nothing closes it, and it does not save twice. A click beside
+/// it closes it only while nothing has been changed.
 ///
 /// Whoever opens it gets the saved value, or null when the user has closed it.
 class SavingDialog<V extends Object> extends StatefulWidget {
@@ -47,6 +55,7 @@ class SavingDialog<V extends Object> extends StatefulWidget {
     this.subtitleWidget,
     this.saveKey,
     this.canSave = true,
+    this.hasOtherChanges = false,
   });
 
   /// Says what the dialog does.
@@ -74,6 +83,9 @@ class SavingDialog<V extends Object> extends StatefulWidget {
   /// Whether there is enough to save.
   final bool canSave;
 
+  /// Whether the user has changed something besides the [fields].
+  final bool hasOtherChanges;
+
   /// Saves what stands in the fields, and returns it. When that does not work,
   /// the result is null, and a field has a problem.
   final Future<V?> Function() onSave;
@@ -95,6 +107,13 @@ class _SavingDialogState<V extends Object> extends State<SavingDialog<V>> {
       if (mounted && saved == null) _askAgain();
     }
     if (mounted && saved != null) _close(saved);
+  }
+
+  bool _hasChanges() =>
+      widget.hasOtherChanges || widget.fields.any((field) => field.isChanged);
+
+  void _cancel() {
+    if (!_isSaving) Navigator.of(context).pop();
   }
 
   /// Closes the dialog, and first the menu that can be open over it.
@@ -119,6 +138,7 @@ class _SavingDialogState<V extends Object> extends State<SavingDialog<V>> {
     subtitle: widget.subtitle,
     subtitleWidget: widget.subtitleWidget,
     dismissible: !_isSaving,
+    hasChanges: _hasChanges,
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -127,7 +147,7 @@ class _SavingDialogState<V extends Object> extends State<SavingDialog<V>> {
     ),
     actions: [
       OutlinedButton(
-        onPressed: () => unawaited(Navigator.of(context).maybePop()),
+        onPressed: _cancel,
         child: Text(AppLocalizations.of(context)!.cancel),
       ),
       FilledButton(

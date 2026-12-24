@@ -94,53 +94,44 @@ class _PromptEditDialogState extends State<PromptEditDialog> {
     Navigator.of(context).pop(isDefault ? '' : text);
   }
 
-  /// A click beside the dialog closes it, but it never loses a changed text.
-  void _onPop(bool isClosed, Object? _) {
-    if (isClosed || _facts.isChanged) return;
-    Navigator.of(context).pop();
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: _onPop,
-      child: AppDialogShell(
-        title: l10n.promptEditorTitle,
-        subtitle: l10n.promptHelperText,
-        compact: false,
-        scrollsContent: false,
-        content: SizedBox(
-          height: 280 * AppTextStyles.scaleOf(context),
-          child: PromptField(
-            controller: _text,
-            focusNode: _focus,
-            label: l10n.customPrompt,
-            hint: l10n.enterPromptHint,
-            direction: _facts.direction,
-          ),
+    return AppDialogShell(
+      title: l10n.promptEditorTitle,
+      subtitle: l10n.promptHelperText,
+      compact: false,
+      scrollsContent: false,
+      hasChanges: () => _facts.isChanged,
+      content: SizedBox(
+        height: 280 * AppTextStyles.scaleOf(context),
+        child: PromptField(
+          controller: _text,
+          focusNode: _focus,
+          label: l10n.customPrompt,
+          hint: l10n.enterPromptHint,
+          direction: _facts.direction,
         ),
-        leadingAction: _facts.isDefault
-            ? Text(l10n.usingDefault, style: AppTextStyles.dimOf(context))
-            : TextButton(
-                onPressed: _reset,
-                child: AppButtonLabel(
-                  icon: AppIcons.undo,
-                  text: l10n.resetToDefault,
-                ),
-              ),
-        actions: [
-          OutlinedButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: _facts.isChanged ? _save : null,
-            child: Text(l10n.save),
-          ),
-        ],
       ),
+      leadingAction: _facts.isDefault
+          ? Text(l10n.usingDefault, style: AppTextStyles.dimOf(context))
+          : TextButton(
+              onPressed: _reset,
+              child: AppButtonLabel(
+                icon: AppIcons.undo,
+                text: l10n.resetToDefault,
+              ),
+            ),
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: _facts.isChanged ? _save : null,
+          child: Text(l10n.save),
+        ),
+      ],
     );
   }
 }

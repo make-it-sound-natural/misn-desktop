@@ -97,6 +97,10 @@ class _TargetProfileEditorDialogState extends State<TargetProfileEditorDialog> {
   bool get _isComplete =>
       _name.text.trim().isNotEmpty && _instruction.text.trim().isNotEmpty;
 
+  bool _hasChanges() =>
+      _name.text != (widget.initialProfile?.name ?? '') ||
+      _instruction.text != (widget.initialProfile?.instruction ?? '');
+
   @override
   void dispose() {
     _name.dispose();
@@ -137,6 +141,7 @@ class _TargetProfileEditorDialogState extends State<TargetProfileEditorDialog> {
       title: widget.initialProfile == null
           ? l10n.newTargetProfile
           : l10n.editTargetProfile,
+      hasChanges: _hasChanges,
       content: Column(
         spacing: 4,
         children: [

@@ -315,8 +315,9 @@ buttons.
 - The focus is on the main button, or on Cancel when something is deleted. In
   a form it is in the first field, after a mistake in the wrong one.
 - Escape and a click beside it close a dialog. A click beside it does not
-  close one that would lose something. A dialog that needs an answer has
-  `dismissible: false`, that is enough.
+  close one that would lose something: a form tells `AppDialogShell` with
+  `hasChanges`. A dialog that needs an answer has `dismissible: false`, that is
+  enough.
 - Buttons stand from the least to the most important.
 - Always `showAppDialog`. A dialog that opens from another one takes its place
   and grows out of it, the one below keeps its state.
