@@ -394,7 +394,7 @@ void main() {
         native
             .argumentsOf(MethodChannelMethods.storeCustomProviderApiKey)
             .single,
-        {'provider': 'mine', 'apiKey': 'my-key'},
+        {'provider': 'mine', 'apiKey': 'my-key', 'baseUrl': url},
       );
     });
 
@@ -428,7 +428,7 @@ void main() {
     });
 
     for (final isSelected in [true, false]) {
-      test('tells native a new address before the new key when it is '
+      test('tells native a new address together with the new key when it is '
           '${isSelected ? '' : 'not '}selected', () async {
         usePreferences(
           provider: isSelected ? gateway : openAi,
@@ -450,15 +450,15 @@ void main() {
                 call.method == MethodChannelMethods.storeCustomProviderApiKey)
               call.arguments,
         ];
-        expect(told.take(2), [
-          {'provider': gateway, 'baseUrl': url},
-          {'provider': gateway, 'apiKey': 'new-key'},
-        ]);
+        expect(
+          told.first,
+          {'provider': gateway, 'apiKey': 'new-key', 'baseUrl': url},
+        );
       });
     }
 
     test(
-      'gives native the old address back when its new key is not saved',
+      'leaves native the old address when its new key is not saved',
       () async {
         final settings = await open();
         native.answers[MethodChannelMethods.storeCustomProviderApiKey] = () =>
@@ -478,8 +478,71 @@ void main() {
           native.argumentsOf(MethodChannelMethods.setCustomProviderConfig).last,
           {'provider': gateway, 'baseUrl': 'https://llm.example.com/v1'},
         );
+        expect(
+          native.argumentsOf(MethodChannelMethods.setCustomProviderConfig),
+          isNot(contains(containsPair('baseUrl', url))),
+          reason: 'the old key would go there',
+        );
       },
     );
+
+    test('takes over no key that an earlier one has left', () async {
+      final settings = await open();
+      native.calls.clear();
+
+      // Without Latin letters both would have the same id.
+      await settings.saveProvider(name: 'Мой', baseUrl: url, key: '');
+
+      final id = settings.providers.last.id;
+      final told = [
+        for (final call in native.calls)
+          if (call.method ==
+                  MethodChannelMethods.deleteStoredCustomProviderApiKey ||
+              call.method == MethodChannelMethods.setCustomProviderConfig)
+            call.arguments,
+      ];
+      expect(told.take(2), [
+        {'provider': id},
+        {'provider': id, 'baseUrl': url},
+      ]);
+    });
+
+    test('is not added while the key of an earlier one stays', () async {
+      final settings = await open();
+      final before = [for (final provider in settings.providers) provider.id];
+      native.answers[MethodChannelMethods.deleteStoredCustomProviderApiKey] =
+          () => throw lockedKeychain;
+
+      await expectLater(
+        settings.saveProvider(name: 'Mine', baseUrl: url, key: ''),
+        throwsA(isA<PlatformException>()),
+      );
+
+      expect(
+        native.argumentsOf(MethodChannelMethods.setCustomProviderConfig),
+        isNot(contains(containsPair('baseUrl', url))),
+      );
+      await settings.open();
+      expect([for (final provider in settings.providers) provider.id], before);
+    });
+
+    test('keeps its key when only the address is new', () async {
+      final settings = await open();
+
+      await settings.saveProvider(
+        name: 'Gateway',
+        baseUrl: url,
+        key: '',
+        old: listingOf(settings, gateway).entry,
+      );
+
+      expect(
+        native.argumentsOf(
+          MethodChannelMethods.deleteStoredCustomProviderApiKey,
+        ),
+        isEmpty,
+      );
+    });
 
     test('with wrong values is refused with the reason', () async {
       final settings = await open();

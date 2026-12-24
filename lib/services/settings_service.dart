@@ -269,12 +269,22 @@ class SettingsService {
     }
   }
 
-  /// Saves a custom provider API key in secure storage.
-  Future<void> setCustomProviderApiKey(String provider, String apiKey) async {
+  /// Saves a custom provider API key in secure storage. With a [baseUrl]
+  /// native takes the new address at the same moment, and neither of them when
+  /// the key cannot be saved.
+  Future<void> setCustomProviderApiKey(
+    String provider,
+    String apiKey, {
+    String? baseUrl,
+  }) async {
     try {
       await _channel.invokeMethod<void>(
         MethodChannelMethods.storeCustomProviderApiKey,
-        {'provider': provider, 'apiKey': apiKey.trim()},
+        {
+          'provider': provider,
+          'apiKey': apiKey.trim(),
+          'baseUrl': ?baseUrl,
+        },
       );
     } on MissingPluginException {
       return;

@@ -266,6 +266,13 @@ class MethodChannelHandler {
         result(nil)
     }
 
+    /// Takes a key that has been saved. A new address comes with it, so no
+    /// rewrite can send the key of one address to the other one.
+    func keepCustomProvider(_ provider: String, apiKey: String, baseUrl: String?) {
+        customProviderApiKeys[provider] = apiKey
+        if let baseUrl { customProviderBaseUrls[provider] = baseUrl }
+    }
+
     private func handleStoreCustomProviderApiKey(
         _ call: FlutterMethodCall,
         result: @escaping FlutterResult
@@ -286,12 +293,12 @@ class MethodChannelHandler {
             apiKey,
             forKey: devSecretKey(account: args.keychainAccount)
         )
-        customProviderApiKeys[args.provider] = apiKey
+        keepCustomProvider(args.provider, apiKey: apiKey, baseUrl: args.baseUrl)
         result(nil)
         #else
         do {
             try keychain.write(apiKey, account: args.keychainAccount)
-            customProviderApiKeys[args.provider] = apiKey
+            keepCustomProvider(args.provider, apiKey: apiKey, baseUrl: args.baseUrl)
             result(nil)
         } catch {
             result(FlutterError(

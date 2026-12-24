@@ -126,6 +126,36 @@ final class MethodChannelHandlerTests: XCTestCase {
         XCTAssertEqual(configuration.activeApiKey, "key-a")
     }
 
+    /// Storing a key would change the settings of the app that is installed
+    /// here, so this is the step after it.
+    func testANewKeyComesWithItsAddress() {
+        dart.call("setProvider", "a")
+        start("a", address: "https://old.test", key: "old-key")
+
+        bridge.keepCustomProvider("a", apiKey: "new-key", baseUrl: "https://new.test")
+        XCTAssertEqual(bridge.rewriteConfiguration().customProviderBaseUrl, "https://new.test")
+        XCTAssertEqual(bridge.rewriteConfiguration().activeApiKey, "new-key")
+
+        // The key alone was changed.
+        bridge.keepCustomProvider("a", apiKey: "third-key", baseUrl: nil)
+        XCTAssertEqual(bridge.rewriteConfiguration().customProviderBaseUrl, "https://new.test")
+        XCTAssertEqual(bridge.rewriteConfiguration().activeApiKey, "third-key")
+    }
+
+    func testAnAddressIsNotTakenWithoutTheKeyThatIsMissing() {
+        dart.call("setProvider", "a")
+        start("a", address: "https://old.test", key: "old-key")
+
+        let answer = answer(
+            to: "storeCustomProviderApiKey",
+            ["provider": "a", "baseUrl": "https://new.test"]
+        )
+
+        XCTAssertEqual((answer as? FlutterError)?.code, "INVALID_ARGUMENT")
+        XCTAssertEqual(bridge.rewriteConfiguration().customProviderBaseUrl, "https://old.test")
+        XCTAssertEqual(bridge.rewriteConfiguration().activeApiKey, "old-key")
+    }
+
     // MARK: - Shortcuts
 
     func testTellsTheNamesOfTheKeys() throws {

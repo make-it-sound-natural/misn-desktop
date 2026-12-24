@@ -132,8 +132,9 @@ class AiProviderSettings extends ChangeNotifier {
   /// empty [key] changes nothing about the key.
   ///
   /// Throws a [ProviderCatalogValidationException] when the values are wrong,
-  /// and a [PlatformException] when the Keychain does not take the key. Then
-  /// nothing is saved.
+  /// and a [PlatformException] when the Keychain does not take the key, or does
+  /// not delete the one that an earlier provider has left. Then nothing is
+  /// saved.
   Future<void> saveProvider({
     required String name,
     required String baseUrl,
@@ -146,20 +147,29 @@ class AiProviderSettings extends ChangeNotifier {
             baseUrl: baseUrl,
           )
         : await _saveOver(old, name: name, baseUrl: baseUrl);
-    // First, or for a moment the new key would go to the old address.
-    await _shareAddress(saved);
-    if (key.isEmpty) return;
     try {
-      await _settings.setCustomProviderApiKey(saved.id, key);
+      if (key.isNotEmpty) {
+        // With its address, or for a moment one of them would be there with
+        // the old one of the other.
+        await _settings.setCustomProviderApiKey(
+          saved.id,
+          key,
+          baseUrl: saved.baseUrl,
+        );
+      } else if (old == null) {
+        // The id comes from the name, so an earlier provider can have had it.
+        // Its key must not go to the new address.
+        await _settings.deleteCustomProviderApiKey(saved.id);
+      }
     } on PlatformException {
       if (old == null) {
         await _providerCatalog.deleteCustomProvider(saved.id);
       } else {
         await _saveOver(old, name: old.displayName, baseUrl: old.baseUrl);
-        await _shareAddress(old);
       }
       rethrow;
     }
+    if (key.isEmpty) await _shareAddress(saved);
   });
 
   Future<LlmProviderEntry> _saveOver(
