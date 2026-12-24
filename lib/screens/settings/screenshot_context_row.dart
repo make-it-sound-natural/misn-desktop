@@ -147,7 +147,7 @@ class _ScreenshotContextSettingsRowState
         mode,
         status,
       );
-      dismissAppToast(message: l10n.screenshotContextSaveFailed);
+      dismissAppToast(subject: ScreenshotContextSettingsRow);
     } on PlatformException catch (error) {
       _log.warning('Could not save the screenshot context', error);
       // A mode without its permission goes on waiting.
@@ -158,6 +158,7 @@ class _ScreenshotContextSettingsRowState
           context,
           l10n.screenshotContextSaveFailed,
           kind: AppToastKind.error,
+          subject: ScreenshotContextSettingsRow,
         );
       }
     }

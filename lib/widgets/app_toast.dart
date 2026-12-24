@@ -57,6 +57,9 @@ class AppToastAction {
 ///
 /// It takes the colour and the wave of a [tone]. The [duration] depends on the
 /// [kind] unless it is given.
+///
+/// The [subject] is what [dismissAppToast] finds the message by when it is no
+/// longer true: an enum value, or the type of the widget that shows it.
 void showAppToast(
   BuildContext context,
   String message, {
@@ -64,10 +67,12 @@ void showAppToast(
   AppToastAction? action,
   CorrectionVariantKind? tone,
   Duration? duration,
+  Object? subject,
 }) {
   AppToastLayer.instance.show(
     context,
     text: message,
+    subject: subject,
     duration:
         duration ??
         switch (kind) {
@@ -88,9 +93,10 @@ void showAppToast(
 
 /// Lets the message on screen fade away, if there is one.
 ///
-/// With [message] only this one goes: what it says is no longer true.
-void dismissAppToast({String? message}) {
-  if (message != null && message != appToastMessage.value) return;
+/// With a [subject] only a message about it goes: what it says is no longer
+/// true.
+void dismissAppToast({Object? subject}) {
+  if (subject != null && subject != AppToastLayer.instance.subject) return;
   AppToastLayer.instance.dismiss();
 }
 

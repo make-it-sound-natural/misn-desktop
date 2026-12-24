@@ -261,6 +261,24 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('until what it is about is settled', (tester) async {
+      final context = await pumpApp(tester, mainScreen());
+      showAppToast(context, 'Failed', subject: 'access');
+      await tester.pumpAndSettle();
+
+      dismissAppToast(subject: 'speed');
+      expect(appToastMessage.value, 'Failed');
+      dismissAppToast(subject: 'access');
+      expect(appToastMessage.value, isNull);
+
+      showAppToast(context, 'Something else');
+      await tester.pumpAndSettle();
+      dismissAppToast(subject: 'access');
+      expect(appToastMessage.value, 'Something else');
+      dismissAppToast();
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('no longer than its window, and leaves no timer', (
       tester,
     ) async {

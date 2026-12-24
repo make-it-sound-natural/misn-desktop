@@ -102,7 +102,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     select: (mode) => widget.onScreenshotContextSelected(mode),
     recheck: (mode) => widget.recheckScreenshotContext(mode),
     openSettings: (mode) => widget.openScreenRecordingSettings(mode),
-    onSaved: () => dismissAppToast(message: _saveFailure),
+    onSaved: () => dismissAppToast(subject: OnboardingScreen),
     onSaveFailed: _tellFailure,
   );
   late final AppLifecycleListener _lifecycle;
@@ -165,12 +165,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _onContext() => setState(() {});
 
-  String get _saveFailure =>
-      AppLocalizations.of(context)!.onboardingContextSaveFailed;
-
   /// It does not stop the user, who can choose again in the settings.
-  void _tellFailure() =>
-      showAppToast(context, _saveFailure, kind: AppToastKind.error);
+  void _tellFailure() => showAppToast(
+    context,
+    AppLocalizations.of(context)!.onboardingContextSaveFailed,
+    kind: AppToastKind.error,
+    subject: OnboardingScreen,
+  );
 
   void _go(OnboardingSetupState next) {
     setState(() => _state = next);

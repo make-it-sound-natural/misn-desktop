@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/models/rewrite_failure.dart';
 import 'package:make_it_sound_natural/screens/settings/permissions_section.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_status.dart';
@@ -323,6 +324,7 @@ void main() {
       page,
       'Could not rewrite: Accessibility permission is missing',
       kind: AppToastKind.error,
+      subject: RewriteFailureReason.access,
     );
     await tester.pumpAndSettle();
     isTrusted = true;

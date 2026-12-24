@@ -139,6 +139,9 @@ class AppToastLayer extends ChangeNotifier implements ValueListenable<String?> {
     _ => null,
   };
 
+  /// What the last message was about, if it has said so.
+  Object? get subject => _message?.subject;
+
   /// Shows a message with the [text] for a [duration], in place of the one
   /// that is there. The [builder] draws it.
   void show(
@@ -146,6 +149,7 @@ class AppToastLayer extends ChangeNotifier implements ValueListenable<String?> {
     required String text,
     required Duration duration,
     required Widget Function(AppToastPlacement? placement) builder,
+    Object? subject,
   }) {
     _message?.remove();
     _message = _Message(
@@ -154,6 +158,7 @@ class AppToastLayer extends ChangeNotifier implements ValueListenable<String?> {
       text: text,
       duration: duration,
       builder: builder,
+      subject: subject,
     )..insert();
     notifyListeners();
   }
@@ -181,6 +186,7 @@ class _Message {
     required this.text,
     required this.duration,
     required this.builder,
+    required this.subject,
   });
 
   final OverlayState overlay;
@@ -191,6 +197,7 @@ class _Message {
   final String text;
   final Duration duration;
   final Widget Function(AppToastPlacement? placement) builder;
+  final Object? subject;
   bool isLeaving = false;
 
   late final OverlayEntry entry = OverlayEntry(

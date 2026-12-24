@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/constants/shortcut_status.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
+import 'package:make_it_sound_natural/models/rewrite_failure.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_field.dart';
 import 'package:make_it_sound_natural/screens/home_screen.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
@@ -340,6 +341,20 @@ void main() {
 
       expect(appToastMessage.value, isNull);
       expect(openPage(tester), isNull);
+    });
+
+    testWidgets('about the missing permission can be found when it is given', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+      await native.report(MethodChannelMethods.onRewriteFailed, {
+        'reason': 'access',
+      });
+      await tester.pumpAndSettle();
+      expect(appToastMessage.value, isNotNull);
+
+      dismissAppToast(subject: RewriteFailureReason.access);
+      expect(appToastMessage.value, isNull);
     });
 
     testWidgets('about a failure waits, also for the user of another app', (

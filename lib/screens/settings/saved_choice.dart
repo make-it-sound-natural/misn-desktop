@@ -22,7 +22,7 @@ class SavedChoice<T extends Object> extends StatefulWidget {
     this.takesEarlyChoice = false,
   });
 
-  /// What the log calls the setting.
+  /// What the log calls the setting. No other one has the same name.
   final String name;
 
   /// Reads the saved value. Asked only once.
@@ -76,11 +76,16 @@ class _SavedChoiceState<T extends Object> extends State<SavedChoice<T>> {
       await widget.save(value);
       if (!mounted) return;
       setState(() => _saved = value);
-      dismissAppToast(message: widget.failure);
+      dismissAppToast(subject: widget.name);
     } on Exception catch (error, stackTrace) {
       _log.warning('Could not save ${widget.name}', error, stackTrace);
       if (!mounted) return;
-      showAppToast(context, widget.failure, kind: AppToastKind.error);
+      showAppToast(
+        context,
+        widget.failure,
+        kind: AppToastKind.error,
+        subject: widget.name,
+      );
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }

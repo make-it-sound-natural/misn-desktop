@@ -148,11 +148,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
     _isAskingForLanguage = false;
     if (selected == null || !mounted) return;
-    dismissAppToast(
-      message: _failureText(
-        const RewriteFailure(reason: RewriteFailureReason.language),
-      ),
-    );
+    dismissAppToast(subject: RewriteFailureReason.language);
     final profile = await service.selectProfile(selected.id);
     await _shortcutService.setTargetProfile(profile, selectionRequired: false);
   }
@@ -234,22 +230,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (_isActive) showAppToast(context, message, kind: kind);
   }
 
-  String _failureText(RewriteFailure failure) {
+  void _tellFailure(RewriteFailure failure) {
     final l10n = AppLocalizations.of(context)!;
     // A provider speaks English also to users of an Arabic app.
     final words = isolatedIn(
       Directionality.of(context),
       l10n.rewriteFailureText(failure),
     );
-    return l10n.errorLabel(words);
-  }
-
-  void _tellFailure(RewriteFailure failure) {
-    final l10n = AppLocalizations.of(context)!;
     showAppToast(
       context,
-      _failureText(failure),
+      l10n.errorLabel(words),
       kind: AppToastKind.error,
+      subject: failure.reason,
       action: switch (failure.reason) {
         RewriteFailureReason.auth => AppToastAction(
           label: l10n.checkApiKey,

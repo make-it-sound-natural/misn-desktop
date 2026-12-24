@@ -29,13 +29,17 @@ class AppearanceSettingsSection extends StatelessWidget {
     final controller = AppearanceScope.controllerOf(context);
     await change;
     if (!context.mounted) return;
-    final failure = AppLocalizations.of(context)!.appearanceSaveFailed;
     if (controller.state == AppearanceControllerState.failed) {
-      showAppToast(context, failure, kind: AppToastKind.error);
+      showAppToast(
+        context,
+        AppLocalizations.of(context)!.appearanceSaveFailed,
+        kind: AppToastKind.error,
+        subject: AppearanceSettingsSection,
+      );
     } else if (done != null) {
       showAppToast(context, done);
     } else {
-      dismissAppToast(message: failure);
+      dismissAppToast(subject: AppearanceSettingsSection);
     }
   }
 

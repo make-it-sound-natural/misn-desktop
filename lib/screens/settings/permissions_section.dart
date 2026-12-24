@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/models/rewrite_failure.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_status.dart';
 import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
@@ -35,6 +36,10 @@ class PermissionsSettingsSection extends StatefulWidget {
 
 class _PermissionsSettingsSectionState
     extends State<PermissionsSettingsSection> {
+  /// What messages about the missing permission are about, also that of a
+  /// rewrite that has failed without it.
+  static const Object _missingAccess = RewriteFailureReason.access;
+
   static final Uri _systemSettings = Uri.parse(
     'x-apple.systempreferences:com.apple.preference.security'
     '?Privacy_Accessibility',
@@ -79,18 +84,8 @@ class _PermissionsSettingsSectionState
       _misses = 0;
       if (hasAccess == false) _wasMissing = true;
     });
-    if (hasAccess ?? false) _closeOldMessage();
-  }
-
-  /// What a message says about the missing permission is no longer true.
-  void _closeOldMessage() {
-    final message = appToastMessage.value;
-    if (message == null) return;
-    final l10n = AppLocalizations.of(context)!;
-    if (message.contains(l10n.rewriteFailureAccess) ||
-        message == l10n.openAccessibilitySettings) {
-      dismissAppToast();
-    }
+    // What a message says about the missing permission is no longer true.
+    if (hasAccess ?? false) dismissAppToast(subject: _missingAccess);
   }
 
   void _comeBack() {
@@ -116,6 +111,7 @@ class _PermissionsSettingsSectionState
       context,
       AppLocalizations.of(context)!.openAccessibilitySettings,
       kind: AppToastKind.error,
+      subject: _missingAccess,
     );
   }
 
