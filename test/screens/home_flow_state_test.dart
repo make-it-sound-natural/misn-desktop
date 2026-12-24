@@ -88,7 +88,7 @@ void main() {
       );
 
       expect(state.selectedIndex, 1);
-      expect(state.selectionApplied, isFalse);
+      expect(state.appliedIndex, isNull);
     });
 
     test('selectVariant records what the native side reported', () {
@@ -97,10 +97,11 @@ void main() {
         selectedIndex: 0,
       );
 
-      expect(state.selectVariant(1, applied: true).selectionApplied, isTrue);
+      expect(state.selectVariant(1, applied: true).selectedIndex, 1);
+      expect(state.selectVariant(1, applied: true).appliedIndex, 1);
       // A declined replacement leaves the text on the clipboard only, so the
       // card must not claim it was applied.
-      expect(state.selectVariant(1, applied: false).selectionApplied, isFalse);
+      expect(state.selectVariant(1, applied: false).appliedIndex, isNull);
       expect(state.selectVariant(1, applied: false).selectedIndex, 1);
     });
 
@@ -114,8 +115,8 @@ void main() {
           .withVariants([variant('Casual')], selectedIndex: 0);
 
       expect(
-        state.selectionApplied,
-        isFalse,
+        state.appliedIndex,
+        isNull,
         reason: 'fresh results must not inherit a stale Applied badge',
       );
     });
@@ -126,18 +127,18 @@ void main() {
           .selectVariant(0, applied: true)
           .clearSelection();
 
-      expect(state.selectionApplied, isFalse);
+      expect(state.selectedIndex, isNull);
+      expect(state.appliedIndex, isNull);
     });
 
     test('processing round-trip preserves the applied flag', () {
       final applied = const HomeFlowState.empty()
           .withVariants([variant('Balanced')], selectedIndex: 0)
           .selectVariant(0, applied: true);
+      final state = applied.startProcessing().stopProcessing();
 
-      expect(
-        applied.startProcessing().stopProcessing().selectionApplied,
-        isTrue,
-      );
+      expect(state.selectedIndex, 0);
+      expect(state.appliedIndex, 0);
     });
   });
 
@@ -223,7 +224,6 @@ void main() {
 
     expect(state.selectedIndex, 1);
     expect(state.appliedIndex, 0);
-    expect(state.selectionApplied, isFalse);
   });
 
   group('markApplied', () {

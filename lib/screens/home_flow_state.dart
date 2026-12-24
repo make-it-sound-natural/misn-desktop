@@ -99,10 +99,6 @@ class HomeFlowState {
   /// side by side.
   int? get openedIndex => hasVariants ? _openedIndex : null;
 
-  /// Whether the highlighted variant is the one that stands in the other app.
-  bool get selectionApplied =>
-      appliedIndex != null && appliedIndex == selectedIndex;
-
   /// Whether variant generation is currently running.
   bool get isProcessing => phase == HomeFlowPhase.processing;
 
