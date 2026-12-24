@@ -36,6 +36,7 @@ void main() {
       expect(coloursIn(argument(bubble, 'ground')), [palette.raised]);
       expect(coloursIn(argument(bubble, 'ink')), [palette.ink]);
       expect(coloursIn(argument(bubble, 'dim')), [palette.dim]);
+      expect(coloursIn(argument(bubble, 'stopped')), [palette.grey]);
       expect(coloursIn(argument(bubble, 'ring')), palette.ring);
       for (final tone in CorrectionVariantKind.values) {
         final hue = palette.ofTone(tone);
