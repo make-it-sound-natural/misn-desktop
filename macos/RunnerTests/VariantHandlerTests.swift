@@ -57,6 +57,7 @@ final class VariantHandlerTests: XCTestCase {
         handler.handleProcessingResult(VariantHandler.ProcessingContext(
             fullContent: "variants",
             correctedText: "polished text",
+            words: .nothing,
             lastActiveAppBundleId: activeBundleId,
             simulateKeyPress: { _, _ in
                 pastedTextSeenAtCmdV = self.pasteboard.string(forType: .string)
@@ -75,6 +76,27 @@ final class VariantHandlerTests: XCTestCase {
         XCTAssertNil(pasteboard.string(forType: .string))
     }
 
+    func testTheBubbleOffersTheStylesAfterThePaste() {
+        let words = BubbleWords.styles(StyleOffer(
+            current: .formal,
+            names: [.balanced: "Balanced", .formal: "Formal"],
+            onPick: { _ in },
+            onVisible: { _ in }
+        ))
+
+        makeHandler().handleProcessingResult(VariantHandler.ProcessingContext(
+            fullContent: "variants",
+            correctedText: "polished text",
+            words: words,
+            lastActiveAppBundleId: activeBundleId,
+            simulateKeyPress: { _, _ in },
+            log: { _ in }
+        ))
+
+        waitForDelay(0.12)
+        XCTAssertEqual(bubble.updatedState, .success(words))
+    }
+
     func testPasteSkipsRestoreWhenClipboardChangesBeforeDelay() {
         writePng(Data([0x89, 0x50, 0x4E, 0x47, 0x99]))
         let handler = makeHandler()
@@ -82,6 +104,7 @@ final class VariantHandlerTests: XCTestCase {
         handler.handleProcessingResult(VariantHandler.ProcessingContext(
             fullContent: "variants",
             correctedText: "polished text",
+            words: .nothing,
             lastActiveAppBundleId: activeBundleId,
             simulateKeyPress: { _, _ in
                 self.pasteboard.clearContents()
@@ -103,6 +126,7 @@ final class VariantHandlerTests: XCTestCase {
         handler.handleProcessingResult(VariantHandler.ProcessingContext(
             fullContent: "variants",
             correctedText: "polished text",
+            words: .nothing,
             lastActiveAppBundleId: "com.example.other",
             simulateKeyPress: { _, _ in XCTFail("Must not paste on window change") },
             log: { _ in }
@@ -120,6 +144,7 @@ final class VariantHandlerTests: XCTestCase {
             makeHandler().handleProcessingResult(VariantHandler.ProcessingContext(
                 fullContent: "variants",
                 correctedText: "polished text",
+                words: .nothing,
                 lastActiveAppBundleId: bundleId,
                 simulateKeyPress: { _, _ in },
                 log: { _ in }

@@ -100,9 +100,19 @@ void main() {
         ),
       ];
 
-      for (final error in [
-        PlatformException(code: 'BROKEN', message: marker),
-        MissingPluginException(marker),
+      // These let a missing native side through.
+      final shortcuts = <Future<Object?> Function()>[
+        () => service.updateShortcut('cmd+k'),
+        () => service.updateReplaceShortcut('cmd+k'),
+        () => service.updateAppendShortcut('cmd+k'),
+      ];
+
+      for (final (error, calls) in [
+        (
+          PlatformException(code: 'BROKEN', message: marker),
+          [...calls, ...shortcuts],
+        ),
+        (MissingPluginException(marker), calls),
       ]) {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(channel, (_) async => throw error);

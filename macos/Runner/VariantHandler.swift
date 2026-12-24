@@ -7,7 +7,7 @@ class VariantHandler {
         let fullContent: String
         let correctedText: String
         /// What the bubble shows beside the check mark after the paste.
-        var words = BubbleWords.nothing
+        let words: BubbleWords
         let lastActiveAppBundleId: String?
         let simulateKeyPress: (CGKeyCode, CGEventFlags) -> Void
         let log: (String) -> Void
