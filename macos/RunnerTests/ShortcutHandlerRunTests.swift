@@ -165,6 +165,28 @@ final class ShortcutHandlerRunTests: XCTestCase {
         XCTAssertTrue(waiting.isEmpty)
     }
 
+    /// Otherwise it would say «!» for a run that goes on, and then nothing.
+    func testTheBubbleOfARunStaysWhenTheNextFieldTakesNoText() {
+        hasAccess = true
+        field = .init(isEditable: false, reason: "A button")
+        let handler = makeHandler()
+        copyText(for: handler)
+
+        handler.performCorrection()
+        handler.contextCapturer(ContextCapturer(), didFailWithNotEditable: "A list")
+        drainMainQueue()
+
+        XCTAssertEqual(bubble.showCallCount, 0)
+        XCTAssertEqual(
+            dart.names, ["onTextCaptured", "onNotEditable", "onNotEditable"]
+        )
+
+        dart.call("cancelRewrite")
+        drainMainQueue()
+        handler.performCorrection()
+        XCTAssertEqual(bubble.shownState, .error(.notEditable))
+    }
+
     // MARK: - After the copy
 
     func testWithoutALanguageTheTextStillGoesToTheWindow() {

@@ -27,9 +27,14 @@ extension ShortcutHandler {
     }
 
     /// The cursor is in no field that takes text. Our window stays where it is,
-    /// so only the bubble shows that the shortcut was heard.
+    /// so only the bubble shows that the shortcut was heard. While it shows a
+    /// run, that goes on, and so does the bubble.
     func handleNotEditable(_ reason: String) {
-        statusBubble.show(at: NSEvent.mouseLocation, state: .error(.notEditable))
+        if !rewrites.hasShortcutRun {
+            statusBubble.show(
+                at: NSEvent.mouseLocation, state: .error(.notEditable)
+            )
+        }
         methodChannelHandler?.sendNotEditable(reason)
     }
 

@@ -41,7 +41,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     private var lastActiveWindowID: CGWindowID?
     private var lastCursorPosition: NSPoint?
 
-    private let rewrites = RewriteSlot()
+    let rewrites = RewriteSlot()
     /// Our window comes to the front a moment after a failure. A new press
     /// drops that, or the window would take the focus from the new run.
     let comeForward: DelayedCall
