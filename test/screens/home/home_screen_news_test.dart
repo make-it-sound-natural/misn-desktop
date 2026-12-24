@@ -163,7 +163,7 @@ void main() {
       CorrectionVariantKind.balanced,
     );
     final toast = tester.widget<AppToast>(find.byType(AppToast));
-    expect(toast.message, 'Could not save the default variant. Try again.');
+    expect(toast.message, 'Could not save the default style. Try again.');
     expect(toast.kind, AppToastKind.error);
 
     native.failing.clear();

@@ -81,7 +81,7 @@ void main() {
       _style,
       'Casual',
       'Formal',
-      'Could not save the default variant. Try again.',
+      'Could not save the default style. Try again.',
     ),
     (
       contextField,
