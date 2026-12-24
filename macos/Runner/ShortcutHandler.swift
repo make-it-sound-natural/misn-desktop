@@ -412,12 +412,9 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                 from: fullContent,
                 variant: style
             ) else {
-                if let fullContent {
+                if fullContent != nil {
                     // The service finished this record without an error.
-                    record?.finish(
-                        content: fullContent,
-                        error: "The model returned an empty rewrite."
-                    )
+                    record?.setError(LLMResponseFailure.emptyRewrite.message)
                 }
                 self.handleRewriteFailure(task.failure ?? .unknown)
                 return

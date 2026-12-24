@@ -73,7 +73,8 @@ struct AnthropicMessagesFormat: DirectLLMWireFormat {
     }
 
     func variantsContent(
-        from data: Data
+        from data: Data,
+        rewriting _: String
     ) -> Result<String, LLMResponseFailure> {
         // The one check of the response shape; nothing downstream re-reads it.
         guard let response = try? JSONDecoder().decode(
@@ -95,16 +96,14 @@ struct AnthropicMessagesFormat: DirectLLMWireFormat {
             ) else {
                 return unexpectedResponse(data)
             }
-            return .success(variants.markerContent)
+            return variants.content
         case "refusal":
             Self.appLog.log(
                 "Refusal category: \(response.stopDetails?.category ?? "none")"
             )
             return .failure(.init(message: "Claude declined to rewrite this text."))
         case "max_tokens":
-            return .failure(
-                .init(message: "The response was cut off before it finished.")
-            )
+            return .failure(.cutOff)
         default:
             return unexpectedResponse(data)
         }
@@ -134,11 +133,7 @@ struct AnthropicMessagesFormat: DirectLLMWireFormat {
     private func unexpectedResponse(
         _ data: Data
     ) -> Result<String, LLMResponseFailure> {
-        Self.appLog.log("Error: Unexpected response body: \(data.count) bytes")
-        Self.appLog.debugOnly(
-            "Error: Unexpected response body: " +
-            (String(data: data, encoding: .utf8) ?? "<\(data.count) bytes>")
-        )
+        Self.appLog.logSize(of: data, as: "Error: Unexpected response body")
         return .failure(.init(message: "Unexpected response from Anthropic."))
     }
 }

@@ -314,6 +314,76 @@ final class LLMServiceRequestRecordTests: XCTestCase {
         ])
     }
 
+    func testAnswerThatCannotBeReadStaysInTheRecord() throws {
+        let transport = makeTransport(responses: [
+            (200, #"{"choices":[{"message":{"content":"{\"text\":\"b\"}"}}]}"#)
+        ])
+        let service = try makeService(transport: transport)
+
+        let result = processTextAndWait(
+            service, config: customProviderConfig(marker: "private-marker")
+        )
+
+        XCTAssertNil(result.content)
+        XCTAssertEqual(try singleRecord()["response"] as? [String: String], [
+            "fullContent": #"{"text":"b"}"#,
+            "error": "The model returned an unexpected answer."
+        ])
+    }
+
+    /// The cause of a blank variant is only in the answer itself.
+    func testTheRecordKeepsAnAnswerThatWasNotTheObject() throws {
+        let answer = #"{"balanced":"Say "hi", then go","casual":"c"}"#
+        let content = String(
+            data: try JSONEncoder().encode(answer), encoding: .utf8
+        )
+        let transport = makeTransport(responses: [(200, """
+        {"choices":[{"message":{"content":\(try XCTUnwrap(content))}}]}
+        """)])
+        let service = try makeService(transport: transport)
+
+        let result = processTextAndWait(
+            service, config: customProviderConfig(marker: "private-marker")
+        )
+
+        XCTAssertNotNil(result.content)
+        XCTAssertEqual(try singleRecord()["response"] as? [String: String], [
+            "fullContent": answer
+        ])
+
+        result.record?.setError("The variant is blank.")
+        // The record is written on a queue of its own.
+        let isWritten = NSPredicate { [self] _, _ in
+            let response = try? singleRecord()["response"] as? [String: String]
+            return response == [
+                "fullContent": answer, "error": "The variant is blank."
+            ]
+        }
+        wait(for: [XCTNSPredicateExpectation(
+            predicate: isWritten, object: nil
+        )], timeout: 3)
+    }
+
+    func testABlankAnswerOfADirectProviderStaysInTheRecord() throws {
+        let blank = #"{\"balanced\":\"\",\"casual\":\"\","# +
+            #"\"formal\":\"\",\"concise\":\"\"}"#
+        let transport = makeTransport(responses: [(200, #"""
+        {"status":"completed","output":[{"type":"message","content":[{
+          "type":"output_text","text":"\#(blank)"
+        }]}]}
+        """#)])
+        let service = try makeService(transport: transport)
+
+        let result = processTextAndWait(service, config: config())
+
+        XCTAssertNil(result.content)
+        XCTAssertEqual(try singleRecord()["response"] as? [String: String], [
+            "fullContent": "---BALANCED---\n\n\n---CASUAL---\n\n\n" +
+                "---FORMAL---\n\n\n---CONCISE---\n",
+            "error": "The model returned an empty rewrite."
+        ])
+    }
+
     func testConfigurationErrorFinishesTheRecordWithThatError() throws {
         let transport = makeTransport(responses: [])
         let service = try makeService(transport: transport)
