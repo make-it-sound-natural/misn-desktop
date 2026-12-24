@@ -298,6 +298,31 @@ void main() {
       expect(state.errorProviderName, isNull);
     });
 
+    test('a run that is cancelled brings the error back', () {
+      final state = const HomeFlowState.empty()
+          .startProcessing(text: 'one')
+          .failWithAuthFailure(providerName: 'OpenAI', message: 'No such key')
+          .startProcessing(text: 'two')
+          .stopProcessing();
+
+      expect(state.phase, HomeFlowPhase.error);
+      expect(state.errorProviderName, 'OpenAI');
+      expect(state.errorMessage, 'No such key');
+      expect(state.sourceText, 'one');
+    });
+
+    test('results end the error for good', () {
+      final state = const HomeFlowState.empty()
+          .failWithAuthFailure(providerName: 'OpenAI')
+          .startProcessing()
+          .withVariants([variant('Casual')])
+          .startProcessing()
+          .stopProcessing();
+
+      expect(state.phase, HomeFlowPhase.variants);
+      expect(state.errorProviderName, isNull);
+    });
+
     test('stopProcessing after an error keeps the error visible', () {
       final state = const HomeFlowState.empty()
           .failWithAuthFailure(providerName: 'OpenAI')

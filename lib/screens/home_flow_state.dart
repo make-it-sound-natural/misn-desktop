@@ -38,6 +38,9 @@ class RunningRewrite {
   final RewriteStarter starter;
 }
 
+/// The provider that has rejected the API key, and what it said.
+typedef _RefusedKey = ({String providerName, String message});
+
 /// Immutable state machine for the Home correction flow.
 @immutable
 class HomeFlowState {
@@ -48,10 +51,10 @@ class HomeFlowState {
     this.appliedIndex,
     this.sourceText = '',
     this.run,
-    this.errorProviderName,
-    this.errorMessage = '',
     int? openedIndex,
-  }) : _openedIndex = openedIndex;
+    _RefusedKey? refusedKey,
+  }) : _openedIndex = openedIndex,
+       _refusedKey = refusedKey;
 
   /// Empty initial state.
   const HomeFlowState.empty()
@@ -87,11 +90,17 @@ class HomeFlowState {
   /// The rewrite that is going on, or null.
   final RunningRewrite? run;
 
+  /// Also kept while the next run goes on, which can be cancelled.
+  final _RefusedKey? _refusedKey;
+
+  _RefusedKey? get _shownRefusal =>
+      phase == HomeFlowPhase.error ? _refusedKey : null;
+
   /// Display name of the provider that rejected the API key, if any.
-  final String? errorProviderName;
+  String? get errorProviderName => _shownRefusal?.providerName;
 
   /// What that provider said, in its own words.
-  final String errorMessage;
+  String get errorMessage => _shownRefusal?.message ?? '';
 
   final int? _openedIndex;
 
@@ -124,6 +133,7 @@ class HomeFlowState {
     openedIndex: _openedIndex,
     sourceText: sourceText,
     run: RunningRewrite(text: text, starter: starter),
+    refusedKey: _refusedKey,
   );
 
   /// Leaves processing and restores the previous display state.
@@ -133,12 +143,17 @@ class HomeFlowState {
   HomeFlowState stopProcessing() {
     if (!isProcessing) return this;
     return HomeFlowState._(
-      phase: hasVariants ? HomeFlowPhase.variants : HomeFlowPhase.empty,
+      phase: hasVariants
+          ? HomeFlowPhase.variants
+          : _refusedKey == null
+          ? HomeFlowPhase.empty
+          : HomeFlowPhase.error,
       variants: variants,
       selectedIndex: selectedIndex,
       appliedIndex: appliedIndex,
       openedIndex: _openedIndex,
       sourceText: sourceText,
+      refusedKey: _refusedKey,
     );
   }
 
@@ -152,8 +167,7 @@ class HomeFlowState {
     selectedIndex: null,
     openedIndex: _openedIndex,
     sourceText: run?.text ?? sourceText,
-    errorProviderName: providerName,
-    errorMessage: message,
+    refusedKey: (providerName: providerName, message: message),
   );
 
   /// Replaces the visible variants and selected index. Corrections that were
@@ -240,8 +254,7 @@ class HomeFlowState {
     openedIndex: opened,
     sourceText: sourceText,
     run: run,
-    errorProviderName: errorProviderName,
-    errorMessage: errorMessage,
+    refusedKey: _refusedKey,
   );
 
   static bool _validIndex(int? index, List<CorrectionVariant> variants) {

@@ -246,6 +246,17 @@ void main() {
       expect(controller.state.errorMessage, 'No such key');
       expect(news.whereType<RunFailed>(), isEmpty);
 
+      final answer = Completer<String>();
+      generate = (_) => answer.future;
+      final retry = controller.retry();
+      await pumpEventQueue();
+      expect(controller.state.isProcessing, isTrue);
+      controller.cancel();
+      expect(controller.state.phase, HomeFlowPhase.error);
+      expect(controller.state.errorMessage, 'No such key');
+      answer.complete(marked('late'));
+      await retry;
+
       generate = (text) async => marked(text);
       source.text = 'something else';
       await controller.retry();
