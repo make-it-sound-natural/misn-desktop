@@ -55,7 +55,6 @@ flutter:
 
   # To add assets to your application, add an assets section, like this:
   assets:
-    - macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_128.png
     # The licence of Rubik has to travel with the font files.
     - assets/fonts/OFL.txt
 
