@@ -48,7 +48,7 @@ void main() {
 
   group('opens', () {
     testWidgets('with Off, without asking macOS', (tester) async {
-      final page = await WritingPage.pump(tester);
+      final page = await WritingPage.open(tester);
 
       await expectMode(page, 'Off', saved: 'off');
       expect(page.native.argumentsOf(_check), isEmpty);
@@ -56,14 +56,14 @@ void main() {
     });
 
     testWidgets('with the mode that is on', (tester) async {
-      final page = await WritingPage.pump(tester, saved: {_mode: 'fieldArea'});
+      final page = await WritingPage.open(tester, saved: {_mode: 'fieldArea'});
 
       await expectMode(page, 'Around Field', saved: 'fieldArea');
       expect(page.native.argumentsOf(_request), isEmpty);
     });
 
     testWidgets('with a mode that has lost the permission', (tester) async {
-      final page = await WritingPage.pump(
+      final page = await WritingPage.open(
         tester,
         saved: {_mode: 'fullScreen'},
         permission: 'manualGrantRequired',
@@ -81,7 +81,7 @@ void main() {
     });
 
     testWidgets('with a mode that has got its permission', (tester) async {
-      final page = await WritingPage.pump(
+      final page = await WritingPage.open(
         tester,
         saved: {_waitingMode: 'activeApplication'},
       );
@@ -91,7 +91,7 @@ void main() {
     });
 
     testWidgets('with a mode that still waits', (tester) async {
-      final page = await WritingPage.pump(
+      final page = await WritingPage.open(
         tester,
         saved: {_waitingMode: 'activeApplication'},
         permission: 'manualGrantRequired',
@@ -109,7 +109,7 @@ void main() {
     });
 
     testWidgets('without a mode that this macOS cannot do', (tester) async {
-      final page = await WritingPage.pump(
+      final page = await WritingPage.open(
         tester,
         saved: {_mode: 'fieldArea', _waitingMode: 'fullScreen'},
         permission: 'unsupported',
@@ -120,7 +120,7 @@ void main() {
     });
 
     testWidgets('with what is saved until macOS answers', (tester) async {
-      final page = await WritingPage.pump(tester, saved: {_mode: 'fullScreen'});
+      final page = await WritingPage.open(tester, saved: {_mode: 'fullScreen'});
       page.section.value = SettingsSectionId.about;
       await tester.pumpAndSettle();
       final answer = Completer<Object?>();
@@ -150,7 +150,7 @@ void main() {
     testWidgets('asks first, and every way to say no changes nothing', (
       tester,
     ) async {
-      final page = await WritingPage.pump(tester);
+      final page = await WritingPage.open(tester);
 
       for (final cancel in [
         () => page.press('Cancel'),
@@ -173,7 +173,7 @@ void main() {
     testWidgets('turns it on when macOS has given the permission', (
       tester,
     ) async {
-      final page = await WritingPage.pump(tester);
+      final page = await WritingPage.open(tester);
       final settings = await SharedPreferences.getInstance();
       String? waiting;
       page.native.answers[_request] = () {
@@ -192,7 +192,7 @@ void main() {
     });
 
     testWidgets('waits while macOS asks', (tester) async {
-      final page = await WritingPage.pump(
+      final page = await WritingPage.open(
         tester,
         permission: 'promptMayBeVisible',
       );
@@ -213,7 +213,7 @@ void main() {
     testWidgets('waits beside the guide, and is on when that has helped', (
       tester,
     ) async {
-      final page = await WritingPage.pump(
+      final page = await WritingPage.open(
         tester,
         permission: 'manualGrantRequired',
       );
@@ -236,7 +236,7 @@ void main() {
 
     testWidgets('says so when this macOS cannot do it', (tester) async {
       addTearDown(dismissAppToast);
-      final page = await WritingPage.pump(tester, permission: 'unsupported');
+      final page = await WritingPage.open(tester, permission: 'unsupported');
 
       await page.choose(screenshotField, 'Full Screen');
       await page.press('Enable');
@@ -252,7 +252,7 @@ void main() {
 
   group('from one mode to another', () {
     testWidgets('does not ask again', (tester) async {
-      final page = await WritingPage.pump(tester, saved: {_mode: 'fieldArea'});
+      final page = await WritingPage.open(tester, saved: {_mode: 'fieldArea'});
 
       await page.choose(screenshotField, 'Application');
 
@@ -262,7 +262,7 @@ void main() {
     });
 
     testWidgets('waits when the permission is gone', (tester) async {
-      final page = await WritingPage.pump(tester, saved: {_mode: 'fieldArea'});
+      final page = await WritingPage.open(tester, saved: {_mode: 'fieldArea'});
       page
         ..permission = 'manualGrantRequired'
         ..native.answers[_guide] = () => false;
@@ -280,7 +280,7 @@ void main() {
     });
 
     testWidgets('goes back to Off without a question', (tester) async {
-      final page = await WritingPage.pump(tester, saved: {_mode: 'fieldArea'});
+      final page = await WritingPage.open(tester, saved: {_mode: 'fieldArea'});
 
       await page.choose(screenshotField, 'Off');
 
@@ -295,7 +295,7 @@ void main() {
     Future<WritingPage> pumpWaiting(
       WidgetTester tester, {
       bool reducesMotion = false,
-    }) => WritingPage.pump(
+    }) => WritingPage.open(
       tester,
       saved: {_waitingMode: 'fullScreen'},
       permission: 'manualGrantRequired',
@@ -380,7 +380,7 @@ void main() {
   });
 
   testWidgets('a double click asks and answers once', (tester) async {
-    final page = await WritingPage.pump(
+    final page = await WritingPage.open(
       tester,
       permission: 'manualGrantRequired',
     );
@@ -407,7 +407,7 @@ void main() {
   testWidgets('the keyboard does everything and keeps its place', (
     tester,
   ) async {
-    final page = await WritingPage.pump(tester);
+    final page = await WritingPage.open(tester);
     final mode = page.choice(screenshotField, 'Around Field');
     await page.tabTo(page.choice(screenshotField, 'Off'));
 
@@ -428,7 +428,7 @@ void main() {
 
   group('when the page is gone before the answer', () {
     testWidgets('the mode is saved, and the list knows it', (tester) async {
-      final page = await WritingPage.pump(
+      final page = await WritingPage.open(
         tester,
         permission: 'manualGrantRequired',
       );
@@ -451,7 +451,7 @@ void main() {
     });
 
     testWidgets('no message comes', (tester) async {
-      final page = await WritingPage.pump(tester);
+      final page = await WritingPage.open(tester);
       final answer = Completer<Object?>();
       page.native.answers[_request] = () => answer.future;
       await page.choose(screenshotField, 'Full Screen');
@@ -469,7 +469,7 @@ void main() {
   });
 
   testWidgets('works on when the native side fails', (tester) async {
-    final page = await WritingPage.pump(tester);
+    final page = await WritingPage.open(tester);
     Never fail() => throw PlatformException(code: 'failed');
     for (final method in [_check, _request, _guide, _tellNative]) {
       page.native.answers[method] = fail;
@@ -495,7 +495,7 @@ void main() {
   testWidgets('a failure that nobody expects leaves it working', (
     tester,
   ) async {
-    final page = await WritingPage.pump(tester, saved: {_mode: 'fieldArea'});
+    final page = await WritingPage.open(tester, saved: {_mode: 'fieldArea'});
     page.native.answers[_tellNative] = () => throw MissingPluginException();
     final failures = <Object>[];
     await runZonedGuarded(

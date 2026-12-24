@@ -99,7 +99,7 @@ void main() {
 
         await tester.tap(find.text('Rewrite'));
         await tester.pumpAndSettle();
-        await expectLater(tester, meetsGuideline(const _RewriteContrast()));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
         await _expectLabelColors(
           tester,
           'Text to improve',
@@ -166,16 +166,6 @@ void main() {
     expect(raw, contains('17'));
     expect(raw, contains('19'));
   });
-}
-
-// Flutter samples a 4 px margin and mistakes this short keycap's border
-// for its glyphs. Check its text bounds directly in both themes instead.
-class _RewriteContrast extends MinimumTextContrastGuideline {
-  const _RewriteContrast();
-
-  @override
-  bool shouldSkipNode(SemanticsData data) =>
-      data.label == '⌘↵' || super.shouldSkipNode(data);
 }
 
 // Sample the composited window so transparent ancestors cannot hide a

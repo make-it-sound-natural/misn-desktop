@@ -1,10 +1,10 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
-import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/utils/input_modality.dart';
 import 'package:make_it_sound_natural/widgets/app_focus_group.dart';
+
+import '../app_window.dart';
 
 /// Shows [child] in a window of the app, as wide and as high as [window].
 Future<void> pumpControl(
@@ -15,27 +15,17 @@ Future<void> pumpControl(
   Locale locale = const Locale('en'),
   double menuFontSize = 14,
   bool reducesMotion = false,
-}) async {
-  tester.view
-    ..devicePixelRatio = 1
-    ..physicalSize = window;
-  addTearDown(tester.view.reset);
-  await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.light(menuFontSize: menuFontSize),
-      locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      builder: (context, app) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(disableAnimations: reducesMotion),
-        child: AppFocusGroup(child: app!),
-      ),
-      home: Material(
-        child: Align(alignment: alignment, child: child),
-      ),
-    ),
-  );
-}
+}) => pumpAppWindow(
+  tester,
+  Material(
+    child: Align(alignment: alignment, child: child),
+  ),
+  size: window,
+  locale: locale,
+  menuFontSize: menuFontSize,
+  reducesMotion: reducesMotion,
+  inApp: (pages) => AppFocusGroup(child: pages),
+);
 
 /// A mouse that has not touched anything yet.
 Future<TestGesture> addMouse(WidgetTester tester) async {

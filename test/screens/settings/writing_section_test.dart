@@ -28,7 +28,7 @@ const _question = 'Send nearby text?';
 void main() {
   group('default style', () {
     testWidgets('is saved, and everybody hears of it', (tester) async {
-      final page = await WritingPage.pump(tester, saved: {_style: 'Casual'});
+      final page = await WritingPage.open(tester, saved: {_style: 'Casual'});
       expect(page.chosen(styleField), ['Casual']);
       expect(page.status.defaultVariant, CorrectionVariantKind.casual);
       final heard = page.native.argumentsOf(_tellStyle).length;
@@ -46,7 +46,7 @@ void main() {
     });
 
     testWidgets('stays as it is after a click on it', (tester) async {
-      final page = await WritingPage.pump(tester);
+      final page = await WritingPage.open(tester);
       final heard = page.native.argumentsOf(_tellStyle).length;
 
       await page.choose(styleField, 'Balanced');
@@ -57,13 +57,13 @@ void main() {
     });
 
     testWidgets('is Balanced when the saved one is unknown', (tester) async {
-      final page = await WritingPage.pump(tester, saved: {_style: 'Rude'});
+      final page = await WritingPage.open(tester, saved: {_style: 'Rude'});
 
       expect(page.chosen(styleField), ['Balanced']);
     });
 
     testWidgets('can be picked with the arrows', (tester) async {
-      final page = await WritingPage.pump(tester);
+      final page = await WritingPage.open(tester);
 
       await page.tabTo(page.choice(styleField, 'Balanced'));
       await page.type(LogicalKeyboardKey.arrowRight);
@@ -75,7 +75,7 @@ void main() {
 
   group('app context', () {
     testWidgets('changes at once, in the order of the clicks', (tester) async {
-      final page = await WritingPage.pump(
+      final page = await WritingPage.open(
         tester,
         window: const Size(1180, 900),
       );
@@ -96,7 +96,7 @@ void main() {
     });
 
     testWidgets('asks once before it reads nearby text', (tester) async {
-      final page = await WritingPage.pump(
+      final page = await WritingPage.open(
         tester,
         saved: {_contextMode: 'field'},
         window: const Size(1180, 900),
@@ -128,7 +128,7 @@ void main() {
     testWidgets('a key that comes with the question changes nothing', (
       tester,
     ) async {
-      final page = await WritingPage.pump(
+      final page = await WritingPage.open(
         tester,
         saved: {_contextMode: 'field'},
       );
@@ -147,7 +147,7 @@ void main() {
     testWidgets('is saved when the page is gone before the answer', (
       tester,
     ) async {
-      final page = await WritingPage.pump(tester);
+      final page = await WritingPage.open(tester);
       await page.choose(contextField, 'Field and nearby text');
       page.section.value = SettingsSectionId.about;
       await tester.pumpAndSettle();
@@ -172,7 +172,7 @@ void main() {
           )
           .onChanged!(AccessibilityContextMode.field);
     });
-    final page = await WritingPage.pump(tester, saved: {_style: 'Casual'});
+    final page = await WritingPage.open(tester, saved: {_style: 'Casual'});
 
     expect(page.chosen(styleField), ['Formal']);
     expect(await page.saved(_style), 'Formal');
@@ -213,7 +213,7 @@ void main() {
       testWidgets('fits into ${window.width} px with large words, $locale', (
         tester,
       ) async {
-        final page = await WritingPage.pump(
+        final page = await WritingPage.open(
           tester,
           saved: {'pending_screenshot_context_mode': 'activeApplication'},
           permission: 'manualGrantRequired',

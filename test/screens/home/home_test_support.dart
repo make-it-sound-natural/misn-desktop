@@ -3,13 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
-import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/home/home_news.dart';
 import 'package:make_it_sound_natural/screens/home/home_settings.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_controller.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
-import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../app_window.dart';
 
 /// The four variants of [word], as the native side sends them.
 String markedVariants(String word) =>
@@ -127,29 +127,16 @@ Future<void> pumpInApp(
   Locale? locale,
   bool isMotionReduced = false,
 }) async {
-  tester.view
-    ..physicalSize = size
-    ..devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-  await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.light(menuFontSize: menuFontSize),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      locale: locale,
-      builder: (context, app) {
-        final media = MediaQuery.of(
-          context,
-        ).copyWith(disableAnimations: isMotionReduced);
-        return MediaQuery(
-          data: media,
-          child: textDirection == null
-              ? app!
-              : Directionality(textDirection: textDirection, child: app!),
-        );
-      },
-      home: child,
-    ),
+  await pumpAppWindow(
+    tester,
+    child,
+    size: size,
+    locale: locale,
+    menuFontSize: menuFontSize,
+    reducesMotion: isMotionReduced,
+    inApp: (pages) => textDirection == null
+        ? pages
+        : Directionality(textDirection: textDirection, child: pages),
   );
   await tester.pump();
 }

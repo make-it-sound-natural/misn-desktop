@@ -3,15 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
 import 'package:make_it_sound_natural/services/appearance_controller.dart';
 import 'package:make_it_sound_natural/services/update_service.dart';
-import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../app_window.dart';
 import '../../services/native_side_stub.dart';
 
 /// The page of one section of the settings, as the app shows it.
@@ -56,29 +55,16 @@ class SettingsPageHarness {
     double menuFontSize = 14,
     bool reducesMotion = false,
   }) async {
-    _tester.view
-      ..devicePixelRatio = 1
-      ..physicalSize = window;
-    addTearDown(_tester.view.reset);
     final appearance = AppearanceController();
     addTearDown(appearance.dispose);
-    await _tester.pumpWidget(
-      AppearanceScope(
-        controller: appearance,
-        child: MaterialApp(
-          theme: AppTheme.light(menuFontSize: menuFontSize),
-          locale: locale,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          builder: (context, app) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(disableAnimations: reducesMotion),
-            child: app!,
-          ),
-          home: SettingsScreen(section: section),
-        ),
-      ),
+    await pumpAppWindow(
+      _tester,
+      SettingsScreen(section: section),
+      size: window,
+      locale: locale,
+      menuFontSize: menuFontSize,
+      reducesMotion: reducesMotion,
+      aroundApp: (app) => AppearanceScope(controller: appearance, child: app),
     );
     await _tester.pumpAndSettle();
   }
