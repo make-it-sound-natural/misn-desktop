@@ -35,6 +35,29 @@ void main() {
     expect(heights.length, greaterThan(3));
   });
 
+  test('keeps off the ring while it flows and after that', () {
+    /// How far it is from the ring where it comes closest to it. The ring has
+    /// a radius of 28, the pens are 5.6 and 5.4 wide.
+    double roomInRing(OnboardingLogoWave wave) {
+      final way = wave.path.computeMetrics().single;
+      var reach = 0.0;
+      for (var at = 0.0; at <= way.length; at += 0.5) {
+        reach = math.max(reach, way.getTangentForOffset(at)!.position.distance);
+      }
+      return 28 - 5.6 / 2 - (reach + 5.4 / 2);
+    }
+
+    // It may sink back from any place of the wave.
+    for (var seconds = 0.2; seconds < 4; seconds += 0.3) {
+      final wave = OnboardingLogoWave(isShown: true);
+      for (var time = 0.0; time < seconds + 2; time += frame) {
+        final isShown = time < seconds;
+        wave.advance(frame, isShown: isShown, isFlowing: isShown);
+        expect(roomInRing(wave), greaterThan(1), reason: '$time of $seconds');
+      }
+    }
+  });
+
   test('has no corner that is seen in its size', () {
     final wave = OnboardingLogoWave(isShown: true);
 

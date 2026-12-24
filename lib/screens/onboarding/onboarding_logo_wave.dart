@@ -1,6 +1,5 @@
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
+import 'package:make_it_sound_natural/widgets/logo_wave.dart';
 import 'package:make_it_sound_natural/widgets/settling_motion.dart';
 
 /// The wave in the ring of the logo, as the first step shows it: it stands
@@ -14,11 +13,10 @@ class OnboardingLogoWave extends ChangeNotifier {
   }
 
   static const double _shownHeight = 1.32;
-  static const double _shownFlow = 0.55;
-  static const double _turn = 2 * math.pi;
+  static const double _shownFlow = slowLogoFlow;
 
   /// So many that no corner is seen in a line that is this large.
-  static const int _points = 320;
+  static const int _points = 400;
 
   late double _height;
 
@@ -75,19 +73,16 @@ class OnboardingLogoWave extends ChangeNotifier {
       (isShown || _phase % 1 == 0);
 
   /// The line as it is right now.
-  Path get path {
-    final breath =
-        1 + _flow * (0.38 * _pace * math.sin(_turn * _clock * 1.15) - 0.12);
-    return Path()..addPolygon([
-      for (var i = 0; i <= _points; i++) _pointAt(i / _points, breath),
-    ], false);
-  }
-
-  Offset _pointAt(double share, double breath) {
-    final hold = 1 - _flow * math.pow(2 * share - 1, 4);
-    return Offset(
-      (share - 0.5) * 42,
-      -12.9 * _height * breath * hold * math.sin(_turn * (share - _phase)),
+  Path get path => Path()
+    ..addPolygon(
+      logoWave(
+        height: _height,
+        flow: _flow,
+        phase: _phase,
+        seconds: _clock,
+        pace: _pace,
+        count: _points,
+      ),
+      false,
     );
-  }
 }

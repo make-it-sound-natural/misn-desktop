@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
+import 'package:make_it_sound_natural/widgets/logo_wave.dart';
 import 'package:make_it_sound_natural/widgets/settling_motion.dart';
 
 /// What the mark of the app shows.
@@ -155,9 +156,6 @@ const int _points = 80;
 /// Where the ring breaks, in degrees.
 const double _breakAngle = -38;
 
-/// How fast the wave flows under the pointer, in periods per second.
-const double _slowFlow = 0.55;
-
 /// The drawing is 62 units wide with its centre at zero.
 const double _box = 62;
 
@@ -192,7 +190,7 @@ _Pose _poseOf(AppMarkPose pose) => switch (pose) {
     gap: 0,
     amplitude: 1.32,
     spin: 0,
-    flow: _slowFlow,
+    flow: slowLogoFlow,
     crack: 0,
     sign: null,
   ),
@@ -244,15 +242,6 @@ class _MarkMotion extends ChangeNotifier {
 
   /// How far the colours have turned into the one tint.
   double tint = 0;
-
-  /// How firmly the ends of the wave are held, from 0 to 1.
-  ///
-  /// Like those of a string they stay put as long as it flows, and after that
-  /// until it is nearly home. If they swung, they would hit the ring.
-  double get hold {
-    final toHome = (phase - phase.roundToDouble()).abs();
-    return 1 - math.max(0, 1 - flow / _slowFlow) * math.max(0, 1 - 5 * toHome);
-  }
 
   void settle(AppMarkPose pose) {
     final to = _poseOf(pose);
@@ -371,32 +360,24 @@ class _MarkPainter extends CustomPainter {
   }
 
   void _paintLine(Canvas canvas) {
-    final breath =
-        1 +
-        motion.flow * 0.38 * math.sin(_turn * motion.clock * 1.15) -
-        motion.flow * 0.12;
-    final hold = motion.hold;
-    final path = Path();
-    for (var i = 0; i <= _points; i++) {
-      final u = i / _points;
-      var point = Offset(
-        (u - 0.5) * 42,
-        -12.9 *
-            motion.amplitude *
-            breath *
-            math.sin(_turn * (u - motion.phase)) *
-            (1 - hold * math.pow(2 * u - 1, 4)),
-      );
-      if (motion.sign case final sign?) {
-        point = Offset.lerp(point, sign[i], motion.morph)!;
-      }
-      if (i == 0) {
-        path.moveTo(point.dx, point.dy);
-      } else {
-        path.lineTo(point.dx, point.dy);
-      }
-    }
-    canvas.drawPath(path, _pen(colors.wave, 5.4));
+    final wave = logoWave(
+      height: motion.amplitude,
+      flow: motion.flow,
+      phase: motion.phase,
+      seconds: motion.clock,
+      count: _points,
+    );
+    final sign = motion.sign;
+    final line = sign == null
+        ? wave
+        : [
+            for (final (i, point) in wave.indexed)
+              Offset.lerp(point, sign[i], motion.morph)!,
+          ];
+    canvas.drawPath(
+      Path()..addPolygon(line, false),
+      _pen(colors.wave, 5.4),
+    );
     if (motion.crack > 0) {
       canvas.drawCircle(
         const Offset(0, 12.8),
