@@ -12,7 +12,7 @@ enum ProviderSetup {
   /// Waiting for preferences or Keychain.
   checking,
 
-  /// The provider of the selected model has no key, or macOS did not tell.
+  /// No model is selected, its provider has no key, or macOS did not tell.
   missing,
 
   /// The selected model is visible and has a provider key.

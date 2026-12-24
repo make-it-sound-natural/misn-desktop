@@ -1,6 +1,6 @@
 import Cocoa
 
-/// The four styles in the bubble: taking another one, and when they go.
+/// The styles in the bubble: taking another one, and when they go.
 extension StatusBubble {
 
     func unfoldStyles(_ offer: StyleOffer) {

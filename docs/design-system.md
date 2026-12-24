@@ -247,7 +247,9 @@ buttons.
 - `AppOverhang`: a row with a fill of its own reaches over both sides of the
   column, so that its words stand in line with the others.
 - A choice is saved at once, without a button. What cannot be saved goes back,
-  and a red message says so. `SavedChoice` does that for one of a few values.
+  and a red message says so. `SavedChoice` does that for a row with a few values
+  to choose from: it shows the old one until the new one is saved. Any other
+  control has to do it by itself.
 
 **Dialogs and messages**
 

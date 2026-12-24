@@ -71,7 +71,8 @@ checks its own Sparkle appcast feed for updates.
 ### Release Nightly Workflow
 - **File**: `.github/workflows/release-nightly.yml`
 - **Trigger**: Manual `workflow_dispatch`
-- **Auto-cleanup**: Keeps only last 5 nightly releases.
+- **Auto-cleanup**: Keeps the last 5 nightly releases and, for every minimum
+  macOS in the feed, the last one that runs there.
 
 The release workflow is split into 3 separate jobs to handle long notarization times:
 

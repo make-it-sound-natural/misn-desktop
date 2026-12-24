@@ -4,7 +4,7 @@ import Foundation
 enum BubbleWords: Equatable {
     /// The check mark says it all.
     case nothing
-    /// The four styles, the user can take another one.
+    /// The styles that have a text, the user can take another one.
     case styles(StyleOffer)
     /// A few words, such as «Context replaced».
     case text(String, duration: TimeInterval = 2.2)

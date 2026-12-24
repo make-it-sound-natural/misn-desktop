@@ -59,7 +59,8 @@ class AppToastAction {
 /// [kind] unless it is given.
 ///
 /// The [subject] is what [dismissAppToast] finds the message by when it is no
-/// longer true: an enum value, or the type of the widget that shows it.
+/// longer true: an enum value, the type of the widget that shows it, or the
+/// name of a setting.
 void showAppToast(
   BuildContext context,
   String message, {

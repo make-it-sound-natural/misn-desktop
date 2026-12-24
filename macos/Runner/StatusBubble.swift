@@ -2,7 +2,7 @@ import Cocoa
 
 /// A floating status bubble that appears near the cursor to show processing status.
 /// Shows the mark of the app in different states: running, a check mark, a flat
-/// line or an exclamation mark. After a rewrite it offers the four styles.
+/// line or an exclamation mark. After a rewrite it offers the styles.
 class StatusBubble: NSPanel {
 
     enum State: Equatable {

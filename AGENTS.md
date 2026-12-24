@@ -128,7 +128,7 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   #   MethodChannelHandler+KeyboardDiagnostics
     └── RunnerTests/          # XCTest suites for the Runner types;
                               # LLMServiceTestSupport holds the scripted
-                              # URLProtocol and delegate for LLMService tests;
+                              # URLProtocol for LLMService tests;
                               # AppLogTestSupport routes AppLog to a
                               # temporary app.log; DartSideStub stands in
                               # for the window at the method channel
