@@ -635,7 +635,7 @@ Formal output.
       },
     );
 
-    testWidgets('native onError keeps variants as snackbar-only state', (
+    testWidgets('a failed shortcut keeps variants as snackbar-only state', (
       tester,
     ) async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -673,10 +673,10 @@ Formal output.
           .handlePlatformMessage(
             MethodChannelMethods.channelName,
             const StandardMethodCodec().encodeMethodCall(
-              const MethodCall(
-                MethodChannelMethods.onError,
-                errorMessage,
-              ),
+              const MethodCall(MethodChannelMethods.onRewriteFailed, {
+                'reason': 'other',
+                'message': errorMessage,
+              }),
             ),
             (_) {},
           );
@@ -807,7 +807,7 @@ Formal output.
     );
   });
 
-  group('HomeScreen LLM error message (errorStream)', () {
+  group('HomeScreen LLM error message', () {
     setUp(() {
       SharedPreferences.setMockInitialValues({
         'target_profile_selection_confirmed': true,
@@ -838,7 +838,7 @@ Formal output.
     });
 
     testWidgets(
-      'shows long-lived dismissible message when native sends onError',
+      'shows long-lived dismissible message when a shortcut fails',
       (
         tester,
       ) async {
@@ -861,10 +861,10 @@ Formal output.
             .handlePlatformMessage(
               MethodChannelMethods.channelName,
               const StandardMethodCodec().encodeMethodCall(
-                const MethodCall(
-                  MethodChannelMethods.onError,
-                  errorMessage,
-                ),
+                const MethodCall(MethodChannelMethods.onRewriteFailed, {
+                  'reason': 'other',
+                  'message': errorMessage,
+                }),
               ),
               (_) {},
             );
@@ -912,7 +912,8 @@ Formal output.
             .handlePlatformMessage(
               MethodChannelMethods.channelName,
               const StandardMethodCodec().encodeMethodCall(
-                const MethodCall(MethodChannelMethods.onProviderAuthFailure, {
+                const MethodCall(MethodChannelMethods.onRewriteFailed, {
+                  'reason': 'auth',
                   'provider': 'openrouter',
                   'message': 'Invalid API key. Check settings.',
                 }),
@@ -923,7 +924,7 @@ Formal output.
         await tester.pumpAndSettle();
 
         expect(
-          find.textContaining('Invalid API key. Check settings.'),
+          find.textContaining('The provider rejected the API key'),
           findsOneWidget,
         );
       },

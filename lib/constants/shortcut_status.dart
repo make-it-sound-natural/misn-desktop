@@ -15,9 +15,6 @@ enum ShortcutStatus {
   /// Processing completed successfully.
   success('success'),
 
-  /// An error occurred during processing.
-  error('error'),
-
   /// The target text field is not editable.
   notEditable('not_editable');
 

@@ -50,9 +50,6 @@ class RewriteController extends ChangeNotifier {
   /// is thrown away.
   int _run = 0;
 
-  /// How many texts of this window the native side has not answered yet.
-  int _openRequests = 0;
-
   /// Counts what was put into the other app, for the same reason.
   int _paste = 0;
 
@@ -92,7 +89,6 @@ class RewriteController extends ChangeNotifier {
       service.statusStream.listen(_handleStatus),
       service.failureStream.listen(_handleFailure),
       service.rewriteCancelledStream.listen((_) => _handleCancelled()),
-      service.errorStream.listen(_handleError),
       service.styleTakenStream.listen(_handleStyleTaken),
       service.screenshotSkippedStream.listen(
         (reason) => _tell(ScreenshotSkipped(reason)),
@@ -150,7 +146,6 @@ class RewriteController extends ChangeNotifier {
     final startedAt = DateTime.now().toUtc();
     _tell(const RunStarted());
     _show(_state.startProcessing(text: text));
-    _openRequests++;
     try {
       final variants = await _openAIService.generateVariants(text);
       final selected = await _settings.preferredVariantIndex(variants);
@@ -187,10 +182,6 @@ class RewriteController extends ChangeNotifier {
           ),
         );
       }
-    } finally {
-      // The service tells the same failure without its reason, right after it
-      // has thrown it.
-      scheduleMicrotask(() => _openRequests--);
     }
   }
 
@@ -251,8 +242,7 @@ class RewriteController extends ChangeNotifier {
       case ShortcutStatus.contextAppended:
         _tell(const ContextTaken(isAppended: true));
       case ShortcutStatus.notEditable:
-      case ShortcutStatus.error:
-        // Both come through streams of their own, with more details.
+        // It comes through a stream of its own.
         break;
     }
   }
@@ -265,18 +255,6 @@ class RewriteController extends ChangeNotifier {
           ? const SetupNeeded()
           : RunFailed(failure),
     );
-  }
-
-  /// Something went wrong for which there is only a [message], for example
-  /// macOS has refused a shortcut.
-  void _handleError(String message) {
-    // The same failure is on its way to [_rewrite], with its reason.
-    if (_openRequests > 0) return;
-    final failure = RewriteFailure(
-      reason: RewriteFailureReason.other,
-      message: message,
-    );
-    _tell(RunFailed(failure));
   }
 
   void _handleCancelled() {

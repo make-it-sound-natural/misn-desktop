@@ -111,11 +111,6 @@ class ShortcutService {
   /// Emits when "Reduce motion" was turned on or off in macOS.
   Stream<bool> get reduceMotionStream => _reduceMotionController.stream;
 
-  final _errorController = StreamController<String>.broadcast();
-
-  /// Stream of error messages from shortcut operations.
-  Stream<String> get errorStream => _errorController.stream;
-
   final _notEditableController = StreamController<String>.broadcast();
 
   /// Stream of messages when text cannot be edited.
@@ -135,7 +130,6 @@ class ShortcutService {
       await _channel.invokeMethod(MethodChannelMethods.registerShortcut);
     } on PlatformException catch (e) {
       _log.warning('Failed to register shortcut: ${e.message}');
-      _errorController.add('Failed to register shortcut: ${e.message}');
     } on MissingPluginException catch (e) {
       _log.warning('Shortcut channel not available: $e');
     }
@@ -369,7 +363,6 @@ class ShortcutService {
       _log.warning('Failed to generate variants: ${e.code}');
       // Without a message the screen has words of its own.
       final failure = await _readFailure(e.details, message: e.message ?? '');
-      _errorController.add(failure.message);
       throw PlatformException(
         code: e.code,
         message: failure.message,
@@ -829,7 +822,6 @@ class ShortcutService {
       );
     } on PlatformException catch (e) {
       _log.warning('Failed to update shortcut: ${e.message}');
-      _errorController.add('Failed to update shortcut: ${e.message}');
     }
   }
 
@@ -932,27 +924,7 @@ class ShortcutService {
           ScreenshotSkipReason.fromName(call.arguments),
         );
       case MethodChannelMethods.onSuccess:
-        await _clearFailureOfAskedProvider();
         _statusController.add(ShortcutStatus.success);
-      case MethodChannelMethods.onError:
-        if (call.arguments is String) {
-          _errorController.add(call.arguments as String);
-          _statusController.add(ShortcutStatus.error);
-        }
-      case MethodChannelMethods.onProviderAuthFailure:
-        if (call.arguments is Map) {
-          final args = call.arguments as Map;
-          final provider = args['provider'] as String?;
-          final message = args['message'] as String?;
-          if (provider != null && message != null) {
-            await SettingsService().recordProviderAuthFailure(
-              provider: provider,
-              message: message,
-            );
-            _errorController.add(message);
-            _statusController.add(ShortcutStatus.error);
-          }
-        }
       case MethodChannelMethods.onNotEditable:
         if (call.arguments is String) {
           _notEditableController.add(call.arguments as String);

@@ -163,7 +163,6 @@ void main() {
       final records = <LogRecord>[];
       final log = Logger.root.onRecord.listen(records.add);
       addTearDown(log.cancel);
-      final errors = listenTo(service.errorStream);
       final failures = listenTo(service.failureStream);
       native.answers[MethodChannelMethods.generateVariants] = () =>
           throw PlatformException(code: MethodChannelMethods.cancelledCode);
@@ -180,7 +179,6 @@ void main() {
       );
       await pumpEventQueue();
 
-      expect(errors, isEmpty);
       expect(failures, isEmpty);
       expect(records, isEmpty);
     });

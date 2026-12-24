@@ -372,7 +372,10 @@ void main() {
       expect(listingOf(settings, gateway).refusal, 'No auth');
       expect(reloads, 2);
 
-      await native.send(MethodChannelMethods.onSuccess);
+      await native.send(
+        MethodChannelMethods.onVariantsGenerated,
+        '---BALANCED---\nDone.',
+      );
       await pumpEventQueue();
       expect(listingOf(settings, gateway).refusal, isNull);
     });

@@ -231,12 +231,6 @@ abstract class MethodChannelMethods {
   /// Notifies Flutter of a successful operation.
   static const String onSuccess = 'onSuccess';
 
-  /// Notifies Flutter of an error.
-  static const String onError = 'onError';
-
-  /// Notifies Flutter that a provider rejected the active API key.
-  static const String onProviderAuthFailure = 'onProviderAuthFailure';
-
   /// Notifies Flutter that text is not editable.
   static const String onNotEditable = 'onNotEditable';
 

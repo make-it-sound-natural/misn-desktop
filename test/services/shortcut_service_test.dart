@@ -51,7 +51,6 @@ void main() {
             });
 
         final service = ShortcutService();
-        final errorEvent = expectLater(service.errorStream, emits(marker));
         await expectLater(
           service.generateVariants('Text to rewrite'),
           throwsA(
@@ -60,7 +59,6 @@ void main() {
                 .having((error) => error.message, 'message', marker),
           ),
         );
-        await errorEvent;
 
         final messages = records.map((record) => record.message);
         expect(messages, anyElement(contains('API_ERROR')));
@@ -324,7 +322,7 @@ void main() {
     });
   });
 
-  group('ShortcutService onError', () {
+  group('ShortcutService provider failures', () {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -342,21 +340,22 @@ void main() {
           );
     });
 
-    test('onError emits errorStream and ShortcutStatus.error', () async {
+    test('onRewriteFailed emits what the provider says', () async {
       final service = ShortcutService();
       final errors = <String>[];
-      final statuses = <ShortcutStatus>[];
-      service.errorStream.listen(errors.add);
-      service.statusStream.listen(statuses.add);
+      final subscription = service.failureStream.listen(
+        (failure) => errors.add(failure.message),
+      );
+      addTearDown(subscription.cancel);
 
       await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .handlePlatformMessage(
             MethodChannelMethods.channelName,
             const StandardMethodCodec().encodeMethodCall(
-              const MethodCall(
-                MethodChannelMethods.onError,
-                'Insufficient credits or quota.',
-              ),
+              const MethodCall(MethodChannelMethods.onRewriteFailed, {
+                'reason': 'limit',
+                'message': 'Insufficient credits or quota.',
+              }),
             ),
             (_) {},
           );
@@ -364,21 +363,24 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
 
       expect(errors, equals(['Insufficient credits or quota.']));
-      expect(statuses, contains(ShortcutStatus.error));
     });
 
     test(
-      'onProviderAuthFailure records settings state and keeps error message',
+      'a refused key is recorded in the settings and keeps its message',
       () async {
         final service = ShortcutService();
         final errors = <String>[];
-        service.errorStream.listen(errors.add);
+        final subscription = service.failureStream.listen(
+          (failure) => errors.add(failure.message),
+        );
+        addTearDown(subscription.cancel);
 
         await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .handlePlatformMessage(
               MethodChannelMethods.channelName,
               const StandardMethodCodec().encodeMethodCall(
-                const MethodCall(MethodChannelMethods.onProviderAuthFailure, {
+                const MethodCall(MethodChannelMethods.onRewriteFailed, {
+                  'reason': 'auth',
                   'provider': 'openrouter',
                   'message': 'Invalid API key. Check settings.',
                 }),
@@ -396,7 +398,7 @@ void main() {
       },
     );
 
-    test('onSuccess clears active provider auth failure', () async {
+    test('variants clear active provider auth failure', () async {
       ShortcutService();
       SharedPreferences.setMockInitialValues({'api_provider': 'openrouter'});
       final settings = SettingsService();
@@ -409,7 +411,10 @@ void main() {
           .handlePlatformMessage(
             MethodChannelMethods.channelName,
             const StandardMethodCodec().encodeMethodCall(
-              const MethodCall(MethodChannelMethods.onSuccess),
+              const MethodCall(
+                MethodChannelMethods.onVariantsGenerated,
+                '---BALANCED---\nDone.',
+              ),
             ),
             (_) {},
           );

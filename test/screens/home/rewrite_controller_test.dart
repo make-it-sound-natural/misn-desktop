@@ -434,7 +434,10 @@ void main() {
       expect(news.whereType<RunFailed>(), isEmpty);
 
       // What goes wrong later is told again.
-      await report(MethodChannelMethods.onError, 'Not that one');
+      await report(MethodChannelMethods.onRewriteFailed, {
+        'reason': 'other',
+        'message': 'Not that one',
+      });
       expect(news.whereType<RunFailed>(), hasLength(1));
     });
 
