@@ -19,6 +19,14 @@ analyzer_rules:
   - explicit_self
   - capture_variable
 
+custom_rules:
+  reduce_motion_reader:
+    name: "One reader of Reduce Motion"
+    excluded: ".*/ReduceMotionObserver\\.swift"
+    regex: "accessibilityDisplayShouldReduceMotion"
+    message: "Ask ReduceMotionObserver, it also hears of changes."
+    severity: error
+
 # Complexity limits
 cyclomatic_complexity:
   warning: 10
