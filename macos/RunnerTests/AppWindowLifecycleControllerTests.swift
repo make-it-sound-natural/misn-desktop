@@ -164,6 +164,21 @@ final class AppWindowLifecycleControllerTests: XCTestCase {
         XCTAssertTrue(window.isVisible)
     }
 
+    func testTheBubbleIsNotTheWindowOfTheApp() {
+        let window = MainFlutterWindow(
+            contentRect: .zero, styleMask: .titled, backing: .buffered, defer: true
+        )
+        window.isReleasedWhenClosed = false
+
+        XCTAssertNil(
+            AppWindowLifecycleController.mainWindow(among: [StatusBubble.shared])
+        )
+        XCTAssertTrue(
+            AppWindowLifecycleController.mainWindow(among: [StatusBubble.shared, window])
+                === window
+        )
+    }
+
     func testShouldNotTerminateAfterLastWindowClosed() {
         let controller = AppWindowLifecycleController(
             statusItemFactory: makeStatusItemFactory()

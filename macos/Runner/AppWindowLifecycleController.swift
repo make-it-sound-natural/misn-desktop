@@ -240,11 +240,9 @@ final class AppWindowLifecycleController: NSObject, NSWindowDelegate {
         return true
     }
 
+    /// Shows the window, also when it was closed or lies in the Dock.
     func showWindow() {
-        let targetWindow = window ?? application.windows.first {
-            $0 is MainFlutterWindow
-        }
-        guard let targetWindow else {
+        guard let targetWindow = window ?? Self.mainWindow(among: application.windows) else {
             return
         }
 
@@ -254,6 +252,11 @@ final class AppWindowLifecycleController: NSObject, NSWindowDelegate {
 
         application.activate(ignoringOtherApps: true)
         targetWindow.makeKeyAndOrderFront(nil)
+    }
+
+    /// The bubble and the permission guide are windows of the app too.
+    static func mainWindow(among windows: [NSWindow]) -> NSWindow? {
+        windows.first { $0 is MainFlutterWindow }
     }
 
     @objc func openFromStatusItem(_ sender: Any?) {

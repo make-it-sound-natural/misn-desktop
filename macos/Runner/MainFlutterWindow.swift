@@ -95,6 +95,10 @@ class MainFlutterWindow: NSWindow {
       shortcut?.registerShortcut()
     }
 
+    methodHandler.onBringToForeground = {
+      (NSApp.delegate as? AppDelegate)?.showMainWindow()
+    }
+
     methodHandler.onReplaceText = { [weak shortcut] text, completion in
       // The completion is wired to a FlutterResult, so every path must reply
       // or the awaiting Dart future never settles.

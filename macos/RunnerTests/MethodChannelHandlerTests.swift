@@ -196,16 +196,14 @@ final class MethodChannelHandlerTests: XCTestCase {
 
     // MARK: - The window
 
-    func testTheBubbleIsNotTheWindowOfTheApp() {
-        let window = MainFlutterWindow(
-            contentRect: .zero, styleMask: .titled, backing: .buffered, defer: true
-        )
-        window.isReleasedWhenClosed = false
+    /// The controller of the window knows how to show it.
+    func testDartCanBringTheWindowToTheFront() {
+        var count = 0
+        bridge.onBringToForeground = { count += 1 }
 
-        XCTAssertNil(MethodChannelHandler.mainWindow(among: [StatusBubble.shared]))
-        XCTAssertTrue(
-            MethodChannelHandler.mainWindow(among: [StatusBubble.shared, window])
-                === window
-        )
+        _ = answer(to: "bringToForeground")
+        drainMainQueue()
+
+        XCTAssertEqual(count, 1)
     }
 }

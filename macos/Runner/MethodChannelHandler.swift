@@ -63,6 +63,7 @@ class MethodChannelHandler {
     var onValidateShortcut: ((String, @escaping (Bool, String?) -> Void) -> Void)?
     var onDisableShortcuts: (() -> Void)?
     var onEnableShortcuts: (() -> Void)?
+    var onBringToForeground: (() -> Void)?
 
     init(
         binaryMessenger: FlutterBinaryMessenger,
