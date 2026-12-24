@@ -221,6 +221,30 @@ void main() {
     expect(_focused(tester), isNull);
   });
 
+  testWidgets('does not flicker while a choice is being saved', (tester) async {
+    Iterable<double> opacities() => tester
+        .renderObjectList<RenderOpacity>(
+          find.descendant(
+            of: find.byType(AppTonePicker),
+            matching: find.byType(Opacity),
+          ),
+        )
+        .map((it) => it.opacity);
+    Future<void> pump({required bool isEnabled}) => tester.pumpWidget(
+      _Picker(value: CorrectionVariantKind.balanced, isEnabled: isEnabled),
+    );
+
+    await pump(isEnabled: true);
+    await pump(isEnabled: false);
+    for (var i = 0; i < 6; i++) {
+      expect(opacities(), everyElement(1));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    await tester.pumpAndSettle();
+    expect(opacities(), List.filled(4, 0.45));
+  });
+
   group('columns', () {
     Future<List<Rect>> fields(
       WidgetTester tester, {

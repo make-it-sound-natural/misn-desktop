@@ -6,6 +6,7 @@ import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/input_modality.dart';
+import 'package:make_it_sound_natural/widgets/app_off_fade.dart';
 import 'package:make_it_sound_natural/widgets/app_tap.dart';
 import 'package:make_it_sound_natural/widgets/patience.dart';
 import 'package:make_it_sound_natural/widgets/tone_wave.dart';
@@ -194,8 +195,8 @@ class _ToneFieldLook extends StatelessWidget {
   Widget build(BuildContext context) {
     final hue = AppPalette.of(context).ofTone(tone);
     final duration = AppMotion.of(context, AppMotion.fast);
-    return Opacity(
-      opacity: isEnabled ? 1 : 0.45,
+    return AppOffFade(
+      isOff: !isEnabled,
       child: AnimatedContainer(
         duration: duration,
         curve: Curves.ease,
