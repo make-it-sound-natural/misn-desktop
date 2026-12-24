@@ -28,8 +28,11 @@ void main() {
     // The other languages are not written with the font of the app.
     for (final language in ['de', 'en', 'es', 'fr', 'pt', 'ru']) {
       final l10n = lookupAppLocalizations(Locale(language));
-      for (final kind in CorrectionVariantKind.values) {
-        final hint = l10n.correctionVariantHint(kind);
+      for (final hint in [
+        for (final kind in CorrectionVariantKind.values)
+          l10n.correctionVariantHint(kind),
+        l10n.noTextInStyle,
+      ]) {
         final words = TextPainter(
           text: TextSpan(
             text: hint,

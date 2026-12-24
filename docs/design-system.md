@@ -296,6 +296,8 @@ buttons.
   makes one card wide and the others slim.
 - The chosen card has a frame. The applied card has a deeper field and says
   «Applied». The tag marks the style that the shortcut pastes.
+- A card for which the model has sent no text says so in place of what the
+  style is for. Nothing on it reacts to the pointer.
 - A second run leaves the old texts in place, pale, until the new ones come.
 - A message stands beside the ring, where it covers nothing. One of several
   lines begins 4 px below the fields and grows down.

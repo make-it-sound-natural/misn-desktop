@@ -16,6 +16,8 @@
   "casualHint": "Comme dans un message",
   "formalHint": "Pour lettres et documents",
   "conciseHint": "Droit au but",
+  "noTextInStyle": "Aucun texte dans ce style",
+  "noTextInStyleOf": "{style}\u00a0: aucun texte",
   "autoApplyVariant": "Application auto",
   "apply": "Appliquer",
   "copy": "Copier",

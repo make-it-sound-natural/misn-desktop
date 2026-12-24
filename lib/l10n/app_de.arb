@@ -16,6 +16,8 @@
   "casualHint": "Wie im Chat",
   "formalHint": "Für Briefe und Dokumente",
   "conciseHint": "Direkt auf den Punkt",
+  "noTextInStyle": "Kein Text in diesem Stil",
+  "noTextInStyleOf": "{style}: kein Text",
   "autoApplyVariant": "Auto-Anwenden",
   "apply": "Anwenden",
   "copy": "Kopieren",

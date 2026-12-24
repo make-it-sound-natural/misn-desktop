@@ -41,6 +41,7 @@ class VariantCard extends StatefulWidget {
     this.text,
     this.corrections,
     this.isWaiting = false,
+    this.isMissing = false,
     this.isBusy = false,
     this.isSelected = false,
     this.isApplied = false,
@@ -49,6 +50,10 @@ class VariantCard extends StatefulWidget {
   }) : assert(
          (text == null) == (corrections == null),
          'A text comes with its corrections',
+       ),
+       assert(
+         !isMissing || (text == null && !isWaiting),
+         'A missing text is not there and not on its way',
        );
 
   /// The style.
@@ -71,6 +76,9 @@ class VariantCard extends StatefulWidget {
 
   /// Whether the card is high and has no text yet.
   final bool isWaiting;
+
+  /// Whether the run has ended without a text in this style.
+  final bool isMissing;
 
   /// Whether a rewrite goes on. The last text stays, but it only waits.
   final bool isBusy;
@@ -115,7 +123,7 @@ class VariantCard extends StatefulWidget {
 class _VariantCardState extends State<VariantCard>
     with TickerProviderStateMixin {
   late final _rise = SlidingValue(widget.isWaiting ? 1 : 0, vsync: this);
-  late final _read = SlidingValue(widget.text == null ? 0 : 1, vsync: this);
+  late final _read = SlidingValue(_isDone ? 1 : 0, vsync: this);
   late final _slides = Listenable.merge([_rise, _read]);
   final _correctionsScroll = ScrollController();
   final _editsFocus = FocusNode();
@@ -132,6 +140,9 @@ class _VariantCardState extends State<VariantCard>
   bool get _isOpen => widget.mode == VariantCardMode.open;
   bool get _isSlim => widget.mode == VariantCardMode.slim;
 
+  /// Whether the run has ended for this card, with a text or without one.
+  bool get _isDone => widget.text != null || widget.isMissing;
+
   /// Whether a click beside the text applies it.
   bool get _canApply =>
       widget.text != null &&
@@ -143,7 +154,7 @@ class _VariantCardState extends State<VariantCard>
     super.didUpdateWidget(oldWidget);
     final isInstant = AppMotion.isReduced(context);
     _rise.slideTo(widget.isWaiting ? 1 : 0, isInstant: isInstant);
-    _read.slideTo(widget.text == null ? 0 : 1, isInstant: isInstant);
+    _read.slideTo(_isDone ? 1 : 0, isInstant: isInstant);
     // The button that scrolls stays until the opened text has told more.
     if (!_isOpen) _hasMoreCorrectionsBelow = _hasMoreBelow;
     _keepFocus(oldWidget.mode);
@@ -303,6 +314,7 @@ class _VariantCardState extends State<VariantCard>
             mode: widget.mode,
             slimness: widget.slimness,
             corrections: corrections,
+            isMissing: widget.isMissing,
             isApplied: widget.isApplied,
             isBusy: widget.isBusy,
             hasFlash: widget.hasFlash,

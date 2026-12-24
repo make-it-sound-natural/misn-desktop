@@ -16,6 +16,8 @@
   "casualHint": "像聊天一样",
   "formalHint": "适合信函和文件",
   "conciseHint": "只留要点",
+  "noTextInStyle": "没有此风格的文本",
+  "noTextInStyleOf": "{style}：没有文本",
   "autoApplyVariant": "自动应用",
   "apply": "应用",
   "copy": "复制",

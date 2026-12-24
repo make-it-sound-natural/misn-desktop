@@ -16,6 +16,8 @@
   "casualHint": "كما في المحادثات",
   "formalHint": "للرسائل والمستندات",
   "conciseHint": "الخلاصة فقط",
+  "noTextInStyle": "لا يوجد نص بهذا الأسلوب",
+  "noTextInStyleOf": "{style}: لا يوجد نص",
   "autoApplyVariant": "تطبيق تلقائي",
   "apply": "تطبيق",
   "copy": "نسخ",

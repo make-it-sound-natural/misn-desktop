@@ -16,6 +16,8 @@
   "casualHint": "チャットのように",
   "formalHint": "手紙や書類向け",
   "conciseHint": "要点だけ",
+  "noTextInStyle": "このスタイルのテキストはありません",
+  "noTextInStyleOf": "{style}: テキストはありません",
   "autoApplyVariant": "自動適用",
   "apply": "適用",
   "copy": "コピー",

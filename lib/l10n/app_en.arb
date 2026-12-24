@@ -72,6 +72,19 @@
   "@conciseHint": {
     "description": "Short line that says what the Concise style is good for"
   },
+  "noTextInStyle": "No text in this style",
+  "@noTextInStyle": {
+    "description": "On the card of a style for which the model has sent no text, in place of the line that says what the style is good for. It has to be as short as that line"
+  },
+  "noTextInStyleOf": "{style}: no text",
+  "@noTextInStyleOf": {
+    "description": "Said by screen readers when a run ends without a text for one style. `style` is the localized name of the style",
+    "placeholders": {
+      "style": {
+        "type": "String"
+      }
+    }
+  },
   "autoApplyVariant": "Auto-apply",
   "@autoApplyVariant": {
     "description": "Label of the auto-apply tone control"

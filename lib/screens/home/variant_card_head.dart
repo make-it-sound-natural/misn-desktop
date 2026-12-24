@@ -8,11 +8,12 @@ import 'package:make_it_sound_natural/screens/home/variant_card_note.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/utils/text_corrections.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
+import 'package:make_it_sound_natural/widgets/app_live_region.dart';
 import 'package:make_it_sound_natural/widgets/appear.dart';
 import 'package:make_it_sound_natural/widgets/tone_wave.dart';
 
 /// The upper part of a card: the wave of the style, its name, and below it
-/// what the style is like or, with a text, how much of it was corrected.
+/// what the style is like or, after a run, how much of its text was corrected.
 class VariantCardHead extends StatelessWidget {
   /// Creates the upper part of the card of [kind].
   const VariantCardHead({
@@ -22,6 +23,7 @@ class VariantCardHead extends StatelessWidget {
     required this.mode,
     required this.slimness,
     required this.corrections,
+    required this.isMissing,
     required this.isApplied,
     required this.isBusy,
     required this.hasFlash,
@@ -49,6 +51,9 @@ class VariantCardHead extends StatelessWidget {
 
   /// The corrections of the text, null while there is none.
   final TextCorrections? corrections;
+
+  /// Whether the run has ended without a text in this style.
+  final bool isMissing;
 
   /// Whether the text stands in the other app.
   final bool isApplied;
@@ -80,6 +85,7 @@ class VariantCardHead extends StatelessWidget {
       Directionality.of(context),
     );
     final width = layout.textWidth;
+    final room = width + slimness * (layout.slimTextWidth - width);
     final corrections = this.corrections;
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 8),
@@ -131,22 +137,39 @@ class VariantCardHead extends StatelessWidget {
           ),
           SizedBox(
             height: 10 + 16 * scale,
-            child: corrections == null
-                ? _Hint(kind: kind, layout: layout)
-                : Appear(
-                    child: VariantCardNote(
-                      kind: kind,
-                      corrections: corrections,
-                      mode: mode,
-                      room: width + slimness * (layout.slimTextWidth - width),
-                      isApplied: isApplied,
-                      isBusy: isBusy,
-                      editsFocus: editsFocus,
-                      closeFocus: closeFocus,
-                      onOpen: onOpen,
-                      onClose: onClose,
+            child: AppLiveRegion.status(
+              message: isMissing
+                  ? l10n.noTextInStyleOf(l10n.correctionVariantLabel(kind))
+                  : null,
+              child: isMissing
+                  ? Appear(
+                      child: _Line(
+                        l10n.noTextInStyle,
+                        layout: layout,
+                        room: room,
+                      ),
+                    )
+                  : corrections == null
+                  ? _Line(
+                      l10n.correctionVariantHint(kind),
+                      layout: layout,
+                      room: room,
+                    )
+                  : Appear(
+                      child: VariantCardNote(
+                        kind: kind,
+                        corrections: corrections,
+                        mode: mode,
+                        room: room,
+                        isApplied: isApplied,
+                        isBusy: isBusy,
+                        editsFocus: editsFocus,
+                        closeFocus: closeFocus,
+                        onOpen: onOpen,
+                        onClose: onClose,
+                      ),
                     ),
-                  ),
+            ),
           ),
         ],
       ),
@@ -154,25 +177,33 @@ class VariantCardHead extends StatelessWidget {
   }
 }
 
-/// What the style is like, in one line.
-class _Hint extends StatelessWidget {
-  const _Hint({required this.kind, required this.layout});
+/// One line that says what the style is like, or that there is no text.
+class _Line extends StatelessWidget {
+  const _Line(this.words, {required this.layout, required this.room});
 
-  final CorrectionVariantKind kind;
+  final String words;
   final RewriteLayout layout;
+
+  /// Width that the words may have. In a slim card they get smaller.
+  final double room;
 
   @override
   Widget build(BuildContext context) {
     final style = AppTextStyles.smallOf(context);
     return Align(
       alignment: AlignmentDirectional.centerStart,
-      child: Text(
-        AppLocalizations.of(context)!.correctionVariantHint(kind),
-        maxLines: 1,
-        softWrap: false,
-        style: style.copyWith(
-          color: AppHueScope.of(context).ink,
-          fontSize: layout.hintSize(style.fontSize!),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: room),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            words,
+            softWrap: false,
+            style: style.copyWith(
+              color: AppHueScope.of(context).ink,
+              fontSize: layout.hintSize(style.fontSize!),
+            ),
+          ),
         ),
       ),
     );

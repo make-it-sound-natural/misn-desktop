@@ -18,6 +18,7 @@ import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
 import 'package:make_it_sound_natural/widgets/app_tap.dart';
 import 'package:make_it_sound_natural/widgets/corrected_text.dart';
+import 'package:make_it_sound_natural/widgets/tone_wave.dart';
 
 import 'home_test_support.dart';
 
@@ -195,11 +196,88 @@ void main() {
       await runWithout(tester);
 
       expect(inCard(formal, find.byType(FilledButton)), findsNothing);
-      expect(
-        inCard(formal, find.text(l10n.formalHint)),
-        findsOneWidget,
-      );
+      expect(inCard(formal, find.text(l10n.formalHint)), findsNothing);
+      expect(inCard(formal, find.text(l10n.noTextInStyle)), findsOneWidget);
       expect(inCard(concise, find.text('last')), findsOneWidget);
+    });
+
+    testWidgets('waits for it only as long as a run goes on', (tester) async {
+      await pumpRow(tester);
+      await runWithout(tester);
+      double topOf(CorrectionVariantKind kind) =>
+          tester.getTopLeft(inCard(kind, find.byType(ToneWave))).dy;
+      expect(topOf(formal), topOf(casual), reason: 'it does not wait');
+
+      final answer = Completer<String>();
+      test.native.generate = (_) => answer.future;
+      unawaited(test.run('three'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(inCard(formal, find.text(l10n.formalHint)), findsOneWidget);
+      expect(inCard(formal, find.text(l10n.noTextInStyle)), findsNothing);
+      expect(topOf(formal), greaterThan(topOf(casual)));
+
+      test.controller.cancel();
+      await tester.pumpAndSettle();
+      expect(inCard(formal, find.text(l10n.noTextInStyle)), findsOneWidget);
+      expect(topOf(formal), topOf(casual));
+      answer.complete('');
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('screen readers hear which one it is', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpRow(tester);
+      await run(tester);
+      expect(tester.takeAnnouncements(), isEmpty);
+
+      await runWithout(tester);
+
+      expect(
+        tester.takeAnnouncements().map((it) => it.message),
+        ['Formal: no text'],
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('does not make its card look like a button', (tester) async {
+      await pumpRow(tester);
+      await runWithout(tester);
+      BoxDecoration field(CorrectionVariantKind kind) =>
+          tester
+                  .widgetList<DecoratedBox>(
+                    inCard(kind, find.byType(DecoratedBox)),
+                  )
+                  .first
+                  .decoration
+              as BoxDecoration;
+      final before = field(formal);
+      final other = field(concise);
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: tester.getCenter(cardOf(formal)));
+      await tester.pumpAndSettle();
+      expect(field(formal), before);
+      expect(inCard(formal, find.byType(AppTap)), findsNothing);
+
+      await mouse.moveTo(tester.getCenter(cardOf(concise)));
+      await tester.pumpAndSettle();
+      expect(field(concise), isNot(other), reason: 'this one can be applied');
+    });
+
+    testWidgets('has room for its words beside an opened one', (tester) async {
+      await pumpRow(tester, locale: const Locale('de'));
+      await runWithout(tester);
+      test.controller.openCorrections(0);
+      await tester.pumpAndSettle();
+
+      final words = tester.getRect(
+        inCard(formal, find.text('Kein Text in diesem Stil')),
+      );
+      final card = tester.getRect(cardOf(formal));
+      expect(words.right, lessThanOrEqualTo(card.right - 18));
+      expect(words.width, greaterThan(80));
     });
 
     testWidgets('moves no other text to its place', (tester) async {

@@ -16,6 +16,8 @@
   "casualHint": "Как в переписке",
   "formalHint": "Для писем и документов",
   "conciseHint": "Только суть",
+  "noTextInStyle": "Нет текста в этом стиле",
+  "noTextInStyleOf": "{style}: нет текста",
   "autoApplyVariant": "Автоприменение",
   "apply": "Применить",
   "copy": "Копировать",
