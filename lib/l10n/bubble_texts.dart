@@ -19,6 +19,7 @@ extension BubbleTexts on AppLocalizations {
     'language': bubbleLanguage,
     'auth': bubbleAuth,
     'offline': bubbleOffline,
+    'notEditable': notEditableGeneric,
     'error': bubbleError,
   };
 }

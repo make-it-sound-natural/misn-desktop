@@ -18,6 +18,7 @@ struct BubbleTexts: Equatable {
     var language = "Choose a target language"
     var auth = "Key rejected"
     var offline = "No connection"
+    var notEditable = "Cursor is not in an editable field"
     var error = "Error"
 
     init() {
@@ -46,6 +47,7 @@ struct BubbleTexts: Equatable {
         read("language", \.language)
         read("auth", \.auth)
         read("offline", \.offline)
+        read("notEditable", \.notEditable)
         read("error", \.error)
     }
 
@@ -56,6 +58,7 @@ struct BubbleTexts: Equatable {
         case .language: return language
         case .auth: return auth
         case .offline: return offline
+        case .notEditable: return notEditable
         case .access, .selection, .limit, .other: return error
         }
     }

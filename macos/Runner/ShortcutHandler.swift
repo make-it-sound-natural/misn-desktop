@@ -20,6 +20,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     )
     private let contextCollector: ContextSourceCollector
     private let hasAccess: () -> Bool
+    private let checkField: () -> AccessibilityHelper.EditabilityResult
 
     private var lastActiveAppBundleId: String?
 
@@ -59,6 +60,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     ///   - session: Sends the requests to the provider.
     ///   - hasAccess: Whether macOS lets this app read and write in other apps.
     ///     The default asks the user for it when it is missing.
+    ///   - checkField: Whether the cursor is in a field that takes text.
     ///   - comeForward: Waits before our window covers the other app.
     init(
         methodChannelHandler: MethodChannelHandler? = nil,
@@ -67,12 +69,15 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         requestRecorder: RequestRecorder?,
         session: URLSession = .shared,
         hasAccess: @escaping () -> Bool = AccessibilityHelper.checkPermissions,
+        checkField: @escaping () -> AccessibilityHelper.EditabilityResult
+            = AccessibilityHelper.checkFocusedElementIsEditable,
         comeForward: DelayedCall = DelayedCall()
     ) {
         self.methodChannelHandler = methodChannelHandler
         self.statusBubble = statusBubble
         self.contextCollector = contextCollector
         self.hasAccess = hasAccess
+        self.checkField = checkField
         self.comeForward = comeForward
         self.llmService = LLMService(session: session, recorder: requestRecorder)
         self.contextCapturer = ContextCapturer()
@@ -253,13 +258,13 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     }
 
     private func validateEditability() -> Bool {
-        let editabilityResult = AccessibilityHelper.checkFocusedElementIsEditable()
+        let editabilityResult = checkField()
         if !editabilityResult.isEditable {
             appLog.log(
                 "Focused element is not editable: " +
                 (editabilityResult.reason ?? "unknown reason")
             )
-            methodChannelHandler?.sendNotEditable(
+            handleNotEditable(
                 editabilityResult.reason ?? "Focus on a text field to use this shortcut"
             )
             return false
@@ -473,7 +478,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
     func contextCapturer(_ capturer: ContextCapturer, didFailWithNotEditable reason: String) {
         appLog.log("Not editable: \(reason)")
-        methodChannelHandler?.sendNotEditable(reason)
+        handleNotEditable(reason)
     }
 
     // MARK: - VariantHandlerDelegate

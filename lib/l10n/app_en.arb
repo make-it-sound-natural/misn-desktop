@@ -1254,7 +1254,7 @@
   },
   "notEditableGeneric": "Cursor is not in an editable field",
   "@notEditableGeneric": {
-    "description": "Toast when the target field cannot be edited"
+    "description": "Toast when the target field cannot be edited. VoiceOver says it, too, for the bubble beside the pointer"
   },
   "authFailureBannerTitle": "The provider rejected your API key.",
   "@authFailureBannerTitle": {

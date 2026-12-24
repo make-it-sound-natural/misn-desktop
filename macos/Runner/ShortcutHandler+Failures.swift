@@ -1,4 +1,4 @@
-import Foundation
+import Cocoa
 
 /// What the user hears when a shortcut brings no text. The bubble says it at
 /// once beside the pointer. Then our window comes to the front with the reason:
@@ -24,6 +24,13 @@ extension ShortcutHandler {
                 self.report(failure)
             }
         }
+    }
+
+    /// The cursor is in no field that takes text. Our window stays where it is,
+    /// so only the bubble shows that the shortcut was heard.
+    func handleNotEditable(_ reason: String) {
+        statusBubble.show(at: NSEvent.mouseLocation, state: .error(.notEditable))
+        methodChannelHandler?.sendNotEditable(reason)
     }
 
     /// - Parameter hasStoppedRun: Whether the shortcut has ended an earlier

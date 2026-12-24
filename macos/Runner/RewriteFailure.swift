@@ -11,6 +11,9 @@ enum RewriteFailureReason: String {
     case access
     /// Nothing is selected, or the other app did not hand it out.
     case selection
+    /// The cursor is in no field that takes text. Only the bubble says it: Dart
+    /// hears of it through `onNotEditable` and has no such value.
+    case notEditable
     /// The provider has rejected the API key.
     case auth
     /// The Mac has no connection to the internet.

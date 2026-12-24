@@ -9,6 +9,9 @@ final class ShortcutHandlerRunTests: XCTestCase {
     private let bubble = MockStatusBubble()
     private var bridge: MethodChannelHandler!
     private var hasAccess = false
+    private var field = AccessibilityHelper.EditabilityResult(
+        isEditable: true, reason: nil
+    )
     private var waiting: [(delay: TimeInterval, action: () -> Void)] = []
     private var session = URLSession(configuration: .silent)
 
@@ -39,6 +42,7 @@ final class ShortcutHandlerRunTests: XCTestCase {
             requestRecorder: nil,
             session: session,
             hasAccess: { [unowned self] in self.hasAccess },
+            checkField: { [unowned self] in self.field },
             comeForward: DelayedCall { [unowned self] in
                 self.waiting.append(($0, $1))
             }
@@ -139,6 +143,25 @@ final class ShortcutHandlerRunTests: XCTestCase {
         drainMainQueue()
 
         XCTAssertEqual(dart.names, ["onRewriteStopped", "onRewriteFailed"])
+    }
+
+    /// The window does not come to the front, so without the bubble the user
+    /// would see nothing at all.
+    func testTheBubbleShowsThatTheFieldTakesNoText() {
+        hasAccess = true
+        field = .init(isEditable: false, reason: "A button")
+        let handler = makeHandler()
+
+        handler.performCorrection()
+        XCTAssertEqual(bubble.shownState, .error(.notEditable))
+
+        handler.contextCapturer(ContextCapturer(), didFailWithNotEditable: "A list")
+        drainMainQueue()
+
+        XCTAssertEqual(bubble.explained, [.notEditable, .notEditable])
+        XCTAssertEqual(bubble.hideCallCount, 0)
+        XCTAssertEqual(dart.names, ["onNotEditable", "onNotEditable"])
+        XCTAssertTrue(waiting.isEmpty)
     }
 
     // MARK: - After the copy
