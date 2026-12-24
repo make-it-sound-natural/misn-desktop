@@ -31,7 +31,8 @@ final class ShortcutHandlerRunTests: XCTestCase {
     private func choose(language: Bool, key: String) {
         dart.call("setProvider", AppDefaults.openAiProvider)
         dart.call("setModel", "test-model")
-        dart.call("setApiKey", key)
+        putKey(key, account: "openai_api_key")
+        dart.call("getStoredApiKey")
         dart.call("setTargetProfile", ["selectionRequired": !language])
     }
 

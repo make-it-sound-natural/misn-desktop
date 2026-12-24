@@ -136,23 +136,9 @@ class ShortcutService {
     final (:provider, :model) = await settings.activeSelection();
     await setProvider(provider);
 
-    // Load and sync API key
-    final apiKey = await _keyOrNone(settings.getApiKey());
-    if (apiKey.isNotEmpty) {
-      await setApiKey(apiKey);
-    }
-
-    // Load and sync OpenRouter API key
-    final openRouterApiKey = await _keyOrNone(settings.getOpenRouterApiKey());
-    if (openRouterApiKey.isNotEmpty) {
-      await setOpenRouterApiKey(openRouterApiKey);
-    }
-
-    // Load and sync Anthropic API key
-    final anthropicApiKey = await _keyOrNone(settings.getAnthropicApiKey());
-    if (anthropicApiKey.isNotEmpty) {
-      await setAnthropicApiKey(anthropicApiKey);
-    }
+    await _readKey(settings.getApiKey());
+    await _readKey(settings.getOpenRouterApiKey());
+    await _readKey(settings.getAnthropicApiKey());
 
     // Load and sync context
     final context = await settings.getContext();
@@ -165,14 +151,11 @@ class ShortcutService {
     final providerCatalog = ProviderCatalogService();
     final providerEntry = await providerCatalog.providerById(provider);
     if (providerEntry != null && !providerEntry.isBuiltIn) {
-      final customKey = await _keyOrNone(
-        settings.getCustomProviderApiKey(provider),
-      );
       await setCustomProviderConfig(
         provider: provider,
         baseUrl: providerEntry.baseUrl,
-        apiKey: customKey,
       );
+      await _readKey(settings.getCustomProviderApiKey(provider));
     }
 
     await syncShortcuts();
@@ -214,14 +197,14 @@ class ShortcutService {
     );
   }
 
-  /// The [key] of a provider, or an empty one when the Keychain does not give
-  /// it. A locked Keychain should not keep the other settings from native.
-  Future<String> _keyOrNone(Future<String> key) async {
+  /// Waits until the [key] of a provider is read. Native keeps every key that
+  /// it reads, so it has no need to be told. A locked Keychain should not keep
+  /// the other settings from native, and the key is read again later.
+  Future<void> _readKey(Future<String> key) async {
     try {
-      return await key;
+      await key;
     } on PlatformException catch (e) {
       _log.warning('Could not read the key of a provider', e);
-      return '';
     }
   }
 
@@ -445,34 +428,20 @@ class ShortcutService {
     return null;
   }
 
-  /// Sets the OpenAI API key in the native layer.
-  Future<void> setApiKey(String apiKey) =>
-      _tryInvoke<void>(MethodChannelMethods.setApiKey, apiKey);
-
   /// Sets the API provider in the native layer.
   Future<void> setProvider(String provider) async {
     _log.info('Sending setProvider to native: $provider');
     await _tryInvoke<void>(MethodChannelMethods.setProvider, provider);
   }
 
-  /// Sets the OpenRouter API key in the native layer.
-  Future<void> setOpenRouterApiKey(String apiKey) =>
-      _tryInvoke<void>(MethodChannelMethods.setOpenRouterApiKey, apiKey);
-
-  /// Sets the Anthropic API key in the native layer.
-  Future<void> setAnthropicApiKey(String apiKey) =>
-      _tryInvoke<void>(MethodChannelMethods.setAnthropicApiKey, apiKey);
-
-  /// Tells native the address of a provider that the user has added. Without an
-  /// [apiKey] native keeps the one that it has read.
+  /// Tells native the address of a provider that the user has added. Native
+  /// keeps the key that it has read.
   Future<void> setCustomProviderConfig({
     required String provider,
     required String baseUrl,
-    String? apiKey,
   }) => _tryInvoke<void>(MethodChannelMethods.setCustomProviderConfig, {
     'provider': provider,
     'baseUrl': baseUrl,
-    'apiKey': ?apiKey,
   });
 
   /// Sets the user context in the native layer.

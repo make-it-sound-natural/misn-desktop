@@ -43,9 +43,6 @@ abstract class MethodChannelMethods {
   /// Stops the rewrite that goes on, whoever has started it.
   static const String cancelRewrite = 'cancelRewrite';
 
-  /// Sets the OpenAI API key.
-  static const String setApiKey = 'setApiKey';
-
   /// Stores the OpenAI API key in macOS Keychain.
   static const String storeApiKey = 'storeApiKey';
 
@@ -55,17 +52,11 @@ abstract class MethodChannelMethods {
   /// Sets the provider by its id.
   static const String setProvider = 'setProvider';
 
-  /// Sets the OpenRouter API key.
-  static const String setOpenRouterApiKey = 'setOpenRouterApiKey';
-
   /// Stores the OpenRouter API key in macOS Keychain.
   static const String storeOpenRouterApiKey = 'storeOpenRouterApiKey';
 
   /// Reads the OpenRouter API key from macOS Keychain.
   static const String getStoredOpenRouterApiKey = 'getStoredOpenRouterApiKey';
-
-  /// Sets the Anthropic API key.
-  static const String setAnthropicApiKey = 'setAnthropicApiKey';
 
   /// Stores the Anthropic API key in macOS Keychain.
   static const String storeAnthropicApiKey = 'storeAnthropicApiKey';
@@ -73,7 +64,7 @@ abstract class MethodChannelMethods {
   /// Reads the Anthropic API key from macOS Keychain.
   static const String getStoredAnthropicApiKey = 'getStoredAnthropicApiKey';
 
-  /// Sets active custom provider config in native code.
+  /// Tells native the address of a custom provider.
   static const String setCustomProviderConfig = 'setCustomProviderConfig';
 
   /// Stores a custom provider API key in macOS Keychain.

@@ -93,7 +93,7 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   # LLMReducedFormatCache (in LLMWireFormat.swift) remembers a format
     │   # reduced after a parameter rejection; CorrectionVariantsJSON
     │   # decodes the four variants into marker text.
-    │   # MethodChannelHandler+AnthropicKey stores and syncs the Anthropic key.
+    │   # MethodChannelHandler+AnthropicKey stores and reads the Anthropic key.
     │   # App context (text read through Accessibility and sent with a
     │   # rewrite; not the manual ContextCapturer / user_context):
     │   #   AccessibilityContext, AccessibilityContextMode,
@@ -450,7 +450,7 @@ All Markdown in this repo **SHOULD** follow:
 ```dart
 // Method names: abstract class with static String constants (camelCase)
 abstract class MethodChannelMethods {
-  static const String setApiKey = 'setApiKey';
+  static const String setProvider = 'setProvider';
 }
 
 // Status-like values: enum with string backing for exhaustive switch

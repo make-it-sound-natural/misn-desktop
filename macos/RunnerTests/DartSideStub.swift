@@ -73,6 +73,20 @@ extension MethodChannelHandler {
 }
 
 extension XCTestCase {
+    /// Lets the test find [key] where a debug build keeps it instead of the
+    /// Keychain. The settings of a launch stand above the saved ones, so no test
+    /// reads a key of the developer, and they are never saved.
+    func putKey(_ key: String, account: String) {
+        let domain = UserDefaults.argumentDomain
+        let before = UserDefaults.standard.volatileDomain(forName: domain)
+        var settings = before
+        settings["dev_only_\(account)"] = key
+        UserDefaults.standard.setVolatileDomain(settings, forName: domain)
+        addTeardownBlock {
+            UserDefaults.standard.setVolatileDomain(before, forName: domain)
+        }
+    }
+
     /// Lets the bubble think that it is on the screen. Whoever uses this Mac
     /// does not see it.
     func keepOffScreen(

@@ -11,8 +11,6 @@ final class MethodChannelHandlerTests: XCTestCase {
         .appendingPathComponent(UUID().uuidString, isDirectory: true)
     private var bridge: MethodChannelHandler!
     private let savedTheme = UserDefaults.standard.string(forKey: LastTheme.key)
-    private let launchSettings = UserDefaults.standard
-        .volatileDomain(forName: UserDefaults.argumentDomain)
 
     override func setUp() {
         super.setUp()
@@ -23,10 +21,6 @@ final class MethodChannelHandlerTests: XCTestCase {
         NSApp.appearance = nil
         // The tests share these settings with the app that is installed here.
         UserDefaults.standard.set(savedTheme, forKey: LastTheme.key)
-        UserDefaults.standard.setVolatileDomain(
-            launchSettings,
-            forName: UserDefaults.argumentDomain
-        )
         StatusBubble.shared.textScale = 1
         StatusBubble.shared.texts = BubbleTexts()
         try? FileManager.default.removeItem(at: directory)
@@ -71,14 +65,11 @@ final class MethodChannelHandlerTests: XCTestCase {
 
     private let ownProvider = "test-\(UUID().uuidString.lowercased())"
 
-    /// A debug build keeps keys in these settings instead of the Keychain. The
-    /// settings of a launch stand above the saved ones, so no test reads a key
-    /// of the developer, and they are never saved.
-    private func putKey(_ key: String, account: String) {
-        let domain = UserDefaults.argumentDomain
-        var settings = UserDefaults.standard.volatileDomain(forName: domain)
-        settings["dev_only_\(account)"] = key
-        UserDefaults.standard.setVolatileDomain(settings, forName: domain)
+    /// What the start of the app does for a provider of the user.
+    private func start(_ provider: String, address: String, key: String) {
+        putKey(key, account: "custom_provider_api_key_\(provider)")
+        dart.call("setCustomProviderConfig", ["provider": provider, "baseUrl": address])
+        dart.call("getStoredCustomProviderApiKey", ["provider": provider])
     }
 
     /// The Keychain can have been locked when the app has started. Dart reads
@@ -112,9 +103,7 @@ final class MethodChannelHandlerTests: XCTestCase {
         func address() -> String? { bridge.rewriteConfiguration().customProviderBaseUrl }
         func key() -> String { bridge.rewriteConfiguration().activeApiKey }
         for name in ["a", "b"] {
-            dart.call("setCustomProviderConfig", [
-                "provider": name, "baseUrl": "https://\(name).test", "apiKey": "key-\(name)"
-            ])
+            start(name, address: "https://\(name).test", key: "key-\(name)")
         }
 
         dart.call("setProvider", "a")
@@ -128,9 +117,7 @@ final class MethodChannelHandlerTests: XCTestCase {
 
     func testANewAddressLeavesTheKey() {
         dart.call("setProvider", "a")
-        dart.call("setCustomProviderConfig", [
-            "provider": "a", "baseUrl": "https://old.test", "apiKey": "key-a"
-        ])
+        start("a", address: "https://old.test", key: "key-a")
 
         dart.call("setCustomProviderConfig", ["provider": "a", "baseUrl": "https://new.test"])
 

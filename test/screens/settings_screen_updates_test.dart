@@ -55,8 +55,6 @@ void main() {
             case 'getDefaultPrompt':
               return 'Default prompt';
             case 'setProvider':
-            case 'setApiKey':
-            case 'setOpenRouterApiKey':
             case 'setModel':
             case 'setDefaultVariant':
             case 'setCustomPrompt':
@@ -262,8 +260,6 @@ void main() {
               case 'getDefaultPrompt':
                 return 'Default prompt';
               case 'setProvider':
-              case 'setApiKey':
-              case 'setOpenRouterApiKey':
               case 'setModel':
               case 'setDefaultVariant':
               case 'setCustomPrompt':
@@ -398,8 +394,6 @@ void main() {
               case 'getDefaultPrompt':
                 return 'Default prompt';
               case 'setProvider':
-              case 'setApiKey':
-              case 'setOpenRouterApiKey':
               case 'setModel':
               case 'setDefaultVariant':
               case 'setCustomPrompt':

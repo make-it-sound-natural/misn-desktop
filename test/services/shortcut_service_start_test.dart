@@ -221,7 +221,6 @@ void main() {
           {
             'provider': 'acme',
             'baseUrl': 'https://acme.example/v1',
-            'apiKey': '',
           },
         ],
       );
@@ -242,18 +241,20 @@ void main() {
       expect(errors.nonNulls, everyElement(isA<PlatformException>()));
     });
 
-    test('a key that can be read is still sent', () async {
-      native.answers.addAll({
-        MethodChannelMethods.getStoredApiKey: locked,
-        MethodChannelMethods.getStoredAnthropicApiKey: () => 'ant-key',
-      });
+    test('the keys that can be read are still read', () async {
+      native.answers[MethodChannelMethods.getStoredApiKey] = locked;
 
       await start({});
 
-      expect(native.argumentsOf(MethodChannelMethods.setApiKey), isEmpty);
+      // Native keeps what it reads.
+      final asked = native.calls.map((call) => call.method);
       expect(
-        native.argumentsOf(MethodChannelMethods.setAnthropicApiKey),
-        ['ant-key'],
+        asked,
+        containsAll([
+          MethodChannelMethods.getStoredApiKey,
+          MethodChannelMethods.getStoredOpenRouterApiKey,
+          MethodChannelMethods.getStoredAnthropicApiKey,
+        ]),
       );
     });
   });

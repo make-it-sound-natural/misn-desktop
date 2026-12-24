@@ -1295,8 +1295,22 @@ void main() {
       expect(calls.single.arguments, {
         'provider': 'tokenguard',
         'baseUrl': 'https://tokenguard.int.agrd.dev/api/v1',
-        'apiKey': 'custom-key',
       });
+      expect(
+        methodCalls
+            .where(
+              (call) =>
+                  call.method ==
+                  MethodChannelMethods.getStoredCustomProviderApiKey,
+            )
+            .single
+            .arguments,
+        {'provider': 'tokenguard'},
+      );
+      expect(
+        methodCalls.where((call) => '${call.arguments}'.contains('custom-key')),
+        isEmpty,
+      );
     });
   });
 
@@ -1328,16 +1342,18 @@ void main() {
           );
     });
 
-    test('loadAndSyncSettings sends stored Anthropic key', () async {
+    test('loadAndSyncSettings has native read the Anthropic key', () async {
       await ShortcutService().loadAndSyncSettings();
 
       final calls = methodCalls
           .where(
-            (call) => call.method == MethodChannelMethods.setAnthropicApiKey,
+            (call) =>
+                call.method == MethodChannelMethods.getStoredAnthropicApiKey,
           )
           .toList();
       expect(calls, hasLength(1));
-      expect(calls.single.arguments, 'ant-key');
+      // Native has it then. It does not go back again.
+      expect(methodCalls.where((call) => call.arguments == 'ant-key'), isEmpty);
     });
   });
 }

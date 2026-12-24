@@ -107,13 +107,10 @@ class MethodChannelHandler {
         "checkAccessibilityPermissions": handleCheckAccessibilityPermissions,
         "requestAccessibilityPermission": handleRequestAccessibilityPermission,
         "setProvider": handleSetProvider,
-        "setApiKey": handleSetApiKey,
         "storeApiKey": handleStoreApiKey,
         "getStoredApiKey": handleGetStoredApiKey,
-        "setOpenRouterApiKey": handleSetOpenRouterApiKey,
         "storeOpenRouterApiKey": handleStoreOpenRouterApiKey,
         "getStoredOpenRouterApiKey": handleGetStoredOpenRouterApiKey,
-        "setAnthropicApiKey": handleSetAnthropicApiKey,
         "storeAnthropicApiKey": handleStoreAnthropicApiKey,
         "getStoredAnthropicApiKey": handleGetStoredAnthropicApiKey,
         "setCustomProviderConfig": handleSetCustomProviderConfig,
@@ -221,15 +218,6 @@ class MethodChannelHandler {
         result(nil)
     }
 
-    private func handleSetApiKey(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        guard let key = call.arguments as? String else {
-            result(FlutterError(code: "INVALID_ARGUMENT", message: "API Key must be a string", details: nil))
-            return
-        }
-        apiKey = key
-        result(nil)
-    }
-
     private func handleStoreApiKey(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         storeKeychainValue(
             call,
@@ -245,18 +233,6 @@ class MethodChannelHandler {
         readKeychainValue(result: result, account: "openai_api_key") { [weak self] value in
             self?.apiKey = value
         }
-    }
-
-    private func handleSetOpenRouterApiKey(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        guard let key = call.arguments as? String else {
-            result(FlutterError(
-                code: "INVALID_ARGUMENT",
-                message: "OpenRouter API Key must be a string",
-                details: nil))
-            return
-        }
-        openRouterApiKey = key
-        result(nil)
     }
 
     private func handleStoreOpenRouterApiKey(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -287,7 +263,6 @@ class MethodChannelHandler {
             return
         }
         customProviderBaseUrls[args.provider] = args.baseUrl
-        if let apiKey = args.apiKey { customProviderApiKeys[args.provider] = apiKey }
         result(nil)
     }
 
