@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/l10n/screenshot_context_localizations.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
@@ -10,6 +12,7 @@ import 'package:make_it_sound_natural/services/screen_recording_permission_guide
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
+import 'package:make_it_sound_natural/utils/logger.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
 import 'package:make_it_sound_natural/widgets/app_fold.dart';
 import 'package:make_it_sound_natural/widgets/app_note.dart';
@@ -34,6 +37,7 @@ class _ScreenshotContextSettingsRowState
     extends State<ScreenshotContextSettingsRow> {
   final _settingsService = SettingsService();
   final _shortcutService = ShortcutService();
+  static final Logger _log = getLogger('ScreenshotContextRow');
   late final SettingsStatus? _status;
 
   /// The mode that is on, or null until the saved one is read.
@@ -65,15 +69,7 @@ class _ScreenshotContextSettingsRowState
   }
 
   Future<void> _load() async {
-    final waitingMode = await _settingsService
-        .getPendingScreenshotContextMode();
-    final savedMode = await _settingsService.getScreenshotContextMode();
-    if (mounted) {
-      setState(() {
-        _mode = savedMode;
-        _waitingMode = waitingMode;
-      });
-    }
+    await _showSaved();
     // macOS answers later, and the permission may have come or gone since the
     // mode was saved.
     final checked = await _shortcutService.restoreScreenshotContextMode(
@@ -90,7 +86,12 @@ class _ScreenshotContextSettingsRowState
   Future<void> _choose(ScreenshotContextMode mode) async {
     final l10n = AppLocalizations.of(context)!;
     if (mode == ScreenshotContextMode.off) {
-      await _save(mode, ScreenRecordingPermissionStatus.granted);
+      await _save(
+        mode,
+        ScreenRecordingPermissionStatus.granted,
+        waitedBefore: _waitingMode,
+        l10n: l10n,
+      );
       return;
     }
     // From one mode to another the user has agreed already.
@@ -113,6 +114,7 @@ class _ScreenshotContextSettingsRowState
     ScreenshotContextMode mode,
     AppLocalizations l10n,
   ) async {
+    final waitedBefore = _waitingMode;
     // macOS may restart the app when it gives the permission.
     await _settingsService.setPendingScreenshotContextMode(mode);
     var status = await _shortcutService.requestScreenRecordingPermission(mode);
@@ -124,24 +126,58 @@ class _ScreenshotContextSettingsRowState
         status = ScreenRecordingPermissionStatus.granted;
       }
     }
-    await _save(mode, status);
+    await _save(mode, status, waitedBefore: waitedBefore, l10n: l10n);
     if (status == ScreenRecordingPermissionStatus.unsupported && mounted) {
       showAppToast(context, l10n.screenRecordingPermissionUnsupported);
     }
   }
 
-  /// Shows and stores what [status] makes of [mode].
+  /// Shows and stores what [status] makes of [mode]. When native fails, the
+  /// row goes back to the mode of before, and to the one that [waitedBefore].
   Future<void> _save(
     ScreenshotContextMode mode,
-    ScreenRecordingPermissionStatus status,
-  ) async {
+    ScreenRecordingPermissionStatus status, {
+    required ScreenshotContextMode? waitedBefore,
+    required AppLocalizations l10n,
+  }) async {
     _show(mode, status);
-    await _shortcutService.saveScreenshotContextMode(
-      _settingsService,
-      mode,
-      status,
-    );
+    try {
+      await _shortcutService.saveScreenshotContextMode(
+        _settingsService,
+        mode,
+        status,
+      );
+      dismissAppToast(message: l10n.screenshotContextSaveFailed);
+    } on PlatformException catch (error) {
+      _log.warning('Could not save the screenshot context', error);
+      // A mode without its permission goes on waiting.
+      if (!status.isPending) await _waitAgainFor(waitedBefore);
+      await _showSaved();
+      if (mounted) {
+        showAppToast(
+          context,
+          l10n.screenshotContextSaveFailed,
+          kind: AppToastKind.error,
+        );
+      }
+    }
     unawaited(_status?.refresh());
+  }
+
+  Future<void> _waitAgainFor(ScreenshotContextMode? mode) => mode == null
+      ? _settingsService.clearPendingScreenshotContextMode()
+      : _settingsService.setPendingScreenshotContextMode(mode);
+
+  /// Shows what is saved.
+  Future<void> _showSaved() async {
+    final waitingMode = await _settingsService
+        .getPendingScreenshotContextMode();
+    final savedMode = await _settingsService.getScreenshotContextMode();
+    if (!mounted) return;
+    setState(() {
+      _mode = savedMode;
+      _waitingMode = waitingMode;
+    });
   }
 
   void _show(

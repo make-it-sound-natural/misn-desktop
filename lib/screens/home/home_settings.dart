@@ -29,6 +29,7 @@ class HomeSettings extends ChangeNotifier {
 
   final SettingsService _settingsService;
   int _generation = 0;
+  bool _isDisposed = false;
   Future<void> _lastCheck = Future<void>.value();
   bool _showsPrompt = false;
 
@@ -93,12 +94,25 @@ class HomeSettings extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Keep the selected tone in sync with the native shortcut.
-  Future<void> setDefaultVariant(CorrectionVariantKind variant) async {
+  /// Keep the selected tone in sync with the native shortcut. Returns false
+  /// when it could not be saved. The tone goes back then.
+  Future<bool> setDefaultVariant(CorrectionVariantKind variant) async {
     defaultVariant = variant;
     notifyListeners();
-    await _settingsService.setDefaultVariant(variant);
-    await ShortcutService().setDefaultVariant(variant);
+    try {
+      await ShortcutService().setDefaultVariant(variant);
+      await _settingsService.setDefaultVariant(variant);
+      return true;
+    } on Exception catch (error) {
+      getLogger('HomeSettings').warning('Could not save the style', error);
+    }
+    final saved = await _settingsService.getDefaultVariant();
+    // Another tone can be on its way already.
+    if (!_isDisposed && defaultVariant == variant) {
+      defaultVariant = saved;
+      notifyListeners();
+    }
+    return false;
   }
 
   /// The active provider and its own words when it has rejected the key since
@@ -129,6 +143,7 @@ class HomeSettings extends ChangeNotifier {
 
   @override
   void dispose() {
+    _isDisposed = true;
     _generation++;
     super.dispose();
   }

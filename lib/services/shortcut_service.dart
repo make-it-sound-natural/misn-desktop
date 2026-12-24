@@ -178,14 +178,19 @@ class ShortcutService {
 
     // Load and sync default variant
     final defaultVariant = await settings.getDefaultVariant();
-    await setDefaultVariant(defaultVariant);
+    await _orLog(
+      MethodChannelMethods.setDefaultVariant,
+      () => setDefaultVariant(defaultVariant),
+    );
 
     // Load, restore, and sync screenshot context mode.
     await restoreScreenshotContextMode(settings);
 
     // Native keeps App context off until this sync.
-    await setAccessibilityContextMode(
-      await settings.getAccessibilityContextMode(),
+    final appContext = await settings.getAccessibilityContextMode();
+    await _orLog(
+      MethodChannelMethods.setAccessibilityContextMode,
+      () => setAccessibilityContextMode(appContext),
     );
 
     // Load and sync custom prompt
@@ -241,6 +246,8 @@ class ShortcutService {
   /// Checks the saved screenshot context mode without prompting, saves the
   /// result and syncs native. A pending mode wins over the active one: it is
   /// the newer choice. Returns null when no mode is saved.
+  ///
+  /// When native fails, the next start syncs it.
   Future<SavedScreenshotContext?> restoreScreenshotContextMode(
     SettingsService settings,
   ) async {
@@ -248,32 +255,63 @@ class ShortcutService {
         await settings.getPendingScreenshotContextMode() ??
         await settings.getScreenshotContextMode();
     if (mode == ScreenshotContextMode.off) {
-      await setScreenshotContextMode(ScreenshotContextMode.off);
+      await _syncScreenshotContextMode(ScreenshotContextMode.off);
       return null;
     }
     final status = await checkScreenRecordingPermission(mode);
-    await saveScreenshotContextMode(settings, mode, status);
+    await keepScreenshotContextMode(settings, mode, status);
     return (mode: mode, status: status);
   }
 
   /// Saves [mode] for a Screen Recording [status] and syncs native: granted
   /// turns it on, a missing permission keeps it pending, unsupported drops
   /// it. Pass [ScreenRecordingPermissionStatus.granted] to save Off.
+  ///
+  /// When native fails, this throws and saves nothing.
   Future<void> saveScreenshotContextMode(
     SettingsService settings,
     ScreenshotContextMode mode,
     ScreenRecordingPermissionStatus status,
   ) async {
-    final activeMode = status == ScreenRecordingPermissionStatus.granted
-        ? mode
-        : ScreenshotContextMode.off;
-    await settings.setScreenshotContextMode(activeMode);
+    await setScreenshotContextMode(_activeMode(mode, status));
+    await _storeScreenshotContextMode(settings, mode, status);
+  }
+
+  /// Like [saveScreenshotContextMode], but also saves the mode when native
+  /// fails. The next start syncs it then.
+  Future<void> keepScreenshotContextMode(
+    SettingsService settings,
+    ScreenshotContextMode mode,
+    ScreenRecordingPermissionStatus status,
+  ) async {
+    await _storeScreenshotContextMode(settings, mode, status);
+    await _syncScreenshotContextMode(_activeMode(mode, status));
+  }
+
+  Future<void> _syncScreenshotContextMode(ScreenshotContextMode mode) => _orLog(
+    MethodChannelMethods.setScreenshotContextMode,
+    () => setScreenshotContextMode(mode),
+  );
+
+  /// The mode that native works with.
+  ScreenshotContextMode _activeMode(
+    ScreenshotContextMode mode,
+    ScreenRecordingPermissionStatus status,
+  ) => status == ScreenRecordingPermissionStatus.granted
+      ? mode
+      : ScreenshotContextMode.off;
+
+  Future<void> _storeScreenshotContextMode(
+    SettingsService settings,
+    ScreenshotContextMode mode,
+    ScreenRecordingPermissionStatus status,
+  ) async {
+    await settings.setScreenshotContextMode(_activeMode(mode, status));
     if (status.isPending) {
       await settings.setPendingScreenshotContextMode(mode);
     } else {
       await settings.clearPendingScreenshotContextMode();
     }
-    await setScreenshotContextMode(activeMode);
   }
 
   /// Checks if accessibility permissions are granted.
@@ -496,45 +534,25 @@ class ShortcutService {
   }
 
   /// Sets the default variant in the native layer.
-  Future<void> setDefaultVariant(CorrectionVariantKind variant) async {
-    try {
-      _log.info('Sending setDefaultVariant to native: ${variant.wireValue}');
-      await _channel.invokeMethod(
+  Future<void> setDefaultVariant(CorrectionVariantKind variant) =>
+      _channel.invokeMethod<void>(
         MethodChannelMethods.setDefaultVariant,
         variant.wireValue,
       );
-    } on PlatformException catch (e) {
-      _log.warning('Failed to set default variant: ${e.message}');
-    }
-  }
 
   /// Sets screenshot context mode in the native layer.
-  Future<void> setScreenshotContextMode(ScreenshotContextMode mode) async {
-    try {
-      _log.info('Sending setScreenshotContextMode to native: ${mode.value}');
-      await _channel.invokeMethod(
+  Future<void> setScreenshotContextMode(ScreenshotContextMode mode) =>
+      _channel.invokeMethod<void>(
         MethodChannelMethods.setScreenshotContextMode,
         mode.value,
       );
-    } on PlatformException catch (e) {
-      _log.warning('Failed to set screenshot context mode: ${e.message}');
-    }
-  }
 
   /// Sets App context (Accessibility) mode in the native layer.
-  Future<void> setAccessibilityContextMode(
-    AccessibilityContextMode mode,
-  ) async {
-    try {
-      _log.info('Sending setAccessibilityContextMode to native: ${mode.value}');
-      await _channel.invokeMethod(
+  Future<void> setAccessibilityContextMode(AccessibilityContextMode mode) =>
+      _channel.invokeMethod<void>(
         MethodChannelMethods.setAccessibilityContextMode,
         mode.value,
       );
-    } on PlatformException catch (e) {
-      _log.warning('Failed to set accessibility context mode: ${e.message}');
-    }
-  }
 
   /// Checks Screen Recording permission without showing a prompt.
   Future<ScreenRecordingPermissionStatus> checkScreenRecordingPermission(

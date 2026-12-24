@@ -9,6 +9,7 @@ import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart'
 import 'package:make_it_sound_natural/screens/settings/writing_section.dart';
 import 'package:make_it_sound_natural/widgets/app_note.dart';
 import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
+import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:make_it_sound_natural/widgets/app_tone_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -72,6 +73,51 @@ void main() {
       expect(await page.saved(_style), page.chosen(styleField).single);
     });
   });
+
+  for (final (field, method, key, before, after, message) in [
+    (
+      styleField,
+      _tellStyle,
+      _style,
+      'Casual',
+      'Formal',
+      'Could not save the default variant. Try again.',
+    ),
+    (
+      contextField,
+      _tellContextMode,
+      _contextMode,
+      'Field text',
+      'Off',
+      'Could not save App context. Try again.',
+    ),
+  ]) {
+    testWidgets('$after goes back when native does not take it', (
+      tester,
+    ) async {
+      addTearDown(dismissAppToast);
+      final page = await WritingPage.pump(
+        tester,
+        saved: {_style: 'Casual', _contextMode: 'field'},
+      );
+      final saved = await page.saved(key);
+      page.native.answers[method] = () =>
+          throw PlatformException(code: 'failed');
+
+      await page.choose(field, after);
+
+      expect(page.chosen(field), [before]);
+      expect(await page.saved(key), saved);
+      final toast = tester.widget<AppToast>(find.byType(AppToast));
+      expect(toast.message, message);
+      expect(toast.kind, AppToastKind.error);
+
+      page.native.answers.remove(method);
+      await page.choose(field, after);
+      expect(page.chosen(field), [after]);
+      expect(find.byType(AppToast), findsNothing);
+    });
+  }
 
   group('app context', () {
     testWidgets('changes at once, in the order of the clicks', (tester) async {

@@ -23,6 +23,36 @@ void main() {
     expect(page.calls, ['read']);
   });
 
+  group('that takes an early choice', () {
+    testWidgets('keeps it when the saved value comes later', (tester) async {
+      final page = _Page(tester, takesEarlyChoice: true);
+      await page.pump();
+      await tester.tap(find.text('Blue'));
+      page.saving.complete();
+      await tester.pump();
+      expect(page.shown, 'blue');
+
+      page.reading.complete('red');
+      await tester.pump();
+      expect(page.shown, 'blue');
+    });
+
+    testWidgets('shows the saved value when it fails', (tester) async {
+      final page = _Page(tester, takesEarlyChoice: true);
+      await page.pump();
+      await tester.tap(find.text('Blue'));
+      page.reading.complete('red');
+      await tester.pump();
+      expect(page.shown, 'red');
+      expect(page.canChoose, isFalse);
+
+      page.saving.completeError(Exception('full'));
+      await tester.pumpAndSettle();
+      expect(page.shown, 'red');
+      expect(page.canChoose, isTrue);
+    });
+  });
+
   testWidgets('shows the old value until the other one is saved', (
     tester,
   ) async {
@@ -96,9 +126,10 @@ void main() {
 
 /// A page with one setting. The test says when its value is read and saved.
 class _Page {
-  _Page(this.tester);
+  _Page(this.tester, {this.takesEarlyChoice = false});
 
   final WidgetTester tester;
+  final bool takesEarlyChoice;
   final reading = Completer<String>();
   Completer<void> saving = Completer();
   final List<String> calls = [];
@@ -122,6 +153,7 @@ class _Page {
             return saving.future;
           },
           failure: 'Could not save the colour',
+          takesEarlyChoice: takesEarlyChoice,
           builder: (context, saved, onChosen) => Column(
             children: [
               Text('$saved', key: const Key('saved')),

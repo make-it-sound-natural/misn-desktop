@@ -134,7 +134,7 @@ class _OnboardingGateState extends State<OnboardingGate> {
   Future<void> _saveScreenshotContextMode(
     ScreenshotContextMode mode,
     ScreenRecordingPermissionStatus status,
-  ) => _shortcutService.saveScreenshotContextMode(
+  ) => _shortcutService.keepScreenshotContextMode(
     _settingsService,
     mode,
     status,

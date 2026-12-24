@@ -270,6 +270,35 @@ void main() {
     },
   );
 
+  testWidgets('a granted mode is saved also when native does not take it', (
+    tester,
+  ) async {
+    setScreenshotOnboardingState();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          channel,
+          (call) async => switch (call.method) {
+            MethodChannelMethods.requestScreenRecordingPermission => {
+              'status': 'granted',
+            },
+            MethodChannelMethods.setScreenshotContextMode =>
+              throw PlatformException(code: 'failed'),
+            _ => null,
+          },
+        );
+
+    await pumpGate(tester);
+    await chooseScreenshotModeAndContinue(tester, 'Full Screen');
+
+    // The next start tells native.
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getString('screenshot_context_mode'),
+      ScreenshotContextMode.fullScreen.value,
+    );
+    expect(find.byKey(const Key('onboarding-complete')), findsOneWidget);
+  });
+
   testWidgets('non-granted Screenshot context is saved pending, not active', (
     tester,
   ) async {

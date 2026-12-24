@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/correction_variant_localizations.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/l10n/rewrite_failure_localizations.dart';
+import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/models/rewrite_failure.dart';
 import 'package:make_it_sound_natural/models/target_profile.dart';
 import 'package:make_it_sound_natural/screens/home/home_header.dart';
@@ -171,6 +172,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     showAppToast(context, AppLocalizations.of(context)!.contextCleared);
   }
 
+  Future<void> _saveDefaultVariant(CorrectionVariantKind variant) async {
+    if (await _settings.setDefaultVariant(variant) || !mounted) return;
+    showAppToast(
+      context,
+      AppLocalizations.of(context)!.defaultVariantSaveFailed,
+      kind: AppToastKind.error,
+    );
+  }
+
   /// Tells the user what has happened.
   ///
   /// While another app is in front, a failure is told at once, because it stays
@@ -310,7 +320,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 builder: (context, _) => HomeHeader(
                   defaultVariant: _settings.defaultVariant,
                   onDefaultVariantChanged: (variant) =>
-                      unawaited(_settings.setDefaultVariant(variant)),
+                      unawaited(_saveDefaultVariant(variant)),
                   onOpenSettings: _openSettings,
                 ),
               ),

@@ -492,6 +492,64 @@ void main() {
     await expectMode(page, 'Full Screen', saved: 'fullScreen');
   });
 
+  group('goes back with a red message when native does not take', () {
+    /// Native fails while [label] is chosen.
+    Future<void> chooseInVain(WritingPage page, String label) async {
+      addTearDown(dismissAppToast);
+      page.native.answers[_tellNative] = () =>
+          throw PlatformException(code: 'failed');
+      await page.choose(screenshotField, label);
+    }
+
+    void expectMessage(WidgetTester tester) {
+      final toast = tester.widget<AppToast>(find.byType(AppToast));
+      expect(toast.message, 'Could not save screenshot context. Try again.');
+      expect(toast.kind, AppToastKind.error);
+    }
+
+    testWidgets('another mode', (tester) async {
+      final page = await WritingPage.pump(tester, saved: {_mode: 'fieldArea'});
+
+      await chooseInVain(page, 'Application');
+
+      await expectMode(page, 'Around Field', saved: 'fieldArea');
+      expectMessage(tester);
+
+      page.native.answers.remove(_tellNative);
+      await page.choose(screenshotField, 'Application');
+      await expectMode(page, 'Application', saved: 'activeApplication');
+      expect(find.byType(AppToast), findsNothing);
+    });
+
+    testWidgets('Off', (tester) async {
+      final page = await WritingPage.pump(tester, saved: {_mode: 'fieldArea'});
+
+      await chooseInVain(page, 'Off');
+
+      await expectMode(page, 'Around Field', saved: 'fieldArea');
+      expectMessage(tester);
+    });
+
+    testWidgets('Off while a mode waits', (tester) async {
+      final page = await WritingPage.pump(
+        tester,
+        saved: {_waitingMode: 'fullScreen'},
+        permission: 'manualGrantRequired',
+      );
+
+      await chooseInVain(page, 'Off');
+
+      await expectMode(
+        page,
+        'Off',
+        saved: 'off',
+        waiting: 'fullScreen',
+        waitingLabel: 'Full Screen',
+      );
+      expectMessage(tester);
+    });
+  });
+
   testWidgets('a failure that nobody expects leaves it working', (
     tester,
   ) async {

@@ -107,6 +107,38 @@ void main() {
     );
   });
 
+  for (final error in [
+    PlatformException(code: 'ERROR'),
+    MissingPluginException(),
+  ]) {
+    test('a setting that native refuses holds up no other one, '
+        '${error.runtimeType}', () async {
+      for (final method in const [
+        MethodChannelMethods.setReasoningEffort,
+        MethodChannelMethods.setRequestSpeed,
+        MethodChannelMethods.setDefaultVariant,
+        MethodChannelMethods.setScreenshotContextMode,
+        MethodChannelMethods.setAccessibilityContextMode,
+      ]) {
+        native.answers[method] = () => throw error;
+      }
+
+      await start({
+        'screenshot_context_mode': 'fullScreen',
+        'accessibility_context_mode': 'field',
+        'custom_prompt': 'My prompt',
+      });
+
+      expect(native.argumentsOf(MethodChannelMethods.setCustomPrompt), [
+        'My prompt',
+      ]);
+      expect(
+        native.argumentsOf(MethodChannelMethods.setTargetProfile),
+        hasLength(1),
+      );
+    });
+  }
+
   for (final method in const [
     MethodChannelMethods.disableShortcuts,
     MethodChannelMethods.updateShortcut,

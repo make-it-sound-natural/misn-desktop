@@ -140,6 +140,36 @@ void main() {
     );
   });
 
+  testWidgets('a style that native does not take goes back', (tester) async {
+    await pumpHome(tester);
+    CorrectionVariantKind shown() =>
+        tester.widget<AppToneSelect>(find.byType(AppToneSelect)).value;
+    Future<void> chooseFormal() async {
+      await tester.tap(find.byType(AppToneSelect));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Formal').last);
+      await tester.pumpAndSettle();
+    }
+
+    expect(shown(), CorrectionVariantKind.balanced);
+    native.failing.add(MethodChannelMethods.setDefaultVariant);
+
+    await chooseFormal();
+
+    expect(shown(), CorrectionVariantKind.balanced);
+    expect(
+      await SettingsService().getDefaultVariant(),
+      CorrectionVariantKind.balanced,
+    );
+    final toast = tester.widget<AppToast>(find.byType(AppToast));
+    expect(toast.message, 'Could not save the default variant. Try again.');
+    expect(toast.kind, AppToastKind.error);
+
+    native.failing.clear();
+    await chooseFormal();
+    expect(shown(), CorrectionVariantKind.formal);
+  });
+
   group('The setup bar', () {
     testWidgets('comes back after the settings have been open', (
       tester,

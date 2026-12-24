@@ -411,6 +411,10 @@
   "@defaultVariantHelper": {
     "description": "Text below defaultVariant"
   },
+  "defaultVariantSaveFailed": "Could not save the default variant. Try again.",
+  "@defaultVariantSaveFailed": {
+    "description": "Error message when the default style could not be saved"
+  },
   "showAdvanced": "Show Advanced Settings",
   "@showAdvanced": {
     "description": "Link text to show advanced settings"
@@ -905,6 +909,10 @@
   "@screenshotContextHelper": {
     "description": "Privacy helper for screenshot context setting"
   },
+  "screenshotContextSaveFailed": "Could not save screenshot context. Try again.",
+  "@screenshotContextSaveFailed": {
+    "description": "Error message when screenshot context could not be saved"
+  },
   "screenshotContextPendingPermission": "{mode} will turn on after Screen Recording is granted. Restart the app if macOS asks.",
   "@screenshotContextPendingPermission": {
     "description": "Settings helper shown when screenshot context mode is pending Screen Recording permission or restart",
@@ -954,6 +962,10 @@
   "accessibilityContextHelper": "Send text from the app you're typing in with shortcut rewrites. May include sensitive content.",
   "@accessibilityContextHelper": {
     "description": "Privacy helper for App context setting"
+  },
+  "accessibilityContextSaveFailed": "Could not save App context. Try again.",
+  "@accessibilityContextSaveFailed": {
+    "description": "Error message when App context could not be saved"
   },
   "accessibilityContextOff": "Off",
   "@accessibilityContextOff": {

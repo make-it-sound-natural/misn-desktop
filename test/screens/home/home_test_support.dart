@@ -52,8 +52,12 @@ class FakeNative {
     MethodChannelMethods.replaceTextInOriginalApp: true,
   };
 
+  /// Calls that fail.
+  final Set<String> failing = {};
+
   Future<Object?> _answer(MethodCall call) async {
     calls.add(call.method);
+    if (failing.contains(call.method)) throw PlatformException(code: 'failed');
     return call.method == MethodChannelMethods.generateVariants
         ? generate(call.arguments as String)
         : answers[call.method];

@@ -19,6 +19,7 @@ class SavedChoice<T extends Object> extends StatefulWidget {
     required this.failure,
     required this.builder,
     super.key,
+    this.takesEarlyChoice = false,
   });
 
   /// What the log calls the setting.
@@ -32,6 +33,9 @@ class SavedChoice<T extends Object> extends StatefulWidget {
 
   /// What the user is told when a value could not be saved.
   final String failure;
+
+  /// Whether something can be chosen before the saved value is known.
+  final bool takesEarlyChoice;
 
   /// Shows the row. The saved value is null before it is known, and `onChosen`
   /// is null as long as nothing can be chosen.
@@ -60,11 +64,14 @@ class _SavedChoiceState<T extends Object> extends State<SavedChoice<T>> {
 
   Future<void> _load() async {
     final value = await widget.read();
-    if (mounted) setState(() => _saved = value);
+    // A choice that was quicker than this is newer.
+    if (mounted) setState(() => _saved ??= value);
   }
 
+  /// A row can ask the user something first. The answer also counts when the
+  /// page has gone meanwhile.
   Future<void> _choose(T value) async {
-    setState(() => _isSaving = true);
+    if (mounted) setState(() => _isSaving = true);
     try {
       await widget.save(value);
       if (!mounted) return;
@@ -80,9 +87,12 @@ class _SavedChoiceState<T extends Object> extends State<SavedChoice<T>> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(
-    context,
-    _saved,
-    _saved == null || _isSaving ? null : (value) => unawaited(_choose(value)),
-  );
+  Widget build(BuildContext context) {
+    final isKnown = _saved != null || widget.takesEarlyChoice;
+    return widget.builder(
+      context,
+      _saved,
+      isKnown && !_isSaving ? (value) => unawaited(_choose(value)) : null,
+    );
+  }
 }
