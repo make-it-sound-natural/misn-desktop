@@ -265,6 +265,85 @@ void main() {
     });
   });
 
+  group('After a refused key', () {
+    setUp(() async {
+      generate = (_) => throw PlatformException(
+        code: 'API_ERROR',
+        details: const {
+          'reason': 'auth',
+          'message': 'No such key',
+          'provider': 'openrouter',
+        },
+      );
+      source.text = 'one';
+      await controller.toggle();
+      expect(controller.state.phase, HomeFlowPhase.error);
+      news.clear();
+    });
+
+    test('another failure of the window takes its place', () async {
+      generate = (_) => throw PlatformException(
+        code: 'API_ERROR',
+        details: const {'reason': 'offline', 'message': 'No connection'},
+      );
+      source.text = 'two';
+      await controller.toggle();
+
+      expect(
+        (news.last as RunFailed).failure.reason,
+        RewriteFailureReason.offline,
+      );
+      expect(controller.state.errorProviderName, isNull);
+      expect(controller.state.phase, HomeFlowPhase.empty);
+    });
+
+    test('another failure of the shortcut takes its place', () async {
+      await report(MethodChannelMethods.onTextCaptured, 'two');
+      await report(MethodChannelMethods.onRewriteStopped);
+      expect(controller.state.errorProviderName, isNull);
+
+      await report(MethodChannelMethods.onRewriteFailed, {
+        'reason': 'limit',
+        'message': 'Too many requests',
+      });
+      expect(controller.state.errorProviderName, isNull);
+    });
+
+    test('it comes back when the shortcut is stopped in the window', () async {
+      await report(MethodChannelMethods.onTextCaptured, 'two');
+      controller.cancel();
+
+      expect(controller.state.errorProviderName, 'OpenRouter');
+    });
+
+    for (final isShortcut in [false, true]) {
+      test('Retry takes the text of a cancelled run of the '
+          '${isShortcut ? 'shortcut' : 'window'}', () async {
+        final asked = <String>[];
+        final answer = Completer<String>();
+        generate = (_) => answer.future;
+        if (isShortcut) {
+          await report(MethodChannelMethods.onTextCaptured, 'two');
+        } else {
+          source.text = 'two';
+          unawaited(controller.toggle());
+          await pumpEventQueue();
+        }
+        controller.cancel();
+
+        generate = (text) async {
+          asked.add(text);
+          return marked(text);
+        };
+        await controller.retry();
+
+        expect(asked, ['two']);
+        expect(source.text, 'two');
+        answer.complete(marked('late'));
+      });
+    }
+  });
+
   group('A run of the shortcut', () {
     test('shows in the window and marks what was pasted', () async {
       await report(MethodChannelMethods.onTextCaptured, 'chat');

@@ -58,6 +58,9 @@ class RewriteController extends ChangeNotifier {
   _Choice? _wanted;
   bool _isApplying = false;
 
+  /// The text of the last run, also of one that has brought no results.
+  String _lastText = '';
+
   /// The text that the shortcut has taken last.
   String _capturedText = '';
 
@@ -88,7 +91,7 @@ class RewriteController extends ChangeNotifier {
       service.variantsGeneratedStream.listen(_showResultOfShortcut),
       service.statusStream.listen(_handleStatus),
       service.failureStream.listen(_handleFailure),
-      service.rewriteCancelledStream.listen((_) => _handleCancelled()),
+      service.rewriteCancelledStream.listen((_) => _handleStopped()),
       service.styleTakenStream.listen(_handleStyleTaken),
       service.screenshotSkippedStream.listen(
         (reason) => _tell(ScreenshotSkipped(reason)),
@@ -127,7 +130,7 @@ class RewriteController extends ChangeNotifier {
   /// Rewrites the text of the last run again.
   Future<void> retry() async {
     if (_state.isProcessing) return;
-    if (_state.sourceText.isNotEmpty) _source.text = _state.sourceText;
+    if (_lastText.isNotEmpty) _source.text = _lastText;
     await toggle();
   }
 
@@ -144,6 +147,7 @@ class RewriteController extends ChangeNotifier {
   Future<void> _rewrite(String text) async {
     final run = ++_run;
     final startedAt = DateTime.now().toUtc();
+    _lastText = text;
     _tell(const RunStarted());
     _show(_state.startProcessing(text: text));
     try {
@@ -168,7 +172,7 @@ class RewriteController extends ChangeNotifier {
       };
       if (run != _run) return;
       if (rejected == null) {
-        _show(_state.stopProcessing());
+        _show(_state.failProcessing());
         _tell(
           error.failure.reason == RewriteFailureReason.setup
               ? const SetupNeeded()
@@ -190,6 +194,7 @@ class RewriteController extends ChangeNotifier {
   void _showRunOfShortcut(String text) {
     _run++;
     _capturedText = text;
+    _lastText = text;
     _source.text = text;
     _tell(const RunStarted());
     _show(
@@ -257,10 +262,13 @@ class RewriteController extends ChangeNotifier {
     );
   }
 
-  void _handleCancelled() {
+  /// A run of the shortcut has ended without a result. When the user stops it
+  /// here, [cancel] has ended it already. So this one has failed, and the
+  /// reason comes a little later.
+  void _handleStopped() {
     if (_state.run?.starter != RewriteStarter.shortcut) return;
     _run++;
-    _show(_state.stopProcessing());
+    _show(_state.failProcessing());
   }
 
   /// The user has taken another style in the bubble.

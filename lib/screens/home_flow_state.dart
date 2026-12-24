@@ -136,16 +136,23 @@ class HomeFlowState {
     refusedKey: _refusedKey,
   );
 
-  /// Leaves processing and restores the previous display state.
+  /// Leaves processing after a cancellation and restores the previous display
+  /// state.
   ///
-  /// An error state survives cancellation: its banner is what explains why
-  /// no variants are on screen.
-  HomeFlowState stopProcessing() {
+  /// An error state survives that: its banner is what explains why no variants
+  /// are on screen.
+  HomeFlowState stopProcessing() => _endProcessing(_refusedKey);
+
+  /// Leaves processing after a failure that has a reason of its own. The run
+  /// has asked the provider anew, so an older refusal says nothing any more.
+  HomeFlowState failProcessing() => _endProcessing(null);
+
+  HomeFlowState _endProcessing(_RefusedKey? refusedKey) {
     if (!isProcessing) return this;
     return HomeFlowState._(
       phase: hasVariants
           ? HomeFlowPhase.variants
-          : _refusedKey == null
+          : refusedKey == null
           ? HomeFlowPhase.empty
           : HomeFlowPhase.error,
       variants: variants,
@@ -153,7 +160,7 @@ class HomeFlowState {
       appliedIndex: appliedIndex,
       openedIndex: _openedIndex,
       sourceText: sourceText,
-      refusedKey: _refusedKey,
+      refusedKey: refusedKey,
     );
   }
 

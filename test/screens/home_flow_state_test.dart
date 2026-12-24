@@ -311,6 +311,18 @@ void main() {
       expect(state.sourceText, 'one');
     });
 
+    test('a run that fails for another reason ends the error', () {
+      final state = const HomeFlowState.empty()
+          .startProcessing(text: 'one')
+          .failWithAuthFailure(providerName: 'OpenAI', message: 'No such key')
+          .startProcessing(text: 'two')
+          .failProcessing();
+
+      expect(state.phase, HomeFlowPhase.empty);
+      expect(state.errorProviderName, isNull);
+      expect(state.startProcessing().stopProcessing().errorMessage, isEmpty);
+    });
+
     test('results end the error for good', () {
       final state = const HomeFlowState.empty()
           .failWithAuthFailure(providerName: 'OpenAI')
