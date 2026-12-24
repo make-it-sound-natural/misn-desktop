@@ -45,8 +45,6 @@
   "@shortcutsResetDone": {
     "description": "Message after shortcuts reset"
   },
-  "ready": "就绪",
-  "active": "活跃",
   "permissions": "权限",
   "accessibilityPermitted": "辅助功能已授权",
   "accessibilityRequired": "需要辅助功能权限",
@@ -60,7 +58,6 @@
   "model": "模型",
   "selectModelHelper": "选择 AI 模型",
   "noModelSelected": "未选择模型",
-  "back": "返回",
   "statusContextReplaced": "上下文已替换",
   "statusContextAppended": "上下文已追加",
   "bubbleNotReplaced": "未替换，文本已复制",
@@ -98,7 +95,6 @@
   "cancel": "取消",
   "close": "关闭",
   "save": "保存",
-  "preferences": "偏好设置",
   "defaultVariant": "默认风格",
   "defaultVariantHelper": "选择自动应用的风格",
   "defaultVariantSaveFailed": "无法保存默认风格，请重试。",
@@ -152,7 +148,6 @@
   "settingsNavWriting": "写作",
   "settingsNavLanguage": "语言",
   "apiKeySecurityNote": "API 密钥存储在 macOS 钥匙串中，每个密钥只会发送给对应的提供商。自动更新 OpenAI 和 Anthropic 的模型列表时，不会发送待改写的文本。",
-  "customProviders": "自定义提供商",
   "customProviderCompatibilityNote": "自定义提供商必须支持非流式 Chat Completions。截图上下文还需要支持图像输入。",
   "addProvider": "添加提供商",
   "editProvider": "编辑提供商",

@@ -45,8 +45,6 @@
   "@shortcutsResetDone": {
     "description": "Message after shortcuts reset"
   },
-  "ready": "Готово",
-  "active": "Активно",
   "permissions": "Разрешения",
   "accessibilityPermitted": "Доступ разрешён",
   "accessibilityRequired": "Требуется доступ",
@@ -60,7 +58,6 @@
   "model": "Модель",
   "selectModelHelper": "Выберите модель ИИ",
   "noModelSelected": "Модель не выбрана",
-  "back": "Назад",
   "statusContextReplaced": "Контекст заменён",
   "statusContextAppended": "Контекст добавлен",
   "bubbleNotReplaced": "Не заменилось, текст скопирован",
@@ -98,7 +95,6 @@
   "cancel": "Отмена",
   "close": "Закрыть",
   "save": "Сохранить",
-  "preferences": "Настройки",
   "defaultVariant": "Стиль по умолчанию",
   "defaultVariantHelper": "Выберите, какой стиль применяется автоматически",
   "defaultVariantSaveFailed": "Не удалось сохранить стиль по умолчанию. Повторите попытку.",
@@ -152,7 +148,6 @@
   "settingsNavWriting": "Письмо",
   "settingsNavLanguage": "Язык",
   "apiKeySecurityNote": "API-ключи хранятся в Связке ключей macOS. Каждый ключ отправляется только соответствующему провайдеру. При автоматическом обновлении списков моделей OpenAI и Anthropic текст для редактирования не передаётся.",
-  "customProviders": "Пользовательские провайдеры",
   "customProviderCompatibilityNote": "Пользовательские провайдеры должны поддерживать Chat Completions без потоковой передачи. Для контекста скриншота также нужна поддержка изображений.",
   "addProvider": "Добавить провайдера",
   "editProvider": "Редактировать провайдера",

@@ -45,8 +45,6 @@
   "@shortcutsResetDone": {
     "description": "Message after shortcuts reset"
   },
-  "ready": "Bereit",
-  "active": "Aktiv",
   "permissions": "Berechtigungen",
   "accessibilityPermitted": "Bedienungshilfen erlaubt",
   "accessibilityRequired": "Bedienungshilfen erforderlich",
@@ -60,7 +58,6 @@
   "model": "Modell",
   "selectModelHelper": "KI-Modell auswählen",
   "noModelSelected": "Kein Modell ausgewählt",
-  "back": "Zurück",
   "statusContextReplaced": "Kontext ersetzt",
   "statusContextAppended": "Kontext angehängt",
   "bubbleNotReplaced": "Nicht ersetzt, Text kopiert",
@@ -98,7 +95,6 @@
   "cancel": "Abbrechen",
   "close": "Schließen",
   "save": "Speichern",
-  "preferences": "Einstellungen",
   "defaultVariant": "Standardstil",
   "defaultVariantHelper": "Wähle, welcher Stil automatisch angewendet wird",
   "defaultVariantSaveFailed": "Standardstil konnte nicht gespeichert werden. Erneut versuchen.",
@@ -152,7 +148,6 @@
   "settingsNavWriting": "Schreiben",
   "settingsNavLanguage": "Sprache",
   "apiKeySecurityNote": "API-Schlüssel werden im macOS-Schlüsselbund gespeichert. Jeder Schlüssel wird nur an den jeweiligen Anbieter gesendet. Beim automatischen Aktualisieren der Modelllisten von OpenAI und Anthropic wird kein Text zur Überarbeitung gesendet.",
-  "customProviders": "Benutzerdefinierte Anbieter",
   "customProviderCompatibilityNote": "Benutzerdefinierte Anbieter müssen nicht-streamende Chat Completions unterstützen. Screenshot-Kontext erfordert außerdem Unterstützung für Bildeingaben.",
   "addProvider": "Anbieter hinzufügen",
   "editProvider": "Anbieter bearbeiten",

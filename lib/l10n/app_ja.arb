@@ -45,8 +45,6 @@
   "@shortcutsResetDone": {
     "description": "Message after shortcuts reset"
   },
-  "ready": "準備完了",
-  "active": "アクティブ",
   "permissions": "権限",
   "accessibilityPermitted": "アクセシビリティが許可されています",
   "accessibilityRequired": "アクセシビリティが必要です",
@@ -60,7 +58,6 @@
   "model": "モデル",
   "selectModelHelper": "AIモデルを選択",
   "noModelSelected": "モデルが選択されていません",
-  "back": "戻る",
   "statusContextReplaced": "コンテキストを置換しました",
   "statusContextAppended": "コンテキストを追加しました",
   "bubbleNotReplaced": "置き換えできず、コピーしました",
@@ -98,7 +95,6 @@
   "cancel": "キャンセル",
   "close": "閉じる",
   "save": "保存",
-  "preferences": "設定",
   "defaultVariant": "デフォルトのスタイル",
   "defaultVariantHelper": "自動的に適用されるスタイルを選択",
   "defaultVariantSaveFailed": "デフォルトのスタイルを保存できませんでした。もう一度お試しください。",
@@ -152,7 +148,6 @@
   "settingsNavWriting": "文章",
   "settingsNavLanguage": "言語",
   "apiKeySecurityNote": "APIキーはmacOSのキーチェーンに保存され、各キーは対応するプロバイダーにのみ送信されます。OpenAIとAnthropicのモデル一覧を自動更新する際、書き換え対象のテキストは送信されません。",
-  "customProviders": "カスタムプロバイダー",
   "customProviderCompatibilityNote": "カスタムプロバイダーは非ストリーミングのChat Completionsをサポートする必要があります。スクリーンショットコンテキストには画像入力のサポートも必要です。",
   "addProvider": "プロバイダーを追加",
   "editProvider": "プロバイダーを編集",

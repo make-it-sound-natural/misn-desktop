@@ -45,8 +45,6 @@
   "@shortcutsResetDone": {
     "description": "Message after shortcuts reset"
   },
-  "ready": "جاهز",
-  "active": "نشط",
   "permissions": "الأذونات",
   "accessibilityPermitted": "تسهيلات الاستخدام مسموحة",
   "accessibilityRequired": "تسهيلات الاستخدام مطلوبة",
@@ -60,7 +58,6 @@
   "model": "النموذج",
   "selectModelHelper": "اختر نموذج الذكاء الاصطناعي",
   "noModelSelected": "لم يتم اختيار نموذج",
-  "back": "رجوع",
   "statusContextReplaced": "تم استبدال السياق",
   "statusContextAppended": "تمت إضافة السياق",
   "bubbleNotReplaced": "لم يُستبدل النص، بل نُسخ",
@@ -98,7 +95,6 @@
   "cancel": "إلغاء",
   "close": "إغلاق",
   "save": "حفظ",
-  "preferences": "التفضيلات",
   "defaultVariant": "الأسلوب الافتراضي",
   "defaultVariantHelper": "اختر الأسلوب الذي يتم تطبيقه تلقائياً",
   "defaultVariantSaveFailed": "تعذّر حفظ الأسلوب الافتراضي. حاول مرة أخرى.",
@@ -152,7 +148,6 @@
   "settingsNavWriting": "الكتابة",
   "settingsNavLanguage": "اللغة",
   "apiKeySecurityNote": "تُحفظ مفاتيح API في سلسلة مفاتيح macOS. لا يُرسل كل مفتاح إلا إلى المزوّد الخاص به. عند تحديث قوائم نماذج OpenAI وAnthropic تلقائيًا، لا يُرسل أي نص لإعادة صياغته.",
-  "customProviders": "مزوّدون مخصصون",
   "customProviderCompatibilityNote": "يجب أن تدعم المزوّدات المخصصة Chat Completions بدون بث. يتطلب سياق لقطة الشاشة أيضًا دعم إدخال الصور.",
   "addProvider": "إضافة مزوّد",
   "editProvider": "تعديل المزوّد",

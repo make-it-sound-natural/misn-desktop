@@ -52,6 +52,8 @@ void main() {
     ('stray spaces', 'Am Ende ', 'de'),
     ('stray spaces', 'Was ?', 'fr'),
     ('stray spaces', 'Eins , zwei', 'de'),
+    ('another word for a style', 'Die Variante', 'de'),
+    ('another word for a style', 'Вариант по умолчанию', 'ru'),
     ('keys not from left to right', 'اضغط ⌘K الآن', 'ar'),
   ]) {
     test('finds "$text": $rule', () {

@@ -8,14 +8,6 @@
   "@windowChanged": {
     "description": "Warning when active window changes"
   },
-  "@appliedLabel": {
-    "description": "Message when a style is applied",
-    "placeholders": {
-      "label": {
-        "type": "String"
-      }
-    }
-  },
   "copiedToClipboard": "Copied to clipboard",
   "@copiedToClipboard": {
     "description": "Message when text is copied"
@@ -179,14 +171,6 @@
   "@shortcutsResetDone": {
     "description": "Message after shortcuts reset"
   },
-  "ready": "Ready",
-  "@ready": {
-    "description": "Status subtitle"
-  },
-  "active": "Active",
-  "@active": {
-    "description": "Status badge"
-  },
   "permissions": "Permissions",
   "@permissions": {
     "description": "Section title"
@@ -238,10 +222,6 @@
   "noModelSelected": "No model selected",
   "@noModelSelected": {
     "description": "Why the AI Provider section is marked in the list of sections"
-  },
-  "back": "Back",
-  "@back": {
-    "description": "Tooltip for back button"
   },
   "statusContextReplaced": "Context replaced",
   "@statusContextReplaced": {
@@ -396,10 +376,6 @@
   "@save": {
     "description": "Save button text"
   },
-  "preferences": "Preferences",
-  "@preferences": {
-    "description": "Section title for preferences"
-  },
   "defaultVariant": "Default Style",
   "@defaultVariant": {
     "description": "Row title for the style that a shortcut pastes"
@@ -482,11 +458,11 @@
   },
   "logsDeleteFailed": "Couldn't delete the logs",
   "@logsDeleteFailed": {
-    "description": "Warning when local diagnostic logs cannot be deleted"
+    "description": "Error when local diagnostic logs cannot be deleted"
   },
   "logsFolderCreateFailed": "Couldn't create the logs folder",
   "@logsFolderCreateFailed": {
-    "description": "Warning when the diagnostics folder cannot be created"
+    "description": "Error when the diagnostics folder cannot be created"
   },
   "textToImprove": "Text to improve",
   "@textToImprove": {
@@ -631,10 +607,6 @@
   "apiKeySecurityNote": "API keys are stored in macOS Keychain. Each key is sent only to its provider. Automatic model updates for OpenAI and Anthropic send no rewrite text.",
   "@apiKeySecurityNote": {
     "description": "Security note below providersAndModels"
-  },
-  "customProviders": "Custom Providers",
-  "@customProviders": {
-    "description": "Title for custom provider management panel"
   },
   "customProviderCompatibilityNote": "Custom providers must support non-stream Chat Completions. Screenshot context also requires image input support.",
   "@customProviderCompatibilityNote": {

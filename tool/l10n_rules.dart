@@ -6,7 +6,6 @@ Map<String, String> textsOf(Map<String, Object?> arb) => {
 
 /// Texts that may be the same in all languages.
 const Set<String> _sharedTexts = {
-  'openRouter',
   'balanced',
   'casual',
   'formal',
@@ -23,6 +22,19 @@ const Set<String> _sharedTexts = {
   'modelSlugFormat',
   'providerMessage',
   'systemShortcutSpotlight',
+};
+
+/// Words that some languages once had for a style. It has one name everywhere.
+const Map<String, List<String>> _otherWordsForStyle = {
+  'ar': ['النوع', 'الصياغات', 'البدائل'],
+  'de': ['variante'],
+  'en': ['variant'],
+  'es': ['variante'],
+  'fr': ['variante'],
+  'ja': ['バリアント', '候補'],
+  'pt': ['variante'],
+  'ru': ['вариант'],
+  'zh': ['变体'],
 };
 
 /// What is wrong with the texts of an [arb] file in the language [locale]: the
@@ -59,6 +71,11 @@ Map<String, List<String>> findProblems(
       (_, text) => text.contains('API Key') || text.contains('API キー'),
     ),
     'stray spaces': namesWhere(_hasStraySpaces),
+    'another word for a style': namesWhere(
+      (_, text) =>
+          _otherWordsForStyle[locale]?.any(text.toLowerCase().contains) ??
+          false,
+    ),
     if (locale == 'ar')
       'keys not from left to right': namesWhere((_, text) => _turnsKeys(text)),
   }..removeWhere((_, names) => names.isEmpty);

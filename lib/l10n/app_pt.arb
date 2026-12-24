@@ -45,8 +45,6 @@
   "@shortcutsResetDone": {
     "description": "Message after shortcuts reset"
   },
-  "ready": "Pronto",
-  "active": "Ativo",
   "permissions": "Permissões",
   "accessibilityPermitted": "Acessibilidade permitida",
   "accessibilityRequired": "Acessibilidade necessária",
@@ -60,7 +58,6 @@
   "model": "Modelo",
   "selectModelHelper": "Selecionar modelo de IA",
   "noModelSelected": "Nenhum modelo selecionado",
-  "back": "Voltar",
   "statusContextReplaced": "Contexto substituído",
   "statusContextAppended": "Contexto adicionado",
   "bubbleNotReplaced": "Não substituído, texto copiado",
@@ -98,7 +95,6 @@
   "cancel": "Cancelar",
   "close": "Fechar",
   "save": "Salvar",
-  "preferences": "Preferências",
   "defaultVariant": "Estilo padrão",
   "defaultVariantHelper": "Escolha qual estilo é aplicado automaticamente",
   "defaultVariantSaveFailed": "Não foi possível salvar o estilo padrão. Tente novamente.",
@@ -152,7 +148,6 @@
   "settingsNavWriting": "Escrita",
   "settingsNavLanguage": "Idioma",
   "apiKeySecurityNote": "As chaves de API ficam armazenadas nas Chaves do macOS. Cada chave é enviada apenas ao respectivo provedor. A atualização automática das listas de modelos da OpenAI e da Anthropic não envia textos para reescrita.",
-  "customProviders": "Provedores personalizados",
   "customProviderCompatibilityNote": "Provedores personalizados devem oferecer suporte a Chat Completions sem streaming. O contexto de captura também requer suporte a entrada de imagem.",
   "addProvider": "Adicionar provedor",
   "editProvider": "Editar provedor",
