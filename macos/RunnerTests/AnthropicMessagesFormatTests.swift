@@ -165,6 +165,20 @@ final class AnthropicMessagesFormatTests: XCTestCase {
         XCTAssertEqual(try result.get(), markerContent)
     }
 
+    func testAMarkerInsideOfATextIsRemoved() throws {
+        let text = #"{"balanced":"a ---CASUAL--- b","casual":"---Formal---","# +
+            #""formal":"f","concise":"n"}"#
+        let result = format.variantsContent(from: try responseBody(
+            stopReason: "end_turn", content: [["type": "text", "text": text]]
+        ))
+
+        XCTAssertEqual(
+            try result.get(),
+            "---BALANCED---\na  b\n\n---CASUAL---\n---Formal---\n\n" +
+            "---FORMAL---\nf\n\n---CONCISE---\nn"
+        )
+    }
+
     func testVariantsWithoutAnyTextFail() throws {
         let blank = #"{"balanced":"","casual":" ","formal":"","concise":"\n"}"#
         let result = format.variantsContent(from: try responseBody(

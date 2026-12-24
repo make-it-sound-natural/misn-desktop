@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** November 2026
+**Last updated:** December 2026
 
 ## Overview
 
@@ -37,7 +37,7 @@ The App stores the following data locally on your device:
   `~/Library/Logs/Make It Sound Natural/requests/`: the selected text, the
   instructions sent with it, the text read from the app you type in (which
   can include other people's messages), the screenshot when one was sent,
-  and the model's answers or, when the request failed, the error message,
+  and the model's answers and, when the request failed, the error message,
   which can be your provider's error text. API keys are never saved, and
   the records are not sent anywhere. While the setting is on, the App also keeps an app
   log, `app.log` and the previous `app.1.log`, about 1 MB each, in

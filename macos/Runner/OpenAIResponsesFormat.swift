@@ -56,7 +56,8 @@ struct OpenAIResponsesFormat: DirectLLMWireFormat {
     }
 
     func variantsContent(
-        from data: Data
+        from data: Data,
+        rewriting _: String
     ) -> Result<String, LLMResponseFailure> {
         guard let response = try? JSONDecoder().decode(
             OpenAIResponse.self, from: data
@@ -95,11 +96,7 @@ struct OpenAIResponsesFormat: DirectLLMWireFormat {
     private func unexpectedResponse(
         _ data: Data
     ) -> Result<String, LLMResponseFailure> {
-        Self.appLog.log("Error: Unexpected response body: \(data.count) bytes")
-        Self.appLog.debugOnly(
-            "Error: Unexpected response body: " +
-            (String(data: data, encoding: .utf8) ?? "<\(data.count) bytes>")
-        )
+        Self.appLog.logSize(of: data, as: "Error: Unexpected response body")
         return .failure(.init(message: "Unexpected response from OpenAI."))
     }
 }

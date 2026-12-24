@@ -182,6 +182,11 @@ final class RequestRecordHandle {
         }
     }
 
+    /// Adds an error that shows up only after `finish`, and keeps the answer.
+    func setError(_ error: String) {
+        updateResponse { $0.error = error }
+    }
+
     /// Queues a rewrite of this handle's file unless the handle is inert.
     func setPastedVariant(_ variant: String) {
         updateResponse { $0.pastedVariant = variant }

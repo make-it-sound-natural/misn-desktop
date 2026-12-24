@@ -285,7 +285,6 @@ final class ChatCompletionsFormatTests: XCTestCase {
             "{{name}}, [[here]] you go",
             "[[here]] you go",
             "[ ] Buy milk",
-            "Use this:\n```json\n{\"port\": 80}\n```",
             "```npm install\nnpm test```",
             "Pick a tone: \"formal\", \"casual\"",
             "It is \"formal\": no contractions. Set \"tone\": \"formal\".",
@@ -300,6 +299,43 @@ final class ChatCompletionsFormatTests: XCTestCase {
         XCTAssertEqual(try read("\n```\nHi\n\nBye\n```\n").get(), "Hi\n\nBye")
         XCTAssertEqual(try read("<think>Easy.</think>\nHi").get(), "Hi")
         XCTAssertEqual(try read("Easy.\n</think>\n\nHi").get(), "Hi")
+    }
+
+    func testTheSelectedTextAndTheTokenLimitDecideAboutAnAnswer() throws {
+        let answer = #"Use {"port": 80}"#
+        let complete = try body(answer)
+        let cutOff = try body(answer, finishReason: "length")
+
+        XCTAssertEqual(
+            try format.variantsContent(from: complete, rewriting: "{}").get(),
+            answer
+        )
+        XCTAssertEqual(
+            failureMessage(
+                format.variantsContent(from: complete, rewriting: "Port 80")
+            ),
+            "The model returned an unexpected answer."
+        )
+        XCTAssertEqual(
+            failureMessage(
+                format.variantsContent(from: cutOff, rewriting: "{}")
+            ),
+            "The response was cut off before it finished."
+        )
+    }
+
+    /// A provider can ignore `response_format`, and the prompt itself asks for
+    /// a list.
+    func testEveryRequestAsksForTheJsonObject() {
+        for provider in ["openrouter", "tokenguard"] {
+            let instructions = ChatCompletionsFormat(provider: provider)
+                .sentInstructions("Rewrite naturally.")
+
+            XCTAssertTrue(instructions.hasPrefix("Rewrite naturally."))
+            XCTAssertTrue(instructions.contains(
+                "exactly these string keys: balanced, casual, formal, concise."
+            ))
+        }
     }
 
     func testNonJsonBodyFailsWithJsonParsingError() {
@@ -343,10 +379,16 @@ final class ChatCompletionsFormatTests: XCTestCase {
     }
 
     private func read(_ answer: String) -> Result<String, LLMResponseFailure> {
-        let body = try? JSONSerialization.data(withJSONObject: [
-            "choices": [["message": ["content": answer]]]
-        ])
-        return format.variantsContent(from: body ?? Data())
+        format.variantsContent(from: (try? body(answer)) ?? Data())
+    }
+
+    private func body(
+        _ answer: String,
+        finishReason: String = "stop"
+    ) throws -> Data {
+        try JSONSerialization.data(withJSONObject: ["choices": [[
+            "message": ["content": answer], "finish_reason": finishReason
+        ]]])
     }
 
     private func checkReading(

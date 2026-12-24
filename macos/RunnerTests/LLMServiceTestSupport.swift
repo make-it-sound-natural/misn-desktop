@@ -149,3 +149,12 @@ extension XCTestCase {
         )
     }
 }
+
+extension LLMWireFormat {
+    /// For tests in which the selected text does not matter.
+    func variantsContent(
+        from data: Data
+    ) -> Result<String, LLMResponseFailure> {
+        variantsContent(from: data, rewriting: "")
+    }
+}

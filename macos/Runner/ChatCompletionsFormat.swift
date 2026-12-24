@@ -78,15 +78,25 @@ struct ChatCompletionsFormat: LLMWireFormat {
         return payload
     }
 
-    /// Without `response_format` the instructions ask for the JSON object.
+    /// Always asks for the JSON object: a provider can ignore
+    /// `response_format` without an error, and the prompt itself describes the
+    /// variants as a list.
     func sentInstructions(_ systemInstructions: String) -> String {
-        excludedParameters.contains(.responseFormat)
-            ? fallbackJsonInstructions(systemInstructions)
-            : systemInstructions
+        let names = VariantName.allCases.map(\.rawValue)
+            .joined(separator: ", ")
+        return systemInstructions + """
+
+
+<provider_compatibility_output_format>
+Return ONLY a valid JSON object with exactly these string keys: \(names).
+Do not wrap it in markdown. Do not add commentary.
+</provider_compatibility_output_format>
+"""
     }
 
     func variantsContent(
-        from data: Data
+        from data: Data,
+        rewriting selectedText: String
     ) -> Result<String, LLMResponseFailure> {
         let object: Any
         do {
@@ -105,13 +115,26 @@ struct ChatCompletionsFormat: LLMWireFormat {
             Self.appLog.log("Error: Could not parse response")
             return .failure(.init(message: "Invalid JSON structure"))
         }
-        return LooseVariantsReader.content(of: answer).mapError {
-            Self.appLog.log(
-                "Error: Unexpected answer: \(answer.utf8.count) bytes"
+        let reader = LooseVariantsReader(
+            selectedText: selectedText,
+            isCutOff: LLMResponseParser.isCutOff(json)
+        )
+        return reader.content(of: answer).mapError {
+            Self.appLog.logSize(
+                of: Data(answer.utf8), as: "Error: \($0.logName)"
             )
-            Self.appLog.debugOnly("Error: Unexpected answer: \(answer)")
-            return .init(message: $0.message, answer: answer)
+            var failure = $0
+            failure.answer = answer
+            return failure
         }
+    }
+
+    func looseAnswer(in data: Data) -> String? {
+        guard let json = try? JSONSerialization.jsonObject(with: data)
+                as? [String: Any],
+              let answer = LLMResponseParser.parse(json),
+              !LooseVariantsReader.isStrict(answer) else { return nil }
+        return answer
     }
 
     func retrying(
@@ -172,20 +195,6 @@ struct ChatCompletionsFormat: LLMWireFormat {
         if config.provider == AppDefaults.openRouterProvider {
             request.setValue(AppDefaults.appName, forHTTPHeaderField: "X-Title")
         }
-    }
-
-    private func fallbackJsonInstructions(
-        _ systemInstructions: String
-    ) -> String {
-        systemInstructions + """
-
-
-<provider_compatibility_output_format>
-The provider does not support the response_format request parameter. Return
-ONLY a valid JSON object with exactly these string keys: balanced, casual,
-formal, concise. Do not wrap it in markdown. Do not add commentary.
-</provider_compatibility_output_format>
-"""
     }
 
     private func userMessageContent(

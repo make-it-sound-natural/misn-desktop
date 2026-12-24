@@ -156,6 +156,27 @@ final class LLMServiceLogTests: XCTestCase {
         ))
     }
 
+    func testTheLogSaysHowAChatAnswerWasReadAndWhatFailed() throws {
+        for (answer, line) in [
+            (#"{\"balanced\":\"secret\"}"#, "[LooseVariantsReader] " +
+                "Read as broken object, " +
+                "blank variants: casual, formal, concise"),
+            (#"---BALANCED---\nsecret\n---CASUAL---\nsecret"#,
+             "Read as marker lines, blank variants: formal, concise"),
+            ("secret", "[LooseVariantsReader] Read as plain text"),
+            (#"{\"balanced\":\"\"}"#,
+             "[ChatCompletionsFormat] Error: Empty rewrite: 15 bytes")
+        ] {
+            _ = run(
+                status: 200,
+                body: #"{"choices":[{"message":{"content":"\#(answer)"}}]}"#,
+                config: config(provider: "custom-stub")
+            )
+
+            XCTAssertTrue(try readLog(excluding: ["secret"]).contains(line))
+        }
+    }
+
     func testUnparseableChatCompletionLogsItsShapeAndNoValues() throws {
         let type = "marker-unrecognized-type"
         let value = "marker-unrecognized-content"

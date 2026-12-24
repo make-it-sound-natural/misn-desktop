@@ -113,6 +113,20 @@ final class OpenAIResponsesFormatTests: XCTestCase {
         )
     }
 
+    func testAMarkerInsideOfATextIsRemoved() throws {
+        let data = try response(output: [["type": "message", "content": [[
+            "type": "output_text",
+            "text": #"{"balanced":"a ---CASUAL--- b","casual":"---Formal---","# +
+                #""formal":"f","concise":"n"}"#
+        ]]]])
+
+        XCTAssertEqual(
+            try format.variantsContent(from: data).get(),
+            "---BALANCED---\na  b\n\n---CASUAL---\n---Formal---\n\n" +
+            "---FORMAL---\nf\n\n---CONCISE---\nn"
+        )
+    }
+
     func testVariantsWithoutAnyTextFail() throws {
         let data = try response(output: [["type": "message", "content": [[
             "type": "output_text",

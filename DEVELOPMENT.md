@@ -92,7 +92,8 @@ The newest 20 requests are kept in
 `~/Library/Logs/Make It Sound Natural/requests/`.
 
 - `<timestamp>-<source>.json` contains app and request metadata, the final
-  system prompt, the user's text, and the model's full answer or the error.
+  system prompt, the user's text, and the model's full answer, the error, or
+  both.
   When App context was read, the record includes available field and nearby
   text. A shortcut that pasted a variant also records the pasted text.
 - `<timestamp>-<source>.jpg` contains the screenshot when the request sent one.

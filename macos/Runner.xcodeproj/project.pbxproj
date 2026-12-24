@@ -58,6 +58,8 @@
 		LLMCOMPAT01 /* LLMCompatibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = LLMCOMPAT02 /* LLMCompatibility.swift */; };
 		LLMWIREFMT01 /* LLMWireFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = LLMWIREFMT02 /* LLMWireFormat.swift */; };
 		CORRVARJSON01 /* CorrectionVariantsJSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = CORRVARJSON02 /* CorrectionVariantsJSON.swift */; };
+		LOOSEVARRD01 /* LooseVariantsReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = LOOSEVARRD02 /* LooseVariantsReader.swift */; };
+		ANSWERCLNR01 /* AnswerCleaner.swift in Sources */ = {isa = PBXBuildFile; fileRef = ANSWERCLNR02 /* AnswerCleaner.swift */; };
 		CHATCOMPFMT01 /* ChatCompletionsFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = CHATCOMPFMT02 /* ChatCompletionsFormat.swift */; };
 		ANTHMSGFMT01 /* AnthropicMessagesFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = ANTHMSGFMT02 /* AnthropicMessagesFormat.swift */; };
 		LLMERRPARS01 /* LLMErrorMessageParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = LLMERRPARS02 /* LLMErrorMessageParser.swift */; };
@@ -100,6 +102,7 @@
 		LLMPROMPTTEST01 /* LLMServicePromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LLMPROMPTTEST02 /* LLMServicePromptTests.swift */; };
 		LLMCOMPTEST01 /* LLMServiceCompatibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LLMCOMPTEST02 /* LLMServiceCompatibilityTests.swift */; };
 		CORRVARTEST01 /* CorrectionVariantsJSONTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CORRVARTEST02 /* CorrectionVariantsJSONTests.swift */; };
+		LOOSEVARTS01 /* LooseVariantsReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LOOSEVARTS02 /* LooseVariantsReaderTests.swift */; };
 		CHATCOMPTEST01 /* ChatCompletionsFormatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CHATCOMPTEST02 /* ChatCompletionsFormatTests.swift */; };
 		ANTHFMTTEST01 /* AnthropicMessagesFormatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ANTHFMTTEST02 /* AnthropicMessagesFormatTests.swift */; };
 		LLMANTHTEST01 /* LLMServiceAnthropicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LLMANTHTEST02 /* LLMServiceAnthropicTests.swift */; };
@@ -231,6 +234,8 @@
 		LLMCOMPAT02 /* LLMCompatibility.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "LLMCompatibility.swift"; sourceTree = "<group>"; };
 		LLMWIREFMT02 /* LLMWireFormat.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "LLMWireFormat.swift"; sourceTree = "<group>"; };
 		CORRVARJSON02 /* CorrectionVariantsJSON.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "CorrectionVariantsJSON.swift"; sourceTree = "<group>"; };
+		LOOSEVARRD02 /* LooseVariantsReader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LooseVariantsReader.swift; sourceTree = "<group>"; };
+		ANSWERCLNR02 /* AnswerCleaner.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AnswerCleaner.swift; sourceTree = "<group>"; };
 		CHATCOMPFMT02 /* ChatCompletionsFormat.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ChatCompletionsFormat.swift"; sourceTree = "<group>"; };
 		ANTHMSGFMT02 /* AnthropicMessagesFormat.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "AnthropicMessagesFormat.swift"; sourceTree = "<group>"; };
 		LLMERRPARS02 /* LLMErrorMessageParser.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LLMErrorMessageParser.swift; sourceTree = "<group>"; };
@@ -273,6 +278,7 @@
 		LLMPROMPTTEST02 /* LLMServicePromptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMServicePromptTests.swift; sourceTree = "<group>"; };
 		LLMCOMPTEST02 /* LLMServiceCompatibilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMServiceCompatibilityTests.swift; sourceTree = "<group>"; };
 		CORRVARTEST02 /* CorrectionVariantsJSONTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CorrectionVariantsJSONTests.swift; sourceTree = "<group>"; };
+		LOOSEVARTS02 /* LooseVariantsReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LooseVariantsReaderTests.swift; sourceTree = "<group>"; };
 		CHATCOMPTEST02 /* ChatCompletionsFormatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatCompletionsFormatTests.swift; sourceTree = "<group>"; };
 		ANTHFMTTEST02 /* AnthropicMessagesFormatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnthropicMessagesFormatTests.swift; sourceTree = "<group>"; };
 		LLMANTHTEST02 /* LLMServiceAnthropicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMServiceAnthropicTests.swift; sourceTree = "<group>"; };
@@ -371,6 +377,7 @@
 				LLMPROMPTTEST02 /* LLMServicePromptTests.swift */,
 				LLMCOMPTEST02 /* LLMServiceCompatibilityTests.swift */,
 				CORRVARTEST02 /* CorrectionVariantsJSONTests.swift */,
+				LOOSEVARTS02 /* LooseVariantsReaderTests.swift */,
 				CHATCOMPTEST02 /* ChatCompletionsFormatTests.swift */,
 				ANTHFMTTEST02 /* AnthropicMessagesFormatTests.swift */,
 				LLMANTHTEST02 /* LLMServiceAnthropicTests.swift */,
@@ -482,6 +489,8 @@
 				LLMCOMPAT02 /* LLMCompatibility.swift */,
 				LLMWIREFMT02 /* LLMWireFormat.swift */,
 				CORRVARJSON02 /* CorrectionVariantsJSON.swift */,
+				LOOSEVARRD02 /* LooseVariantsReader.swift */,
+				ANSWERCLNR02 /* AnswerCleaner.swift */,
 				CHATCOMPFMT02 /* ChatCompletionsFormat.swift */,
 				ANTHMSGFMT02 /* AnthropicMessagesFormat.swift */,
 				OAIRESPFMT02 /* OpenAIResponsesFormat.swift */,
@@ -788,6 +797,7 @@
 				LLMPROMPTTEST01 /* LLMServicePromptTests.swift in Sources */,
 				LLMCOMPTEST01 /* LLMServiceCompatibilityTests.swift in Sources */,
 				CORRVARTEST01 /* CorrectionVariantsJSONTests.swift in Sources */,
+				LOOSEVARTS01 /* LooseVariantsReaderTests.swift in Sources */,
 				CHATCOMPTEST01 /* ChatCompletionsFormatTests.swift in Sources */,
 				ANTHFMTTEST01 /* AnthropicMessagesFormatTests.swift in Sources */,
 				LLMANTHTEST01 /* LLMServiceAnthropicTests.swift in Sources */,
@@ -841,6 +851,8 @@
 				LLMCOMPAT01 /* LLMCompatibility.swift in Sources */,
 				LLMWIREFMT01 /* LLMWireFormat.swift in Sources */,
 				CORRVARJSON01 /* CorrectionVariantsJSON.swift in Sources */,
+				LOOSEVARRD01 /* LooseVariantsReader.swift in Sources */,
+				ANSWERCLNR01 /* AnswerCleaner.swift in Sources */,
 				CHATCOMPFMT01 /* ChatCompletionsFormat.swift in Sources */,
 				ANTHMSGFMT01 /* AnthropicMessagesFormat.swift in Sources */,
 				OAIRESPFMT01 /* OpenAIResponsesFormat.swift in Sources */,
