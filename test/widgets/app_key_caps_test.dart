@@ -39,15 +39,6 @@ void main() {
   Color? fillOf(WidgetTester tester, String key) =>
       (tester.widget<Container>(capOf(key)).decoration! as BoxDecoration).color;
 
-  test('a shortcut in one word has a cap for every key', () {
-    expect(AppKeyCaps.keysOf('⌘⇧J'), ['⌘', '⇧', 'J']);
-    expect(AppKeyCaps.keysOf('⌃⌥⌘Space'), ['⌃', '⌥', '⌘', 'Space']);
-    expect(AppKeyCaps.keysOf('⌘↵'), ['⌘', '↵']);
-    expect(AppKeyCaps.keysOf('Esc'), ['Esc']);
-    expect(AppKeyCaps.keysOf('⌘'), ['⌘']);
-    expect(AppKeyCaps.keysOf(''), isEmpty);
-  });
-
   group('AppKeyCaps', () {
     testWidgets('screen readers hear the keys as one word', (tester) async {
       await pump(tester, const AppKeyCaps(keys: ['⌘', '⇧', 'J']));

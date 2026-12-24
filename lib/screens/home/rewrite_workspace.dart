@@ -416,9 +416,7 @@ class _EmptyHint extends StatelessWidget {
         parts: [
           AppKeySentencePart.words(l10n.emptyPrimerLead),
           AppKeySentencePart.keys(
-            AppKeyCaps.keysOf(
-              ShortcutFormatter.formatShortcutDisplay(shortcut),
-            ),
+            ShortcutFormatter.keysOf(shortcut),
           ),
           AppKeySentencePart.words(l10n.emptyPrimerRewriteTail),
           AppKeySentencePart.words(l10n.emptyPrimerSubtitle),

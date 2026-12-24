@@ -189,9 +189,7 @@ class _KeysWithButton extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         AppKeyCaps(
-          keys: AppKeyCaps.keysOf(
-            ShortcutFormatter.formatShortcutDisplay(keys),
-          ),
+          keys: ShortcutFormatter.keysOf(keys),
           isBig: true,
         ),
         button,

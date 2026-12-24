@@ -62,20 +62,6 @@ class AppKeyCaps extends StatelessWidget {
   /// Colour of the letters.
   final Color? ink;
 
-  static const String _modifiers = '⌘⇧⌥⌃';
-
-  /// The keys in a shortcut that is written as one word, such as `⌘⇧J`.
-  static List<String> keysOf(String shortcut) {
-    var i = 0;
-    while (i < shortcut.length && _modifiers.contains(shortcut[i])) {
-      i++;
-    }
-    return [
-      ...shortcut.substring(0, i).split(''),
-      if (i < shortcut.length) shortcut.substring(i),
-    ];
-  }
-
   /// How far down [key] has to go to stand in the middle of its cap, in
   /// shares of the font size. The fonts of macOS draw these signs at the top
   /// of a line.

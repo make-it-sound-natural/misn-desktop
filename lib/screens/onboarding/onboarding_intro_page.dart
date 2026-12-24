@@ -43,11 +43,7 @@ class OnboardingIntroPage extends StatelessWidget {
         parts: [
           AppKeySentencePart.words(_bindShortWords(l10n.emptyPrimerLead)),
           AppKeySentencePart.keys(
-            AppKeyCaps.keysOf(
-              ShortcutFormatter.formatShortcutDisplay(
-                AppDefaults.correctionShortcut,
-              ),
-            ),
+            ShortcutFormatter.keysOf(AppDefaults.correctionShortcut),
           ),
           AppKeySentencePart.words(
             _bindShortWords(l10n.emptyPrimerRewriteTail),

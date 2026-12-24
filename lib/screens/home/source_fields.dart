@@ -170,7 +170,7 @@ class _ContextNote extends StatelessWidget {
   final String appendShortcut;
 
   static AppKeySentencePart _keys(String shortcut) => AppKeySentencePart.keys(
-    AppKeyCaps.keysOf(ShortcutFormatter.formatShortcutDisplay(shortcut)),
+    ShortcutFormatter.keysOf(shortcut),
   );
 
   @override

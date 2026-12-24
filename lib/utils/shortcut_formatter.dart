@@ -2,46 +2,30 @@ import 'package:flutter/services.dart';
 
 /// Utility class for formatting and validating keyboard shortcuts.
 class ShortcutFormatter {
-  /// Formats a shortcut string for display with the symbols of macOS: `⌘⇧K`
+  /// The keys of a saved shortcut with the symbols of macOS: `⌘`, `⇧` and `K`
   /// for `cmd+shift+k`.
-  static String formatShortcutDisplay(String shortcut) {
-    if (shortcut.isEmpty) return '';
+  static List<String> keysOf(String shortcut) => [
+    for (final part in shortcut.split('+'))
+      if (part.isNotEmpty) _symbolOf(part),
+  ];
 
-    final parts = shortcut.split('+');
-    final formattedParts = parts.map((part) {
-      final lowerPart = part.toLowerCase().trim();
-      switch (lowerPart) {
-        case 'enter':
-          return '↵';
-        case 'backspace':
-          return '⌫';
-        case 'arrow left':
-          return '←';
-        case 'arrow right':
-          return '→';
-        case 'arrow up':
-          return '↑';
-        case 'arrow down':
-          return '↓';
-        case 'cmd':
-        case 'command':
-        case 'meta':
-          return '⌘';
-        case 'shift':
-          return '⇧';
-        case 'ctrl':
-        case 'control':
-          return '⌃';
-        case 'alt':
-        case 'option':
-          return '⌥';
-        default:
-          return part.toUpperCase();
-      }
-    }).toList();
+  /// A saved shortcut in one word: `⌘⇧K` for `cmd+shift+k`.
+  static String formatShortcutDisplay(String shortcut) =>
+      keysOf(shortcut).join();
 
-    return formattedParts.join();
-  }
+  static String _symbolOf(String part) => switch (part.toLowerCase().trim()) {
+    'enter' => '↵',
+    'backspace' => '⌫',
+    'arrow left' => '←',
+    'arrow right' => '→',
+    'arrow up' => '↑',
+    'arrow down' => '↓',
+    'cmd' || 'command' || 'meta' => '⌘',
+    'shift' => '⇧',
+    'ctrl' || 'control' => '⌃',
+    'alt' || 'option' => '⌥',
+    _ => part.toUpperCase(),
+  };
 
   /// Writes a shortcut the way it is saved, for example `cmd+shift+k`: the
   /// modifiers that are [held] down, and the [key] besides them.

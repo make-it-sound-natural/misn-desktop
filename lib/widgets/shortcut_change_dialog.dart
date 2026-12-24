@@ -202,11 +202,7 @@ class _ShortcutChangeDialogState extends State<ShortcutChangeDialog> {
               AppKeySentencePart.name(widget.name),
               AppKeySentencePart.words(l10n.changeShortcutNow),
               AppKeySentencePart.keys(
-                AppKeyCaps.keysOf(
-                  ShortcutFormatter.formatShortcutDisplay(
-                    widget.currentShortcut,
-                  ),
-                ),
+                ShortcutFormatter.keysOf(widget.currentShortcut),
               ),
             ],
             capColor: palette.isDark ? palette.muteStrong : null,

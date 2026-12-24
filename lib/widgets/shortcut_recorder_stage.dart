@@ -11,7 +11,6 @@ import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/shortcut_formatter.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
-import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
 import 'package:make_it_sound_natural/widgets/app_live_region.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_shake.dart';
@@ -75,7 +74,6 @@ class ShortcutRecorderStage extends StatelessWidget {
     final hue = _isWrong
         ? palette.onRaised(palette.red)
         : AppHueScope.of(context);
-    final keys = ShortcutFormatter.formatShortcutDisplay(shortcut);
     final wave = ToneWave(
       tone: CorrectionVariantKind.balanced,
       color: hue.line,
@@ -94,7 +92,7 @@ class ShortcutRecorderStage extends StatelessWidget {
       container: true,
       explicitChildNodes: true,
       label: l10n.newShortcut,
-      value: keys,
+      value: ShortcutFormatter.formatShortcutDisplay(shortcut),
       child: TweenAnimationBuilder<AppHue>(
         tween: _HueTween(end: hue),
         duration: AppMotion.of(context, AppMotion.move),
@@ -132,7 +130,7 @@ class ShortcutRecorderStage extends StatelessWidget {
                       misses: _isWrong ? 1 : 0,
                       child: ExcludeSemantics(
                         child: ShortcutRecorderCaps(
-                          keys: AppKeyCaps.keysOf(keys),
+                          keys: ShortcutFormatter.keysOf(shortcut),
                           isHeld: _isHeld,
                           size: cap,
                           hue: hue,
