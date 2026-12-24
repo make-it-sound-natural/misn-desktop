@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/services/update_service.dart';
 
 void main() {
@@ -22,7 +23,7 @@ void main() {
 
             switch (call.method) {
               case 'checkForUpdates':
-                return {'success': true, 'error': null};
+                return {'outcome': 'upToDate'};
               case 'getAppVersion':
                 return {
                   'version': '1.2.3',
@@ -49,12 +50,46 @@ void main() {
           .setMockMethodCallHandler(channel, null);
     });
 
-    test('checkForUpdates calls native method and returns success', () async {
+    test(
+      'checkForUpdates calls native method and returns the outcome',
+      () async {
+        final result = await updateService.checkForUpdates();
+
+        expect(methodCalls.length, 1);
+        expect(methodCalls.first.method, 'checkForUpdates');
+        expect(result.outcome, UpdateCheckOutcome.upToDate);
+        expect(result.error, isNull);
+      },
+    );
+
+    test('checkForUpdates reads the names that native sends', () async {
+      for (final outcome in UpdateCheckOutcome.values) {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+              const MethodChannel(MethodChannelMethods.channelName),
+              (_) async => {'outcome': outcome.name},
+            );
+        expect((await updateService.checkForUpdates()).outcome, outcome);
+      }
+      // `SparkleUpdaterTests` holds the same names on the other side.
+      expect(UpdateCheckOutcome.values.map((outcome) => outcome.name), [
+        'upToDate',
+        'found',
+        'stopped',
+        'failed',
+      ]);
+    });
+
+    test('an answer that nobody knows is a failure', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel(MethodChannelMethods.channelName),
+            (_) async => {'outcome': 'later'},
+          );
+
       final result = await updateService.checkForUpdates();
 
-      expect(methodCalls.length, 1);
-      expect(methodCalls.first.method, 'checkForUpdates');
-      expect(result.success, isTrue);
+      expect(result.outcome, UpdateCheckOutcome.failed);
       expect(result.error, isNull);
     });
 
@@ -63,14 +98,14 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
             if (call.method == 'checkForUpdates') {
-              return {'success': false, 'error': 'Network error'};
+              return {'outcome': 'failed', 'error': 'Network error'};
             }
             return null;
           });
 
       final result = await updateService.checkForUpdates();
 
-      expect(result.success, isFalse);
+      expect(result.outcome, UpdateCheckOutcome.failed);
       expect(result.error, 'Network error');
     });
 
@@ -133,20 +168,6 @@ void main() {
     });
   });
 
-  group('UpdateCheckResult', () {
-    test('success result has no error', () {
-      const result = UpdateCheckResult(success: true);
-      expect(result.success, isTrue);
-      expect(result.error, isNull);
-    });
-
-    test('failure result has error message', () {
-      const result = UpdateCheckResult(success: false, error: 'Test error');
-      expect(result.success, isFalse);
-      expect(result.error, 'Test error');
-    });
-  });
-
   group('AppVersion', () {
     test('displayString formats correctly', () {
       const version = AppVersion(version: '2.0.0', build: '100');
@@ -158,7 +179,7 @@ void main() {
       const version = AppVersion(version: '1.2.3', build: '42');
 
       expect(version.releaseChannel, AppReleaseChannel.stable);
-      expect(version.releaseChannelLabel, 'Stable');
+      expect(version.releaseChannel.label, 'Stable');
     });
 
     test('releaseChannel uses explicit native channel over version suffix', () {
@@ -169,14 +190,14 @@ void main() {
       );
 
       expect(version.releaseChannel, AppReleaseChannel.nightly);
-      expect(version.releaseChannelLabel, 'Nightly');
+      expect(version.releaseChannel.label, 'Nightly');
     });
 
     test('releaseChannel infers beta from beta suffix', () {
       const version = AppVersion(version: '1.2.3-beta.1', build: '42');
 
       expect(version.releaseChannel, AppReleaseChannel.beta);
-      expect(version.releaseChannelLabel, 'Beta');
+      expect(version.releaseChannel.label, 'Beta');
     });
 
     test('releaseChannel infers nightly from nightly suffix', () {
@@ -186,7 +207,7 @@ void main() {
       );
 
       expect(version.releaseChannel, AppReleaseChannel.nightly);
-      expect(version.releaseChannelLabel, 'Nightly');
+      expect(version.releaseChannel.label, 'Nightly');
     });
 
     test('releaseChannel is unknown for empty or unknown version', () {
@@ -194,7 +215,7 @@ void main() {
       const unknown = AppVersion(version: 'Unknown', build: 'Unknown');
 
       expect(empty.releaseChannel, AppReleaseChannel.unknown);
-      expect(unknown.releaseChannelLabel, 'Unknown');
+      expect(unknown.releaseChannel.label, 'Unknown');
     });
   });
 

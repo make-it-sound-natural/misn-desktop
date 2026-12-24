@@ -29,6 +29,18 @@ final class SparkleUpdaterTests: XCTestCase {
         updater.checkForUpdates { [weak self] in self?.outcomes.append($0) }
     }
 
+    /// Dart reads these names in `UpdateCheckOutcome`.
+    func testTellsDartTheOutcomeByItsName() {
+        for (outcome, message) in [
+            (.upToDate, ["outcome": "upToDate"]),
+            (.found, ["outcome": "found"]),
+            (.stopped, ["outcome": "stopped"]),
+            (.failed("No feed."), ["outcome": "failed", "error": "No feed."])
+        ] as [(UpdateCheckOutcome, [String: String])] {
+            XCTAssertEqual(outcome.message, message)
+        }
+    }
+
     func testSaysThatTheAppIsUpToDate() {
         check()
         XCTAssertEqual(outcomes, [], "Sparkle has not answered yet")

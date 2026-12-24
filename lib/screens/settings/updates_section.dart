@@ -97,7 +97,10 @@ class _UpdatesSettingsSectionState extends State<UpdatesSettingsSection> {
     _show(UpdateCheckState.checking, _patience);
     final result = await _updateService.checkForUpdates();
     if (!mounted || check != _checks) return;
-    if (result.success) _rememberCheck(DateTime.now());
+    if (result.outcome
+        case UpdateCheckOutcome.upToDate || UpdateCheckOutcome.found) {
+      _rememberCheck(DateTime.now());
+    }
     switch (result.outcome) {
       case UpdateCheckOutcome.upToDate:
         _show(UpdateCheckState.upToDate, _outcomeTime);

@@ -9,8 +9,10 @@ enum UpdateCheckOutcome: Equatable {
     /// There is one. Sparkle shows it in a window of its own.
     case found
 
-    /// The user has closed the window of Sparkle before there was an answer.
-    /// Or nobody was asked, because Sparkle still shows what it has found.
+    /// Nobody knows. The user has closed the window of Sparkle before there was
+    /// an answer, or a newer check has taken the place of this one. Or nobody
+    /// was asked, because Sparkle still shows what it has found, or because
+    /// there is no updater, as in debug builds.
     case stopped
 
     /// Sparkle could not find out, for this reason. It is empty when the server
@@ -18,16 +20,12 @@ enum UpdateCheckOutcome: Equatable {
     case failed(String)
 
     /// What Flutter gets.
-    var message: [String: Any] {
+    var message: [String: String] {
         switch self {
-        case .upToDate:
-            return ["outcome": "upToDate", "success": true, "error": NSNull()]
-        case .found:
-            return ["outcome": "found", "success": true, "error": NSNull()]
-        case .stopped:
-            return ["outcome": "stopped", "success": false, "error": NSNull()]
-        case .failed(let reason):
-            return ["outcome": "failed", "success": false, "error": reason]
+        case .upToDate: return ["outcome": "upToDate"]
+        case .found: return ["outcome": "found"]
+        case .stopped: return ["outcome": "stopped"]
+        case .failed(let reason): return ["outcome": "failed", "error": reason]
         }
     }
 }

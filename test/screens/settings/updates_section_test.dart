@@ -18,7 +18,7 @@ final Finder _switch = find.byKey(const Key('automaticUpdateChecks-switch'));
 const _serverIsSilent =
     'The update server did not respond. Check your connection.';
 
-const Map<String, Object?> _success = {'success': true, 'error': null};
+const Map<String, Object?> _success = {'outcome': 'upToDate'};
 
 void main() {
   /// The page for a Mac that has looked for updates at [lastCheck].
@@ -126,7 +126,7 @@ void main() {
     testWidgets('says why, in the words of the updater', (tester) async {
       await check(
         tester,
-        () => {'success': false, 'error': 'The feed is broken.\n'},
+        () => {'outcome': 'failed', 'error': 'The feed is broken.\n'},
       );
 
       expect(find.text('The feed is broken.'), findsOneWidget);
@@ -137,8 +137,8 @@ void main() {
     });
 
     for (final (name, answer) in <(String, Object? Function())>[
-      ('an empty reason', () => {'success': false, 'error': ' '}),
-      ('a reason that is missing', () => {'success': false, 'error': null}),
+      ('an empty reason', () => {'outcome': 'failed', 'error': ' '}),
+      ('a reason that is missing', () => {'outcome': 'failed', 'error': null}),
       ('no answer', () => null),
       ('an error', () => throw PlatformException(code: 'E')),
     ]) {
@@ -171,9 +171,9 @@ void main() {
     });
   });
 
-  for (final (outcome, isSuccess, lastCheck) in [
-    ('found', true, 'Just now'),
-    ('stopped', false, 'Never'),
+  for (final (outcome, lastCheck) in [
+    ('found', 'Just now'),
+    ('stopped', 'Never'),
   ]) {
     testWidgets('says nothing when the window of the updater has said that '
         'the check is $outcome', (tester) async {
@@ -185,11 +185,7 @@ void main() {
       await tester.pump();
       expect(pose(tester), AppMarkPose.running);
 
-      answer.complete({
-        'outcome': outcome,
-        'success': isSuccess,
-        'error': null,
-      });
+      answer.complete({'outcome': outcome});
       await tester.pumpAndSettle();
 
       expect(find.text('Check for Updates'), findsOneWidget);
@@ -208,7 +204,7 @@ void main() {
     final lastCheck = DateTime.now().subtract(const Duration(hours: 1));
     page.native.answers.addAll({
       'getLastUpdateCheck': lastCheck.toUtc().toIso8601String,
-      'checkForUpdates': () => {'outcome': 'stopped', 'success': false},
+      'checkForUpdates': () => {'outcome': 'stopped'},
     });
     await tester.tap(_checkButton);
     await tester.pumpAndSettle();
@@ -239,9 +235,9 @@ void main() {
 
   for (final (name, late) in [
     // What the updater answers as soon as a new check begins.
-    ('stopped', {'outcome': 'stopped', 'success': false, 'error': null}),
+    ('stopped', {'outcome': 'stopped'}),
     ('up to date', _success),
-    ('failed', {'success': false, 'error': 'The feed is broken.'}),
+    ('failed', {'outcome': 'failed', 'error': 'The feed is broken.'}),
   ]) {
     testWidgets('the late answer "$name" of an older check changes nothing', (
       tester,
@@ -493,7 +489,7 @@ void main() {
         final page = harnessOf(tester);
         final reason = 'The server of the updates has no certificate. ' * 6;
         page.native.answers['checkForUpdates'] = () => {
-          'success': false,
+          'outcome': 'failed',
           'error': reason,
         };
         await page.pump(

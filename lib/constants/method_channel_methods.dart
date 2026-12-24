@@ -187,6 +187,21 @@ abstract class MethodChannelMethods {
   /// Reports key presses that left the focused text field unchanged.
   static const String reportTextInputStall = 'reportTextInputStall';
 
+  /// Asks the updater whether there is a newer version.
+  static const String checkForUpdates = 'checkForUpdates';
+
+  /// Asks for the version of the running app.
+  static const String getAppVersion = 'getAppVersion';
+
+  /// Asks when the updater has looked for a newer version last.
+  static const String getLastUpdateCheck = 'getLastUpdateCheck';
+
+  /// Asks whether the updater looks for newer versions by itself.
+  static const String getAutomaticUpdateChecks = 'getAutomaticUpdateChecks';
+
+  /// Sets whether the updater looks for newer versions by itself.
+  static const String setAutomaticUpdateChecks = 'setAutomaticUpdateChecks';
+
   // Incoming methods (Swift → Flutter)
   /// Stores context text (replace or append mode).
   static const String storeContext = 'storeContext';

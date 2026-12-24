@@ -18,7 +18,7 @@ void main() {
   void setupMockMethodChannel({
     bool automaticUpdateChecks = true,
     String? lastUpdateCheck,
-    bool updateCheckSuccess = true,
+    String updateCheckOutcome = 'upToDate',
     String? updateCheckError,
     String version = '1.0.0',
     String build = '1',
@@ -45,7 +45,7 @@ void main() {
               return null;
             case 'checkForUpdates':
               return {
-                'success': updateCheckSuccess,
+                'outcome': updateCheckOutcome,
                 'error': updateCheckError,
               };
             case 'checkAccessibilityPermissions':
@@ -329,7 +329,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
 
       setupMockMethodChannel(
-        updateCheckSuccess: false,
+        updateCheckOutcome: 'failed',
         updateCheckError: 'Network error',
       );
       await tester.pumpWidget(createTestApp());

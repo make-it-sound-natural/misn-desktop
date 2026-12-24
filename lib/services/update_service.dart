@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
+import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
 
 /// State of the update check process.
@@ -25,34 +26,24 @@ enum UpdateCheckOutcome {
   /// There is one. The updater shows it in a window of its own.
   found,
 
-  /// The user has closed the window of the updater before there was an answer.
-  /// Or nobody was asked, because the updater still shows what it has found.
+  /// Nobody knows. The user has closed the window of the updater before there
+  /// was an answer, or a newer check has taken the place of this one. Or
+  /// nobody was asked, because the updater still shows what it has found, or
+  /// because there is none, as in debug builds.
   stopped,
 
   /// The updater could not find out.
   failed;
 
-  /// Parses the native name of an outcome.
-  static UpdateCheckOutcome? fromName(Object? name) =>
-      values.where((outcome) => outcome.name == name).firstOrNull;
+  /// The outcome that native calls [name].
+  static UpdateCheckOutcome fromName(Object? name) =>
+      values.asNameMap()[name] ?? failed;
 }
 
 /// Result of an update check operation.
 class UpdateCheckResult {
   /// Creates an update check result.
-  ///
-  /// [success] indicates whether the update check completed successfully.
-  /// [error] contains an error message if the check failed.
-  const UpdateCheckResult({
-    required this.success,
-    this.error,
-    UpdateCheckOutcome? outcome,
-  }) : outcome =
-           outcome ??
-           (success ? UpdateCheckOutcome.upToDate : UpdateCheckOutcome.failed);
-
-  /// Whether the update check completed successfully.
-  final bool success;
+  const UpdateCheckResult(this.outcome, {this.error});
 
   /// What it has found.
   final UpdateCheckOutcome outcome;
@@ -138,9 +129,6 @@ class AppVersion {
     return AppReleaseChannel.unknown;
   }
 
-  /// English fallback channel label for diagnostics and tests.
-  String get releaseChannelLabel => releaseChannel.label;
-
   @override
   String toString() => displayString;
 }
@@ -188,13 +176,12 @@ class UpdateService {
   /// Returns the singleton instance of UpdateService.
   factory UpdateService() => _instance;
 
-  UpdateService._internal()
-    : _channel = const MethodChannel('com.makeitsoundnatural/shortcut');
+  UpdateService._internal();
 
-  /// Constructor for testing with a mock channel.
-  UpdateService.withChannel(this._channel);
+  static const MethodChannel _channel = MethodChannel(
+    MethodChannelMethods.channelName,
+  );
   final Logger _log = getLogger('UpdateService');
-  final MethodChannel _channel;
   UpdateSettingsSnapshot? _settingsSnapshot;
   Future<UpdateSettingsSnapshot>? _settingsSnapshotFuture;
 
@@ -242,32 +229,18 @@ class UpdateService {
   }
 
   /// Check for updates manually.
-  ///
-  /// Returns [UpdateCheckResult] with success status and optional
-  /// error message.
   Future<UpdateCheckResult> checkForUpdates() async {
     try {
       _log.info('Checking for updates...');
       final result = await _channel.invokeMethod<Map<Object?, Object?>>(
-        'checkForUpdates',
+        MethodChannelMethods.checkForUpdates,
       );
-
-      if (result == null) {
-        return const UpdateCheckResult(success: false);
-      }
-
-      final success = result['success'] as bool? ?? false;
-      final error = result['error'] as String?;
-
-      _log.info('Update check result: success=$success, error=$error');
-      return UpdateCheckResult(
-        success: success,
-        error: error,
-        outcome: UpdateCheckOutcome.fromName(result['outcome']),
-      );
+      final outcome = UpdateCheckOutcome.fromName(result?['outcome']);
+      _log.info('Update check result: ${outcome.name}');
+      return UpdateCheckResult(outcome, error: result?['error'] as String?);
     } on PlatformException catch (e) {
-      _log.warning('Failed to check for updates: ${e.message}');
-      return UpdateCheckResult(success: false, error: e.message);
+      _log.warning('Failed to check for updates', e);
+      return UpdateCheckResult(UpdateCheckOutcome.failed, error: e.message);
     }
   }
 
@@ -275,7 +248,7 @@ class UpdateService {
   Future<AppVersion> getAppVersion() async {
     try {
       final result = await _channel.invokeMethod<Map<Object?, Object?>>(
-        'getAppVersion',
+        MethodChannelMethods.getAppVersion,
       );
 
       if (result == null) {
@@ -293,7 +266,7 @@ class UpdateService {
         ),
       );
     } on PlatformException catch (e) {
-      _log.warning('Failed to get app version: ${e.message}');
+      _log.warning('Failed to get app version', e);
       return const AppVersion(
         version: AppVersion.unknown,
         build: AppVersion.unknown,
@@ -306,7 +279,9 @@ class UpdateService {
   /// Returns null if never checked or if the date couldn't be retrieved.
   Future<DateTime?> getLastUpdateCheck() async {
     try {
-      final result = await _channel.invokeMethod<String>('getLastUpdateCheck');
+      final result = await _channel.invokeMethod<String>(
+        MethodChannelMethods.getLastUpdateCheck,
+      );
 
       if (result == null) {
         return null;
@@ -314,7 +289,7 @@ class UpdateService {
 
       return DateTime.tryParse(result);
     } on PlatformException catch (e) {
-      _log.warning('Failed to get last update check: ${e.message}');
+      _log.warning('Failed to get last update check', e);
       return null;
     }
   }
@@ -323,13 +298,11 @@ class UpdateService {
   Future<bool> getAutomaticUpdateChecks() async {
     try {
       final result = await _channel.invokeMethod<bool>(
-        'getAutomaticUpdateChecks',
+        MethodChannelMethods.getAutomaticUpdateChecks,
       );
       return result ?? false;
     } on PlatformException catch (e) {
-      _log.warning(
-        'Failed to get automatic update checks setting: ${e.message}',
-      );
+      _log.warning('Failed to get automatic update checks setting', e);
       return false;
     }
   }
@@ -338,12 +311,15 @@ class UpdateService {
   Future<void> setAutomaticUpdateChecks({required bool enabled}) async {
     try {
       _log.info('Setting automatic update checks: $enabled');
-      await _channel.invokeMethod('setAutomaticUpdateChecks', enabled);
+      await _channel.invokeMethod<void>(
+        MethodChannelMethods.setAutomaticUpdateChecks,
+        enabled,
+      );
       _settingsSnapshot = _settingsSnapshot?.copyWith(
         automaticUpdateChecks: enabled,
       );
     } on PlatformException catch (e) {
-      _log.warning('Failed to set automatic update checks: ${e.message}');
+      _log.warning('Failed to set automatic update checks', e);
     }
   }
 }
