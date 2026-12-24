@@ -8,10 +8,23 @@ class ContextCapturer {
 
     weak var delegate: ContextCapturerDelegate?
 
+    private let checkField: () -> AccessibilityHelper.EditabilityResult
+    private let copySelection: ClipboardService.CopySelection
+
+    init(
+        checkField: @escaping () -> AccessibilityHelper.EditabilityResult
+            = AccessibilityHelper.checkFocusedElementIsEditable,
+        copySelection: @escaping ClipboardService.CopySelection
+            = ClipboardService.copySelection
+    ) {
+        self.checkField = checkField
+        self.copySelection = copySelection
+    }
+
     func captureAndStoreContext(replace: Bool) {
         appLog.log("captureAndStoreContext triggered (replace: \(replace))")
 
-        let editabilityResult = AccessibilityHelper.checkFocusedElementIsEditable()
+        let editabilityResult = checkField()
         guard editabilityResult.isEditable else {
             appLog.log(
                 "Focused element is not editable: " +
@@ -37,27 +50,24 @@ class ContextCapturer {
     }
 
     private func performCapture(replace: Bool) {
-        ClipboardService.captureSelectedText(
-            simulateKeyPress: { CommandKey.press("c") },
-            completion: { [weak self] capturedText in
-                guard let self = self else { return }
+        copySelection { [weak self] capturedText in
+            guard let self = self else { return }
 
-                guard let selectedText = capturedText, !selectedText.isEmpty else {
-                    StatusBubble.shared.hide()
-                    self.delegate?.contextCapturer(
-                        self,
-                        didFailWithError: RewriteFailure.noSelection.message
-                    )
-                    return
-                }
-
-                self.delegate?.contextCapturer(self, didCaptureText: selectedText, replace: replace)
-                let texts = self.delegate?.bubbleTexts ?? BubbleTexts()
-                StatusBubble.shared.updateState(.success(
-                    .text(replace ? texts.contextReplaced : texts.contextAppended)
-                ))
+            guard let selectedText = capturedText, !selectedText.isEmpty else {
+                StatusBubble.shared.hide()
+                self.delegate?.contextCapturer(
+                    self,
+                    didFailWithError: RewriteFailure.noSelection.message
+                )
+                return
             }
-        )
+
+            self.delegate?.contextCapturer(self, didCaptureText: selectedText, replace: replace)
+            let texts = self.delegate?.bubbleTexts ?? BubbleTexts()
+            StatusBubble.shared.updateState(.success(
+                .text(replace ? texts.contextReplaced : texts.contextAppended)
+            ))
+        }
     }
 }
 

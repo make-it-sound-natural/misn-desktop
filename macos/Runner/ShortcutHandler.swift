@@ -21,6 +21,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     private let contextCollector: ContextSourceCollector
     private let hasAccess: () -> Bool
     private let checkField: () -> AccessibilityHelper.EditabilityResult
+    private let copySelection: ClipboardService.CopySelection
 
     private var lastActiveAppBundleId: String?
 
@@ -42,6 +43,9 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     private var lastCursorPosition: NSPoint?
 
     let rewrites = RewriteSlot()
+    /// The shortcut has stopped a run that our window still shows. The next copy
+    /// that ends pays that, and a copy that a newer one replaces never ends.
+    private var isEndOwed = false
     /// Our window comes to the front a moment after a failure. A new press
     /// drops that, or the window would take the focus from the new run.
     let comeForward: DelayedCall
@@ -61,6 +65,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     ///   - hasAccess: Whether macOS lets this app read and write in other apps.
     ///     The default asks the user for it when it is missing.
     ///   - checkField: Whether the cursor is in a field that takes text.
+    ///   - copySelection: Copies the selected text of the other app.
     ///   - comeForward: Waits before our window covers the other app.
     init(
         methodChannelHandler: MethodChannelHandler? = nil,
@@ -71,6 +76,8 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         hasAccess: @escaping () -> Bool = AccessibilityHelper.checkPermissions,
         checkField: @escaping () -> AccessibilityHelper.EditabilityResult
             = AccessibilityHelper.checkFocusedElementIsEditable,
+        copySelection: @escaping ClipboardService.CopySelection
+            = ClipboardService.copySelection,
         comeForward: DelayedCall = DelayedCall()
     ) {
         self.methodChannelHandler = methodChannelHandler
@@ -78,9 +85,12 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         self.contextCollector = contextCollector
         self.hasAccess = hasAccess
         self.checkField = checkField
+        self.copySelection = copySelection
         self.comeForward = comeForward
         self.llmService = LLMService(session: session, recorder: requestRecorder)
-        self.contextCapturer = ContextCapturer()
+        self.contextCapturer = ContextCapturer(
+            checkField: checkField, copySelection: copySelection
+        )
         self.variantHandler = VariantHandler(statusBubble: statusBubble)
 
         self.shortcutManager = ShortcutManager(delegate: self)
@@ -228,14 +238,13 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         comeForward.cancel()
         // The last run would paste through the same clipboard that now takes
         // the next text.
-        let hasStoppedRun = rewrites.cancelShortcutRun()
+        if rewrites.cancelShortcutRun() { isEndOwed = true }
         // Started before Cmd+C so the read overlaps the clipboard poll.
         let accessibilityCapture = startAccessibilityContextCapture()
         trackActiveApplication()
         performTextCaptureAndProcess(
             config: config,
-            accessibilityCapture: accessibilityCapture,
-            hasStoppedRun: hasStoppedRun
+            accessibilityCapture: accessibilityCapture
         )
     }
 
@@ -303,28 +312,26 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
     private func performTextCaptureAndProcess(
         config: LLMService.Configuration,
-        accessibilityCapture: PendingAccessibilityContextCapture?,
-        hasStoppedRun: Bool
+        accessibilityCapture: PendingAccessibilityContextCapture?
     ) {
         appLog.log("Starting text capture sequence")
 
-        ClipboardService.captureSelectedText(
-            simulateKeyPress: { CommandKey.press("c") },
-            completion: { [weak self] capturedText in
-                guard let self = self else { return }
+        copySelection { [weak self] capturedText in
+            guard let self = self else { return }
+            let hasStoppedRun = self.isEndOwed
+            self.isEndOwed = false
 
-                guard let selectedText = capturedText, !selectedText.isEmpty else {
-                    self.handleCaptureFailure(hasStoppedRun: hasStoppedRun)
-                    return
-                }
-
-                self.rewriteSelection(
-                    selectedText,
-                    config: config,
-                    accessibilityCapture: accessibilityCapture
-                )
+            guard let selectedText = capturedText, !selectedText.isEmpty else {
+                self.handleCaptureFailure(hasStoppedRun: hasStoppedRun)
+                return
             }
-        )
+
+            self.rewriteSelection(
+                selectedText,
+                config: config,
+                accessibilityCapture: accessibilityCapture
+            )
+        }
     }
 
     /// Runs once the text is copied. From here on the window shows the run.
@@ -535,6 +542,11 @@ extension ShortcutHandler: ShortcutActionHandler {
             return
         }
         comeForward.cancel()
+        // This copy takes the place of one that still waits for a text.
+        if isEndOwed {
+            isEndOwed = false
+            methodChannelHandler?.sendRewriteStopped()
+        }
         contextCapturer.captureAndStoreContext(replace: replace)
     }
 }

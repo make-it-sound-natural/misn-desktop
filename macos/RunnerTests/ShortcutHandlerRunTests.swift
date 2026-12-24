@@ -12,6 +12,8 @@ final class ShortcutHandlerRunTests: XCTestCase {
     private var field = AccessibilityHelper.EditabilityResult(
         isEditable: true, reason: nil
     )
+    /// The copies that wait for the other app.
+    private var copies: [(String?) -> Void] = []
     private var waiting: [(delay: TimeInterval, action: () -> Void)] = []
     private var session = URLSession(configuration: .silent)
 
@@ -44,6 +46,7 @@ final class ShortcutHandlerRunTests: XCTestCase {
             session: session,
             hasAccess: { [unowned self] in self.hasAccess },
             checkField: { [unowned self] in self.field },
+            copySelection: { [unowned self] in self.copies.append($0) },
             comeForward: DelayedCall { [unowned self] in
                 self.waiting.append(($0, $1))
             }
@@ -185,6 +188,60 @@ final class ShortcutHandlerRunTests: XCTestCase {
         drainMainQueue()
         handler.performCorrection()
         XCTAssertEqual(bubble.shownState, .error(.notEditable))
+    }
+
+    // MARK: - A copy that another one replaces
+
+    /// The first press stops the run, but its copy never ends.
+    func testTwoPressesWithoutASelectionEndTheRun() {
+        hasAccess = true
+        let handler = makeHandler()
+        copyText(for: handler)
+
+        handler.performCorrection()
+        handler.performCorrection()
+        XCTAssertEqual(copies.count, 2)
+        copies.last?(nil)
+        drainMainQueue()
+
+        XCTAssertEqual(
+            dart.names, ["onTextCaptured", "onRewriteStopped", "onRewriteFailed"]
+        )
+
+        handler.performCorrection()
+        copies.last?(nil)
+        drainMainQueue()
+        XCTAssertEqual(dart.names.last, "onRewriteFailed")
+        XCTAssertEqual(dart.names.filter { $0 == "onRewriteStopped" }.count, 1)
+    }
+
+    func testTheTextOfTheSecondPressTakesThePlaceOfTheRun() {
+        hasAccess = true
+        let handler = makeHandler()
+        copyText(for: handler)
+
+        handler.performCorrection()
+        handler.performCorrection()
+        copies.last?("other text")
+        drainMainQueue()
+
+        XCTAssertEqual(dart.names, ["onTextCaptured", "onTextCaptured"])
+        dart.call("cancelRewrite")
+    }
+
+    func testAContextAfterAPressEndsTheRunThatWasStopped() {
+        hasAccess = true
+        keepOffScreen(StatusBubble.shared)
+        defer { StatusBubble.shared.hide() }
+        let handler = makeHandler()
+        copyText(for: handler)
+
+        handler.performCorrection()
+        handler.captureContext(replace: true)
+        drainMainQueue()
+
+        XCTAssertEqual(copies.count, 2)
+        XCTAssertEqual(dart.names, ["onTextCaptured", "onRewriteStopped"])
     }
 
     // MARK: - After the copy

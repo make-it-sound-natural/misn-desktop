@@ -10,6 +10,10 @@ class ClipboardService {
     )
     static let defaultMaxSnapshotBytes = 100 * 1024 * 1024
 
+    /// Copies the selected text of the app in front. The answer never comes when
+    /// a newer copy takes the place of this one.
+    typealias CopySelection = (_ completion: @escaping (String?) -> Void) -> Void
+
     private struct PendingRestore {
         let snapshot: ClipboardSnapshot
         let expectedChangeCount: Int
@@ -193,6 +197,13 @@ class ClipboardService {
             return work()
         }
         return DispatchQueue.main.sync(execute: work)
+    }
+
+    /// Presses ⌘C in the app in front.
+    static func copySelection(completion: @escaping (String?) -> Void) {
+        captureSelectedText(
+            simulateKeyPress: { CommandKey.press("c") }, completion: completion
+        )
     }
 
     private static func captureOrAdoptSnapshot(
