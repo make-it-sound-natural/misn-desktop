@@ -7,16 +7,13 @@ import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
 
-/// Dismissing the setup prompt never enables rewrites.
+/// Whether the active provider can rewrite.
 enum ProviderSetup {
   /// Waiting for preferences or Keychain.
   checking,
 
-  /// Show the setup prompt.
+  /// The provider of the selected model has no key, or macOS did not tell.
   missing,
-
-  /// Setup is incomplete but the user has closed the prompt.
-  dismissed,
 
   /// The selected model is visible and has a provider key.
   ready,
@@ -33,7 +30,7 @@ class HomeSettings extends ChangeNotifier {
   Future<void> _lastCheck = Future<void>.value();
   bool _showsPrompt = false;
 
-  /// Readiness of the active provider and visibility of the setup prompt.
+  /// Readiness of the active provider.
   ProviderSetup setup = ProviderSetup.checking;
 
   /// Whether the setup prompt is on screen. It does not disappear while the
@@ -87,9 +84,9 @@ class HomeSettings extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Hide the prompt until the next settings refresh.
+  /// Hide the prompt until the next settings refresh. That never enables
+  /// rewrites.
   void dismissSetup() {
-    setup = ProviderSetup.dismissed;
     _showsPrompt = false;
     notifyListeners();
   }
