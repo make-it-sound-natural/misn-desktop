@@ -4,12 +4,12 @@
   "@contextCleared": {
     "description": "Message when context is cleared"
   },
-  "windowChanged": "Window changed — select variant manually",
+  "windowChanged": "Window changed — select a style manually",
   "@windowChanged": {
     "description": "Warning when active window changes"
   },
   "@appliedLabel": {
-    "description": "Message when a variant is applied",
+    "description": "Message when a style is applied",
     "placeholders": {
       "label": {
         "type": "String"
@@ -38,23 +38,23 @@
   },
   "applied": "Applied",
   "@applied": {
-    "description": "Text of the button apply after its variant has been applied"
+    "description": "Text of the button apply after its style has been applied"
   },
   "balanced": "Balanced",
   "@balanced": {
-    "description": "Balanced rewrite variant label"
+    "description": "Balanced rewrite style label"
   },
   "casual": "Casual",
   "@casual": {
-    "description": "Casual rewrite variant label"
+    "description": "Casual rewrite style label"
   },
   "formal": "Formal",
   "@formal": {
-    "description": "Formal rewrite variant label"
+    "description": "Formal rewrite style label"
   },
   "concise": "Concise",
   "@concise": {
-    "description": "Concise rewrite variant label"
+    "description": "Concise rewrite style label"
   },
   "balancedHint": "Clear and natural",
   "@balancedHint": {
@@ -91,7 +91,7 @@
   },
   "apply": "Apply",
   "@apply": {
-    "description": "Button to apply variant"
+    "description": "Button to apply a style"
   },
   "copy": "Copy",
   "@copy": {
@@ -400,15 +400,15 @@
   "@preferences": {
     "description": "Section title for preferences"
   },
-  "defaultVariant": "Default Variant",
+  "defaultVariant": "Default Style",
   "@defaultVariant": {
     "description": "Row title for the style that a shortcut pastes"
   },
-  "defaultVariantHelper": "Choose which variant is automatically applied",
+  "defaultVariantHelper": "Choose which style is automatically applied",
   "@defaultVariantHelper": {
     "description": "Text below defaultVariant"
   },
-  "defaultVariantSaveFailed": "Could not save the default variant. Try again.",
+  "defaultVariantSaveFailed": "Could not save the default style. Try again.",
   "@defaultVariantSaveFailed": {
     "description": "Error message when the default style could not be saved"
   },
@@ -436,7 +436,7 @@
   "@promptEditorTitle": {
     "description": "Dialog title for prompt editor"
   },
-  "promptHelperText": "Customize the instructions sent to the AI. The output will always include 4 variants (Balanced, Casual, Formal, Concise).",
+  "promptHelperText": "Customize the instructions sent to the AI. The output will always include 4 styles (Balanced, Casual, Formal, Concise).",
   "@promptHelperText": {
     "description": "Helper text explaining prompt customization"
   },
@@ -1036,7 +1036,7 @@
   "@appearanceEditorFontSizeHelper": {
     "description": "Helper text for editor and context text font size"
   },
-  "appearanceEditorFontSample": "Text in the fields and variants looks like this.",
+  "appearanceEditorFontSample": "Text in the fields and in every style looks like this.",
   "@appearanceEditorFontSample": {
     "description": "Example text that shows the chosen size of the text in the fields and the rewritten texts"
   },
@@ -1060,7 +1060,7 @@
   "@onboardingTitle": {
     "description": "First-run onboarding screen title"
   },
-  "onboardingIntroDescription": "The new text replaces the selection. The other versions wait in the app window.",
+  "onboardingIntroDescription": "The new text replaces the selection. The other styles wait in the app window.",
   "@onboardingIntroDescription": {
     "description": "First step of the setup, below the sentence emptyPrimerLead ⌘⇧K emptyPrimerRewriteTail"
   },
@@ -1210,7 +1210,7 @@
   },
   "appliedCopiedToClipboard": "{label} applied — copied to clipboard",
   "@appliedCopiedToClipboard": {
-    "description": "Toast shown when a variant is applied and copied",
+    "description": "Toast shown when a style is applied and copied",
     "placeholders": {
       "label": {
         "type": "String"
@@ -1223,7 +1223,7 @@
   },
   "authFailureBannerTitle": "The provider rejected your API key.",
   "@authFailureBannerTitle": {
-    "description": "Title of the message in the place of the variants when the provider has rejected the API key"
+    "description": "Title of the message in the place of the styles when the provider has rejected the API key"
   },
   "authFailureBannerBody": "Check the key for {provider}, then try again.",
   "@authFailureBannerBody": {
@@ -1266,11 +1266,11 @@
   "@appearanceSectionDescription": {
     "description": "Sentence below the title of the Appearance section"
   },
-  "writingSectionDescription": "Default variant, screenshot context, and App context.",
+  "writingSectionDescription": "Default style, screenshot context, and App context.",
   "@writingSectionDescription": {
     "description": "Sentence below the title of the Writing section"
   },
-  "languageSectionDescription": "The target profile steers wording and language across all variants.",
+  "languageSectionDescription": "The target profile steers wording and language across all styles.",
   "@languageSectionDescription": {
     "description": "Sentence below the title of the Language section"
   },
@@ -1485,7 +1485,7 @@
   },
   "variantDefaultTag": "Default",
   "@variantDefaultTag": {
-    "description": "Tag on the card of the default variant"
+    "description": "Tag on the card of the default style"
   },
   "editsCount": "{count, plural, =0{No edits} one{{count} edit} other{{count} edits}}",
   "@editsCount": {
@@ -1541,7 +1541,7 @@
   "@rewriteTab": {
     "description": "Entry above the list of settings sections; leads back to the Rewrite page"
   },
-  "emptyPrimerSubtitle": "The style you picked lands at your cursor. The alternatives wait here.",
+  "emptyPrimerSubtitle": "The style you picked lands at your cursor. The others wait here.",
   "@emptyPrimerSubtitle": {
     "description": "Second sentence on the empty Rewrite page"
   },
@@ -1581,9 +1581,9 @@
   "@changeStyle": {
     "description": "Name of the row with the keys ⌥1 to ⌥4"
   },
-  "changeStyleDescription": "Right after the paste and in the app window. In the window ⌥↵ applies the chosen variant.",
+  "changeStyleDescription": "Right after the paste and in the app window. In the window ⌥↵ applies the chosen style.",
   "@changeStyleDescription": {
-    "description": "When the keys ⌥1 to ⌥4 work, and the key that applies a variant"
+    "description": "When the keys ⌥1 to ⌥4 work, and the key that applies a style"
   },
   "emptyPrimerLead": "Select text in any app and press",
   "@emptyPrimerLead": {

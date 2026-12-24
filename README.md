@@ -7,8 +7,8 @@ Make It Sound Natural is a macOS desktop app for rewriting selected text in
 other applications. Select text, press a global shortcut, and choose a more
 natural version to paste back in place.
 
-The app is for users who write across many macOS apps and want quick rewrite
-variants without copying text into a separate chat window.
+The app is for users who write across many macOS apps and want quick rewrites
+in several styles without copying text into a separate chat window.
 
 ## Key concepts
 
@@ -20,11 +20,11 @@ variants without copying text into a separate chat window.
   locally in macOS Keychain.
 - **Shortcut**: the global keyboard shortcut that captures selected text and
   starts a rewrite.
-- **Variant**: a rewrite style. Built-in variants include Balanced, Casual,
+- **Style**: how a rewrite sounds. The built-in styles are Balanced, Casual,
   Formal, and Concise.
 - **Context**: optional background text that helps the model choose tone,
   wording, and target language.
-- **Target profile**: saved language or style guidance used across variants.
+- **Target profile**: saved language or wording guidance used across styles.
 
 ## Requirements
 
@@ -56,7 +56,7 @@ later in Settings.
 3. For OpenRouter or a custom provider, click **Add Model**, choose the
    provider and enter the model ID.
 4. Select a model from the **Model** menu to activate its provider.
-5. Choose your rewrite variant.
+5. Choose your rewrite style.
 6. Set or confirm the global shortcut.
 7. Grant Accessibility permission in System Settings when macOS prompts.
 
@@ -91,13 +91,13 @@ rewrites.
 1. Select text in any editable macOS app.
 2. Press the configured rewrite shortcut. A bubble beside the pointer shows
    that the model is working.
-3. Your default variant replaces the selection, and the bubble opens for a few
+3. Your default style replaces the selection, and the bubble opens for a few
    seconds.
-4. To take another variant, press `⌥1` to `⌥4` or click its number in the
-   bubble. If an app does not let its text be replaced again, the variant is
+4. To take another style, press `⌥1` to `⌥4` or click its number in the
+   bubble. If an app does not let its text be replaced again, the text is
    copied, and you can paste it yourself.
 
-The app window keeps all four variants. There you can compare them, see what
+The app window keeps all four styles. There you can compare them, see what
 each one has changed, and rewrite text that you type or paste in.
 
 ### Use context
@@ -138,9 +138,9 @@ accessibility tree. It stays on until the app quits and can raise that app's CPU
 and memory use. That rewrite uses the screenshot, if it is on; later ones can
 use App context.
 
-### Configure variants and profiles
+### Configure styles and profiles
 
-Use Settings to change the default variant, provider, model, speed, shortcuts,
+Use Settings to change the default style, provider, model, speed, shortcuts,
 appearance, App context, screenshot context behavior, and target profiles.
 Settings are stored locally on the Mac.
 

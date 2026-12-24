@@ -21,7 +21,7 @@ import '../../services/native_side_stub.dart';
 const _menuSlider = Key('appearance-menuFontSize');
 const _editorSlider = Key('appearance-editorFontSize');
 const _menuSample = 'Labels and buttons look like this.';
-const _editorSample = 'Text in the fields and variants looks like this.';
+const _editorSample = 'Text in the fields and in every style looks like this.';
 
 void main() {
   setUp(() {

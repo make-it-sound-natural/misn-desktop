@@ -6,7 +6,7 @@ import 'package:make_it_sound_natural/widgets/app_balanced.dart';
 void main() {
   const long =
       'Select text in any app and press the shortcut to rewrite it. The style '
-      'you picked lands at your cursor. The alternatives wait here.';
+      'you picked lands at your cursor. The others wait here.';
 
   Future<Size> pump(
     WidgetTester tester,

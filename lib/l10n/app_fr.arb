@@ -1,7 +1,7 @@
 {
   "@@locale": "fr",
   "contextCleared": "Contexte effacé",
-  "windowChanged": "Fenêtre changée — sélectionnez la variante manuellement",
+  "windowChanged": "Fenêtre changée — sélectionnez un style manuellement",
   "copiedToClipboard": "Copié dans le presse-papiers",
   "contextOptional": "Contexte (optionnel)",
   "contextLabel": "Contexte",
@@ -99,16 +99,16 @@
   "close": "Fermer",
   "save": "Enregistrer",
   "preferences": "Préférences",
-  "defaultVariant": "Variante par défaut",
-  "defaultVariantHelper": "Choisissez quelle variante est appliquée automatiquement",
-  "defaultVariantSaveFailed": "Impossible d’enregistrer la variante par défaut. Réessayez.",
+  "defaultVariant": "Style par défaut",
+  "defaultVariantHelper": "Choisissez quel style est appliqué automatiquement",
+  "defaultVariantSaveFailed": "Impossible d’enregistrer le style par défaut. Réessayez.",
   "advancedSettings": "Avancé",
   "customPrompt": "Prompt personnalisé",
   "customPromptActive": "Prompt personnalisé actif",
   "usingDefault": "Par défaut",
   "editPrompt": "Modifier",
   "promptEditorTitle": "Modifier le prompt IA",
-  "promptHelperText": "Personnalisez les instructions envoyées à l’IA. La sortie inclura toujours 4 variantes (Équilibré, Décontracté, Formel, Concis).",
+  "promptHelperText": "Personnalisez les instructions envoyées à l’IA. La sortie inclura toujours 4 styles (Équilibré, Décontracté, Formel, Concis).",
   "resetToDefault": "Réinitialiser",
   "enterPromptHint": "Entrez votre prompt personnalisé…",
   "promptSaved": "Prompt enregistré",
@@ -279,7 +279,7 @@
   "@appearanceEditorFontSizeHelper": {
     "description": "Helper text for editor and context text font size"
   },
-  "appearanceEditorFontSample": "Le texte des champs et des variantes ressemble à ceci.",
+  "appearanceEditorFontSample": "Le texte des champs et de chaque style ressemble à ceci.",
   "appearanceReset": "Réinitialiser l’apparence",
   "@appearanceReset": {
     "description": "Button to reset appearance settings"
@@ -300,7 +300,7 @@
   "@onboardingTitle": {
     "description": "First-run onboarding screen title"
   },
-  "onboardingIntroDescription": "Le nouveau texte remplace la sélection. Les autres variantes vous attendent dans la fenêtre de l’app.",
+  "onboardingIntroDescription": "Le nouveau texte remplace la sélection. Les autres styles vous attendent dans la fenêtre de l’app.",
   "onboardingProviderTitle": "Fournisseur IA",
   "@onboardingProviderTitle": {
     "description": "Onboarding provider setup step title"
@@ -419,8 +419,8 @@
   "escCancelHint": "annuler",
   "aiProviderSectionDescription": "Ajoutez des fournisseurs, donnez à chacun sa clé et ses modèles, puis choisissez le modèle de réécriture dans une liste.",
   "appearanceSectionDescription": "Thème et taille du texte.",
-  "writingSectionDescription": "Variante par défaut, contexte de capture et contexte de l’app.",
-  "languageSectionDescription": "Le profil cible oriente la formulation et la langue de toutes les variantes.",
+  "writingSectionDescription": "Style par défaut, contexte de capture et contexte de l’app.",
+  "languageSectionDescription": "Le profil cible oriente la formulation et la langue de tous les styles.",
   "shortcutsSectionDescription": "Les raccourcis globaux fonctionnent tant que l’app tourne en arrière-plan.",
   "permissionsSectionDescription": "macOS gère ces autorisations dans Réglages Système.",
   "advancedSectionDescription": "Prompt personnalisé et journaux de diagnostic.",
@@ -484,7 +484,7 @@
   "shortcutsFixedNote": "⌘↵ lance une reformulation depuis l’écran «\u00a0Réécrire\u00a0» et Esc annule celle en cours. Ces deux touches sont fixes.",
   "shortcutsFixedTitle": "Touches fixes",
   "changeStyle": "Changer de style",
-  "changeStyleDescription": "Juste après le collage et dans la fenêtre de l’app. Dans la fenêtre, ⌥↵ applique la variante choisie.",
+  "changeStyleDescription": "Juste après le collage et dans la fenêtre de l’app. Dans la fenêtre, ⌥↵ applique le style choisi.",
   "emptyPrimerLead": "Sélectionnez du texte dans n’importe quelle app et appuyez sur",
   "emptyPrimerRewriteTail": "pour le reformuler.",
   "contextShortcutHintLead": "Sélectionnez du texte et appuyez sur",

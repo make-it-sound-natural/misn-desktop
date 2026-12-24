@@ -1,7 +1,7 @@
 {
   "@@locale": "ar",
   "contextCleared": "تم مسح السياق",
-  "windowChanged": "تغيرت النافذة — اختر النوع يدوياً",
+  "windowChanged": "تغيرت النافذة — اختر الأسلوب يدوياً",
   "copiedToClipboard": "تم النسخ إلى الحافظة",
   "contextOptional": "السياق (اختياري)",
   "contextLabel": "السياق",
@@ -99,16 +99,16 @@
   "close": "إغلاق",
   "save": "حفظ",
   "preferences": "التفضيلات",
-  "defaultVariant": "النوع الافتراضي",
-  "defaultVariantHelper": "اختر النوع الذي يتم تطبيقه تلقائياً",
-  "defaultVariantSaveFailed": "تعذّر حفظ النوع الافتراضي. حاول مرة أخرى.",
+  "defaultVariant": "الأسلوب الافتراضي",
+  "defaultVariantHelper": "اختر الأسلوب الذي يتم تطبيقه تلقائياً",
+  "defaultVariantSaveFailed": "تعذّر حفظ الأسلوب الافتراضي. حاول مرة أخرى.",
   "advancedSettings": "متقدم",
   "customPrompt": "موجه مخصص",
   "customPromptActive": "الموجه المخصص نشط",
   "usingDefault": "الافتراضي",
   "editPrompt": "تعديل",
   "promptEditorTitle": "تعديل موجه الذكاء الاصطناعي",
-  "promptHelperText": "خصص التعليمات المرسلة إلى الذكاء الاصطناعي. سيتضمن الناتج دائماً 4 أنواع (متوازن، غير رسمي، رسمي، موجز).",
+  "promptHelperText": "خصص التعليمات المرسلة إلى الذكاء الاصطناعي. سيتضمن الناتج دائماً 4 أساليب (متوازن، غير رسمي، رسمي، موجز).",
   "resetToDefault": "إعادة تعيين",
   "enterPromptHint": "أدخل الموجه المخصص…",
   "promptSaved": "تم حفظ الموجه",
@@ -279,7 +279,7 @@
   "@appearanceEditorFontSizeHelper": {
     "description": "Helper text for editor and context text font size"
   },
-  "appearanceEditorFontSample": "هكذا يبدو النص في الحقول والصياغات.",
+  "appearanceEditorFontSample": "هكذا يبدو النص في الحقول وفي كل أسلوب.",
   "appearanceReset": "إعادة ضبط المظهر",
   "@appearanceReset": {
     "description": "Button to reset appearance settings"
@@ -300,7 +300,7 @@
   "@onboardingTitle": {
     "description": "First-run onboarding screen title"
   },
-  "onboardingIntroDescription": "يحلّ النص الجديد محل النص المحدد، وتبقى الصياغات الأخرى في نافذة التطبيق.",
+  "onboardingIntroDescription": "يحلّ النص الجديد محل النص المحدد، وتبقى الأساليب الأخرى في نافذة التطبيق.",
   "onboardingProviderTitle": "مزوّد الذكاء الاصطناعي",
   "@onboardingProviderTitle": {
     "description": "Onboarding provider setup step title"
@@ -419,8 +419,8 @@
   "escCancelHint": "إلغاء",
   "aiProviderSectionDescription": "أضف المزوّدين، وامنح كلًا منهم مفتاحه ونماذجه، ثم اختر نموذج إعادة الصياغة من قائمة واحدة.",
   "appearanceSectionDescription": "المظهر وحجم النص.",
-  "writingSectionDescription": "النوع الافتراضي وسياق لقطة الشاشة وسياق التطبيق.",
-  "languageSectionDescription": "يوجّه ملف الهدف الصياغة واللغة في جميع البدائل.",
+  "writingSectionDescription": "الأسلوب الافتراضي وسياق لقطة الشاشة وسياق التطبيق.",
+  "languageSectionDescription": "يوجّه ملف الهدف الصياغة واللغة في جميع الأساليب.",
   "shortcutsSectionDescription": "تعمل الاختصارات العامة ما دام التطبيق يعمل في الخلفية.",
   "permissionsSectionDescription": "يدير macOS هذه الأذونات من إعدادات النظام.",
   "advancedSectionDescription": "موجه مخصص وسجلات التشخيص.",
@@ -474,7 +474,7 @@
   "allStyles": "كل الأساليب",
   "scrollFurther": "المزيد",
   "rewriteTab": "إعادة صياغة",
-  "emptyPrimerSubtitle": "يُدرج الأسلوب المختار عند المؤشر مباشرة، وتبقى البدائل هنا.",
+  "emptyPrimerSubtitle": "يُدرج الأسلوب المختار عند المؤشر مباشرة، وتبقى الأساليب الأخرى هنا.",
   "onboardingDoneDescription": "بعد إعداد المزوّد في الإعدادات، حدّد نصًا في أي مكان واستخدم الاختصار.",
   "onboardingDoneTitle": "كل شيء جاهز",
   "onboardingStyleKeysLead": "بعد اللصق مباشرةً، تغيّر المفاتيح من",
@@ -484,7 +484,7 @@
   "shortcutsFixedNote": "‏\u200e⌘↵\u200e يبدأ إعادة الصياغة من شاشة «إعادة صياغة»، وEsc يلغي العملية الجارية. هذان الاختصاران ثابتان.",
   "shortcutsFixedTitle": "مفاتيح ثابتة",
   "changeStyle": "تغيير الأسلوب",
-  "changeStyleDescription": "بعد اللصق مباشرةً وفي نافذة التطبيق. في النافذة، يطبّق \u200e⌥↵\u200e الصياغة المختارة.",
+  "changeStyleDescription": "بعد اللصق مباشرةً وفي نافذة التطبيق. في النافذة، يطبّق \u200e⌥↵\u200e الأسلوب المختار.",
   "emptyPrimerLead": "حدّد نصًا في أي تطبيق واضغط",
   "emptyPrimerRewriteTail": "لإعادة صياغته.",
   "contextShortcutHintLead": "حدّد نصًا واضغط",

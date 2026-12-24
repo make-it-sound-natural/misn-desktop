@@ -1,7 +1,7 @@
 {
   "@@locale": "es",
   "contextCleared": "Contexto borrado",
-  "windowChanged": "Ventana cambiada — selecciona variante manualmente",
+  "windowChanged": "Ventana cambiada — selecciona un estilo manualmente",
   "copiedToClipboard": "Copiado al portapapeles",
   "contextOptional": "Contexto (opcional)",
   "contextLabel": "Contexto",
@@ -99,16 +99,16 @@
   "close": "Cerrar",
   "save": "Guardar",
   "preferences": "Preferencias",
-  "defaultVariant": "Variante predeterminada",
-  "defaultVariantHelper": "Elige qué variante se aplica automáticamente",
-  "defaultVariantSaveFailed": "No se pudo guardar la variante predeterminada. Inténtalo de nuevo.",
+  "defaultVariant": "Estilo predeterminado",
+  "defaultVariantHelper": "Elige qué estilo se aplica automáticamente",
+  "defaultVariantSaveFailed": "No se pudo guardar el estilo predeterminado. Inténtalo de nuevo.",
   "advancedSettings": "Avanzado",
   "customPrompt": "Prompt personalizado",
   "customPromptActive": "Prompt personalizado activo",
   "usingDefault": "Usando predeterminado",
   "editPrompt": "Editar",
   "promptEditorTitle": "Editar prompt de IA",
-  "promptHelperText": "Personaliza las instrucciones enviadas a la IA. La salida siempre incluirá 4 variantes (Equilibrado, Informal, Formal, Conciso).",
+  "promptHelperText": "Personaliza las instrucciones enviadas a la IA. La salida siempre incluirá 4 estilos (Equilibrado, Informal, Formal, Conciso).",
   "resetToDefault": "Restablecer",
   "enterPromptHint": "Ingresa tu prompt personalizado…",
   "promptSaved": "Prompt guardado",
@@ -279,7 +279,7 @@
   "@appearanceEditorFontSizeHelper": {
     "description": "Helper text for editor and context text font size"
   },
-  "appearanceEditorFontSample": "Así se ve el texto en los campos y las variantes.",
+  "appearanceEditorFontSample": "Así se ve el texto en los campos y en cada estilo.",
   "appearanceReset": "Restablecer apariencia",
   "@appearanceReset": {
     "description": "Button to reset appearance settings"
@@ -300,7 +300,7 @@
   "@onboardingTitle": {
     "description": "First-run onboarding screen title"
   },
-  "onboardingIntroDescription": "El texto nuevo reemplaza la selección. Las demás variantes te esperan en la ventana de la app.",
+  "onboardingIntroDescription": "El texto nuevo reemplaza la selección. Los demás estilos te esperan en la ventana de la app.",
   "onboardingProviderTitle": "Proveedor de IA",
   "@onboardingProviderTitle": {
     "description": "Onboarding provider setup step title"
@@ -419,8 +419,8 @@
   "escCancelHint": "cancelar",
   "aiProviderSectionDescription": "Añade proveedores, da a cada uno su clave y modelos, y elige el modelo de reescritura en una sola lista.",
   "appearanceSectionDescription": "Tema y tamaño del texto.",
-  "writingSectionDescription": "Variante predeterminada, contexto de captura y contexto de la app.",
-  "languageSectionDescription": "El perfil de destino guía la redacción y el idioma de todas las variantes.",
+  "writingSectionDescription": "Estilo predeterminado, contexto de captura y contexto de la app.",
+  "languageSectionDescription": "El perfil de destino guía la redacción y el idioma de todos los estilos.",
   "shortcutsSectionDescription": "Los atajos globales funcionan mientras la app se ejecuta en segundo plano.",
   "permissionsSectionDescription": "macOS gestiona estos permisos en Ajustes del Sistema.",
   "advancedSectionDescription": "Prompt personalizado y registros de diagnóstico.",
@@ -474,7 +474,7 @@
   "allStyles": "Todos los estilos",
   "scrollFurther": "Más",
   "rewriteTab": "Reescribir",
-  "emptyPrimerSubtitle": "El estilo elegido se inserta en el cursor; las alternativas te esperan aquí.",
+  "emptyPrimerSubtitle": "El estilo elegido se inserta en el cursor; los demás te esperan aquí.",
   "onboardingDoneDescription": "Una vez configurado un proveedor en Ajustes, selecciona texto en cualquier lugar y usa tu atajo.",
   "onboardingDoneTitle": "Todo listo",
   "onboardingStyleKeysLead": "Justo después de pegar,",
@@ -484,7 +484,7 @@
   "shortcutsFixedNote": "⌘↵ inicia una reescritura en la pantalla «Reescribir» y Esc cancela la que está en curso. Estas dos son fijas.",
   "shortcutsFixedTitle": "Teclas fijas",
   "changeStyle": "Cambiar el estilo",
-  "changeStyleDescription": "Justo después de pegar y en la ventana de la app. En la ventana, ⌥↵ aplica la variante elegida.",
+  "changeStyleDescription": "Justo después de pegar y en la ventana de la app. En la ventana, ⌥↵ aplica el estilo elegido.",
   "emptyPrimerLead": "Selecciona texto en cualquier aplicación y pulsa",
   "emptyPrimerRewriteTail": "para reescribirlo.",
   "contextShortcutHintLead": "Selecciona texto y pulsa",
