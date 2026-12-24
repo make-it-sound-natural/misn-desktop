@@ -101,11 +101,17 @@ struct ChatCompletionsFormat: LLMWireFormat {
         guard let json = object as? [String: Any] else {
             return .failure(.init(message: "Invalid JSON structure"))
         }
-        guard let content = LLMResponseParser.parse(json) else {
+        guard let answer = LLMResponseParser.parse(json) else {
             Self.appLog.log("Error: Could not parse response")
             return .failure(.init(message: "Invalid JSON structure"))
         }
-        return .success(content)
+        return LooseVariantsReader.content(of: answer).mapError {
+            Self.appLog.log(
+                "Error: Unexpected answer: \(answer.utf8.count) bytes"
+            )
+            Self.appLog.debugOnly("Error: Unexpected answer: \(answer)")
+            return .init(message: $0.message, answer: answer)
+        }
     }
 
     func retrying(

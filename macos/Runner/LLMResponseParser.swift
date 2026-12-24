@@ -1,24 +1,24 @@
 import Foundation
 
-/// Parses LLM API responses using multiple fallback strategies
+/// Finds the text of the model in an LLM API response, using multiple
+/// fallback strategies
 struct LLMResponseParser {
     private static let appLog = AppLog(category: "LLMResponseParser")
 
-    /// Parses the JSON response from OpenAI API
     /// Tries multiple strategies to handle different response formats
     /// - Parameter json: The JSON dictionary from the API response
-    /// - Returns: The content from the first strategy that succeeded, or nil
+    /// - Returns: The content from the first strategy that succeeded, or nil.
+    ///   `LooseVariantsReader` finds the variants in it.
     static func parse(_ json: [String: Any]) -> String? {
         appLog.log("Response keys: \(json.keys.joined(separator: ", "))")
 
         // Try each parsing strategy in order
-        if let result = parseStructuredOutput(json) { return result }
+        if let result = parseChatCompletions(json) { return result }
         if let result = parseOutputSummary(json) { return result }
         if let result = parseOutputContentText(json) { return result }
         if let result = parseTextContentText(json) { return result }
         if let result = parseDirectText(json) { return result }
         if let result = parseOutputStringArray(json) { return result }
-        if let result = parseLegacyChatCompletions(json) { return result }
         if let result = parseOutputString(json) { return result }
 
         // Log failure details
@@ -26,25 +26,18 @@ struct LLMResponseParser {
         return nil
     }
 
-    // MARK: - Strategy 0: Chat Completions with Structured Output
+    // MARK: - Strategy 0: Chat Completions - choices[0].message.content
 
-    private static func parseStructuredOutput(_ json: [String: Any]) -> String? {
+    private static func parseChatCompletions(_ json: [String: Any]) -> String? {
         guard let choices = json["choices"] as? [[String: Any]],
               let firstChoice = choices.first,
               let message = firstChoice["message"] as? [String: Any],
-              let textContent = message["content"] as? String else {
+              let text = message["content"] as? String else {
             return nil
         }
 
-        guard let variants = try? JSONDecoder().decode(
-            CorrectionVariantsJSON.self,
-            from: Data(textContent.utf8)
-        ) else {
-            return nil
-        }
-
-        appLog.log("Parsed via Strategy 0: Chat Completions Structured Output")
-        return variants.markerContent
+        appLog.log("Parsed via Strategy 0: choices[0].message.content")
+        return text
     }
 
     // MARK: - Strategy 1: Responses API - output array with summary fields
@@ -125,28 +118,14 @@ struct LLMResponseParser {
         return firstOutput
     }
 
-    // MARK: - Strategy 6: Legacy Chat Completions structure
-
-    private static func parseLegacyChatCompletions(_ json: [String: Any]) -> String? {
-        guard let choices = json["choices"] as? [[String: Any]],
-              let firstChoice = choices.first,
-              let message = firstChoice["message"] as? [String: Any],
-              let text = message["content"] as? String else {
-            return nil
-        }
-
-        appLog.log("Parsed via Strategy 6: legacy choices structure")
-        return text
-    }
-
-    // MARK: - Strategy 7: Top level output string
+    // MARK: - Strategy 6: Top level output string
 
     private static func parseOutputString(_ json: [String: Any]) -> String? {
         guard let outputStr = json["output"] as? String else {
             return nil
         }
 
-        appLog.log("Parsed via Strategy 7: output as string")
+        appLog.log("Parsed via Strategy 6: output as string")
         return outputStr
     }
 

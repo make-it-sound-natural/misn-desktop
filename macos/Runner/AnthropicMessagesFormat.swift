@@ -95,7 +95,7 @@ struct AnthropicMessagesFormat: DirectLLMWireFormat {
             ) else {
                 return unexpectedResponse(data)
             }
-            return .success(variants.markerContent)
+            return variants.content
         case "refusal":
             Self.appLog.log(
                 "Refusal category: \(response.stopDetails?.category ?? "none")"

@@ -542,6 +542,10 @@ app_context.
                 for: rewrite
             )
             completion(nil, failure.message)
+            // Only the record shows an answer that could not be read.
+            if let answer = failure.answer {
+                rewrite.record?.finish(content: answer, error: failure.message)
+            }
             return
         }
 

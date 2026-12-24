@@ -165,6 +165,17 @@ final class AnthropicMessagesFormatTests: XCTestCase {
         XCTAssertEqual(try result.get(), markerContent)
     }
 
+    func testVariantsWithoutAnyTextFail() throws {
+        let blank = #"{"balanced":"","casual":" ","formal":"","concise":"\n"}"#
+        let result = format.variantsContent(from: try responseBody(
+            stopReason: "end_turn", content: [["type": "text", "text": blank]]
+        ))
+
+        XCTAssertEqual(
+            failureMessage(result), "The model returned an empty rewrite."
+        )
+    }
+
     func testRefusalFailsWithDeclinedMessage() throws {
         let result = format.variantsContent(from: try responseBody(
             stopReason: "refusal",

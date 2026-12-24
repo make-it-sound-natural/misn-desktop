@@ -94,7 +94,14 @@ extension DirectLLMWireFormat {
 }
 
 struct LLMResponseFailure: Error {
+    static let emptyRewrite =
+        Self(message: "The model returned an empty rewrite.")
+    static let unexpectedAnswer =
+        Self(message: "The model returned an unexpected answer.")
+
     let message: String
+    /// What the model has written, for the request record.
+    var answer: String?
 }
 
 /// A caseless enum because Swift cannot call a static method declared in a

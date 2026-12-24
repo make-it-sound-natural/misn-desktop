@@ -113,6 +113,15 @@ final class OpenAIResponsesFormatTests: XCTestCase {
         )
     }
 
+    func testVariantsWithoutAnyTextFail() throws {
+        let data = try response(output: [["type": "message", "content": [[
+            "type": "output_text",
+            "text": #"{"balanced":"","casual":" ","formal":"","concise":"\n"}"#
+        ]]]])
+
+        assertFailure(data, message: "The model returned an empty rewrite.")
+    }
+
     func testRefusalFailsWithRefusalText() throws {
         for refusal in ["I cannot help with that.", ""] {
             let data = try response(output: [[

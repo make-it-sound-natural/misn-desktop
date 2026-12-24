@@ -89,7 +89,7 @@ struct OpenAIResponsesFormat: DirectLLMWireFormat {
         ) else {
             return unexpectedResponse(data)
         }
-        return .success(variants.markerContent)
+        return variants.content
     }
 
     private func unexpectedResponse(

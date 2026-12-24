@@ -85,6 +85,8 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   # StatusBubbleControlling (test seam), VariantHandler, …
     │   # LLMService sends through an LLMWireFormat (OpenAIResponsesFormat,
     │   # ChatCompletionsFormat, AnthropicMessagesFormat);
+    │   # LooseVariantsReader (in CorrectionVariantsJSON.swift) reads chat
+    │   # answers that do not keep to the schema;
     │   # LLMReducedFormatCache (in LLMWireFormat.swift) remembers a format
     │   # reduced after a parameter rejection; CorrectionVariantsJSON
     │   # decodes the four variants into marker text.

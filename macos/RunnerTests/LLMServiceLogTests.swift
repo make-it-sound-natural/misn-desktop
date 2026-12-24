@@ -140,6 +140,22 @@ final class LLMServiceLogTests: XCTestCase {
         }
     }
 
+    func testUnreadableChatAnswerLogsItsSizeAndNoText() throws {
+        let marker = "marker-unreadable-answer-日"
+        let body = #"{"choices":[{"message":{"content":"[\"\#(marker)\"]"}}]}"#
+
+        let result = run(
+            status: 200, body: body, config: config(provider: "custom-stub")
+        )
+
+        XCTAssertNil(result.content)
+        let log = try readLog(excluding: [marker])
+        XCTAssertTrue(log.contains(
+            "[ChatCompletionsFormat] Error: Unexpected answer: " +
+            "\(marker.utf8.count + 4) bytes"
+        ))
+    }
+
     func testUnparseableChatCompletionLogsItsShapeAndNoValues() throws {
         let type = "marker-unrecognized-type"
         let value = "marker-unrecognized-content"

@@ -315,6 +315,23 @@ final class LLMServiceRequestRecordTests: XCTestCase {
         ])
     }
 
+    func testAnswerThatCannotBeReadStaysInTheRecord() throws {
+        let transport = makeTransport(responses: [
+            (200, #"{"choices":[{"message":{"content":"{\"text\":\"b\"}"}}]}"#)
+        ])
+        let service = try makeService(transport: transport)
+
+        let result = processTextAndWait(
+            service, config: customProviderConfig(marker: "private-marker")
+        )
+
+        XCTAssertNil(result.content)
+        XCTAssertEqual(try singleRecord()["response"] as? [String: String], [
+            "fullContent": #"{"text":"b"}"#,
+            "error": "The model returned an unexpected answer."
+        ])
+    }
+
     func testConfigurationErrorFinishesTheRecordWithThatError() throws {
         let transport = makeTransport(responses: [])
         let service = try makeService(transport: transport)
