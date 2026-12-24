@@ -263,8 +263,8 @@ class RewriteController extends ChangeNotifier {
   }
 
   /// A run of the shortcut has ended without a result. When the user stops it
-  /// here, [cancel] has ended it already. So this one has failed, and the
-  /// reason comes a little later.
+  /// here, [cancel] has ended it already. So this one has failed, or another
+  /// press of a shortcut has stopped it. If there is a reason, it comes later.
   void _handleStopped() {
     if (_state.run?.starter != RewriteStarter.shortcut) return;
     _run++;

@@ -143,8 +143,8 @@ class HomeFlowState {
   /// are on screen.
   HomeFlowState stopProcessing() => _endProcessing(_refusedKey);
 
-  /// Leaves processing after a failure that has a reason of its own. The run
-  /// has asked the provider anew, so an older refusal says nothing any more.
+  /// Leaves processing when the run has failed or another press of a shortcut
+  /// has stopped it. An older refusal is not the reason, so it stays away.
   HomeFlowState failProcessing() => _endProcessing(null);
 
   HomeFlowState _endProcessing(_RefusedKey? refusedKey) {
