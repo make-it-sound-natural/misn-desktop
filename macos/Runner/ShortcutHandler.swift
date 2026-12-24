@@ -452,20 +452,6 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
     // MARK: - LLMServiceDelegate
 
-    func llmService(
-        _ service: LLMService,
-        didFailWithError error: String,
-        isAuthenticationFailure: Bool,
-        provider: String
-    ) {
-        appLog.log(
-            "LLM service reported an error " +
-            "(auth failure: \(isAuthenticationFailure), " +
-            "provider: \(provider))"
-        )
-        appLog.debugOnly("LLM Service Error: \(error)")
-    }
-
     func llmService(_ service: LLMService, didReceiveTimingData: (String, TimeInterval)) {
         let (model, duration) = didReceiveTimingData
         appLog.log("LLM timing - Model: \(model), Duration: \(duration)s")

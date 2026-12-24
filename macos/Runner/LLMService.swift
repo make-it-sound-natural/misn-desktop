@@ -85,8 +85,8 @@ class LLMService {
 
     /// The completion's third argument is this request's record, nil
     /// when requests are not recorded.
-    /// - Parameter task: Cancels the rewrite. Then neither the delegate nor
-    ///   the completion hears of it. After a failure it knows the reason.
+    /// - Parameter task: Cancels the rewrite. Then the completion does not hear
+    ///   of it. After a failure it knows the reason.
     func processText(
         _ text: String,
         config: Configuration,
@@ -451,7 +451,7 @@ app_context.
         completion(nil, errorInfo.message)
     }
 
-    /// Records the delegate's error even when the completion carries no error.
+    /// Leaves the reason in the task, and the error in the record and the log.
     ///
     /// `fullMessage` is the text before it was cut for display: the record
     /// keeps all of it, and a key cut in half could not be redacted.
@@ -463,6 +463,11 @@ app_context.
         reason: RewriteFailureReason = .other,
         for rewrite: RewriteRequest
     ) {
+        appLog.log(
+            "Rewrite failed (reason: \(reason.rawValue), " +
+            "provider: \(rewrite.config.provider))"
+        )
+        appLog.debugOnly("Rewrite failed: \(message)")
         rewrite.task.failure = RewriteFailure(
             reason: reason,
             message: shownMessage ?? message,
@@ -473,12 +478,6 @@ app_context.
             error: redactedRecordError(
                 fullMessage ?? message, config: rewrite.config
             )
-        )
-        delegate?.llmService(
-            self,
-            didFailWithError: message,
-            isAuthenticationFailure: reason == .auth,
-            provider: rewrite.config.provider
         )
     }
 
@@ -577,12 +576,6 @@ app_context.
     }
 }
 protocol LLMServiceDelegate: AnyObject {
-    func llmService(
-        _ service: LLMService,
-        didFailWithError error: String,
-        isAuthenticationFailure: Bool,
-        provider: String
-    )
     func llmService(_ service: LLMService, didReceiveTimingData: (String, TimeInterval))
 }
 

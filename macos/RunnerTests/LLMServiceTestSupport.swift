@@ -84,34 +84,13 @@ final class ScriptedURLProtocol: URLProtocol {
     override func stopLoading() {}
 }
 
-/// Records the last failure `LLMService` reported to its delegate.
-final class CapturingLLMDelegate: LLMServiceDelegate {
-    var error: String?
-    var provider: String?
-    var isAuthenticationFailure = false
-
-    func llmService(
-        _ service: LLMService,
-        didFailWithError error: String,
-        isAuthenticationFailure: Bool,
-        provider: String
-    ) {
-        self.error = error
-        self.provider = provider
-        self.isAuthenticationFailure = isAuthenticationFailure
-    }
-
-    func llmService(
-        _ service: LLMService,
-        didReceiveTimingData: (String, TimeInterval)
-    ) {}
-}
-
-/// What `processText` passed to its completion.
+/// What `processText` passed to its completion, and the failure that it left in
+/// its task.
 struct LLMProcessResult {
     let content: String?
     let variantOrError: String?
     let record: RequestRecordHandle?
+    var failure: RewriteFailure?
 }
 
 extension XCTestCase {
@@ -125,15 +104,17 @@ extension XCTestCase {
         var result = LLMProcessResult(
             content: nil, variantOrError: nil, record: nil
         )
+        let task = RewriteTask()
         let done = expectation(description: "Request completes once")
         done.assertForOverFulfill = true
         service.processText(
-            text, config: config, origin: origin
+            text, config: config, origin: origin, task: task
         ) { content, variantOrError, record in
             result = LLMProcessResult(
                 content: content,
                 variantOrError: variantOrError,
-                record: record
+                record: record,
+                failure: task.failure
             )
             done.fulfill()
         }

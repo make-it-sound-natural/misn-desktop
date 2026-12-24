@@ -15,26 +15,6 @@ final class ShortcutHandlerLogTests: XCTestCase {
         super.tearDown()
     }
 
-    func testProviderErrorTextNeverReachesTheLog() throws {
-        let marker = "marker-provider-error"
-        let provider = AppDefaults.openAiProvider
-        let handler = makeHandler()
-
-        handler.llmService(
-            LLMService(),
-            didFailWithError: marker,
-            isAuthenticationFailure: true,
-            provider: provider
-        )
-
-        let log = try appLog.read()
-        XCTAssertTrue(log.contains(
-            "[ShortcutHandler] LLM service reported an error " +
-            "(auth failure: true, provider: \(provider))"
-        ))
-        XCTAssertFalse(log.contains(marker))
-    }
-
     func testFailedShortcutRunLogsNoSelectedText() throws {
         let marker = "marker-shortcut-selected-text"
         let config = LLMService.Configuration(

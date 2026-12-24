@@ -20,7 +20,7 @@ final class LLMServiceAnthropicTests: XCTestCase {
             "---FORMAL---\nf\n\n---CONCISE---\nn"
         )
         XCTAssertEqual(outcome.variantOrError, "b")
-        XCTAssertNil(outcome.delegate.error)
+        XCTAssertNil(outcome.failure)
     }
 
     func testInvalidKeyReportsAuthenticationFailure() {
@@ -30,9 +30,9 @@ final class LLMServiceAnthropicTests: XCTestCase {
         let outcome = run(responses: [(401, body)])
 
         XCTAssertEqual(outcome.requests.count, 1)
-        XCTAssertEqual(outcome.delegate.error, "invalid x-api-key")
-        XCTAssertTrue(outcome.delegate.isAuthenticationFailure)
-        XCTAssertEqual(outcome.delegate.provider, "anthropic-messages")
+        XCTAssertEqual(outcome.failure?.message, "invalid x-api-key")
+        XCTAssertEqual(outcome.failure?.reason, .auth)
+        XCTAssertEqual(outcome.failure?.provider, "anthropic-messages")
     }
 
     func testParameterRejectionIsNotRetried() {
@@ -42,9 +42,9 @@ final class LLMServiceAnthropicTests: XCTestCase {
         let outcome = run(responses: [(400, body)])
 
         XCTAssertEqual(outcome.requests.count, 1)
-        XCTAssertEqual(outcome.delegate.error, "response_format is not supported")
+        XCTAssertEqual(outcome.failure?.message, "response_format is not supported")
         XCTAssertEqual(outcome.variantOrError, "response_format is not supported")
-        XCTAssertFalse(outcome.delegate.isAuthenticationFailure)
+        XCTAssertNotEqual(outcome.failure?.reason, .auth)
     }
 
     func testFastModeAndEffortFallbackKeepStructuredOutput() throws {
@@ -132,7 +132,7 @@ final class LLMServiceAnthropicTests: XCTestCase {
             let outcome = run(responses: [(status, body)])
 
             XCTAssertEqual(outcome.requests.count, 1, "\(status)")
-            XCTAssertEqual(outcome.delegate.error, message, "\(status)")
+            XCTAssertEqual(outcome.failure?.message, message, "\(status)")
             XCTAssertNil(outcome.content, "\(status)")
         }
     }
@@ -146,10 +146,10 @@ final class LLMServiceAnthropicTests: XCTestCase {
 
         XCTAssertEqual(outcome.requests.count, 1)
         XCTAssertEqual(
-            outcome.delegate.error,
+            outcome.failure?.message,
             "Claude declined to rewrite this text."
         )
-        XCTAssertFalse(outcome.delegate.isAuthenticationFailure)
+        XCTAssertNotEqual(outcome.failure?.reason, .auth)
         XCTAssertNil(outcome.content)
         XCTAssertEqual(
             outcome.variantOrError,
@@ -162,7 +162,7 @@ final class LLMServiceAnthropicTests: XCTestCase {
 
         XCTAssertEqual(outcome.requests.count, 0)
         XCTAssertEqual(
-            outcome.delegate.error,
+            outcome.failure?.message,
             "Add an API key for the selected provider in Settings."
         )
         XCTAssertEqual(
@@ -173,7 +173,7 @@ final class LLMServiceAnthropicTests: XCTestCase {
 
     private struct Outcome {
         let requests: [URLRequest]
-        let delegate: CapturingLLMDelegate
+        let failure: RewriteFailure?
         let content: String?
         let variantOrError: String?
     }
@@ -187,8 +187,6 @@ final class LLMServiceAnthropicTests: XCTestCase {
         let transport = ScriptedLLMTransport(responses: responses)
         defer { transport.invalidate() }
         let service = LLMService(session: transport.session)
-        let delegate = CapturingLLMDelegate()
-        service.delegate = delegate
         let result = processTextAndWait(service, config: .init(
             provider: AppDefaults.anthropicProvider,
             apiKey: "openai-key",
@@ -207,7 +205,7 @@ final class LLMServiceAnthropicTests: XCTestCase {
         ))
         return Outcome(
             requests: transport.requests,
-            delegate: delegate,
+            failure: result.failure,
             content: result.content,
             variantOrError: result.variantOrError
         )

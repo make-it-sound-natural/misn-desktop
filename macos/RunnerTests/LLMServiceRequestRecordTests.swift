@@ -202,12 +202,10 @@ final class LLMServiceRequestRecordTests: XCTestCase {
             (401, #"{"error":{"message":"\#(message)"}}"#)
         ])
         let service = try makeService(transport: transport)
-        let delegate = CapturingLLMDelegate()
-        service.delegate = delegate
 
         let result = processTextAndWait(service, config: configuration)
 
-        XCTAssertEqual(delegate.error, message)
+        XCTAssertEqual(result.failure?.message, message)
         XCTAssertEqual(result.variantOrError, message)
         XCTAssertEqual(try singleRecord()["response"] as? [String: String], [
             "error": "Key [redacted] was rejected by [redacted]."
@@ -301,12 +299,10 @@ final class LLMServiceRequestRecordTests: XCTestCase {
             (401, #"{"error":{"message":"The key was rejected."}}"#)
         ])
         let service = try makeService(transport: transport)
-        let delegate = CapturingLLMDelegate()
-        service.delegate = delegate
 
         let result = processTextAndWait(service, config: config())
 
-        let message = try XCTUnwrap(delegate.error)
+        let message = try XCTUnwrap(result.failure?.message)
         XCTAssertEqual(message, "The key was rejected.")
         XCTAssertEqual(result.variantOrError, message)
         XCTAssertNil(result.content)

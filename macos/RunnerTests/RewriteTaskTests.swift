@@ -76,9 +76,7 @@ final class RewriteTaskTests: XCTestCase {
             task.cancel()
             return (401, "{}")
         }
-        let delegate = CapturingLLMDelegate()
         let service = LLMService(session: transport.session)
-        service.delegate = delegate
         let isSilent = expectation(description: "no completion")
         isSilent.isInverted = true
 
@@ -88,7 +86,7 @@ final class RewriteTaskTests: XCTestCase {
 
         wait(for: [isSilent], timeout: 0.5)
         XCTAssertFalse(task.isRunning)
-        XCTAssertNil(delegate.error)
+        XCTAssertNil(task.failure)
     }
 
     private var configuration: LLMService.Configuration {

@@ -30,7 +30,7 @@ final class LLMServiceOpenAIResponsesTests: XCTestCase {
             "---FORMAL---\nf\n\n---CONCISE---\nn"
         )
         XCTAssertEqual(outcome.variantOrError, "b")
-        XCTAssertNil(outcome.delegate.error)
+        XCTAssertNil(outcome.failure)
     }
 
     func testFasterTierRateLimitShowsProviderMessageWithoutRetry() throws {
@@ -44,9 +44,9 @@ final class LLMServiceOpenAIResponsesTests: XCTestCase {
         XCTAssertEqual(payload["service_tier"] as? String, "ultrafast")
         XCTAssertNil(outcome.content)
         XCTAssertEqual(outcome.variantOrError, message)
-        XCTAssertEqual(outcome.delegate.error, message)
-        XCTAssertEqual(outcome.delegate.provider, AppDefaults.openAiProvider)
-        XCTAssertFalse(outcome.delegate.isAuthenticationFailure)
+        XCTAssertEqual(outcome.failure?.message, message)
+        XCTAssertEqual(outcome.failure?.provider, AppDefaults.openAiProvider)
+        XCTAssertNotEqual(outcome.failure?.reason, .auth)
     }
 
     func testReasoningRejectionRetriesWithoutReasoningAndReturnsVariants() throws {
@@ -78,7 +78,7 @@ final class LLMServiceOpenAIResponsesTests: XCTestCase {
                 XCTAssertEqual(second["service_tier"] as? String, "ultrafast")
                 XCTAssertNotNil(outcome.content)
                 XCTAssertEqual(outcome.variantOrError, "b")
-                XCTAssertNil(outcome.delegate.error)
+                XCTAssertNil(outcome.failure)
             }
         }
     }
@@ -155,7 +155,7 @@ final class LLMServiceOpenAIResponsesTests: XCTestCase {
             "none", "none", "low", "low", nil
         ])
         XCTAssertNil(outcome.content)
-        XCTAssertEqual(outcome.delegate.error, message)
+        XCTAssertEqual(outcome.failure?.message, message)
     }
 
     func testUnsupportedTierParameterSkipsFastAndKeepsReasoning() throws {
@@ -230,7 +230,7 @@ final class LLMServiceOpenAIResponsesTests: XCTestCase {
         let requests: [URLRequest]
         let content: String?
         let variantOrError: String?
-        let delegate: CapturingLLMDelegate
+        let failure: RewriteFailure?
     }
 
     private func run(
@@ -241,14 +241,12 @@ final class LLMServiceOpenAIResponsesTests: XCTestCase {
         let transport = ScriptedLLMTransport(responses: responses)
         defer { transport.invalidate() }
         let service = LLMService(session: transport.session)
-        let delegate = CapturingLLMDelegate()
-        service.delegate = delegate
         let result = processTextAndWait(
             service, config: config(speed: speed, model: model)
         )
         return Outcome(
             requests: transport.requests, content: result.content,
-            variantOrError: result.variantOrError, delegate: delegate
+            variantOrError: result.variantOrError, failure: result.failure
         )
     }
 

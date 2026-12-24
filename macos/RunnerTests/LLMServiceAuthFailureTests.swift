@@ -8,8 +8,6 @@ final class LLMServiceAuthFailureTests: XCTestCase {
         ])
         defer { transport.invalidate() }
         let service = LLMService(session: transport.session)
-        let delegate = CapturingLLMDelegate()
-        service.delegate = delegate
 
         let result = processTextAndWait(service, text: "Hello", config: .init(
             provider: AppDefaults.openRouterProvider,
@@ -27,8 +25,8 @@ final class LLMServiceAuthFailureTests: XCTestCase {
 
         XCTAssertEqual(transport.requests.count, 1)
         XCTAssertEqual(result.variantOrError, "Invalid API key. Check settings.")
-        XCTAssertEqual(delegate.error, "Invalid API key. Check settings.")
-        XCTAssertEqual(delegate.provider, AppDefaults.openRouterProvider)
-        XCTAssertTrue(delegate.isAuthenticationFailure)
+        XCTAssertEqual(result.failure?.message, "Invalid API key. Check settings.")
+        XCTAssertEqual(result.failure?.provider, AppDefaults.openRouterProvider)
+        XCTAssertEqual(result.failure?.reason, .auth)
     }
 }
