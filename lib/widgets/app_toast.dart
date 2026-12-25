@@ -10,6 +10,7 @@ import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_live_region.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_view.dart';
 import 'package:make_it_sound_natural/widgets/app_toast_layer.dart';
 import 'package:make_it_sound_natural/widgets/app_toast_layout.dart';
 import 'package:make_it_sound_natural/widgets/tone_wave.dart';
@@ -231,8 +232,7 @@ class AppToast extends StatelessWidget {
             // An error of a provider can be longer than the window is high.
             Flexible(
               child: ExcludeSemantics(
-                child: SingleChildScrollView(
-                  primary: false,
+                child: AppScrollView(
                   child: AppParagraph(message, style: words),
                 ),
               ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/widgets/app_fold.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_view.dart';
 
 import 'control_harness.dart';
 
@@ -16,11 +17,11 @@ void main() {
   }) async {
     final open = ValueNotifier(isOpen);
     addTearDown(open.dispose);
-    final controller = ScrollController(initialScrollOffset: scrolled);
+    final controller = AppScrollController(initialScrollOffset: scrolled);
     addTearDown(controller.dispose);
     await pumpControl(
       tester,
-      SingleChildScrollView(
+      AppScrollView(
         controller: controller,
         child: Column(
           children: [
@@ -132,6 +133,51 @@ void main() {
 
     expect(await placesOf(tester, 'row 9'), {200});
   });
+
+  testWidgets(
+    'keeps the end in view while one opens and another one closes',
+    (
+      tester,
+    ) async {
+      for (final reducesMotion in [false, true]) {
+        final isSwapped = ValueNotifier(false);
+        final controller = AppScrollController(initialScrollOffset: 820);
+        await pumpControl(
+          tester,
+          AppScrollView(
+            controller: controller,
+            child: ListenableBuilder(
+              listenable: isSwapped,
+              builder: (context, _) => Column(
+                children: [
+                  AppFold(
+                    child: isSwapped.value ? const SizedBox(height: 60) : null,
+                  ),
+                  AppFold(
+                    child: isSwapped.value ? null : const SizedBox(height: 120),
+                  ),
+                  for (var i = 0; i < 10; i++)
+                    SizedBox(height: 100, child: Text('row $i')),
+                ],
+              ),
+            ),
+          ),
+          window: window,
+          alignment: Alignment.topCenter,
+          reducesMotion: reducesMotion,
+        );
+        expect(topOf(tester, 'row 9'), 200);
+
+        isSwapped.value = true;
+
+        expect(await placesOf(tester, 'row 9'), {200});
+        await pumpControl(tester, const SizedBox());
+        isSwapped.dispose();
+        controller.dispose();
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
   testWidgets('works on a page that does not scroll', (tester) async {
     Widget fold({required bool isOpen}) => AppFold(

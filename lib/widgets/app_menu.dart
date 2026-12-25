@@ -9,6 +9,7 @@ import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_menu_row.dart';
 import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_view.dart';
 import 'package:make_it_sound_natural/widgets/menu_place.dart';
 
 export 'package:make_it_sound_natural/widgets/app_menu_row.dart'
@@ -153,7 +154,7 @@ class _MenuState<T> extends State<_Menu<T>> {
   /// app.
   late final AppLifecycleListener _app;
 
-  final ScrollController _scroll = ScrollController();
+  final AppScrollController _scroll = AppScrollController();
   Rect _button = Rect.zero;
   bool _isPlaced = false;
   String _typed = '';
@@ -382,7 +383,7 @@ class _MenuPanel extends StatelessWidget {
 
   final Animation<double> animation;
   final String semanticLabel;
-  final ScrollController scroll;
+  final AppScrollController scroll;
   final FocusOnKeyEventCallback onKey;
   final List<Widget> children;
 
@@ -415,7 +416,7 @@ class _MenuPanel extends StatelessWidget {
               child: ClipRRect(
                 borderRadius: _corners,
                 child: AppScrollEdges(
-                  child: SingleChildScrollView(
+                  child: AppScrollView(
                     controller: scroll,
                     padding: const EdgeInsets.all(6),
                     child: DefaultTextStyle(

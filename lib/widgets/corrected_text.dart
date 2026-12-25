@@ -7,6 +7,7 @@ import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/marked_text.dart';
 import 'package:make_it_sound_natural/utils/text_corrections.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_view.dart';
 import 'package:make_it_sound_natural/widgets/correction_marks.dart';
 
 /// A rewritten text with its corrections marked, the way an editor does it on
@@ -43,7 +44,7 @@ class CorrectedText extends StatefulWidget {
   final AppHue hue;
 
   /// Scrolls the text.
-  final ScrollController? controller;
+  final AppScrollController? controller;
 
   /// Room around the text, which scrolls with it. Fields and strokes reach a
   /// little beyond the words and are cut off where there is none.
@@ -112,7 +113,7 @@ class _CorrectedTextState extends State<CorrectedText>
       onTapOutside: (_) => _focus.unfocus(),
       child: SelectionArea(
         focusNode: _focus,
-        child: SingleChildScrollView(
+        child: AppScrollView(
           controller: widget.controller,
           padding: widget.padding,
           child: Column(

@@ -17,6 +17,7 @@ import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_live_region.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_view.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:make_it_sound_natural/widgets/target_profile_delete_dialog.dart';
 import 'package:make_it_sound_natural/widgets/target_profile_editor_dialog.dart';
@@ -56,7 +57,7 @@ class TargetProfilePickerDialog extends StatefulWidget {
 
 class _TargetProfilePickerDialogState extends State<TargetProfilePickerDialog> {
   final _query = TextEditingController();
-  final _scroll = ScrollController();
+  final _scroll = AppScrollController();
   final GlobalKey _chosenRow = GlobalKey();
 
   /// What the search finds, or null before the first answer.
@@ -294,7 +295,7 @@ class _SearchField extends StatelessWidget {
 class _ListBox extends StatelessWidget {
   const _ListBox({required this.controller, required this.child});
 
-  final ScrollController controller;
+  final AppScrollController controller;
   final Widget child;
 
   @override
@@ -309,7 +310,7 @@ class _ListBox extends StatelessWidget {
         borderRadius: corners,
       ),
       child: AppScrollEdges(
-        child: SingleChildScrollView(
+        child: AppScrollView(
           controller: controller,
           padding: const EdgeInsets.all(6),
           child: child,

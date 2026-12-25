@@ -10,6 +10,7 @@ import 'package:make_it_sound_natural/widgets/app_live_region.dart';
 import 'package:make_it_sound_natural/widgets/app_mark.dart';
 import 'package:make_it_sound_natural/widgets/app_mark_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_view.dart';
 import 'package:make_it_sound_natural/widgets/app_wrapping_row.dart';
 
 /// Says in the place of the cards that the provider has rejected the API key.
@@ -58,7 +59,7 @@ class AuthFailurePanel extends StatelessWidget {
             ground: AppGround.tint,
             // It comes as high as the cards were, and what lies below it
             // slides up to it.
-            child: SingleChildScrollView(
+            child: AppScrollView(
               child: _HeightReporter(
                 onHeight: onHeight,
                 child: Padding(
