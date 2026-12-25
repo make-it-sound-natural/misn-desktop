@@ -8,6 +8,7 @@ import 'package:make_it_sound_natural/widgets/app_dialog_route.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_view.dart';
 
 /// Shared chrome for every app dialog: a title, a line below it, the content,
 /// and a row of buttons.
@@ -152,7 +153,7 @@ class AppDialogShell extends StatelessWidget {
       padding: EdgeInsets.only(top: isLow ? 14 : 20),
       child: AppScrollEdges(
         showsLines: true,
-        child: SingleChildScrollView(
+        child: AppScrollView(
           padding: const EdgeInsets.symmetric(horizontal: _inset),
           child: content,
         ),

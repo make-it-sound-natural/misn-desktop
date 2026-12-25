@@ -14,6 +14,7 @@ import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_mark.dart';
 import 'package:make_it_sound_natural/widgets/app_mark_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_view.dart';
 import 'package:make_it_sound_natural/widgets/app_tap.dart';
 import 'package:make_it_sound_natural/widgets/tone_wave.dart';
 import 'package:make_it_sound_natural/widgets/window_drag_area.dart';
@@ -75,7 +76,7 @@ class _SettingsSidebarState extends State<SettingsSidebar> {
           padding: const EdgeInsets.only(top: WindowDragArea.buttonsHeight),
           color: AppPalette.of(context).mute,
           child: AppScrollEdges(
-            child: SingleChildScrollView(
+            child: AppScrollView(
               padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

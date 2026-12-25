@@ -9,6 +9,7 @@ import 'package:make_it_sound_natural/utils/reading_direction.dart';
 import 'package:make_it_sound_natural/utils/text_corrections.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_view.dart';
 import 'package:make_it_sound_natural/widgets/appear.dart';
 import 'package:make_it_sound_natural/widgets/corrected_text.dart';
 import 'package:make_it_sound_natural/widgets/delayed_share.dart';
@@ -251,7 +252,7 @@ class _PlainTextState extends State<_PlainText> {
               widget.onSelected(selected?.plainText.isNotEmpty ?? false),
           child: AppScrollEdges(
             onMoreBelow: widget.onMoreBelow,
-            child: SingleChildScrollView(
+            child: AppScrollView(
               controller: widget.scroll,
               padding: widget.padding,
               child: Appear(

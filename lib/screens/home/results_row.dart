@@ -9,6 +9,7 @@ import 'package:make_it_sound_natural/screens/home/variant_card_mode.dart';
 import 'package:make_it_sound_natural/screens/home_flow_state.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/utils/text_corrections.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_view.dart';
 
 /// The four styles side by side, each in its colour.
 ///
@@ -69,7 +70,7 @@ class _ResultsRowState extends State<ResultsRow>
 
   late final List<ScrollController> _scrolls = [
     for (final kind in _kinds)
-      ScrollController()..addListener(() => _scrollTogether(kind.index)),
+      AppScrollController()..addListener(() => _scrollTogether(kind.index)),
   ];
   bool _isFollowing = false;
 

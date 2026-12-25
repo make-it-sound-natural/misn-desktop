@@ -276,6 +276,9 @@ buttons.
 - `AppAnimatedRows`: a list that gets longer and shorter. A large group at the
   end of a page is revealed, and the page scrolls to it.
 - `SlidingValue`: a number that slides to its new value.
+- `AppScrollView`: everything that scrolls as a whole. A plain
+  `SingleChildScrollView` stops a bounce at its end dead as soon as anything
+  in it is laid out, for example when the pointer leaves a link.
 - `AppScrollEdges`: text fades at an edge that hides more of it. A text field
   cuts its text off at its padding, before it has faded: give it `Clip.none`
   and put a `ClipRect` around it. While somebody types, only this padding fades

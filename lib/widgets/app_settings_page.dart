@@ -5,6 +5,7 @@ import 'package:make_it_sound_natural/widgets/app_focus_group.dart';
 import 'package:make_it_sound_natural/widgets/app_overhang.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_scroll_edges.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_view.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
 import 'package:make_it_sound_natural/widgets/window_drag_area.dart';
 
@@ -48,7 +49,7 @@ class AppSettingsPage extends StatelessWidget {
     final isMirrored = Directionality.of(context) == TextDirection.rtl;
     const buttons = WindowDragArea.buttonsHeight;
     final page = AppFocusGroup(
-      child: SingleChildScrollView(
+      child: AppScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

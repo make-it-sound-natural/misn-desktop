@@ -17,6 +17,7 @@ import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/text_corrections.dart';
 import 'package:make_it_sound_natural/widgets/app_focus_group.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_view.dart';
 import 'package:make_it_sound_natural/widgets/app_tap.dart';
 import 'package:make_it_sound_natural/widgets/appear.dart';
 import 'package:make_it_sound_natural/widgets/sliding_value.dart';
@@ -125,7 +126,7 @@ class _VariantCardState extends State<VariantCard>
   late final _rise = SlidingValue(widget.isWaiting ? 1 : 0, vsync: this);
   late final _read = SlidingValue(_isDone ? 1 : 0, vsync: this);
   late final _slides = Listenable.merge([_rise, _read]);
-  final _correctionsScroll = ScrollController();
+  final _correctionsScroll = AppScrollController();
   final _editsFocus = FocusNode();
   final _closeFocus = FocusNode();
   final _slimFocus = FocusNode();
