@@ -1,20 +1,19 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// A [SingleChildScrollView] that always lets a bounce end smoothly.
 ///
 /// On macOS the content can be pulled beyond its end and springs back. A
 /// [SingleChildScrollView] that is laid out in the meantime puts it back at
-/// once, and any part of the page can cause that: a new text, or a control
-/// below the pointer that stands in a [LayoutBuilder]. Use this one instead
-/// for everything that scrolls. Its [controller] has to be an
-/// [AppScrollController].
+/// once, and many parts of a page can cause that: a new text, or a control
+/// below the pointer that stands in a [LayoutBuilder]. Use this one instead of
+/// a [SingleChildScrollView].
 class AppScrollView extends StatefulWidget {
   /// Creates a view that scrolls [child] up and down.
   const AppScrollView({
     required this.child,
     super.key,
     this.controller,
-    this.primary,
     this.padding,
   });
 
@@ -22,10 +21,7 @@ class AppScrollView extends StatefulWidget {
   final Widget child;
 
   /// Moves the content, or is told where it is.
-  final ScrollController? controller;
-
-  /// As in [SingleChildScrollView].
-  final bool? primary;
+  final AppScrollController? controller;
 
   /// Room around the content. It scrolls as well.
   final EdgeInsetsGeometry? padding;
@@ -46,7 +42,6 @@ class _AppScrollViewState extends State<AppScrollView> {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     controller: widget.controller ?? (_own ??= AppScrollController()),
-    primary: widget.primary,
     padding: widget.padding,
     child: widget.child,
   );
@@ -55,7 +50,7 @@ class _AppScrollViewState extends State<AppScrollView> {
 /// The controller of an [AppScrollView].
 class AppScrollController extends ScrollController {
   /// Creates a controller.
-  AppScrollController();
+  AppScrollController({super.initialScrollOffset});
 
   @override
   ScrollPosition createScrollPosition(
@@ -82,12 +77,35 @@ class _AppScrollPosition extends ScrollPositionWithSingleContext {
     super.debugLabel,
   });
 
-  /// The scroll view asks for this when it is laid out and its content is not
-  /// in its range. While the user pulls the content beyond its end, or while
-  /// it springs back, it is there on purpose.
+  /// How far the user or a bounce has moved the content beyond its end, or,
+  /// with a minus, beyond its top.
+  double _stretch = 0;
+
+  void _measure() => _stretch = hasContentDimensions && outOfRange
+      ? pixels - clampDouble(pixels, minScrollExtent, maxScrollExtent)
+      : 0;
+
   @override
-  void correctBy(double correction) {
-    if (hasContentDimensions && outOfRange) return;
-    super.correctBy(correction);
+  void notifyListeners() {
+    _measure();
+    super.notifyListeners();
+  }
+
+  /// The scroll view has just put its content back into its range. While the
+  /// user pulls it, or while it springs back, it is beyond its end on purpose.
+  @override
+  bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
+    if (activity is! IdleScrollActivity) {
+      final isCutOff =
+          _stretch > 0 && pixels == maxScrollExtent ||
+          _stretch < 0 && pixels == minScrollExtent;
+      if (isCutOff) correctBy(_stretch);
+    }
+    final isApplied = super.applyContentDimensions(
+      minScrollExtent,
+      maxScrollExtent,
+    );
+    _measure();
+    return isApplied;
   }
 }

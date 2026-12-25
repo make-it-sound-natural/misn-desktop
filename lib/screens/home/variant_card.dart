@@ -97,7 +97,7 @@ class VariantCard extends StatefulWidget {
   final bool hasFlash;
 
   /// Scrolls [text].
-  final ScrollController scroll;
+  final AppScrollController scroll;
 
   /// Tells whether text is selected in one of the cards.
   final ValueGetter<bool> hasSelection;

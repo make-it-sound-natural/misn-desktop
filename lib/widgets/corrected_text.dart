@@ -44,7 +44,7 @@ class CorrectedText extends StatefulWidget {
   final AppHue hue;
 
   /// Scrolls the text.
-  final ScrollController? controller;
+  final AppScrollController? controller;
 
   /// Room around the text, which scrolls with it. Fields and strokes reach a
   /// little beyond the words and are cut off where there is none.

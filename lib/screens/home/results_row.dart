@@ -68,7 +68,7 @@ class _ResultsRowState extends State<ResultsRow>
 
   late List<TextCorrections> _corrections = _correctionsIn(widget.flow);
 
-  late final List<ScrollController> _scrolls = [
+  late final List<AppScrollController> _scrolls = [
     for (final kind in _kinds)
       AppScrollController()..addListener(() => _scrollTogether(kind.index)),
   ];

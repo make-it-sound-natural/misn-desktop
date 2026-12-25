@@ -7,6 +7,7 @@ import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/utils/text_corrections.dart';
+import 'package:make_it_sound_natural/widgets/app_scroll_view.dart';
 import 'package:make_it_sound_natural/widgets/corrected_text.dart';
 import 'package:make_it_sound_natural/widgets/correction_marks.dart';
 
@@ -23,7 +24,7 @@ Future<void> _pump(
   double height = 300,
   bool hasLessMotion = false,
   String? note,
-  ScrollController? controller,
+  AppScrollController? controller,
 }) => tester.pumpWidget(
   MaterialApp(
     theme: AppTheme.light(menuFontSize: 14),
@@ -415,7 +416,7 @@ void main() {
   );
 
   testWidgets('scrolls a text that does not fit', (tester) async {
-    final controller = ScrollController();
+    final controller = AppScrollController();
     addTearDown(controller.dispose);
     await _pump(tester, width: 160, height: 90, controller: controller);
 

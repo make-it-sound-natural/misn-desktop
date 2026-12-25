@@ -154,7 +154,7 @@ class _MenuState<T> extends State<_Menu<T>> {
   /// app.
   late final AppLifecycleListener _app;
 
-  final ScrollController _scroll = AppScrollController();
+  final AppScrollController _scroll = AppScrollController();
   Rect _button = Rect.zero;
   bool _isPlaced = false;
   String _typed = '';
@@ -383,7 +383,7 @@ class _MenuPanel extends StatelessWidget {
 
   final Animation<double> animation;
   final String semanticLabel;
-  final ScrollController scroll;
+  final AppScrollController scroll;
   final FocusOnKeyEventCallback onKey;
   final List<Widget> children;
 

@@ -295,7 +295,7 @@ class _SearchField extends StatelessWidget {
 class _ListBox extends StatelessWidget {
   const _ListBox({required this.controller, required this.child});
 
-  final ScrollController controller;
+  final AppScrollController controller;
   final Widget child;
 
   @override

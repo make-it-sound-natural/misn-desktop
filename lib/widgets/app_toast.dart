@@ -233,7 +233,6 @@ class AppToast extends StatelessWidget {
             Flexible(
               child: ExcludeSemantics(
                 child: AppScrollView(
-                  primary: false,
                   child: AppParagraph(message, style: words),
                 ),
               ),

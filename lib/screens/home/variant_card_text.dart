@@ -48,10 +48,10 @@ class VariantCardText extends StatelessWidget {
   final RewriteLayout layout;
 
   /// Scrolls the text.
-  final ScrollController scroll;
+  final AppScrollController scroll;
 
   /// Scrolls the corrections.
-  final ScrollController correctionsScroll;
+  final AppScrollController correctionsScroll;
 
   /// Hears whether a part of the text is selected.
   final ValueChanged<bool> onSelected;
@@ -193,7 +193,7 @@ class _PlainText extends StatefulWidget {
   final Object result;
   final TextStyle style;
   final EdgeInsets padding;
-  final ScrollController scroll;
+  final AppScrollController scroll;
   final ValueChanged<bool> onSelected;
   final ValueChanged<bool> onMoreBelow;
   final VoidCallback onTapBeside;
