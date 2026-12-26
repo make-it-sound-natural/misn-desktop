@@ -10,6 +10,8 @@ natural version to paste back in place.
 The app is for users who write across many macOS apps and want quick rewrites
 in several styles without copying text into a separate chat window.
 
+<img src="docs/images/rewrite-window.png" alt="The app window: a draft message with mistakes and its context at the top, and below them the same message rewritten in four styles, Balanced, Casual, Formal, and Concise">
+
 ## Key concepts
 
 - **Provider**: the AI service used for rewrites. The app supports OpenAI,
@@ -28,6 +30,7 @@ in several styles without copying text into a separate chat window.
 
 ## Requirements
 
+- Mac with Apple silicon
 - macOS 12 Monterey or later
 - OpenAI, OpenRouter, or Anthropic API key
 - Accessibility permission, granted in macOS System Settings when prompted
@@ -59,6 +62,8 @@ later in Settings.
 5. Choose your rewrite style.
 6. Set or confirm the global shortcut.
 7. Grant Accessibility permission in System Settings when macOS prompts.
+
+<img src="docs/images/settings-ai-provider.png" width="760" alt="The AI Provider page in Settings: the model, reasoning effort, and speed for rewrites, and a list of providers with buttons to set or change their API keys">
 
 ### Automatic model updates
 
@@ -96,6 +101,8 @@ rewrites.
 4. To take another style, press `⌥1` to `⌥4` or click its number in the
    bubble. If an app does not let its text be replaced again, the text is
    copied, and you can paste it yourself.
+
+<img src="docs/images/style-bubble.png" width="680" alt="A rewritten message in a text window, and beside the pointer the bubble with a check mark, the name of the Balanced style, and the keys Option 1 to Option 4 for the four styles">
 
 The app window keeps all four styles. There you can compare them, see what
 each one has changed, and rewrite text that you type or paste in.
