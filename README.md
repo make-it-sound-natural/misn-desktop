@@ -4,13 +4,15 @@
 [![Stable Release](https://github.com/make-it-sound-natural/misn-desktop/actions/workflows/release-stable.yml/badge.svg)](https://github.com/make-it-sound-natural/misn-desktop/actions/workflows/release-stable.yml)
 
 Make It Sound Natural is a macOS desktop app for rewriting selected text in
-other applications. Select text, press a global shortcut, and choose a more
-natural version to paste back in place.
+other applications. Select text and press a global shortcut: your default style
+replaces it, and you can switch to another style right after.
 
 The app is for users who write across many macOS apps and want quick rewrites
 in several styles without copying text into a separate chat window.
 
-<img src="docs/images/rewrite-window.png" alt="The app window: a draft message with mistakes and its context at the top, and below them the same message rewritten in four styles, Balanced, Casual, Formal, and Concise">
+<img
+  src="docs/images/rewrite-window.png"
+  alt="The app window: a draft message with mistakes and its context at the top, and below them the same message rewritten in four styles, Balanced, Casual, Formal, and Concise">
 
 ## Key concepts
 
@@ -32,9 +34,11 @@ in several styles without copying text into a separate chat window.
 
 - Mac with Apple silicon
 - macOS 12 Monterey or later
-- OpenAI, OpenRouter, or Anthropic API key
+- An API key for OpenAI, OpenRouter, Anthropic, or a custom OpenAI-compatible
+  provider
 - Accessibility permission, granted in macOS System Settings when prompted
-- Screen Recording permission only if screenshot context is enabled
+- macOS 14 Sonoma or later and Screen Recording permission, only if screenshot
+  context is enabled
 
 ## Installation
 
@@ -63,7 +67,10 @@ later in Settings.
 6. Set or confirm the global shortcut.
 7. Grant Accessibility permission in System Settings when macOS prompts.
 
-<img src="docs/images/settings-ai-provider.png" width="760" alt="The AI Provider page in Settings: the model, reasoning effort, and speed for rewrites, and a list of providers with buttons to set or change their API keys">
+<img
+  src="docs/images/settings-ai-provider.png"
+  width="760"
+  alt="The AI Provider page in Settings: the model, reasoning effort, and speed for rewrites, and a list of providers with buttons to set or change their API keys">
 
 ### Automatic model updates
 
@@ -102,7 +109,10 @@ rewrites.
    bubble. If an app does not let its text be replaced again, the text is
    copied, and you can paste it yourself.
 
-<img src="docs/images/style-bubble.png" width="680" alt="A rewritten message in a text window, and beside the pointer the bubble with a check mark, the name of the Balanced style, and the keys Option 1 to Option 4 for the four styles">
+<img
+  src="docs/images/style-bubble.png"
+  width="680"
+  alt="A rewritten message in a text window, and beside the pointer the bubble with a check mark, the name of the Balanced style, and the keys Option 1 to Option 4 for the four styles">
 
 The app window keeps all four styles. There you can compare them, see what
 each one has changed, and rewrite text that you type or paste in.
@@ -172,8 +182,9 @@ around your selection and, in *Field and nearby text* mode, the text above the
 field, which can be other people's messages. Each part has a length cap. It
 goes only to the chosen provider, together with the selected text. The app
 saves it on this Mac only while **Diagnostic logs** is on in Settings ›
-Advanced. Nothing is read from password fields or from any app while a
-password field is focused.
+Advanced. App context reads nothing from password fields, or from any app while
+a password field is focused. Screenshot context does not have this check: when
+it is on, the screenshot is taken in that case too.
 
 See [Privacy Policy](PRIVACY_POLICY.md) for details.
 
