@@ -8,8 +8,8 @@ import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart'
 import 'package:make_it_sound_natural/widgets/app_note.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
+import '../../services/held_writes.dart';
 import 'writing_harness.dart';
 
 const _mode = 'screenshot_context_mode';
@@ -382,7 +382,7 @@ void main() {
 
     testWidgets('Off wins while a grant is being saved', (tester) async {
       final page = await pumpWaiting(tester);
-      final writes = _HeldWrites.install(
+      final writes = HeldWrites.install(
         from: (key) => key.endsWith(_waitingMode),
       );
       page.permission = 'granted';
@@ -414,7 +414,7 @@ void main() {
       tester,
     ) async {
       final page = await pumpWaiting(tester);
-      final writes = _HeldWrites.install(
+      final writes = HeldWrites.install(
         from: (key) => key == 'flutter.$_mode',
       );
       final told = page.native.argumentsOf(_tellNative).length;
@@ -708,42 +708,4 @@ void main() {
 
     await expectMode(page, 'Full Screen', saved: 'fullScreen');
   });
-}
-
-/// Keeps the saved settings, and holds back every write from the first one
-/// that [from] picks until [release].
-class _HeldWrites extends InMemorySharedPreferencesStore {
-  _HeldWrites._(this.from) : super.empty();
-
-  /// Takes the place of the store until the test ends.
-  factory _HeldWrites.install({required bool Function(String key) from}) {
-    final usual = SharedPreferencesStorePlatform.instance;
-    addTearDown(() => SharedPreferencesStorePlatform.instance = usual);
-    return SharedPreferencesStorePlatform.instance = _HeldWrites._(from);
-  }
-
-  final bool Function(String key) from;
-  final _released = Completer<void>();
-
-  /// Whether a write waits.
-  bool isHolding = false;
-
-  void release() => _released.complete();
-
-  Future<void> _wait(String key) async {
-    isHolding = isHolding || from(key);
-    if (isHolding) await _released.future;
-  }
-
-  @override
-  Future<bool> remove(String key) async {
-    await _wait(key);
-    return super.remove(key);
-  }
-
-  @override
-  Future<bool> setValue(String valueType, String key, Object value) async {
-    await _wait(key);
-    return super.setValue(valueType, key, value);
-  }
 }

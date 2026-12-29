@@ -296,7 +296,6 @@ class ShortcutService {
     SettingsService settings,
     ScreenshotContextMode? mode,
   ) => _choose(
-    mode,
     () => mode == null
         ? settings.clearPendingScreenshotContextMode()
         : settings.setPendingScreenshotContextMode(mode),
@@ -311,7 +310,7 @@ class ShortcutService {
     SettingsService settings,
     ScreenshotContextMode mode,
     ScreenRecordingPermissionStatus status,
-  ) => _choose(mode, () async {
+  ) => _choose(turnsOff: _turnsOff(mode, status), () async {
     await setScreenshotContextMode(_activeMode(mode, status));
     await _storeScreenshotContextMode(settings, mode, status);
   });
@@ -322,24 +321,32 @@ class ShortcutService {
     SettingsService settings,
     ScreenshotContextMode mode,
     ScreenRecordingPermissionStatus status,
-  ) => _choose(mode, () async {
+  ) => _choose(turnsOff: _turnsOff(mode, status), () async {
     await _storeScreenshotContextMode(settings, mode, status);
     await _syncScreenshotContextMode(_activeMode(mode, status));
   });
 
   /// Makes a choice of the user in its turn. It outdates every look at macOS
   /// that has begun before.
+  ///
+  /// With [turnsOff] native hears of Off before anything is awaited: the page
+  /// shows Off already, and a rewrite may come before the choice is saved.
   Future<void> _choose(
-    ScreenshotContextMode? mode,
-    Future<void> Function() change,
-  ) {
+    Future<void> Function() change, {
+    bool turnsOff = false,
+  }) {
     _screenshotChoices++;
-    // Native hears of Off at once: a rewrite may come before its turn does.
-    if (mode == ScreenshotContextMode.off && _screenshotChange != null) {
+    if (turnsOff) {
       unawaited(_syncScreenshotContextMode(ScreenshotContextMode.off));
     }
     return _inTurn(change);
   }
+
+  /// Whether saving [mode] for [status] leaves native without screenshots.
+  bool _turnsOff(
+    ScreenshotContextMode mode,
+    ScreenRecordingPermissionStatus status,
+  ) => _activeMode(mode, status) == ScreenshotContextMode.off;
 
   /// Runs one change of the screenshot context mode after another, through
   /// storage and native, so that the last one wins.

@@ -247,6 +247,15 @@ final class PermissionGuideTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(time))
     }
 
+    /// Waits for the guide to come. The run loop of a busy test host can be late
+    /// with its first timer.
+    private func waitUntilPresented() {
+        let deadline = Date().addingTimeInterval(5)
+        while presented.isEmpty, Date() < deadline {
+            wait(0.05)
+        }
+    }
+
     // MARK: - Places
 
     func testNothingOverlapsOrLeavesTheWindowInAnyLanguageAndSize() {
@@ -400,7 +409,7 @@ final class PermissionGuideTests: XCTestCase {
         let (_, panel) = try show(placeInterval: 0.02)
         XCTAssertEqual(presented, [])
 
-        wait(0.3)
+        waitUntilPresented()
 
         XCTAssertEqual(presented, [panel])
         XCTAssertEqual(frames.count, 0)
@@ -409,7 +418,7 @@ final class PermissionGuideTests: XCTestCase {
     func testComesWithoutAWindowOfSystemSettings() throws {
         let (_, panel) = try show(placeInterval: 0.02, placeLimit: 0.1)
 
-        wait(0.4)
+        waitUntilPresented()
 
         XCTAssertEqual(presented, [panel])
     }

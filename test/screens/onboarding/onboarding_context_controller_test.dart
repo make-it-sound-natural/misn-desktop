@@ -145,7 +145,11 @@ void main() {
     expect(controller.hasNearbyText, isFalse);
     expect(controller.mode, ScreenshotContextMode.off);
     expect(controller.status, isNull);
-    expect(setup.calls, ['save field', 'request off']);
+    expect(
+      setup.calls,
+      ['request off', 'save field'],
+      reason: 'screenshots stop before anything is awaited',
+    );
   });
 
   test('counts the looks that find nothing', () async {

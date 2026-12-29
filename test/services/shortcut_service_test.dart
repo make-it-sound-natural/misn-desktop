@@ -18,6 +18,8 @@ import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/services/target_profile_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'held_writes.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -387,6 +389,45 @@ void main() {
       // Verify status was emitted
       expect(statusEvents, isNotEmpty);
       expect(statusEvents, contains(ShortcutStatus.contextReplaced));
+    });
+  });
+
+  group('ShortcutService screenshot context', () {
+    const channel = MethodChannel(MethodChannelMethods.channelName);
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final told = <Object?>[];
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      told.clear();
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == MethodChannelMethods.setScreenshotContextMode) {
+          told.add(call.arguments);
+        }
+        return null;
+      });
+    });
+
+    tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    test('tells native Off before saving a mode that has to wait', () async {
+      final settings = SettingsService();
+      await settings.setScreenshotContextMode(ScreenshotContextMode.fullScreen);
+      final writes = HeldWrites.install(from: (_) => true);
+
+      final saved = ShortcutService().keepScreenshotContextMode(
+        settings,
+        ScreenshotContextMode.fieldArea,
+        ScreenRecordingPermissionStatus.manualGrantRequired,
+      );
+      await pumpEventQueue();
+
+      expect(writes.isHolding, isTrue);
+      expect(told, ['off']);
+      writes.release();
+      await saved;
+      expect(told, everyElement('off'));
     });
   });
 

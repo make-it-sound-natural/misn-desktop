@@ -16,6 +16,8 @@ import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/held_writes.dart';
+
 /// Knows nothing and keeps nothing.
 class _BrokenService extends OnboardingService {
   _BrokenService({this.canRead = false});
@@ -694,6 +696,99 @@ void main() {
       expect(prefs.getString('pending_screenshot_context_mode'), isNull);
     });
   }
+
+  /// The screenshot step with a Full Screen that waits, its helper open. Adds
+  /// to [syncs] what native is told about the mode.
+  Future<void> pumpWaitingStep(
+    WidgetTester tester, {
+    required List<Object?> syncs,
+    required bool Function() isGranted,
+    Map<String, Object> extraValues = const {},
+  }) async {
+    setScreenshotOnboardingState(
+      extraValues: {
+        ...extraValues,
+        'pending_screenshot_context_mode': 'fullScreen',
+      },
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          switch (call.method) {
+            case MethodChannelMethods.checkScreenRecordingPermission:
+              return {
+                'status': isGranted() ? 'granted' : 'manualGrantRequired',
+              };
+            case MethodChannelMethods.showPermissionGuide:
+              return false;
+            case MethodChannelMethods.setScreenshotContextMode:
+              syncs.add(call.arguments);
+          }
+          return null;
+        });
+    await pumpGate(tester);
+    await tester.tap(
+      find.byKey(const Key('onboarding-screenshot-open-settings')),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Off after a grant reaches native before it is saved', (
+    tester,
+  ) async {
+    final syncs = <Object?>[];
+    var granted = false;
+    await pumpWaitingStep(tester, syncs: syncs, isGranted: () => granted);
+    granted = true;
+    await sendGranted();
+    await tester.pumpAndSettle();
+    expect(syncs.last, 'fullScreen');
+    final writes = HeldWrites.install(
+      from: (key) => key.endsWith('pending_screenshot_context_mode'),
+    );
+    final told = syncs.length;
+
+    await tester.tap(find.text('Off'));
+    await tester.pumpAndSettle();
+
+    expect(writes.isHolding, isTrue);
+    expect(find.textContaining('Screenshot context is off.'), findsOneWidget);
+    expect(syncs.skip(told), ['off']);
+    writes.release();
+    await tester.pumpAndSettle();
+    expect(syncs.skip(told), everyElement('off'));
+  });
+
+  testWidgets('Skip reaches native first, while a grant is being saved', (
+    tester,
+  ) async {
+    final syncs = <Object?>[];
+    var granted = false;
+    await pumpWaitingStep(
+      tester,
+      syncs: syncs,
+      isGranted: () => granted,
+      // Skip saves this too, before the screenshot.
+      extraValues: {'accessibility_context_mode': 'fieldAndNearby'},
+    );
+    final writes = HeldWrites.install(
+      from: (key) => key.endsWith('pending_screenshot_context_mode'),
+    );
+    granted = true;
+    final seen = sendGranted();
+    await tester.pump();
+    expect(writes.isHolding, isTrue);
+    final told = syncs.length;
+
+    await tester.tap(find.byKey(const Key('onboarding-skip-optional')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Screenshot context is off.'), findsOneWidget);
+    expect(syncs.skip(told), ['off']);
+    writes.release();
+    await seen;
+    await tester.pumpAndSettle();
+    expect(syncs.skip(told), everyElement('off'));
+  });
 
   testWidgets('a waiting mode turns on on a return to the app after setup', (
     tester,

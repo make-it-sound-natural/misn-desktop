@@ -119,8 +119,11 @@ class OnboardingContextController extends ChangeNotifier {
     _mode = ScreenshotContextMode.off;
     _status = null;
     notifyListeners();
+    // Asked for before anything is awaited: a look that is running must not
+    // turn the screenshot on meanwhile.
+    final turningOff = _ask(_select);
     await _saveNearbyText();
-    await _ask(_select);
+    await turningOff;
     return true;
   });
 
