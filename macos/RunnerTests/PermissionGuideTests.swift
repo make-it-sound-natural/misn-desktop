@@ -64,6 +64,11 @@ final class PermissionGuideTests: XCTestCase {
     private var controllers: [PermissionGuideController] = []
     private var textScale: CGFloat = 1
 
+    /// Whether the test host can be put behind another app. A machine can have
+    /// none that comes forward in its place, such as a runner of CI, and asking
+    /// again would only wait again.
+    private static var canLeaveFront = true
+
     override func setUp() {
         super.setUp()
         hasAccess = false
@@ -239,7 +244,7 @@ final class PermissionGuideTests: XCTestCase {
     }
 
     /// A guide in `step`, where the mouse can give it the keyboard, while
-    /// another app is in front.
+    /// another app is in front, if the machine lets one come there.
     private func showBehindAnotherApp(
         _ permission: GuidedPermission,
         step: PermissionGuideView.Step
@@ -259,11 +264,32 @@ final class PermissionGuideTests: XCTestCase {
             wait(until: { view.step == .granted })
         }
         XCTAssertEqual(view.step, step)
-        NSApp.deactivate()
-        wait(until: { !NSApp.isActive })
-        XCTAssertFalse(NSApp.isActive)
+        leaveFront()
         XCTAssertFalse(panel.isKeyWindow)
         return (controller, panel, view)
+    }
+
+    private func leaveFront() {
+        guard Self.canLeaveFront, NSApp.isActive else { return }
+        // Finder always runs, and the app in front may hand its place to it.
+        let finder = NSRunningApplication.runningApplications(
+            withBundleIdentifier: "com.apple.finder"
+        ).first
+        if #available(macOS 14, *), let finder {
+            NSApp.yieldActivation(to: finder)
+            finder.activate()
+        }
+        NSApp.deactivate()
+        wait(until: { !NSApp.isActive })
+        Self.canLeaveFront = !NSApp.isActive
+    }
+
+    /// Only an app that was put behind can show that nothing brought it forward.
+    /// The keyboard of the guide is checked wherever the app is.
+    private func assertNotBroughtForward(_ what: String = "") {
+        if Self.canLeaveFront {
+            XCTAssertFalse(NSApp.isActive, what)
+        }
     }
 
     private func view(of panel: NSPanel) throws -> PermissionGuideView {
@@ -760,7 +786,7 @@ final class PermissionGuideTests: XCTestCase {
                         }
                         wait(0.05)
                         XCTAssertFalse(panel.isKeyWindow, what)
-                        XCTAssertFalse(NSApp.isActive, what)
+                        assertNotBroughtForward(what)
                         if spot == .link, !isDrag, step == .start || step == .turnOn {
                             XCTAssertEqual(view.step, .oldEntry, "the link works: \(what)")
                         }
@@ -779,7 +805,7 @@ final class PermissionGuideTests: XCTestCase {
 
             XCTAssertEqual(view.step, .turnOn)
             XCTAssertFalse(panel.isKeyWindow)
-            XCTAssertFalse(NSApp.isActive)
+            assertNotBroughtForward()
             controller.close()
         }
     }
@@ -797,7 +823,7 @@ final class PermissionGuideTests: XCTestCase {
 
             wait(until: { controller.panel == nil })
             XCTAssertNil(controller.panel)
-            XCTAssertFalse(NSApp.isActive)
+            assertNotBroughtForward()
         }
         XCTAssertEqual(dismissals, 2)
     }
