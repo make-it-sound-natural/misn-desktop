@@ -98,33 +98,28 @@ class AppFieldBox extends StatelessWidget {
           isEnabled: enabled,
           isWrong: error != null,
           showsPointer: true,
-          child: _SkipWatch(
-            controller: controller,
-            builder: (context, {required isSkipped}) => Semantics(
-              // Screen readers go through the parts of one box in the order of
-              // their sort keys.
-              container: requiredText != null,
-              explicitChildNodes: requiredText != null,
-              child: Stack(
-                children: [
-                  Semantics(
-                    sortKey: requiredText == null
-                        ? null
-                        : const OrdinalSortKey(1),
-                    label: label,
-                    hint: error ?? alert ?? note,
-                    child: _Input(this),
-                  ),
-                  PositionedDirectional(
-                    start: _inset,
-                    end: _inset,
-                    top: _labelTop,
-                    child: IgnorePointer(
-                      child: _NameLine(this, isSkipped: isSkipped),
-                    ),
-                  ),
-                ],
-              ),
+          child: Semantics(
+            // Screen readers go through the parts of one box in the order of
+            // their sort keys.
+            container: requiredText != null,
+            explicitChildNodes: requiredText != null,
+            child: Stack(
+              children: [
+                Semantics(
+                  sortKey: requiredText == null
+                      ? null
+                      : const OrdinalSortKey(1),
+                  label: label,
+                  hint: error ?? alert ?? note,
+                  child: _Input(this),
+                ),
+                PositionedDirectional(
+                  start: _inset,
+                  end: _inset,
+                  top: _labelTop,
+                  child: IgnorePointer(child: _NameLine(this)),
+                ),
+              ],
             ),
           ),
         ),
@@ -162,93 +157,12 @@ class AppFieldBox extends StatelessWidget {
   ).copyWith(fontWeight: FontWeight.w500, height: 1.4);
 }
 
-/// Tells whether the user has left the field empty for another control.
-///
-/// Only a control that Tab can reach counts. The focus also leaves the field
-/// for a click on an empty spot, for another app, and when the dialog closes.
-class _SkipWatch extends StatefulWidget {
-  const _SkipWatch({required this.controller, required this.builder});
-
-  final TextEditingController controller;
-
-  final Widget Function(BuildContext context, {required bool isSkipped})
-  builder;
-
-  @override
-  State<_SkipWatch> createState() => _SkipWatchState();
-}
-
-class _SkipWatchState extends State<_SkipWatch> {
-  final _focus = FocusNode(canRequestFocus: false, skipTraversal: true);
-
-  /// Whether the field had the focus since the user last went elsewhere.
-  bool _isVisited = false;
-
-  bool _isSkipped = false;
-
-  bool get _isEmpty => widget.controller.text.trim().isEmpty;
-
-  @override
-  void initState() {
-    super.initState();
-    FocusManager.instance.addListener(_onFocus);
-    widget.controller.addListener(_onText);
-  }
-
-  @override
-  void didUpdateWidget(_SkipWatch oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller == widget.controller) return;
-    oldWidget.controller.removeListener(_onText);
-    widget.controller.addListener(_onText);
-  }
-
-  @override
-  void dispose() {
-    FocusManager.instance.removeListener(_onFocus);
-    widget.controller.removeListener(_onText);
-    _focus.dispose();
-    super.dispose();
-  }
-
-  void _onFocus() {
-    if (_focus.hasFocus) {
-      _isVisited = true;
-      return;
-    }
-    final other = FocusManager.instance.primaryFocus;
-    if (!_isVisited || other == null || !_isControl(other)) return;
-    _isVisited = false;
-    if (_isEmpty) setState(() => _isSkipped = true);
-  }
-
-  /// Whether Tab can reach [node] in the dialog of this field.
-  bool _isControl(FocusNode node) =>
-      node is! FocusScopeNode &&
-      !node.skipTraversal &&
-      node.enclosingScope == _focus.enclosingScope;
-
-  /// A field with words starts over.
-  void _onText() {
-    if (_isSkipped && !_isEmpty) setState(() => _isSkipped = false);
-  }
-
-  @override
-  Widget build(BuildContext context) => Focus(
-    focusNode: _focus,
-    includeSemantics: false,
-    child: widget.builder(context, isSkipped: _isSkipped),
-  );
-}
-
 /// The name of the field, and at its end the word that says it is required.
 /// When there is no room for both, the name is cut off.
 class _NameLine extends StatelessWidget {
-  const _NameLine(this.box, {required this.isSkipped});
+  const _NameLine(this.box);
 
   final AppFieldBox box;
-
-  final bool isSkipped;
 
   @override
   Widget build(BuildContext context) {
@@ -268,23 +182,113 @@ class _NameLine extends StatelessWidget {
           ),
         ),
         if (requiredText != null)
-          ValueListenableBuilder(
-            valueListenable: box.controller,
-            builder: (context, value, _) => AnimatedSwitcher(
-              duration: AppMotion.of(context, AppMotion.fade),
-              transitionBuilder: AppMotion.fadeOver,
-              child: box.error == null && value.text.trim().isEmpty
-                  ? _RequiredWord(
-                      requiredText,
-                      name: box.label,
-                      isSkipped: isSkipped,
-                    )
-                  : const SizedBox.shrink(),
-            ),
+          _SkipWatch(
+            controller: box.controller,
+            builder: (context, {required isEmpty, required isSkipped}) =>
+                AnimatedSwitcher(
+                  duration: AppMotion.of(context, AppMotion.fade),
+                  transitionBuilder: AppMotion.fadeOver,
+                  // A word that fades out is gone for screen readers at once.
+                  layoutBuilder: (shown, leaving) => Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      for (final word in leaving) ExcludeSemantics(child: word),
+                      ?shown,
+                    ],
+                  ),
+                  child: box.error == null && isEmpty
+                      ? _RequiredWord(
+                          requiredText,
+                          name: box.label,
+                          isSkipped: isSkipped,
+                        )
+                      : const SizedBox.shrink(),
+                ),
           ),
       ],
     );
   }
+}
+
+/// Tells whether the field is empty, and whether the user has left it empty for
+/// another control. It has to stand inside the [Focus] of the field's frame.
+///
+/// Only a control that Tab can reach counts. The focus also leaves the field
+/// for a click on an empty spot, for another app, and when the dialog closes.
+class _SkipWatch extends StatefulWidget {
+  const _SkipWatch({required this.controller, required this.builder});
+
+  final TextEditingController controller;
+
+  final Widget Function(
+    BuildContext context, {
+    required bool isEmpty,
+    required bool isSkipped,
+  })
+  builder;
+
+  @override
+  State<_SkipWatch> createState() => _SkipWatchState();
+}
+
+class _SkipWatchState extends State<_SkipWatch> {
+  /// The node of the frame, which has the focus while the field has it.
+  late final FocusNode _field;
+
+  /// Whether the field had the focus since the user last went elsewhere.
+  bool _isVisited = false;
+
+  bool _isSkipped = false;
+
+  bool get _isEmpty => widget.controller.text.trim().isEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    _field = Focus.of(context, createDependency: false);
+    _isVisited = _field.hasFocus;
+    FocusManager.instance.addListener(_onFocus);
+    widget.controller.addListener(_onText);
+  }
+
+  @override
+  void didUpdateWidget(_SkipWatch oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller == widget.controller) return;
+    oldWidget.controller.removeListener(_onText);
+    widget.controller.addListener(_onText);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_onFocus);
+    widget.controller.removeListener(_onText);
+    super.dispose();
+  }
+
+  void _onFocus() {
+    if (_field.hasFocus) {
+      _isVisited = true;
+      return;
+    }
+    final other = FocusManager.instance.primaryFocus;
+    if (!_isVisited || other == null || !_isControl(other)) return;
+    _isVisited = false;
+    if (_isEmpty) setState(() => _isSkipped = true);
+  }
+
+  /// Whether Tab can reach [node] in the dialog of this field.
+  bool _isControl(FocusNode node) =>
+      node is! FocusScopeNode &&
+      !node.skipTraversal &&
+      node.enclosingScope == _field.enclosingScope;
+
+  /// A field with words starts over.
+  void _onText() => setState(() => _isSkipped = _isSkipped && _isEmpty);
+
+  @override
+  Widget build(BuildContext context) =>
+      widget.builder(context, isEmpty: _isEmpty, isSkipped: _isSkipped);
 }
 
 class _RequiredWord extends StatelessWidget {
@@ -303,11 +307,12 @@ class _RequiredWord extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = AppTextStyles.smallOf(context);
+    final style = AppFieldBox._labelStyleOf(context);
     return Padding(
       padding: const EdgeInsetsDirectional.only(start: 12),
       // Flutter gives VoiceOver on macOS neither the label nor the hint of a
-      // text field (flutter#120779, flutter#192782), so the word says both.
+      // text field (flutter#120779, flutter#192782), so the required word also
+      // announces the field name.
       child: Semantics(
         sortKey: const OrdinalSortKey(0),
         container: true,
@@ -316,7 +321,6 @@ class _RequiredWord extends StatelessWidget {
         child: AnimatedDefaultTextStyle(
           duration: AppMotion.of(context, AppMotion.fade),
           style: style.copyWith(
-            height: 1.4,
             fontWeight: isSkipped ? FontWeight.w500 : FontWeight.w400,
             color: isSkipped
                 ? AppPalette.of(context).pink.ink

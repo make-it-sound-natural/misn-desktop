@@ -12,6 +12,7 @@ import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/widgets/app_field_note.dart';
 import 'package:make_it_sound_natural/widgets/target_profile_editor_dialog.dart';
 
+import '../press_key.dart';
 import '../services/saved_target_profiles.dart';
 import 'dialog_harness.dart';
 
@@ -48,6 +49,7 @@ void main() {
     WidgetTester tester, {
     TargetProfileService? service,
     TargetProfile? profile,
+    bool isOpenedWithKeys = false,
     bool isPressedTwice = false,
     Locale locale = const Locale('en'),
     double menuFontSize = 14,
@@ -66,11 +68,13 @@ void main() {
         ),
       ),
     );
-    if (isPressedTwice) {
+    if (isOpenedWithKeys || isPressedTwice) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab, platform: 'macos');
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter, platform: 'macos');
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter, platform: 'macos');
+      if (isPressedTwice) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter, platform: 'macos');
+      }
     } else {
       await tester.tap(find.text('open'));
     }
@@ -266,11 +270,6 @@ void main() {
         )
         .focusNode;
 
-    Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
-      await tester.sendKeyEvent(key, platform: 'macos');
-      await tester.pumpAndSettle();
-    }
-
     Future<void> click(WidgetTester tester, Finder target) async {
       await tester.tap(target, kind: PointerDeviceKind.mouse);
       await tester.pumpAndSettle();
@@ -335,14 +334,14 @@ void main() {
         await openEditor(tester);
         final lines = linesOf(tester);
 
-        await press(tester, LogicalKeyboardKey.tab);
+        await pressAndSettle(tester, LogicalKeyboardKey.tab);
         expect(focusOf(tester, instruction).hasFocus, isTrue);
         expect(lookOf(tester, name), pink);
         expect(lookOf(tester, instruction), grey);
         expect(linesOf(tester), lines);
 
         // Cancel is the next one, Save cannot be used.
-        await press(tester, LogicalKeyboardKey.tab);
+        await pressAndSettle(tester, LogicalKeyboardKey.tab);
         expect(lookOf(tester, instruction), pink);
 
         await click(tester, name);
@@ -428,22 +427,27 @@ void main() {
             tester.sendKeyEvent(LogicalKeyboardKey.escape, platform: 'macos'),
       ),
     ]) {
-      testWidgets(
-        '$way skips nothing while the dialog goes',
-        (tester) async {
-          await openEditor(tester);
+      for (final (opened, isOpenedWithKeys) in [
+        ('by a click', false),
+        ('with the keys', true),
+      ]) {
+        testWidgets(
+          '$way skips nothing while a dialog opened $opened goes',
+          (tester) async {
+            await openEditor(tester, isOpenedWithKeys: isOpenedWithKeys);
 
-          await leave(tester);
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 60));
+            await leave(tester);
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 60));
 
-          expect(lookOf(tester, name), grey);
-          await tester.pumpAndSettle();
-          expect(find.byType(Dialog), findsNothing);
-          expect(tester.takeException(), isNull);
-        },
-        variant: mac,
-      );
+            expect(lookOf(tester, name), grey);
+            await tester.pumpAndSettle();
+            expect(find.byType(Dialog), findsNothing);
+            expect(tester.takeException(), isNull);
+          },
+          variant: mac,
+        );
+      }
     }
 
     testWidgets('a taken name has the error below and no word', (tester) async {
@@ -494,6 +498,33 @@ void main() {
             .first,
       );
       expect(fade.opacity.value, 1);
+    });
+
+    testWidgets(
+      'with Reduce Motion it is pink at once',
+      (tester) async {
+        await openEditor(tester, reducesMotion: true);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab, platform: 'macos');
+        await tester.pump();
+
+        expect(lookOf(tester, name), pink);
+      },
+      variant: mac,
+    );
+
+    testWidgets('screen readers lose it as soon as it begins to go', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await openEditor(tester);
+
+      await tester.enterText(name, 'L');
+      await tester.pump();
+
+      expect(wordIn(name), findsOneWidget, reason: 'it is still fading');
+      expect(find.semantics.byLabel('Name, Required'), findsNothing);
+      semantics.dispose();
     });
 
     testWidgets('screen readers hear it with the name before the field', (

@@ -13,6 +13,7 @@ import 'package:make_it_sound_natural/widgets/shortcut_change_dialog.dart';
 import 'package:make_it_sound_natural/widgets/shortcut_recorder_caps.dart';
 import 'package:make_it_sound_natural/widgets/shortcut_recorder_stage.dart';
 
+import '../press_key.dart';
 import '../services/native_side_stub.dart';
 import 'dialog_harness.dart';
 
@@ -93,11 +94,6 @@ void main() {
   Future<void> press(WidgetTester tester, List<LogicalKeyboardKey> keys) async {
     await hold(tester, keys);
     await release(tester, keys);
-  }
-
-  Future<void> tapKey(WidgetTester tester, LogicalKeyboardKey key) async {
-    await tester.sendKeyEvent(key, platform: 'macos');
-    await tester.pumpAndSettle();
   }
 
   /// What stands on the caps, from the left to the right.
@@ -196,7 +192,7 @@ void main() {
       expect(inStage(l10n.shortcutInvalid), findsOneWidget);
       expect(isOn(tester, save), isFalse);
       expect(clear, findsOneWidget);
-      await tapKey(tester, LogicalKeyboardKey.enter);
+      await pressAndSettle(tester, LogicalKeyboardKey.enter);
       expect(
         native.argumentsOf(MethodChannelMethods.validateShortcut),
         isEmpty,
@@ -325,7 +321,7 @@ void main() {
     ) async {
       await open(tester);
       await press(tester, [cmd, alt, shift, keyJ]);
-      await tapKey(tester, LogicalKeyboardKey.enter);
+      await pressAndSettle(tester, LogicalKeyboardKey.enter);
 
       expect(native.argumentsOf(MethodChannelMethods.validateShortcut), [
         'cmd+alt+shift+j',
@@ -348,7 +344,7 @@ void main() {
     ) async {
       await open(tester, current: 'cmd+shift+j');
       await press(tester, [cmd, shift, keyJ]);
-      await tapKey(tester, LogicalKeyboardKey.enter);
+      await pressAndSettle(tester, LogicalKeyboardKey.enter);
 
       expect(
         native.argumentsOf(MethodChannelMethods.validateShortcut),
@@ -364,7 +360,7 @@ void main() {
       };
       await open(tester, locale: const Locale('de'));
       await press(tester, [cmd, shift, keyJ]);
-      await tapKey(tester, LogicalKeyboardKey.enter);
+      await pressAndSettle(tester, LogicalKeyboardKey.enter);
 
       expect(inStage('Konflikt mit „Kontext ersetzen“'), findsOneWidget);
       expect(capsOf(tester), ['⌘', '⇧', 'J']);
@@ -376,7 +372,7 @@ void main() {
         'isValid': true,
       };
       await press(tester, [ctrl, keyJ]);
-      await tapKey(tester, LogicalKeyboardKey.enter);
+      await pressAndSettle(tester, LogicalKeyboardKey.enter);
       expect(answers, ['ctrl+j']);
     });
 
@@ -393,7 +389,7 @@ void main() {
         native.answers[MethodChannelMethods.validateShortcut] = answer;
         await open(tester);
         await press(tester, [cmd, LogicalKeyboardKey.f5]);
-        await tapKey(tester, LogicalKeyboardKey.enter);
+        await pressAndSettle(tester, LogicalKeyboardKey.enter);
 
         expect(inStage(l10n.shortcutInvalid), findsOneWidget);
         expect(find.textContaining('Conflicts'), findsNothing);
@@ -442,11 +438,11 @@ void main() {
       await open(tester);
       await press(tester, [cmd, keyJ]);
 
-      await tapKey(tester, LogicalKeyboardKey.tab);
+      await pressAndSettle(tester, LogicalKeyboardKey.tab);
       expect(hasFocus(tester, clear), isTrue);
-      await tapKey(tester, LogicalKeyboardKey.tab);
+      await pressAndSettle(tester, LogicalKeyboardKey.tab);
       expect(hasFocus(tester, cancel), isTrue);
-      await tapKey(tester, LogicalKeyboardKey.enter);
+      await pressAndSettle(tester, LogicalKeyboardKey.enter);
 
       expect(answers, [null]);
       expect(
@@ -463,16 +459,16 @@ void main() {
       await hold(tester, [shift]);
       expect(capsOf(tester), ['⇧']);
       expect(isOn(tester, save), isFalse);
-      await tapKey(tester, LogicalKeyboardKey.tab);
+      await pressAndSettle(tester, LogicalKeyboardKey.tab);
       expect(hasFocus(tester, save), isTrue);
       expect(capsOf(tester), ['⌘', 'J']);
       expect(inStage(l10n.shortcutRecorded), findsOneWidget);
 
-      await tapKey(tester, LogicalKeyboardKey.tab);
+      await pressAndSettle(tester, LogicalKeyboardKey.tab);
       expect(hasFocus(tester, cancel), isTrue);
       await release(tester, [shift]);
       await tester.sendKeyDownEvent(shift, platform: 'macos');
-      await tapKey(tester, LogicalKeyboardKey.tab);
+      await pressAndSettle(tester, LogicalKeyboardKey.tab);
       await release(tester, [shift]);
       expect(hasFocus(tester, clear), isTrue);
       expect(capsOf(tester), ['⌘', 'J']);
@@ -517,8 +513,8 @@ void main() {
     testWidgets('Space presses them too', (tester) async {
       await open(tester);
       await press(tester, [cmd, keyJ]);
-      await tapKey(tester, LogicalKeyboardKey.tab);
-      await tapKey(tester, LogicalKeyboardKey.space);
+      await pressAndSettle(tester, LogicalKeyboardKey.tab);
+      await pressAndSettle(tester, LogicalKeyboardKey.space);
 
       expect(inStage(l10n.pressKeyCombination), findsOneWidget);
       expect(capsOf(tester), isEmpty);
@@ -532,12 +528,12 @@ void main() {
       tester,
     ) async {
       await open(tester);
-      await tapKey(tester, LogicalKeyboardKey.tab);
+      await pressAndSettle(tester, LogicalKeyboardKey.tab);
       expect(hasFocus(tester, cancel), isTrue);
 
       await press(tester, [cmd, keyJ]);
       expect(hasFocus(tester, cancel), isFalse);
-      await tapKey(tester, LogicalKeyboardKey.enter);
+      await pressAndSettle(tester, LogicalKeyboardKey.enter);
       expect(answers, ['cmd+j']);
     });
 
@@ -545,8 +541,8 @@ void main() {
       tester,
     ) async {
       await open(tester);
-      await tapKey(tester, LogicalKeyboardKey.escape);
-      await tapKey(tester, LogicalKeyboardKey.tab);
+      await pressAndSettle(tester, LogicalKeyboardKey.escape);
+      await pressAndSettle(tester, LogicalKeyboardKey.tab);
       await tester.sendKeyDownEvent(
         LogicalKeyboardKey.enter,
         platform: 'macos',
@@ -631,7 +627,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(capsOf(tester), ['⌘', 'J']);
-      await tapKey(tester, LogicalKeyboardKey.enter);
+      await pressAndSettle(tester, LogicalKeyboardKey.enter);
       expect(answers, ['cmd+j']);
     });
 
@@ -666,7 +662,7 @@ void main() {
       await press(tester, [cmd, keyJ]);
       expect(switches(), [MethodChannelMethods.disableShortcuts]);
 
-      await tapKey(tester, LogicalKeyboardKey.escape);
+      await pressAndSettle(tester, LogicalKeyboardKey.escape);
       expect(switches(), [
         MethodChannelMethods.disableShortcuts,
         MethodChannelMethods.enableShortcuts,
@@ -675,9 +671,9 @@ void main() {
 
     testWidgets('stay off when it is opened again at once', (tester) async {
       await open(tester);
-      await tapKey(tester, LogicalKeyboardKey.escape);
-      await tapKey(tester, LogicalKeyboardKey.tab);
-      await tapKey(tester, LogicalKeyboardKey.enter);
+      await pressAndSettle(tester, LogicalKeyboardKey.escape);
+      await pressAndSettle(tester, LogicalKeyboardKey.tab);
+      await pressAndSettle(tester, LogicalKeyboardKey.enter);
       expect(dialog, findsOneWidget);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape, platform: 'macos');
@@ -685,11 +681,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 20));
       // The last dialog is still fading.
       expect(dialog, findsOneWidget);
-      await tapKey(tester, LogicalKeyboardKey.enter);
+      await pressAndSettle(tester, LogicalKeyboardKey.enter);
 
       expect(dialog, findsOneWidget);
       expect(switches().last, MethodChannelMethods.disableShortcuts);
-      await tapKey(tester, LogicalKeyboardKey.escape);
+      await pressAndSettle(tester, LogicalKeyboardKey.escape);
       expect(dialog, findsNothing);
       expect(switches().last, MethodChannelMethods.enableShortcuts);
     });
@@ -712,7 +708,7 @@ void main() {
       }
 
       await press(tester, [cmd, keyJ]);
-      await tapKey(tester, LogicalKeyboardKey.enter);
+      await pressAndSettle(tester, LogicalKeyboardKey.enter);
       expect(answers, ['cmd+j']);
       expect(switches().last, MethodChannelMethods.enableShortcuts);
     });
@@ -891,12 +887,12 @@ void main() {
             expectSamePlace();
             await release(tester, [keyJ, cmd]);
             expectSamePlace();
-            await tapKey(tester, LogicalKeyboardKey.enter);
+            await pressAndSettle(tester, LogicalKeyboardKey.enter);
             expect(find.byType(TextButton), findsWidgets);
             expectSamePlace();
             await press(tester, [keyJ]);
             expectSamePlace();
-            await tapKey(tester, LogicalKeyboardKey.escape);
+            await pressAndSettle(tester, LogicalKeyboardKey.escape);
             expect(dialog, findsNothing);
           }
         },

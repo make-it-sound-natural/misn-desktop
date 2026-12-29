@@ -17,6 +17,7 @@ import 'package:make_it_sound_natural/widgets/app_state_sign.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../press_key.dart';
 import '../../services/native_side_stub.dart';
 import '../../services/url_launcher_stub.dart';
 import '../../widgets/control_harness.dart';
@@ -402,35 +403,30 @@ void main() {
     bool hasFocus(Finder button) => Focus.of(
       tester.element(find.descendant(of: button, matching: find.byType(Text))),
     ).hasPrimaryFocus;
-    Future<void> press(LogicalKeyboardKey key) async {
-      await tester.sendKeyEvent(key, platform: 'macos');
-      await tester.pumpAndSettle();
-    }
-
     Future<void> tabTo(Finder button) async {
       for (var i = 0; i < 20 && !hasFocus(button); i++) {
-        await press(LogicalKeyboardKey.tab);
+        await pressAndSettle(tester, LogicalKeyboardKey.tab);
       }
       expect(hasFocus(button), isTrue);
     }
 
     await tabTo(check);
-    await press(LogicalKeyboardKey.enter);
+    await pressAndSettle(tester, LogicalKeyboardKey.enter);
     expect(find.text(stillMissing), findsOneWidget);
     expect(hasFocus(check), isTrue);
     await tabTo(grant);
-    await press(LogicalKeyboardKey.space);
+    await pressAndSettle(tester, LogicalKeyboardKey.space);
     expect(launcher.launched, hasLength(1));
 
     isTrusted = true;
     await waitForAccess(tester);
     expect(hasFocus(grant), isFalse);
     // One Enter too many does nothing, and Tab still finds its way.
-    await press(LogicalKeyboardKey.enter);
+    await pressAndSettle(tester, LogicalKeyboardKey.enter);
     expect(launcher.launched, hasLength(1));
     expect(section.value, SettingsSectionId.permissions);
     for (var i = 0; i < 20; i++) {
-      await press(LogicalKeyboardKey.tab);
+      await pressAndSettle(tester, LogicalKeyboardKey.tab);
       expect(hasFocus(grant) || hasFocus(check), isFalse);
       expect(FocusManager.instance.primaryFocus, isNot(isA<FocusScopeNode>()));
     }

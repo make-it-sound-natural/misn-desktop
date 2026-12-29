@@ -327,6 +327,21 @@ void main() {
     }
   });
 
+  testWidgets('with an error there is no required word', (tester) async {
+    await pumpField(
+      tester,
+      AppFieldBox(
+        label: 'Name',
+        controller: text,
+        error: 'Wrong name',
+        requiredText: 'Required',
+      ),
+    );
+
+    expect(find.text('Required'), findsNothing);
+    expect(find.text('Wrong name'), findsOneWidget);
+  });
+
   testWidgets('without room the name is cut off, not the required word', (
     tester,
   ) async {

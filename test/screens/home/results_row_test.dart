@@ -20,6 +20,7 @@ import 'package:make_it_sound_natural/widgets/app_tap.dart';
 import 'package:make_it_sound_natural/widgets/corrected_text.dart';
 import 'package:make_it_sound_natural/widgets/tone_wave.dart';
 
+import '../../press_key.dart';
 import 'home_test_support.dart';
 
 void main() {
@@ -649,11 +650,6 @@ void main() {
   });
 
   group('the keyboard', () {
-    Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
-      await tester.sendKeyEvent(key, platform: 'macos');
-      await tester.pumpAndSettle();
-    }
-
     /// Whether what has the focus lies around or in [what].
     bool isFocused(WidgetTester tester, Finder what) {
       final focused = FocusManager.instance.primaryFocus!.context!;
@@ -673,7 +669,7 @@ void main() {
         ],
       ];
       for (final place in order) {
-        await press(tester, LogicalKeyboardKey.tab);
+        await pressAndSettle(tester, LogicalKeyboardKey.tab);
         expect(isFocused(tester, place), isTrue, reason: '$place');
       }
     });
@@ -683,16 +679,16 @@ void main() {
     ) async {
       await pumpRow(tester);
       await run(tester);
-      await press(tester, LogicalKeyboardKey.tab);
+      await pressAndSettle(tester, LogicalKeyboardKey.tab);
 
-      await press(tester, LogicalKeyboardKey.enter);
+      await pressAndSettle(tester, LogicalKeyboardKey.enter);
       expect(test.controller.state.openedIndex, 0);
       expect(isFocused(tester, editsOf(balanced)), isTrue);
 
       // From the way back it goes to the button that opens them again.
-      await press(tester, LogicalKeyboardKey.tab);
+      await pressAndSettle(tester, LogicalKeyboardKey.tab);
       expect(isFocused(tester, find.text(l10n.allStyles)), isTrue);
-      await press(tester, LogicalKeyboardKey.enter);
+      await pressAndSettle(tester, LogicalKeyboardKey.enter);
       expect(test.controller.state.openedIndex, isNull);
       expect(isFocused(tester, editsOf(balanced)), isTrue);
     });
@@ -705,9 +701,9 @@ void main() {
 
       // Back, apply, copy, and the next card.
       for (var i = 0; i < 5; i++) {
-        await press(tester, LogicalKeyboardKey.tab);
+        await pressAndSettle(tester, LogicalKeyboardKey.tab);
       }
-      await press(tester, LogicalKeyboardKey.enter);
+      await pressAndSettle(tester, LogicalKeyboardKey.enter);
 
       expect(test.controller.state.openedIndex, 1);
       expect(isFocused(tester, editsOf(casual)), isTrue);
