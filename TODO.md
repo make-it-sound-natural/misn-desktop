@@ -80,16 +80,8 @@ This will output a long base64 string. Copy it.
   - Explain screenshot privacy before asking for Screen Recording permission.
   - Request optional permissions, such as Screen Recording, only when the
     related feature is enabled or first used.
-  - Avoid showing both the macOS permission prompt and a custom permission
-    window at the same time.
-  - Let the macOS prompt's Open System Settings button handle the first
-    permission request when possible.
-  - Show the custom permission helper only after the user denies/dismisses the
-    system prompt or returns with permission still missing.
-  - Remove Reveal in Finder from the Screen Recording helper when the app is
-    already listed in System Settings.
-  - Do not tell users to drag the app into Screen Recording when macOS has
-    already added the app entry after the permission request.
+  - Ask for both permissions with the helper beside System Settings, from which
+    the app is dragged into the list, without the macOS permission prompt.
   - If macOS asks the user to quit and reopen after granting permission, persist
     the user's intended Screenshot context choice and enable it automatically
     after restart once permission is available.

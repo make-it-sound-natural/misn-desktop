@@ -236,7 +236,7 @@
   "permissionGuideOldEntry": "Selecione-a, clique em\u00a0− abaixo da lista e arraste o ícone novamente.",
   "screenRecordingGranted": "A Gravação de Tela foi concedida.",
   "allPermissionsGranted": "Todas as permissões foram concedidas.",
-  "openScreenRecordingSettings": "Por favor abra Ajustes do Sistema > Privacidade e Segurança > Gravação de Tela e Áudio do Sistema",
+  "openScreenRecordingSettings": "Por favor abra Ajustes do Sistema > Privacidade e Segurança > Gravação do Áudio do Sistema e da Tela",
   "appearance": "Aparência",
   "@appearance": {
     "description": "Settings sidebar appearance item and page title"

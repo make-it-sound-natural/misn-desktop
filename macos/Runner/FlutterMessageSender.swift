@@ -49,6 +49,13 @@ class FlutterMessageSender {
         }
     }
 
+    /// The guide has seen that macOS gives Accessibility now.
+    func sendAccessibilityGranted() {
+        DispatchQueue.main.async {
+            self.channel.invokeMethod("onAccessibilityGranted", arguments: nil)
+        }
+    }
+
     /// The user has closed the guide before macOS gave the permission.
     func sendPermissionGuideDismissed() {
         DispatchQueue.main.async {

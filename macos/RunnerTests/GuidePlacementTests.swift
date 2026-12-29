@@ -23,7 +23,7 @@ final class GuidePlacementTests: XCTestCase {
         XCTAssertEqual(origin(beside: settings), NSPoint(x: 364, y: 400))
     }
 
-    func testCoversTheSidebarWithoutRoomOnEitherSide() {
+    func testGoesToTheLeftEdgeWithoutRoomOnEitherSide() {
         let settings = NSRect(x: 200, y: 200, width: 1100, height: 500)
 
         XCTAssertEqual(origin(beside: settings), NSPoint(x: 8, y: 400))
@@ -31,6 +31,22 @@ final class GuidePlacementTests: XCTestCase {
 
     func testGoesToTheTopRightWithoutAWindow() {
         XCTAssertEqual(origin(beside: nil), NSPoint(x: 1112, y: 562))
+    }
+
+    func testTakesTheScreenThatShowsMostOfSystemSettings() {
+        let screens = [screen, NSRect(x: 1440, y: 0, width: 1920, height: 1080)]
+        func chosen(_ x: CGFloat) -> Int? {
+            GuidePlacement.screenShowing(
+                most: NSRect(x: x, y: 100, width: 700, height: 500),
+                of: screens
+            )
+        }
+
+        XCTAssertEqual(chosen(100), 0)
+        XCTAssertEqual(chosen(1500), 1)
+        XCTAssertEqual(chosen(1000), 0)
+        XCTAssertEqual(chosen(1200), 1)
+        XCTAssertNil(GuidePlacement.screenShowing(most: screen, of: []))
     }
 
     func testStaysOnTheScreenOfSystemSettings() {

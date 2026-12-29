@@ -13,6 +13,7 @@ void main() {
   late FakeSetup setup;
   var failures = 0;
   var turnedOff = 0;
+  var dropped = 0;
 
   OnboardingContextController create({
     AccessibilityContextMode context = AccessibilityContextMode.field,
@@ -27,6 +28,7 @@ void main() {
     recheck: setup.recheck,
     openSettings: setup.openSettings,
     turnOff: () => turnedOff++,
+    dropWaiting: () => dropped++,
     onSaved: () {},
     onSaveFailed: () => failures++,
   );
@@ -35,6 +37,7 @@ void main() {
     setup = FakeSetup();
     failures = 0;
     turnedOff = 0;
+    dropped = 0;
   });
 
   test('goes on without a screenshot', () async {
@@ -87,6 +90,27 @@ void main() {
 
     controller.turnedOn(ScreenshotContextMode.fullScreen);
     expect(controller.status, ScreenRecordingPermissionStatus.granted);
+  });
+
+  test('marks no mode as on that the user has not saved', () {
+    final controller = create()
+      ..chooseMode(ScreenshotContextMode.fullScreen)
+      ..turnedOn(ScreenshotContextMode.fullScreen);
+
+    expect(controller.status, isNull);
+  });
+
+  test('a mode that waits stops waiting with another choice', () async {
+    final controller = create()..chooseMode(ScreenshotContextMode.fullScreen);
+    expect(dropped, 0, reason: 'nothing waits yet');
+    await controller.save();
+
+    controller
+      ..chooseMode(ScreenshotContextMode.fieldArea)
+      ..chooseMode(ScreenshotContextMode.fullScreen);
+
+    expect(dropped, 1);
+    expect(turnedOff, 0);
   });
 
   test('only Off counts before the choices are saved', () {

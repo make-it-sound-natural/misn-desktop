@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_status.dart';
 
+import '../../services/url_launcher_stub.dart';
 import 'settings_page_harness.dart';
 
 /// The rows of choices on the page Writing.
@@ -21,14 +21,7 @@ class WritingPage extends SettingsPageHarness {
   }) : super(_tester, SettingsSectionId.writing) {
     native.answers[MethodChannelMethods.checkScreenRecordingPermission] =
         _status;
-    const launcher = MethodChannel('plugins.flutter.io/url_launcher');
-    final messenger = _tester.binding.defaultBinaryMessenger
-      ..setMockMethodCallHandler(launcher, (call) async {
-        final arguments = call.arguments as Map<Object?, Object?>;
-        launched.add(arguments['url']! as String);
-        return opensSettings;
-      });
-    addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
+    launcher.answer = () => opensSettings;
   }
 
   /// Opens the page for somebody who has saved the settings [saved].
@@ -56,8 +49,11 @@ class WritingPage extends SettingsPageHarness {
   /// What macOS says about Screen Recording.
   String permission;
 
+  /// What opens System Settings.
+  final UrlLauncherStub launcher = UrlLauncherStub();
+
   /// The panes of System Settings that the app has asked for.
-  final List<String> launched = [];
+  List<String> get launched => launcher.launched;
 
   /// Whether System Settings opens.
   bool opensSettings = true;

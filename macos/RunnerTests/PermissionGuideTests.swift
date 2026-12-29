@@ -55,6 +55,7 @@ final class PermissionGuideTests: XCTestCase {
     /// what all later ones find.
     private var frames: [NSRect?] = []
     private var settings: NSRect?
+    private var looks = 0
     private var screen = NSRect(x: 0, y: 0, width: 1440, height: 875)
     private var presented: [NSPanel] = []
     private var grants = 0
@@ -69,6 +70,7 @@ final class PermissionGuideTests: XCTestCase {
         checks = 0
         frames = []
         settings = nil
+        looks = 0
         screen = NSRect(x: 0, y: 0, width: 1440, height: 875)
         presented = []
         grants = 0
@@ -93,10 +95,7 @@ final class PermissionGuideTests: XCTestCase {
         isCalm: Bool = false
     ) -> PermissionGuideView {
         PermissionGuideView(
-            text: PermissionGuideText(
-                permission: permission,
-                arguments: Self.arguments(permission, language)
-            ),
+            text: PermissionGuideText(arguments: Self.arguments(permission, language)),
             appURL: appURL ?? self.appURL,
             scale: scale,
             isCalm: { isCalm }
@@ -115,17 +114,15 @@ final class PermissionGuideTests: XCTestCase {
     ) throws -> (PermissionGuideController, GuidePanel) {
         let controller = PermissionGuideController(
             permission: permission,
-            text: PermissionGuideText(
-                permission: permission,
-                arguments: Self.arguments(permission, language)
-            ),
+            text: PermissionGuideText(arguments: Self.arguments(permission, language)),
             appURL: appURL,
             hasAccess: { [unowned self] in
                 checks += 1
                 return hasAccess
             },
             settingsFrame: { [unowned self] in
-                frames.isEmpty ? settings : frames.removeFirst()
+                looks += 1
+                return frames.isEmpty ? settings : frames.removeFirst()
             },
             visibleFrame: { [unowned self] _ in screen },
             settingsBundleIdentifier: Bundle.main.bundleIdentifier ?? "",
@@ -203,7 +200,32 @@ final class PermissionGuideTests: XCTestCase {
         at point: NSPoint,
         in panel: NSPanel
     ) throws {
-        panel.sendEvent(try XCTUnwrap(NSEvent.mouseEvent(
+        panel.sendEvent(try mouseEvent(type, at: point, in: panel))
+    }
+
+    /// A click on a button of the window. Some versions of macOS wait for the
+    /// release in the queue while the press is handled, so it is there before.
+    private func click(at point: NSPoint, in panel: NSPanel) throws {
+        NSApp.postEvent(try mouseEvent(.leftMouseUp, at: point, in: panel), atStart: true)
+        try mouse(.leftMouseDown, at: point, in: panel)
+        XCTAssertFalse(panel.isKeyWindow)
+        // Else it is still to be delivered.
+        if let release = NSApp.nextEvent(
+            matching: .leftMouseUp,
+            until: nil,
+            inMode: .default,
+            dequeue: true
+        ) {
+            panel.sendEvent(release)
+        }
+    }
+
+    private func mouseEvent(
+        _ type: NSEvent.EventType,
+        at point: NSPoint,
+        in panel: NSPanel
+    ) throws -> NSEvent {
+        try XCTUnwrap(NSEvent.mouseEvent(
             with: type,
             location: point,
             modifierFlags: [],
@@ -213,7 +235,7 @@ final class PermissionGuideTests: XCTestCase {
             eventNumber: 0,
             clickCount: 1,
             pressure: 1
-        )))
+        ))
     }
 
     /// A guide in `step`, where the mouse can give it the keyboard, while
@@ -324,7 +346,7 @@ final class PermissionGuideTests: XCTestCase {
         }
     }
 
-    func testADropOnSystemSettingsAsksToTurnTheAppOn() throws {
+    func testADropOnSystemSettingsAsksToCheckThatTheAppIsOn() throws {
         for permission in Self.permissions {
             let (_, _, view) = try showBesideSettings(permission)
             let words = view.words
@@ -477,12 +499,17 @@ final class PermissionGuideTests: XCTestCase {
 
     func testTheWordsOfArabicStandTheSameButTheStageDoesNotTurn() {
         let view = makeView(.accessibility, "ar")
+        func places() -> [NSRect] {
+            view.subviews.filter { $0 is TextBlock || $0 === view.link }.map(\.frame)
+        }
 
         view.arrow = .left
         XCTAssertEqual(offset(of: view), -12)
+        let words = places()
 
         view.arrow = .right
         XCTAssertEqual(offset(of: view), 12)
+        XCTAssertEqual(places(), words)
     }
 
     func testTheIconLeansToSystemSettingsAndFollowsIt() throws {
@@ -633,6 +660,32 @@ final class PermissionGuideTests: XCTestCase {
         waitUntilPresented()
 
         XCTAssertEqual(presented, [panel])
+        // Five looks in the 0.1 seconds that it waits.
+        XCTAssertEqual(looks, 5)
+    }
+
+    func testMovesBesideAWindowOfSystemSettingsThatComesLate() throws {
+        let (_, panel) = try show(accessInterval: 0.02, placeInterval: 0.02, placeLimit: 0.1)
+        waitUntilPresented()
+        let corner = panel.frame.origin
+
+        settings = NSRect(x: 100, y: 200, width: 700, height: 500)
+        wait(until: { panel.frame.origin != corner })
+
+        XCTAssertEqual(panel.frame.origin, NSPoint(x: 816, y: 700 - panel.frame.height))
+    }
+
+    func testStaysWhereTheUserHasPutItWhenSystemSettingsComesLate() throws {
+        let (_, panel) = try show(accessInterval: 0.02, placeInterval: 0.02, placeLimit: 0.1)
+        waitUntilPresented()
+        panel.setFrameOrigin(NSPoint(x: 40, y: 50))
+
+        settings = NSRect(x: 100, y: 200, width: 700, height: 500)
+        let view = try view(of: panel)
+        wait(until: { view.arrow == .right })
+        wait(0.1)
+
+        XCTAssertEqual(panel.frame.origin, NSPoint(x: 40, y: 50))
     }
 
     // MARK: - Going away
@@ -718,7 +771,7 @@ final class PermissionGuideTests: XCTestCase {
         }
     }
 
-    func testADragOfTheIconLeavesTheKeyboardWhereItIs() throws {
+    func testAnAcceptedDropDoesNotMakeThePanelKey() throws {
         for permission in Self.permissions {
             let (controller, panel, view) = try showBehindAnotherApp(permission, step: .start)
 
@@ -740,9 +793,7 @@ final class PermissionGuideTests: XCTestCase {
                 to: nil
             )
 
-            try mouse(.leftMouseDown, at: middle, in: panel)
-            XCTAssertFalse(panel.isKeyWindow)
-            try mouse(.leftMouseUp, at: middle, in: panel)
+            try click(at: middle, in: panel)
 
             wait(until: { controller.panel == nil })
             XCTAssertNil(controller.panel)
@@ -766,11 +817,33 @@ final class PermissionGuideTests: XCTestCase {
 
         XCTAssertTrue(panel.isKeyWindow)
         XCTAssertTrue(panel.firstResponder === view.link)
+        XCTAssertTrue(view.link.hasRing)
         panel.sendEvent(try key("\r", code: 36, in: panel))
         XCTAssertEqual(view.step, .oldEntry)
         panel.sendEvent(try key("\u{1b}", code: 53, in: panel))
         XCTAssertNil(controller.panel)
         XCTAssertEqual(dismissals, 1)
+    }
+
+    func testALinkThatStaysKeepsTheKeyboardAfterADrop() throws {
+        let (_, panel, view) = try showBesideSettings()
+        orderBesideTheScreens(panel)
+        panel.makeKey()
+        XCTAssertTrue(panel.firstResponder === view.link)
+
+        drag(view, to: onSettings)
+
+        XCTAssertEqual(view.step, .turnOn)
+        XCTAssertTrue(panel.firstResponder === view.link)
+
+        panel.sendEvent(try key("\r", code: 36, in: panel))
+        XCTAssertEqual(view.step, .oldEntry)
+        XCTAssertFalse(panel.firstResponder === view.link)
+
+        // The link comes back, and with it the focus.
+        drag(view, to: onSettings)
+        XCTAssertTrue(panel.firstResponder === view.link)
+        XCTAssertTrue(view.link.hasRing)
     }
 
     func testOnlyTheUserDismissesIt() throws {

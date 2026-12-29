@@ -954,7 +954,7 @@
   },
   "permissionGuideTurnOn": "Make sure it's turned on",
   "@permissionGuideTurnOn": {
-    "description": "Native guide: the app is in the list and has to be turned on"
+    "description": "Native guide: the app is in the list. macOS may have turned it on already, so ask to check that it's on"
   },
   "permissionGuideAlreadyOn": "Already turned on?",
   "@permissionGuideAlreadyOn": {
@@ -970,7 +970,7 @@
   },
   "screenRecordingGranted": "Screen Recording is granted.",
   "@screenRecordingGranted": {
-    "description": "Said by VoiceOver when the Screen Recording guide closes"
+    "description": "Shown by the Screen Recording guide before it closes, said by VoiceOver, and shown after a restart from System Settings"
   },
   "allPermissionsGranted": "All permissions are granted.",
   "@allPermissionsGranted": {

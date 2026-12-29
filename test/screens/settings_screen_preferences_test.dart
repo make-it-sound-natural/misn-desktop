@@ -11,11 +11,12 @@ import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/url_launcher_stub.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const channel = MethodChannel(MethodChannelMethods.channelName);
-  const launcher = MethodChannel('plugins.flutter.io/url_launcher');
   final methodCalls = <MethodCall>[];
   var permissionStatus = 'granted';
 
@@ -23,8 +24,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     methodCalls.clear();
     permissionStatus = 'granted';
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(launcher, (_) async => true);
+    UrlLauncherStub();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           methodCalls.add(call);
@@ -48,8 +48,6 @@ void main() {
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(launcher, null);
   });
 
   Future<void> pumpWritingSettings(WidgetTester tester) async {

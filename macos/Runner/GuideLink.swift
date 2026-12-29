@@ -2,9 +2,9 @@ import Cocoa
 
 /// A quiet underlined question below the sentence, which is a button.
 ///
-/// Like `PillButton`, it takes the focus with Tab whatever macOS is set to,
-/// shows the focus only to those who use the keyboard, and one click is enough
-/// when another app is in front.
+/// It takes the focus with Tab whatever macOS is set to, shows the focus only
+/// to those who use the keyboard, and one click is enough when another app is
+/// in front.
 final class GuideLink: NSButton {
     /// Room for the focus ring around the words.
     static let ringRoom = NSSize(width: 6, height: 4)
@@ -14,7 +14,7 @@ final class GuideLink: NSButton {
     private let letters: NSFont
     private let lines: [CTLine]
     private let lineHeight: CGFloat
-    private var hasRing = false
+    private(set) var hasRing = false
 
     /// The height of the words without the room for the ring.
     var textHeight: CGFloat { lineHeight * CGFloat(lines.count) }
@@ -115,6 +115,13 @@ final class GuideLink: NSButton {
 
     override var acceptsFirstResponder: Bool { true }
     override var canBecomeKeyView: Bool { !isHiddenOrHasHiddenAncestor }
+
+    /// Shows the focus, for a keyboard that has reached the window without a
+    /// key press of its own.
+    func showRing() {
+        hasRing = true
+        needsDisplay = true
+    }
 
     override func becomeFirstResponder() -> Bool {
         hasRing = NSApp.currentEvent?.type == .keyDown

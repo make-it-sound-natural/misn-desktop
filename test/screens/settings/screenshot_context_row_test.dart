@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
+import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
 import 'package:make_it_sound_natural/services/permission_trip.dart';
 import 'package:make_it_sound_natural/widgets/app_note.dart';
@@ -12,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import '../../services/held_writes.dart';
+import '../../services/url_launcher_stub.dart';
 import 'writing_harness.dart';
 
 const _mode = 'screenshot_context_mode';
@@ -613,16 +615,21 @@ void main() {
       await page.choose(screenshotField, 'Application');
       await page.press('Enable');
 
+      final l10n = lookupAppLocalizations(const Locale('en'));
       expect(
         page.native.argumentsOf(_guide).single,
-        allOf(
-          containsPair('permission', 'screenRecording'),
-          containsPair('title', 'Allow Screen Recording'),
-          containsPair('drag', 'Drag this into the top list'),
-          containsPair('link', 'Already turned on?'),
-        ),
+        {
+          'permission': 'screenRecording',
+          'title': l10n.permissionGuideScreenRecordingTitle,
+          'drag': l10n.permissionGuideDragTop,
+          'turnOn': l10n.permissionGuideTurnOn,
+          'link': l10n.permissionGuideAlreadyOn,
+          'oldEntryTitle': l10n.permissionGuideOldEntryTitle,
+          'oldEntry': l10n.permissionGuideOldEntry,
+          'granted': l10n.screenRecordingGranted,
+        },
       );
-      expect(page.launched, [contains('Privacy_ScreenCapture')]);
+      expect(page.launched, [screenRecordingList]);
       await expectMode(
         page,
         'Off',
@@ -671,6 +678,29 @@ void main() {
         'Please open System Settings > Privacy & Security > '
         'Screen & System Audio Recording',
       );
+
+      await grant(tester, page);
+      expect(appToastMessage.value, isNull);
+    });
+
+    testWidgets('opens no guide for whoever has left the page', (tester) async {
+      final page = await WritingPage.open(
+        tester,
+        permission: 'manualGrantRequired',
+      );
+      final answer = Completer<Object?>();
+      page.native.answers[_check] = () => answer.future;
+      await page.choose(screenshotField, 'Application');
+      await page.press('Enable');
+
+      page.section.value = SettingsSectionId.about;
+      await tester.pumpAndSettle();
+      answer.complete({'status': 'manualGrantRequired'});
+      await tester.pumpAndSettle();
+
+      expect(page.native.argumentsOf(_guide), isEmpty);
+      expect(page.launched, isEmpty);
+      expect(await page.saved(_waitingMode), 'activeApplication');
     });
 
     testWidgets('says so when this macOS cannot do it', (tester) async {

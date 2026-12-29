@@ -236,7 +236,7 @@
   "permissionGuideOldEntry": "Выделите её, нажмите\u00a0− под списком и\u00a0снова перетащите значок.",
   "screenRecordingGranted": "Запись экрана разрешена.",
   "allPermissionsGranted": "Все разрешения выданы.",
-  "openScreenRecordingSettings": "Откройте Системные настройки > Конфиденциальность и безопасность > Запись экрана и системного аудио",
+  "openScreenRecordingSettings": "Откройте Системные настройки > Конфиденциальность и безопасность > Запись экрана и системного звука",
   "appearance": "Внешний вид",
   "@appearance": {
     "description": "Settings sidebar appearance item and page title"

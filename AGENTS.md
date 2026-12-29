@@ -126,7 +126,7 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   #   WindowDragger, WindowChannel (the Dart half is
     │   #   lib/services/window_service.dart), ReduceMotionObserver
     │   # The look of the app in AppKit: AppFont, BubblePalette,
-    │   #   WindowPalette, TextBlock, TextLine, LineBreaker, PillButton
+    │   #   WindowPalette, TextBlock, TextLine, LineBreaker
     │   # Keyboard diagnostics (logs where key presses get lost when
     │   # typing stops working; the Dart half is
     │   # lib/services/keyboard_input_watchdog.dart):

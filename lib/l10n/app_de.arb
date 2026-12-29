@@ -230,13 +230,13 @@
   "permissionGuideScreenRecordingTitle": "Bildschirmaufnahme erlauben",
   "permissionGuideDrag": "Ziehe das Symbol in die Liste",
   "permissionGuideDragTop": "Ziehe das Symbol in die obere Liste",
-  "permissionGuideTurnOn": "Prüfe, ob sie aktiviert ist",
+  "permissionGuideTurnOn": "Prüfe, ob die App aktiviert ist",
   "permissionGuideAlreadyOn": "Schon aktiviert?",
   "permissionGuideOldEntryTitle": "Entferne zuerst die alte Kopie",
   "permissionGuideOldEntry": "Wähle sie aus, klicke unter der Liste auf\u00a0− und ziehe das Symbol erneut hinein.",
   "screenRecordingGranted": "Bildschirmaufnahme ist erlaubt.",
   "allPermissionsGranted": "Alle Berechtigungen sind erteilt.",
-  "openScreenRecordingSettings": "Öffne bitte Systemeinstellungen > Datenschutz & Sicherheit > Bildschirm- & Systemaudioaufnahme",
+  "openScreenRecordingSettings": "Öffne bitte Systemeinstellungen > Datenschutz & Sicherheit > Aufnahme von Bildschirm & Systemaudio",
   "appearance": "Darstellung",
   "@appearance": {
     "description": "Settings sidebar appearance item and page title"

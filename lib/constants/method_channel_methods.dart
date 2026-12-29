@@ -222,6 +222,9 @@ abstract class MethodChannelMethods {
   /// Tells Flutter that the helper has seen the Screen Recording permission.
   static const String onScreenRecordingGranted = 'onScreenRecordingGranted';
 
+  /// Tells Flutter that the helper has seen the Accessibility permission.
+  static const String onAccessibilityGranted = 'onAccessibilityGranted';
+
   /// Tells Flutter that the user has closed the permission helper.
   static const String onPermissionGuideDismissed = 'onPermissionGuideDismissed';
 

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/main.dart';
@@ -16,6 +15,7 @@ import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/native_side_stub.dart';
+import '../services/url_launcher_stub.dart';
 
 const _bothGiven = 'All permissions are granted.';
 const _recordingGiven = 'Screen Recording is granted.';
@@ -38,14 +38,10 @@ Map<String, Object> _onboardingAt(OnboardingStep step) => {
 };
 
 void main() {
-  const launcher = MethodChannel('plugins.flutter.io/url_launcher');
   late NativeSideStub native;
   var hasAccessibility = false;
   var hasRecording = false;
   var opensSettings = true;
-
-  TestDefaultBinaryMessenger messenger() =>
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
   setUp(() {
     hasAccessibility = false;
@@ -60,8 +56,7 @@ void main() {
       },
       MethodChannelMethods.showPermissionGuide: () => false,
     });
-    messenger().setMockMethodCallHandler(launcher, (_) async => opensSettings);
-    addTearDown(() => messenger().setMockMethodCallHandler(launcher, null));
+    UrlLauncherStub().answer = () => opensSettings;
   });
 
   /// Where the app is for macOS: in front, or behind System Settings.

@@ -28,7 +28,7 @@
   "keychainUnavailable": "钥匙串不可用",
   "keychainUnavailableDescription": "因此应用无法读取 {provider} 的密钥。请确认“登录”钥匙串已解锁，然后重新打开应用。",
   "apiKeySaved": "API 密钥已保存",
-  "openAccessibilitySettings": "请打开系统设置 > 隐私与安全性 > 辅助功能",
+  "openAccessibilitySettings": "请打开系统设置 > 隐私与安全 > 辅助功能",
   "settings": "设置",
   "shortcutCorrection": "修正",
   "shortcutReplaceContext": "替换上下文",
@@ -236,7 +236,7 @@
   "permissionGuideOldEntry": "选中它，点按列表下方的\u00a0−，然后重新拖入图标。",
   "screenRecordingGranted": "已授予屏幕录制权限。",
   "allPermissionsGranted": "已授予所有权限。",
-  "openScreenRecordingSettings": "请打开系统设置 > 隐私与安全性 > 录屏与系统录音",
+  "openScreenRecordingSettings": "请打开系统设置 > 隐私与安全 > 录屏与系统录音",
   "appearance": "外观",
   "@appearance": {
     "description": "Settings sidebar appearance item and page title"

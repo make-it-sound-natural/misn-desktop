@@ -36,6 +36,10 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
     /// the user who closes it.
     private var isOver = false
     private var isPresented = false
+    /// The top left corner at which it waits for a window of System Settings
+    /// that has not come in time. Nil once it has a place beside one.
+    private var waitingCorner: NSPoint?
+    private var lastLook: NSRect?
     private var placeTimer: Timer?
     private var accessTimer: Timer?
     private var closeTimer: Timer?
@@ -82,7 +86,7 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
             if self.hasAccess() {
                 self.finishGranted()
             } else if self.isPresented {
-                self.point(at: self.settingsFrame())
+                self.follow(self.settingsFrame())
             }
         }
         waitForPlace()
@@ -165,11 +169,17 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
     /// Changes what the window says, and its height with that.
     private func say(_ step: PermissionGuideView.Step) {
         guard let panel, let content, content.step != step else { return }
-        // The button that had the focus may go.
-        panel.makeFirstResponder(nil)
         content.step = step
+        // A link that goes gives up the focus, and takes it back when it comes
+        // back to a window that still has the keyboard.
+        if content.link.isHidden {
+            if panel.firstResponder === content.link { panel.makeFirstResponder(nil) }
+        } else if panel.isKeyWindow, panel.firstResponder === panel {
+            panel.makeFirstResponder(content.link)
+            content.link.showRing()
+        }
         fit()
-        announce(content.words)
+        announceToVoiceOver(content.words)
     }
 
     /// The window keeps its top and takes the height of its words, within the
@@ -191,7 +201,7 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
         accessTimer?.invalidate()
         isOver = true
         guard isPresented else {
-            announce(text.granted)
+            announceToVoiceOver(text.granted)
             close()
             onGranted()
             return
@@ -204,17 +214,6 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
             RunLoop.main.add(closeTimer, forMode: .common)
         }
         onGranted()
-    }
-
-    private func announce(_ words: String) {
-        NSAccessibility.post(
-            element: NSApp as Any,
-            notification: .announcementRequested,
-            userInfo: [
-                .announcement: words,
-                .priority: NSAccessibilityPriorityLevel.high.rawValue
-            ]
-        )
     }
 
     // MARK: - System Settings
@@ -233,7 +232,8 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
     }
 
     /// The window of System Settings moves while it opens. The guide goes
-    /// beside it once two looks agree, and stays there.
+    /// beside it once two looks agree, and stays there. Without a window in
+    /// time it comes all the same, and goes on looking.
     private func waitForPlace() {
         var last: NSRect?
         var looksLeft = Int((timing.placeLimit / timing.placeInterval).rounded())
@@ -251,18 +251,38 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
 
     private func arrive(beside settings: NSRect?) {
         guard let panel else { return }
-        if let visible = visibleFrame(settings) {
-            panel.setFrameOrigin(GuidePlacement.origin(
-                of: panel.frame.size,
-                beside: settings,
-                in: visible
-            ))
+        move(beside: settings)
+        if settings == nil {
+            waitingCorner = NSPoint(x: panel.frame.minX, y: panel.frame.maxY)
         }
         point(at: settings)
         isPresented = true
         present(panel)
         content?.startPulling()
-        announce(content?.words ?? "")
+        // The window shows no title, and the sentence names no permission.
+        announceToVoiceOver("\(text.title). \(content?.words ?? "")")
+    }
+
+    private func move(beside settings: NSRect?) {
+        guard let panel, let visible = visibleFrame(settings) else { return }
+        panel.setFrameOrigin(GuidePlacement.origin(
+            of: panel.frame.size,
+            beside: settings,
+            in: visible
+        ))
+    }
+
+    /// Once a window of System Settings that came late stands still, the guide
+    /// moves beside it, unless the user has moved the guide meanwhile.
+    private func follow(_ settings: NSRect?) {
+        if let corner = waitingCorner, let settings, settings == lastLook, let panel {
+            waitingCorner = nil
+            if NSPoint(x: panel.frame.minX, y: panel.frame.maxY) == corner {
+                move(beside: settings)
+            }
+        }
+        lastLook = settings
+        point(at: settings)
     }
 
     /// Turns the arrow and the icon to the side where System Settings is now.
@@ -273,6 +293,8 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
 
     private func every(_ interval: TimeInterval, _ action: @escaping () -> Void) -> Timer {
         let timer = Timer(timeInterval: interval, repeats: true) { _ in action() }
+        // Lets macOS wake up for several timers at once.
+        timer.tolerance = interval * 0.1
         RunLoop.main.add(timer, forMode: .common)
         return timer
     }

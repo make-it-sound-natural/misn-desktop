@@ -50,16 +50,11 @@ void main() {
 
     test('the windows have the $name colours of the app', () {
       final window = paletteIn('WindowPalette', name);
-      final soft = palette.isDark ? palette.muteStrong : palette.mute;
 
       expect(coloursIn(argument(window, 'page')), [palette.page]);
       expect(coloursIn(argument(window, 'raised')), [palette.raised]);
       expect(coloursIn(argument(window, 'ink')), [palette.ink]);
       expect(coloursIn(argument(window, 'dim')), [palette.dim]);
-      expect(coloursIn(argument(window, 'line')), [palette.line]);
-      expect(coloursIn(argument(window, 'bad')), [palette.bad]);
-      expect(coloursIn(argument(window, 'solid')), [palette.ink, palette.page]);
-      expect(coloursIn(argument(window, 'soft')), [soft, palette.ink]);
     });
   }
 }

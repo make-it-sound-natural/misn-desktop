@@ -20,17 +20,20 @@ extension MethodChannelHandler {
             result(Self.unknownPermission)
             return
         }
-        let hasAccess = permission.hasAccess
+        let hasAccess = permissionAccess(permission)
         if !hasAccess {
             permissionGuide?.close()
             let guide = PermissionGuideController(
                 permission: permission,
-                text: PermissionGuideText(permission: permission, arguments: call.arguments),
+                text: PermissionGuideText(arguments: call.arguments),
+                hasAccess: { [weak self] in self?.permissionAccess(permission) ?? false },
+                present: presentPermissionGuide,
                 onGranted: { [weak self] in
-                    // Dart may wait with a screenshot mode. It hears nothing of
-                    // Accessibility: the pages look for that by themselves.
-                    if permission == .screenRecording {
-                        self?.sendScreenRecordingGranted()
+                    // Dart may wait with a screenshot mode, or show a page that
+                    // says that Accessibility is missing.
+                    switch permission {
+                    case .screenRecording: self?.sendScreenRecordingGranted()
+                    case .accessibility: self?.sendAccessibilityGranted()
                     }
                 },
                 onClose: { [weak self] in self?.permissionGuide = nil },

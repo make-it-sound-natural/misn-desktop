@@ -133,8 +133,9 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
 - `WindowDragArea` stands around the top of every screen: its empty parts move
   the window. Put no tap detector around it.
 - `WindowPalette` in Swift has the colors of the page for what AppKit draws:
-  the ground of the window and the guides for Screen Recording and
-  Accessibility. Keep it equal to `AppPalette`.
+  the ground of the window and the permission helper. Keep it equal to
+  `AppPalette`. The one exception is `edge`, the outline of the dashed place in
+  the helper: in the light theme it is `#9AA0A6`, darker than `grey`.
 - A missing permission, Accessibility or Screen Recording, opens its list in
   System Settings and one small helper beside it, 240 px wide and 216 px high
   at the usual text size. The app never triggers the question of macOS for
@@ -152,6 +153,9 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
     that it is turned on. After any other drag it says what it said.
   - The link gives way to what to do about an entry of an older copy. The
     window grows downward with its words, and stays on the visible screen.
+  - It comes beside the window of System Settings. Without one after three
+    seconds it comes to the top right, and moves beside a window that comes
+    later, unless the user has moved it.
   - Once the permission is there, a check mark and one sentence show for a
     second, and the window goes.
   - Of the window buttons only the red one shows. It closes, as Escape does

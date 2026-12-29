@@ -127,6 +127,12 @@ class ShortcutService {
   Stream<ScreenshotContextMode> get screenshotContextTurnedOnStream =>
       _screenshotContextTurnedOnController.stream;
 
+  final _accessibilityGrantedController = StreamController<void>.broadcast();
+
+  /// Emits when the permission helper has seen that macOS gives Accessibility.
+  Stream<void> get accessibilityGrantedStream =>
+      _accessibilityGrantedController.stream;
+
   final _reduceMotionController = StreamController<bool>.broadcast();
 
   /// Emits when "Reduce motion" was turned on or off in macOS.
@@ -301,8 +307,10 @@ class ShortcutService {
     final settings = SettingsService();
     if (await settings.getPendingScreenshotContextMode() == null) return;
     final restored = await restoreScreenshotContextMode(settings);
-    if (restored?.status == ScreenRecordingPermissionStatus.granted) {
-      _screenshotContextTurnedOnController.add(restored!.mode);
+    // Nothing is on when native has not taken the mode.
+    if (restored?.status == ScreenRecordingPermissionStatus.granted &&
+        nativeScreenshotContextMode.value == restored!.mode) {
+      _screenshotContextTurnedOnController.add(restored.mode);
     }
   }
 
@@ -896,6 +904,8 @@ class ShortcutService {
         );
       case MethodChannelMethods.onScreenRecordingGranted:
         await turnOnWaitingScreenshotContext();
+      case MethodChannelMethods.onAccessibilityGranted:
+        _accessibilityGrantedController.add(null);
       case MethodChannelMethods.onPermissionGuideDismissed:
         await PermissionTrip.end();
       case MethodChannelMethods.onSuccess:

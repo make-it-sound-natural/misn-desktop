@@ -49,15 +49,16 @@ final class GuidePanel: NSPanel {
     }
 
     /// It gets the keyboard without a click, by the keys of macOS or VoiceOver.
-    /// The link has the focus then, which Return presses: Tab does not lead
-    /// there from the window itself.
+    /// The link has the focus then and shows it, and Return presses it: Tab
+    /// does not lead there from the window itself.
     override func becomeKey() {
         super.becomeKey()
-        guard firstResponder === self,
-              let start = initialFirstResponder,
-              !start.isHiddenOrHasHiddenAncestor
-        else { return }
-        makeFirstResponder(start)
+        if firstResponder === self,
+           let start = initialFirstResponder,
+           !start.isHiddenOrHasHiddenAncestor {
+            makeFirstResponder(start)
+        }
+        (firstResponder as? GuideLink)?.showRing()
     }
 
     override func order(_ place: NSWindow.OrderingMode, relativeTo otherWin: Int) {

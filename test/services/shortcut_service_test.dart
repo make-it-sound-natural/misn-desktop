@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -410,6 +411,67 @@ void main() {
     });
 
     tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    test('a new waiting mode outdates a look that began before it', () async {
+      final settings = SettingsService();
+      await settings.setPendingScreenshotContextMode(
+        ScreenshotContextMode.fullScreen,
+      );
+      final look = Completer<Object?>();
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method ==
+            MethodChannelMethods.checkScreenRecordingPermission) {
+          return look.future;
+        }
+        if (call.method == MethodChannelMethods.setScreenshotContextMode) {
+          told.add(call.arguments);
+        }
+        return null;
+      });
+
+      final restored = ShortcutService().restoreScreenshotContextMode(settings);
+      await pumpEventQueue();
+      await ShortcutService().setWaitingScreenshotContextMode(
+        settings,
+        ScreenshotContextMode.fieldArea,
+      );
+      look.complete({'status': 'granted'});
+
+      expect(await restored, isNull);
+      expect(told, isEmpty);
+      expect(
+        await settings.getPendingScreenshotContextMode(),
+        ScreenshotContextMode.fieldArea,
+      );
+    });
+
+    test('tells of no mode that native has not taken', () async {
+      await SettingsService().setPendingScreenshotContextMode(
+        ScreenshotContextMode.fullScreen,
+      );
+      messenger.setMockMethodCallHandler(
+        channel,
+        (call) async => switch (call.method) {
+          MethodChannelMethods.checkScreenRecordingPermission => {
+            'status': 'granted',
+          },
+          MethodChannelMethods.setScreenshotContextMode =>
+            throw PlatformException(code: 'failed'),
+          _ => null,
+        },
+      );
+      final turnedOn = <ScreenshotContextMode>[];
+      final listening = ShortcutService().screenshotContextTurnedOnStream
+          .listen(
+            turnedOn.add,
+          );
+      addTearDown(listening.cancel);
+
+      await ShortcutService().turnOnWaitingScreenshotContext();
+      await pumpEventQueue();
+
+      expect(turnedOn, isEmpty);
+    });
 
     test('tells native Off before saving a mode that has to wait', () async {
       final settings = SettingsService();

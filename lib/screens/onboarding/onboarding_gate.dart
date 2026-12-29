@@ -11,6 +11,7 @@ import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/screens/home_screen.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_screen.dart';
 import 'package:make_it_sound_natural/screens/permission_confirmation.dart';
+import 'package:make_it_sound_natural/screens/screen_recording_guide.dart';
 import 'package:make_it_sound_natural/services/onboarding_service.dart';
 import 'package:make_it_sound_natural/services/permission_guide.dart';
 import 'package:make_it_sound_natural/services/permission_trip.dart';
@@ -150,8 +151,9 @@ class _OnboardingGateState extends State<OnboardingGate> {
     );
     final status = await _shortcutService.checkScreenRecordingPermission(mode);
     await _saveScreenshotContextMode(mode, status);
-    if (status.isPending) await _openGuide();
-    return status;
+    // The permission can come while System Settings opens, before the page
+    // knows that the mode waits. So it looks once more afterwards.
+    return status.isPending ? _openScreenRecordingSettings(mode) : status;
   }
 
   /// Checks Screen Recording without prompting and turns the pending mode on
@@ -169,21 +171,13 @@ class _OnboardingGateState extends State<OnboardingGate> {
   Future<ScreenRecordingPermissionStatus> _openScreenRecordingSettings(
     ScreenshotContextMode mode,
   ) async {
-    await _openGuide();
+    if (mounted) {
+      await openScreenRecordingGuide(
+        context,
+        subject: GuidedPermission.screenRecording,
+      );
+    }
     return _recheckScreenshotContextMode(mode);
-  }
-
-  Future<void> _openGuide() async {
-    if (!mounted) return;
-    final l10n = AppLocalizations.of(context)!;
-    final grant = await _shortcutService.grantScreenRecording(l10n);
-    if (grant != PermissionGrant.notOpened || !mounted) return;
-    showAppToast(
-      context,
-      l10n.openScreenRecordingSettings,
-      kind: AppToastKind.error,
-      subject: OnboardingScreen,
-    );
   }
 
   Future<void> _saveScreenshotContextMode(
@@ -245,6 +239,15 @@ class _OnboardingGateState extends State<OnboardingGate> {
       openScreenRecordingSettings: _openScreenRecordingSettings,
       screenshotContextTurnedOn:
           _shortcutService.screenshotContextTurnedOnStream,
+      accessibilityGranted: _shortcutService.accessibilityGrantedStream,
+      onScreenshotWaitingDropped: () => unawaited(
+        _store(
+          _shortcutService.setWaitingScreenshotContextMode(
+            _settingsService,
+            null,
+          ),
+        ),
+      ),
       onScreenshotContextOff: () => unawaited(
         _store(
           _saveScreenshotContextMode(

@@ -14,8 +14,8 @@ enum GuidePlacement {
 
     /// The place of a guide of a `size` on the `visible` part of a screen. The
     /// list of System Settings is on its right, so that side comes first. With
-    /// no room on either side, the guide covers only the sidebar of System
-    /// Settings. With no window, it goes to the top right.
+    /// no room on either side, the guide goes to the left edge of the screen,
+    /// away from the list. With no window, it goes to the top right.
     static func origin(of size: NSSize, beside settings: NSRect?, in visible: NSRect) -> NSPoint {
         let room = visible.insetBy(dx: screenMargin, dy: screenMargin)
         guard let settings else {
@@ -49,15 +49,23 @@ enum GuidePlacement {
     /// The visible part of the screen that shows most of `settings`. Without a
     /// window it is that of the main window.
     static func visibleFrame(for settings: NSRect?) -> NSRect? {
-        func shared(_ screen: NSScreen) -> CGFloat {
-            guard let settings else { return 0 }
-            let both = screen.frame.intersection(settings)
+        let screens = NSScreen.screens
+        let screen: NSScreen?
+        if let settings {
+            screen = screenShowing(most: settings, of: screens.map(\.frame)).map { screens[$0] }
+        } else {
+            screen = (NSApp.delegate as? AppDelegate)?.mainFlutterWindow?.screen
+        }
+        return (screen ?? NSScreen.main)?.visibleFrame
+    }
+
+    /// Which of the `screens` shows most of the `window`, or nil without one.
+    static func screenShowing(most window: NSRect, of screens: [NSRect]) -> Int? {
+        func shared(_ index: Int) -> CGFloat {
+            let both = screens[index].intersection(window)
             return both.width * both.height
         }
-        let screen = settings == nil
-            ? (NSApp.delegate as? AppDelegate)?.mainFlutterWindow?.screen
-            : NSScreen.screens.max { shared($0) < shared($1) }
-        return (screen ?? NSScreen.main)?.visibleFrame
+        return screens.indices.max { shared($0) < shared($1) }
     }
 
     /// The window of System Settings, or nil while it shows none. macOS tells

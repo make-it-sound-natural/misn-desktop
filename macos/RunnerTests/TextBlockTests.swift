@@ -2,7 +2,8 @@ import Cocoa
 import XCTest
 @testable import Make_It_Sound_Natural
 
-/// Where the texts of the guide go on in the next line.
+/// Where a text goes on in the next line. The widths and sizes are not those of
+/// one window: most cases hold for any.
 final class TextBlockTests: XCTestCase {
     private let width: CGFloat = 428
 
@@ -67,8 +68,8 @@ final class TextBlockTests: XCTestCase {
 
     /// Moving a word down would push the last line past the edge.
     func testNoWordMovesToALastLineThatCannotHoldIt() {
-        let name = "MISN Development 2026-12-29"
-        // The name in the tile of the permission guide, at the biggest size.
+        let name = "MISN Nightly 2026-12-29"
+        // With this name the word before the last one does not fit beside it.
         let room: CGFloat = 156
         let font = AppFont.of(size: 13.5 * 20 / 14, weight: .medium)
 

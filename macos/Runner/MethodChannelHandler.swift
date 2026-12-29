@@ -42,6 +42,10 @@ class MethodChannelHandler {
     var model: String = ""
     /// The open guide for a permission, until it is closed.
     var permissionGuide: PermissionGuideController?
+    /// What macOS has given, and how a guide comes to the screen. Tests put
+    /// their own in the place of both.
+    var permissionAccess: (GuidedPermission) -> Bool = { $0.hasAccess }
+    var presentPermissionGuide: (NSPanel) -> Void = { $0.orderFront(nil) }
     private var defaultVariant: String = AppDefaults.variant
     private var customPrompt: String = ""
     private var targetProfileId: String = "americanEnglish"
@@ -641,6 +645,7 @@ extension MethodChannelHandler {
         messageSender.sendScreenshotSkipped(warning)
     }
     func sendScreenRecordingGranted() { messageSender.sendScreenRecordingGranted() }
+    func sendAccessibilityGranted() { messageSender.sendAccessibilityGranted() }
     func sendPermissionGuideDismissed() { messageSender.sendPermissionGuideDismissed() }
     func sendSuccess() { messageSender.sendSuccess() }
     func sendNotEditable(_ reason: String) { messageSender.sendNotEditable(reason) }

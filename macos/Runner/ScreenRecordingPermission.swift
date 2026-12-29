@@ -55,7 +55,7 @@ struct ScreenRecordingPermission {
                 }
                 return false
             },
-            preflight: CGPreflightScreenCaptureAccess
+            preflight: hasAccess
         )
     }
 }

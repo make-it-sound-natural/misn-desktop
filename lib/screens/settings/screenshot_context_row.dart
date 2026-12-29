@@ -7,8 +7,8 @@ import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/l10n/screenshot_context_localizations.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
+import 'package:make_it_sound_natural/screens/screen_recording_guide.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_status.dart';
-import 'package:make_it_sound_natural/services/permission_guide.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
@@ -176,29 +176,19 @@ class _ScreenshotContextSettingsRowState
       case ScreenRecordingPermissionStatus.granted:
         break;
       case ScreenRecordingPermissionStatus.manualGrantRequired:
-        await _openGuide(l10n, isOutdated);
+        // Whoever has left the page does not ask for the helper any more.
+        if (mounted) {
+          await openScreenRecordingGuide(
+            context,
+            subject: ScreenshotContextSettingsRow,
+            isDropped: isOutdated,
+          );
+        }
       case ScreenRecordingPermissionStatus.unsupported:
         if (mounted) {
           showAppToast(context, l10n.screenRecordingPermissionUnsupported);
         }
     }
-  }
-
-  Future<void> _openGuide(
-    AppLocalizations l10n,
-    bool Function() isOutdated,
-  ) async {
-    final grant = await _shortcutService.grantScreenRecording(
-      l10n,
-      isDropped: isOutdated,
-    );
-    if (grant != PermissionGrant.notOpened || !mounted) return;
-    showAppToast(
-      context,
-      l10n.openScreenRecordingSettings,
-      kind: AppToastKind.error,
-      subject: ScreenshotContextSettingsRow,
-    );
   }
 
   /// Goes back to what is saved and says that native did not take the choice.

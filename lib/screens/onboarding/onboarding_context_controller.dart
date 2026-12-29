@@ -26,6 +26,7 @@ class OnboardingContextController extends ChangeNotifier {
     required ScreenshotContextPermissionAction recheck,
     required ScreenshotContextPermissionAction openSettings,
     required VoidCallback turnOff,
+    required VoidCallback dropWaiting,
     required VoidCallback onSaved,
     required VoidCallback onSaveFailed,
   }) : _savedContext = savedContext,
@@ -37,6 +38,7 @@ class OnboardingContextController extends ChangeNotifier {
        _recheck = recheck,
        _openSettings = openSettings,
        _turnOff = turnOff,
+       _dropWaiting = dropWaiting,
        _onSaved = onSaved,
        _onSaveFailed = onSaveFailed;
 
@@ -45,6 +47,7 @@ class OnboardingContextController extends ChangeNotifier {
   final ScreenshotContextPermissionAction _recheck;
   final ScreenshotContextPermissionAction _openSettings;
   final VoidCallback _turnOff;
+  final VoidCallback _dropWaiting;
   final VoidCallback _onSaved;
   final VoidCallback _onSaveFailed;
   final Logger _log = getLogger('OnboardingScreen');
@@ -77,13 +80,19 @@ class OnboardingContextController extends ChangeNotifier {
   }
 
   /// Chooses which screenshot is sent along. Off counts at once, the other
-  /// modes once the choices are saved.
+  /// modes once the choices are saved. A mode that waits for the permission
+  /// stops waiting with either.
   void chooseMode(ScreenshotContextMode mode) {
     if (_isBusy) return;
+    final isWaiting = _status?.isPending ?? false;
     _mode = mode;
     _status = null;
     notifyListeners();
-    if (mode == ScreenshotContextMode.off) _turnOff();
+    if (mode == ScreenshotContextMode.off) {
+      _turnOff();
+    } else if (isWaiting) {
+      _dropWaiting();
+    }
   }
 
   /// Shows that [turnedOn], which waited for the permission, is on now.
