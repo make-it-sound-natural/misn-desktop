@@ -22,8 +22,7 @@ enum RewriteFailureReason {
   /// The Mac has no connection to the internet.
   offline,
 
-  /// The request got no answer: TLS failed, it timed out, or the server is out
-  /// of reach.
+  /// A URL loading or CFNetwork error that the app didn't classify as offline.
   network,
 
   /// Too many requests, or the quota is used up.

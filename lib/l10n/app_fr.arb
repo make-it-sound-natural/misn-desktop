@@ -401,7 +401,7 @@
   "rewriteFailureSelection": "aucun texte sélectionné ou copie impossible",
   "rewriteFailureAuth": "le fournisseur a rejeté la clé API",
   "rewriteFailureOffline": "aucune connexion à Internet",
-  "rewriteFailureNetwork": "la connexion a échoué, vérifiez votre réseau et réessayez",
+  "rewriteFailureNetwork": "impossible d’obtenir une réponse du fournisseur, réessayez",
   "rewriteFailureLimit": "la limite du fournisseur est atteinte",
   "rewriteFailureOther": "la requête a échoué, réessayez",
   "processingCancelled": "Traitement annulé",

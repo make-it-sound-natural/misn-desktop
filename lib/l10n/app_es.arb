@@ -401,7 +401,7 @@
   "rewriteFailureSelection": "no hay texto seleccionado o no se pudo copiar",
   "rewriteFailureAuth": "el proveedor rechazó la clave de API",
   "rewriteFailureOffline": "no hay conexión a internet",
-  "rewriteFailureNetwork": "falló la conexión, comprueba tu red e inténtalo de nuevo",
+  "rewriteFailureNetwork": "no se pudo obtener una respuesta del proveedor, inténtalo de nuevo",
   "rewriteFailureLimit": "se alcanzó el límite del proveedor",
   "rewriteFailureOther": "la solicitud falló, inténtalo de nuevo",
   "processingCancelled": "Procesamiento cancelado",

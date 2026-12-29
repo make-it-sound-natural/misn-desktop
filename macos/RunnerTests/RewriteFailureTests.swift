@@ -52,6 +52,17 @@ final class RewriteFailureTests: XCTestCase {
                 .network
             )
         }
+        let proxy = NSError(
+            domain: kCFErrorDomainCFNetwork as String, code: 310
+        )
+        for hasFixedAddress in [true, false] {
+            XCTAssertEqual(
+                RewriteFailureReason(
+                    networkError: proxy, hasFixedAddress: hasFixedAddress
+                ),
+                .network
+            )
+        }
         let file = NSError(domain: NSCocoaErrorDomain, code: -1009)
         XCTAssertEqual(
             RewriteFailureReason(networkError: file, hasFixedAddress: true),
@@ -176,7 +187,7 @@ final class RewriteFailureTests: XCTestCase {
         }
     }
 
-    func testTheWindowSeesTheWordsOfMacOSWithoutAPrefix() {
+    func testTheMessageKeepsTheWordsOfMacOSWithoutAPrefix() {
         let settings = URLSessionConfiguration.ephemeral
         settings.protocolClasses = [UnreachableURLProtocol.self]
         let session = URLSession(configuration: settings)

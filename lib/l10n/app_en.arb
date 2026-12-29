@@ -1168,9 +1168,9 @@
   "@rewriteFailureOffline": {
     "description": "Why a rewrite has failed, comes after “Error:”"
   },
-  "rewriteFailureNetwork": "Connection failed. Check your network and try again.",
+  "rewriteFailureNetwork": "Could not get an answer from the provider. Try again.",
   "@rewriteFailureNetwork": {
-    "description": "Why a rewrite has failed, comes after “Error:”. The provider could not be reached"
+    "description": "Why a rewrite has failed, comes after “Error:”. No answer came from the provider: the request timed out, a custom provider is stopped or its address is mistyped, a proxy failed, or TLS or the certificate was refused. The user’s own connection may be fine"
   },
   "rewriteFailureLimit": "The provider’s limit has been reached",
   "@rewriteFailureLimit": {
