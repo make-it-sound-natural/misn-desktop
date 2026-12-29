@@ -53,6 +53,18 @@ void main() {
       expect(failure.providerName, 'OpenAI');
     });
 
+    test('knows a network failure by the name that native sends', () async {
+      final failures = listenTo(service.failureStream);
+
+      await native.send(MethodChannelMethods.onRewriteFailed, {
+        'reason': 'network',
+        'message': 'A TLS error occurred',
+      });
+      await pumpEventQueue();
+
+      expect(failures.single.reason, RewriteFailureReason.network);
+    });
+
     test('has marked the provider when the rejected key is told', () async {
       final settings = SettingsService();
       String? savedMessage;

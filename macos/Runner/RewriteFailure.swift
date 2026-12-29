@@ -65,21 +65,18 @@ extension RewriteFailureReason {
         NSURLErrorInternationalRoamingOff
     ]
 
-    /// Nobody answers at the address.
+    /// The name in the address is not found.
     private static let unreachableCodes: Set<Int> = [
         NSURLErrorCannotFindHost,
-        NSURLErrorCannotConnectToHost,
-        NSURLErrorDNSLookupFailed,
-        NSURLErrorNetworkConnectionLost
+        NSURLErrorDNSLookupFailed
     ]
 
     /// - Parameter hasFixedAddress: False when the user has typed the address of
-    ///   the provider. Then the address may be wrong or the server may be off,
-    ///   and the connection is fine.
+    ///   the provider. Then the address may be wrong, and the connection is fine.
     init(networkError: Error, hasFixedAddress: Bool) {
         let error = networkError as NSError
         // CFNetwork has its own domain for some failures, such as those of a
-        // proxy. Its codes are not the ones that are checked below.
+        // proxy.
         if error.domain == kCFErrorDomainCFNetwork as String {
             self = .network
             return
