@@ -425,7 +425,6 @@ app_context.
             "Error: network request failed " +
             "(\(networkError.domain) \(networkError.code))"
         )
-        appLog.debugOnly("Error: \(message)")
         let provider = rewrite.config.provider
         reportFailure(
             message,

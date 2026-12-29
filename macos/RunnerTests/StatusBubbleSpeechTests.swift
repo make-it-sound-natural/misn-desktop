@@ -84,7 +84,9 @@ final class StatusBubbleSpeechTests: XCTestCase {
 
         XCTAssertEqual(texts.word(for: .setup), "Set up a provider")
         XCTAssertEqual(texts.word(for: .language), "Choose a target language")
+        XCTAssertEqual(texts.word(for: .auth), "Key rejected")
         XCTAssertEqual(texts.word(for: .offline), "No connection")
+        XCTAssertEqual(texts.word(for: .network), "Error")
         XCTAssertEqual(
             texts.word(for: .notEditable), "Cursor is not in an editable field"
         )

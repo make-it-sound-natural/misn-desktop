@@ -63,7 +63,9 @@ final class RewriteFailureTests: XCTestCase {
                 .network
             )
         }
-        let file = NSError(domain: NSCocoaErrorDomain, code: -1009)
+        let file = NSError(
+            domain: NSCocoaErrorDomain, code: NSURLErrorNotConnectedToInternet
+        )
         XCTAssertEqual(
             RewriteFailureReason(networkError: file, hasFixedAddress: true),
             .other
