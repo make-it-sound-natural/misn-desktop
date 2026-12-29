@@ -9,6 +9,11 @@ final class GuidePanel: NSPanel {
         .leftToRight
     }
 
+    /// Escape closes it.
+    override func cancelOperation(_ sender: Any?) {
+        close()
+    }
+
     override func order(_ place: NSWindow.OrderingMode, relativeTo otherWin: Int) {
         fader.order(place) { super.order(place, relativeTo: otherWin) }
     }

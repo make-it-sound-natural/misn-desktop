@@ -5,145 +5,46 @@ import XCTest
 /// The window from which the app is pulled into a list of System Settings. It
 /// never comes to the screen here.
 final class PermissionGuideTests: XCTestCase {
-    private static let languages = ["en", "ru", "de", "fr", "ar"]
+    private static let languages = ["en", "ru", "de", "es", "fr", "pt", "ja", "zh", "ar"]
     private static let permissions: [GuidedPermission] = [.accessibility, .screenRecording]
-    private static let shared: [String: [String: String]] = [
-        "en": [
-            "turnOn": "Turn it on. This window will close.",
-            "oldEntryTitle": "Already in the list and turned on?",
-            "oldEntry": """
-            That's an older copy. Select it, click\u{a0}−, then drag this app in again.
-            """,
-            "stillMissing": "This app doesn't have access yet.",
-            "checkAgain": "Check Again",
-            "close": "Close"
-        ],
-        "ru": [
-            "turnOn": "Включите его. Это окно закроется.",
-            "oldEntryTitle": "Уже есть в списке и включено?",
-            "oldEntry": """
-            Это старая копия. Выделите её, нажмите\u{a0}− и снова перетащите это \
-            приложение.
-            """,
-            "stillMissing": "У этого приложения пока нет доступа.",
-            "checkAgain": "Проверить снова",
-            "close": "Закрыть"
-        ],
-        "de": [
-            "turnOn": "Aktiviere sie. Dieses Fenster schließt sich dann.",
-            "oldEntryTitle": "Schon in der Liste und aktiviert?",
-            "oldEntry": """
-            Das ist eine ältere Kopie. Wähle sie aus, klicke auf\u{a0}− und ziehe diese \
-            App erneut hinein.
-            """,
-            "stillMissing": "Diese App hat noch keinen Zugriff.",
-            "checkAgain": "Erneut prüfen",
-            "close": "Schließen"
-        ],
-        "fr": [
-            "turnOn": "Activez-la. Cette fenêtre se fermera.",
-            "oldEntryTitle": "Déjà dans la liste et activée\u{a0}?",
-            "oldEntry": """
-            C’est une copie plus ancienne. Sélectionnez-la, cliquez sur\u{a0}−, puis \
-            faites de nouveau glisser cette app.
-            """,
-            "stillMissing": "Cette app n’a pas encore accès.",
-            "checkAgain": "Vérifier à nouveau",
-            "close": "Fermer"
-        ],
-        "ar": [
-            "turnOn": "فعّله. ستُغلق هذه النافذة.",
-            "oldEntryTitle": "موجود في القائمة ومفعّل بالفعل؟",
-            "oldEntry": "تلك نسخة أقدم. حدّدها وانقر\u{a0}−، ثم اسحب هذا التطبيق إليها من جديد.",
-            "stillMissing": "ليس لدى هذا التطبيق إذن الوصول بعد.",
-            "checkAgain": "تحقق مرة أخرى",
-            "close": "إغلاق"
-        ]
-    ]
-    private static let accessibility: [String: [String: String]] = [
-        "en": [
-            "title": "Allow Accessibility",
-            "drag": "Drag this app into the list.",
-            "granted": "Accessibility is granted."
-        ],
-        "ru": [
-            "title": "Разрешите «Универсальный доступ»",
-            "drag": "Перетащите это приложение в список.",
-            "granted": "Универсальный доступ разрешён."
-        ],
-        "de": [
-            "title": "Bedienungshilfen erlauben",
-            "drag": "Ziehe diese App in die Liste.",
-            "granted": "Bedienungshilfen sind erlaubt."
-        ],
-        "fr": [
-            "title": "Autoriser l’accessibilité",
-            "drag": "Faites glisser cette app dans la liste.",
-            "granted": "L’accessibilité est autorisée."
-        ],
-        "ar": [
-            "title": "السماح بتسهيلات الاستخدام",
-            "drag": "اسحب هذا التطبيق إلى القائمة.",
-            "granted": "تم منح إذن تسهيلات الاستخدام."
-        ]
-    ]
-    private static let screenRecording: [String: [String: String]] = [
-        "en": [
-            "title": "Allow Screen Recording",
-            "drag": "Drag this app into the top list.",
-            "reopen": """
-            macOS may ask to quit and reopen the app. That's fine: your choice is kept.
-            """,
-            "granted": "Screen Recording is granted."
-        ],
-        "ru": [
-            "title": "Разрешите запись экрана",
-            "drag": "Перетащите это приложение в верхний список.",
-            "reopen": """
-            macOS может попросить завершить приложение и открыть его снова. Это \
-            нормально: ваш выбор сохранится.
-            """,
-            "granted": "Запись экрана разрешена."
-        ],
-        "de": [
-            "title": "Bildschirmaufnahme erlauben",
-            "drag": "Ziehe diese App in die obere Liste.",
-            "reopen": """
-            macOS fragt vielleicht, ob die App beendet und neu geöffnet werden soll. Das \
-            ist in Ordnung: Deine Auswahl bleibt erhalten.
-            """,
-            "granted": "Bildschirmaufnahme ist erlaubt."
-        ],
-        "fr": [
-            "title": "Autoriser l’enregistrement de l’écran",
-            "drag": "Faites glisser cette app dans la liste du haut.",
-            "reopen": """
-            macOS peut demander de quitter et rouvrir l’app. C’est normal\u{a0}: votre \
-            choix est conservé.
-            """,
-            "granted": "L’enregistrement de l’écran est autorisé."
-        ],
-        "ar": [
-            "title": "السماح بتسجيل الشاشة",
-            "drag": "اسحب هذا التطبيق إلى القائمة العلوية.",
-            "reopen": """
-            قد يطلب macOS إنهاء التطبيق وإعادة فتحه. لا بأس: سيبقى اختيارك محفوظًا.
-            """,
-            "granted": "تم منح إذن تسجيل الشاشة."
-        ]
-    ]
+    private static let steps: [PermissionGuideView.Step] = [.start, .turnOn, .oldEntry, .granted]
 
-    /// What Dart sends for the permission in the language.
+    /// What Dart sends for the permission in the language, from the files that
+    /// its words come from.
     private static func arguments(
         _ permission: GuidedPermission,
         _ language: String = "en"
     ) -> [String: String] {
-        let own = permission == .accessibility ? accessibility : screenRecording
-        return (shared[language] ?? [:]).merging(own[language] ?? [:]) { _, new in new }
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("../../lib/l10n/app_\(language).arb")
+        guard
+            let data = try? Data(contentsOf: file),
+            let messages = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else {
+            XCTFail("No words for \(language)")
+            return [:]
+        }
+        let isRecording = permission == .screenRecording
+        let keys = [
+            "title": isRecording
+                ? "permissionGuideScreenRecordingTitle" : "permissionGuideAccessibilityTitle",
+            "drag": isRecording ? "permissionGuideDragTop" : "permissionGuideDrag",
+            "turnOn": "permissionGuideTurnOn",
+            "link": "permissionGuideAlreadyOn",
+            "oldEntryTitle": "permissionGuideOldEntryTitle",
+            "oldEntry": "permissionGuideOldEntry",
+            "granted": isRecording ? "screenRecordingGranted" : "onboardingAccessibilityGranted"
+        ]
+        return keys.compactMapValues { messages[$0] as? String }
     }
 
     /// The smallest, the usual and the biggest text size of the settings.
     private static let scales: [CGFloat] = [12 / 14, 1, 20 / 14]
+
+    /// The window of System Settings left and right of where the guide can be.
+    private static let farLeft = NSRect(x: -20_000, y: 100, width: 700, height: 500)
+    private static let farRight = NSRect(x: 20_000, y: 100, width: 700, height: 500)
 
     /// An app outside Applications, as a build of its own is.
     private let appURL = URL(fileURLWithPath: "/Users/someone/builds/MISN New Design.app")
@@ -154,10 +55,12 @@ final class PermissionGuideTests: XCTestCase {
     /// what all later ones find.
     private var frames: [NSRect?] = []
     private var settings: NSRect?
+    private var screen = NSRect(x: 0, y: 0, width: 1440, height: 875)
     private var presented: [NSPanel] = []
     private var grants = 0
     private var closings = 0
     private var controllers: [PermissionGuideController] = []
+    private var textScale: CGFloat = 1
 
     override func setUp() {
         super.setUp()
@@ -165,14 +68,18 @@ final class PermissionGuideTests: XCTestCase {
         checks = 0
         frames = []
         settings = nil
+        screen = NSRect(x: 0, y: 0, width: 1440, height: 875)
         presented = []
         grants = 0
         closings = 0
         controllers = []
+        textScale = StatusBubble.shared.textScale
+        StatusBubble.shared.textScale = 1
     }
 
     override func tearDown() {
         controllers.forEach { $0.close() }
+        StatusBubble.shared.textScale = textScale
         super.tearDown()
     }
 
@@ -180,7 +87,8 @@ final class PermissionGuideTests: XCTestCase {
         _ permission: GuidedPermission = .accessibility,
         _ language: String = "en",
         scale: CGFloat = 1,
-        appURL: URL? = nil
+        appURL: URL? = nil,
+        isCalm: Bool = false
     ) -> PermissionGuideView {
         PermissionGuideView(
             text: PermissionGuideText(
@@ -188,7 +96,8 @@ final class PermissionGuideTests: XCTestCase {
                 arguments: Self.arguments(permission, language)
             ),
             appURL: appURL ?? self.appURL,
-            scale: scale
+            scale: scale,
+            isCalm: { isCalm }
         )
     }
 
@@ -196,15 +105,17 @@ final class PermissionGuideTests: XCTestCase {
     /// or long enough that the test does not see the timer.
     private func show(
         _ permission: GuidedPermission = .accessibility,
+        _ language: String = "en",
         accessInterval: TimeInterval = 60,
         placeInterval: TimeInterval = 60,
-        placeLimit: TimeInterval = 600
+        placeLimit: TimeInterval = 600,
+        grantedPause: TimeInterval = 60
     ) throws -> (PermissionGuideController, GuidePanel) {
         let controller = PermissionGuideController(
             permission: permission,
             text: PermissionGuideText(
                 permission: permission,
-                arguments: Self.arguments(permission)
+                arguments: Self.arguments(permission, language)
             ),
             appURL: appURL,
             hasAccess: { [unowned self] in
@@ -214,12 +125,14 @@ final class PermissionGuideTests: XCTestCase {
             settingsFrame: { [unowned self] in
                 frames.isEmpty ? settings : frames.removeFirst()
             },
+            visibleFrame: { [unowned self] _ in screen },
             settingsBundleIdentifier: Bundle.main.bundleIdentifier ?? "",
             notifications: notifications,
             timing: .init(
                 placeInterval: placeInterval,
                 placeLimit: placeLimit,
-                accessInterval: accessInterval
+                accessInterval: accessInterval,
+                grantedPause: grantedPause
             ),
             present: { [unowned self] in presented.append($0) },
             onGranted: { [unowned self] in grants += 1 },
@@ -230,155 +143,374 @@ final class PermissionGuideTests: XCTestCase {
         return (controller, try XCTUnwrap(controller.panel))
     }
 
+    /// A guide that has come beside a window of System Settings on the left.
+    private func showBesideSettings(
+        _ permission: GuidedPermission = .accessibility,
+        _ language: String = "en",
+        accessInterval: TimeInterval = 60,
+        grantedPause: TimeInterval = 60
+    ) throws -> (PermissionGuideController, GuidePanel, PermissionGuideView) {
+        settings = NSRect(x: 100, y: 200, width: 700, height: 500)
+        presented = []
+        let (controller, panel) = try show(
+            permission,
+            language,
+            accessInterval: accessInterval,
+            placeInterval: 0.02,
+            grantedPause: grantedPause
+        )
+        waitUntilPresented()
+        XCTAssertEqual(presented.last, panel)
+        return (controller, panel, try view(of: panel))
+    }
+
     private func view(of panel: NSPanel) throws -> PermissionGuideView {
         try XCTUnwrap(panel.contentView as? PermissionGuideView)
-    }
-
-    private func says(_ words: String?, in view: NSView) -> NSView? {
-        view.subviews.first { $0.accessibilityValue() as? String == words }
-    }
-
-    /// The words that say that the permission is still missing.
-    private func note(in view: NSView) throws -> NSView {
-        try XCTUnwrap(says(Self.shared["en"]?["stillMissing"], in: view))
     }
 
     private func wait(_ time: TimeInterval) {
         RunLoop.current.run(until: Date().addingTimeInterval(time))
     }
 
-    /// Waits for the guide to come. The run loop of a busy test host can be late
-    /// with its first timer.
-    private func waitUntilPresented() {
+    /// Waits for something that a timer does. The run loop of a busy test host
+    /// can be late with it.
+    private func wait(until isDone: () -> Bool) {
         let deadline = Date().addingTimeInterval(5)
-        while presented.isEmpty, Date() < deadline {
-            wait(0.05)
+        while !isDone(), Date() < deadline {
+            wait(0.02)
+        }
+    }
+
+    private func waitUntilPresented() {
+        wait(until: { !presented.isEmpty })
+    }
+
+    /// Pulls the app to a place on the screen, where something does
+    /// `operation` with it.
+    private func drag(
+        _ view: PermissionGuideView,
+        to point: NSPoint,
+        _ operation: NSDragOperation = .copy
+    ) {
+        let session = NSDraggingSession()
+        view.icon.draggingSession(session, willBeginAt: .zero)
+        view.icon.draggingSession(session, endedAt: point, operation: operation)
+    }
+
+    /// How far the tile is out of its place: to the left is negative.
+    private func offset(of view: PermissionGuideView) -> CGFloat {
+        view.icon.convert(view.icon.tile, to: view).midX - view.bounds.midX
+    }
+
+    private var onSettings: NSPoint { NSPoint(x: 400, y: 400) }
+    private var elsewhere: NSPoint { NSPoint(x: 1300, y: 50) }
+
+    // MARK: - Words
+
+    func testIsSmallWithTheSentenceAndTheLink() {
+        for permission in Self.permissions {
+            let view = makeView(permission)
+
+            XCTAssertEqual(view.frame.size, NSSize(width: 240, height: 216))
+            XCTAssertEqual(view.words, Self.arguments(permission)["drag"])
+            XCTAssertFalse(view.link.isHidden)
+            XCTAssertEqual(view.link.title, "Already turned on?")
+        }
+    }
+
+    func testEveryStepHasItsWords() {
+        for permission in Self.permissions {
+            let words = Self.arguments(permission)
+            let view = makeView(permission)
+
+            view.step = .turnOn
+            XCTAssertEqual(view.words, "Now turn it on")
+            XCTAssertFalse(view.link.isHidden)
+
+            view.step = .oldEntry
+            XCTAssertEqual(
+                view.words,
+                "Remove the old copy first Select it, click\u{a0}− below the list, "
+                    + "then drag this in again."
+            )
+            XCTAssertTrue(view.link.isHidden)
+            XCTAssertGreaterThan(view.frame.height, 216)
+
+            view.step = .granted
+            XCTAssertEqual(view.words, words["granted"])
+            XCTAssertTrue(view.link.isHidden)
+            // The room of the link stays below one or two lines.
+            XCTAssertTrue([216, 237].contains(view.frame.height), "\(view.frame.height)")
+        }
+    }
+
+    func testADropOnSystemSettingsAsksToTurnTheAppOn() throws {
+        for permission in Self.permissions {
+            let (_, _, view) = try showBesideSettings(permission)
+            let words = view.words
+            let session = NSDraggingSession()
+
+            view.icon.draggingSession(session, willBeginAt: .zero)
+            // Only the dashed place stays, and the words.
+            XCTAssertEqual(view.icon.alphaValue, 0)
+            XCTAssertEqual(view.words, words)
+            XCTAssertFalse(view.link.isHidden)
+
+            view.icon.draggingSession(session, endedAt: onSettings, operation: .copy)
+            XCTAssertEqual(view.icon.alphaValue, 1)
+            XCTAssertEqual(view.step, .turnOn)
+        }
+    }
+
+    func testAfterAnyOtherDragTheWindowSaysWhatItSaid() throws {
+        for permission in Self.permissions {
+            let (_, _, view) = try showBesideSettings(permission)
+            for step in [PermissionGuideView.Step.start, .turnOn, .oldEntry] {
+                view.step = step
+
+                drag(view, to: onSettings, [])
+                XCTAssertEqual(view.step, step, "cancelled")
+                XCTAssertEqual(view.icon.alphaValue, 1)
+
+                drag(view, to: elsewhere)
+                XCTAssertEqual(view.step, step, "elsewhere")
+
+                settings = nil
+                drag(view, to: onSettings)
+                XCTAssertEqual(view.step, step, "without System Settings")
+                settings = NSRect(x: 100, y: 200, width: 700, height: 500)
+            }
+        }
+    }
+
+    func testTheLinkShowsWhatToDoAboutAnOldCopyAndADropGoesOn() throws {
+        for permission in Self.permissions {
+            let (_, panel, view) = try showBesideSettings(permission)
+            for before in [PermissionGuideView.Step.start, .turnOn] {
+                view.step = before
+
+                view.link.performClick(nil)
+                XCTAssertEqual(view.step, .oldEntry)
+                XCTAssertEqual(panel.frame.height, view.frame.height)
+
+                drag(view, to: onSettings)
+                XCTAssertEqual(view.step, .turnOn)
+                XCTAssertEqual(panel.frame.height, 216)
+            }
         }
     }
 
     // MARK: - Places
 
+    func testTheWindowGrowsDownwardAndStaysOnTheScreen() throws {
+        let (_, panel, view) = try showBesideSettings()
+        let top = panel.frame.maxY
+
+        view.link.performClick(nil)
+        XCTAssertEqual(panel.frame.maxY, top)
+        XCTAssertGreaterThan(panel.frame.height, 216)
+
+        drag(view, to: onSettings)
+        panel.setFrameOrigin(NSPoint(x: 900, y: 8))
+        view.link.performClick(nil)
+        XCTAssertEqual(panel.frame.minY, 8)
+        XCTAssertEqual(panel.frame.height, view.frame.height)
+    }
+
+    func testTheHelpInRussianAtTheLargestSizeFitsASmallScreen() throws {
+        StatusBubble.shared.textScale = 20 / 14
+        screen = NSRect(x: 0, y: 0, width: 1280, height: 720)
+        for permission in Self.permissions {
+            let (_, panel, view) = try showBesideSettings(permission, "ru")
+
+            view.link.performClick(nil)
+
+            XCTAssertTrue(screen.contains(panel.frame), "\(panel.frame)")
+            XCTAssertEqual(panel.frame.height, view.frame.height)
+        }
+    }
+
     func testNothingOverlapsOrLeavesTheWindowInAnyLanguageAndSize() {
         for permission in Self.permissions {
             for language in Self.languages {
                 for scale in Self.scales {
-                    assertNothingOverlaps(
-                        makeView(permission, language, scale: scale),
-                        "\(permission) \(language) \(scale)"
-                    )
+                    let view = makeView(permission, language, scale: scale)
+                    for step in Self.steps {
+                        view.step = step
+                        for side in [GuideArrow.left, .right] {
+                            view.arrow = side
+                            assertNothingOverlaps(view, "\(permission) \(language) \(scale) \(step)")
+                        }
+                    }
                 }
             }
         }
     }
 
     private func assertNothingOverlaps(_ view: PermissionGuideView, _ name: String) {
-        let places = view.subviews.map { part -> NSRect in
-            guard let button = part as? PillButton else { return part.frame }
-            return button.convert(button.pill, to: view)
+        // The close button, the sign beside the icon, and the way of the icon.
+        let close = NSRect(x: 12, y: 13, width: 14, height: 14)
+        let sign = NSRect(x: view.arrow == .left ? 18 : 194, y: 76, width: 28, height: 20)
+        let out = view.arrow == .left ? -PermissionGuideView.lean : PermissionGuideView.lean
+        let icon = NSRect(x: 74, y: 40, width: 92, height: 92).offsetBy(dx: out, dy: 0)
+        let way = view.step == .start ? icon.union(icon.offsetBy(dx: out, dy: 0)) : icon
+        var places = [close, sign, way]
+        places += view.subviews.compactMap { part -> NSRect? in
+            if part is TextBlock { return part.frame }
+            guard part === view.link, !part.isHidden else { return nil }
+            return part.frame.insetBy(dx: GuideLink.ringRoom.width, dy: GuideLink.ringRoom.height)
         }
-        XCTAssertEqual(view.frame.width, 320)
+        XCTAssertEqual(view.frame.width, 240)
         for (index, place) in places.enumerated() {
             XCTAssertTrue(view.bounds.contains(place), name)
             for other in places[(index + 1)...] {
-                XCTAssertFalse(place.intersects(other), name)
+                XCTAssertFalse(place.intersects(other), "\(name) \(place) \(other)")
             }
         }
     }
 
-    func testArabicIsMirrored() {
-        let english = makeView()
-        let arabic = makeView(.accessibility, "ar")
-
-        XCTAssertGreaterThan(english.checkAgain.frame.midX, english.bounds.midX)
-        XCTAssertLessThan(arabic.checkAgain.frame.midX, arabic.bounds.midX)
-        XCTAssertGreaterThan(arabic.closeButton.frame.midX, arabic.checkAgain.frame.midX)
-        XCTAssertEqual(english.tile.gripSide, .right)
-        XCTAssertEqual(arabic.tile.gripSide, .left)
+    func testNoWordIsWiderThanALineInAnyLanguageAndSize() {
+        for permission in Self.permissions {
+            for language in Self.languages {
+                let words = Self.arguments(permission, language)
+                for scale in Self.scales {
+                    for (key, value) in words where key != "title" {
+                        let isSentence = ["drag", "turnOn", "oldEntryTitle", "granted"].contains(key)
+                        let style: TextBlock.Style = isSentence ? .sentence(scale) : .help(scale)
+                        let font = style.fitting(value, into: 200).font
+                        // Japanese and Chinese have no spaces and break anywhere.
+                        guard !["ja", "zh"].contains(language) else { continue }
+                        for word in value.split(separator: " ") {
+                            XCTAssertLessThanOrEqual(
+                                CTLine.of(String(word), font: font).width,
+                                200,
+                                "\(language) \(scale) \(word)"
+                            )
+                        }
+                        // Smaller only as far as the word asks.
+                        XCTAssertGreaterThan(font.pointSize, 0.8 * style.font.pointSize)
+                    }
+                }
+            }
+        }
     }
 
-    func testCheckAgainStandsAboveCloseOnlyWhereOneRowIsTooNarrow() {
-        let oneRow = makeView()
-        XCTAssertEqual(oneRow.checkAgain.frame.minY, oneRow.closeButton.frame.minY)
-        XCTAssertLessThan(oneRow.closeButton.frame.maxX, oneRow.checkAgain.frame.midX)
+    func testTheWordsOfArabicStandTheSameButTheStageDoesNotTurn() {
+        let view = makeView(.accessibility, "ar")
 
-        let stacked = makeView(.accessibility, "ru", scale: 20 / 14)
-        XCTAssertLessThan(stacked.checkAgain.frame.midY, stacked.closeButton.frame.minY)
+        view.arrow = .left
+        XCTAssertEqual(offset(of: view), -12)
+
+        view.arrow = .right
+        XCTAssertEqual(offset(of: view), 12)
     }
 
-    func testOnlyScreenRecordingSpeaksOfReopeningTheApp() {
-        let reopen = Self.screenRecording["en"]?["reopen"]
+    func testTheIconLeansToSystemSettingsAndFollowsIt() throws {
+        for permission in Self.permissions {
+            settings = Self.farLeft
+            let (_, panel) = try show(permission, accessInterval: 0.02, placeInterval: 0.02)
+            let view = try view(of: panel)
+            wait(until: { view.arrow == .left })
+            XCTAssertEqual(offset(of: view), -12)
 
-        XCTAssertNotNil(says(reopen, in: makeView(.screenRecording)))
-        XCTAssertNil(says(reopen, in: makeView(.accessibility)))
+            settings = Self.farRight
+            wait(until: { view.arrow == .right })
+            XCTAssertEqual(offset(of: view), 12)
+
+            settings = nil
+            wait(until: { view.arrow == nil })
+            XCTAssertEqual(offset(of: view), 0)
+        }
     }
 
-    func testTheNoteComesWithoutMovingAnything() throws {
+    // MARK: - Motion
+
+    func testTheIconPullsThreeTimesAndThenRests() {
         let view = makeView()
-        let note = try note(in: view)
-        let places = view.subviews.map(\.frame)
-        XCTAssertTrue(note.isHidden)
+        view.arrow = .left
+        view.startPulling()
 
-        view.showStillMissing()
+        XCTAssertTrue(view.advance(1))
+        XCTAssertEqual(offset(of: view), -12, accuracy: 0.1)
+        for _ in 0..<3 {
+            XCTAssertTrue(view.advance(0.28 * 2.4))
+            XCTAssertEqual(offset(of: view), -24, accuracy: 0.1)
+            XCTAssertTrue(view.advance(0.32 * 2.4))
+            XCTAssertEqual(offset(of: view), -12, accuracy: 0.1)
+            _ = view.advance(0.4 * 2.4)
+        }
 
-        XCTAssertFalse(note.isHidden)
-        XCTAssertEqual(view.subviews.map(\.frame), places)
+        XCTAssertFalse(view.advance(0.28 * 2.4))
+        XCTAssertEqual(offset(of: view), -12, accuracy: 0.1)
+    }
+
+    func testTheIconStopsUnderThePointer() throws {
+        let view = makeView()
+        view.arrow = .right
+        view.startPulling()
+        view.advance(1 + 0.14 * 2.4)
+        let held = offset(of: view)
+        XCTAssertGreaterThan(held, 12)
+
+        view.icon.mouseEntered(with: try pointer(.mouseEntered))
+        XCTAssertFalse(view.advance(0.14 * 2.4))
+        XCTAssertEqual(offset(of: view), held)
+
+        view.icon.mouseExited(with: try pointer(.mouseExited))
+        XCTAssertTrue(view.advance(0.14 * 2.4))
+        XCTAssertEqual(offset(of: view), 24, accuracy: 0.1)
+    }
+
+    func testTheIconDoesNotMoveWithReduceMotion() {
+        let view = makeView(isCalm: true)
+        view.arrow = .left
+        view.startPulling()
+
+        XCTAssertFalse(view.advance(1 + 0.28 * 2.4))
+        XCTAssertEqual(offset(of: view), -12)
+    }
+
+    func testOnlyTheFirstWordsComeWithMotion() {
+        for step in [PermissionGuideView.Step.turnOn, .oldEntry, .granted] {
+            let view = makeView()
+            view.arrow = .left
+            view.startPulling()
+            view.advance(1 + 0.28 * 2.4)
+
+            view.step = step
+
+            XCTAssertFalse(view.advance(0.1), "\(step)")
+            XCTAssertEqual(offset(of: view), step == .granted ? 0 : -12, "\(step)")
+        }
+    }
+
+    private func pointer(_ type: NSEvent.EventType) throws -> NSEvent {
+        try XCTUnwrap(NSEvent.enterExitEvent(
+            with: type,
+            location: .zero,
+            modifierFlags: [],
+            timestamp: 0,
+            windowNumber: 0,
+            context: nil,
+            eventNumber: 0,
+            trackingNumber: 0,
+            userData: nil
+        ))
     }
 
     // MARK: - The app
 
-    func testTheWholeTileCarriesTheRunningApp() throws {
+    func testTheTileCarriesTheRunningApp() {
         let view = makeView()
-        let tile = view.tile
-        let name = try XCTUnwrap(tile.subviews.first)
+        let icon = view.icon
 
-        XCTAssertEqual(tile.pasteboardItem().string(forType: .fileURL), appURL.absoluteString)
-        XCTAssertEqual(tile.accessibilityLabel(), "MISN New Design")
-        XCTAssertEqual(tile.accessibilityHelp(), Self.accessibility["en"]?["drag"])
-        XCTAssertFalse(tile.mouseDownCanMoveWindow)
-        let onName = view.convert(NSPoint(x: name.frame.midX, y: name.frame.midY), from: tile)
-        XCTAssertTrue(tile.hitTest(onName) === tile)
-    }
-
-    func testTheTileFadesWhileTheAppIsOnItsWay() {
-        let tile = makeView().tile
-        let session = NSDraggingSession()
-
-        tile.draggingSession(session, willBeginAt: .zero)
-        XCTAssertEqual(tile.alphaValue, 0.4, accuracy: 0.001)
-
-        tile.draggingSession(session, endedAt: .zero, operation: [])
-        XCTAssertEqual(tile.alphaValue, 1)
-    }
-
-    func testTheDotsTakeTheSideThatTheArrowLeaves() {
-        let tile = makeView().tile
-        XCTAssertNil(tile.arrow)
-
-        tile.arrow = .left
-        XCTAssertEqual(tile.gripSide, .right)
-
-        tile.arrow = .right
-        XCTAssertEqual(tile.gripSide, .left)
-    }
-
-    func testTheArrowPointsToSystemSettingsAndFollowsIt() throws {
-        let farLeft = NSRect(x: -20_000, y: 100, width: 700, height: 500)
-        let farRight = NSRect(x: 20_000, y: 100, width: 700, height: 500)
-        for permission in Self.permissions {
-            settings = farLeft
-            let (_, panel) = try show(permission, accessInterval: 0.02, placeInterval: 0.02)
-            let tile = try view(of: panel).tile
-            wait(0.2)
-            XCTAssertEqual(tile.arrow, .left)
-
-            settings = farRight
-            wait(0.1)
-            XCTAssertEqual(tile.arrow, .right)
-
-            settings = nil
-            wait(0.1)
-            XCTAssertNil(tile.arrow)
-        }
+        XCTAssertEqual(icon.pasteboardItem().string(forType: .fileURL), appURL.absoluteString)
+        XCTAssertEqual(icon.accessibilityLabel(), "MISN New Design")
+        XCTAssertEqual(icon.accessibilityHelp(), Self.arguments(.accessibility)["drag"])
+        XCTAssertFalse(icon.mouseDownCanMoveWindow)
+        XCTAssertTrue(view.hitTest(NSPoint(x: 120, y: 86)) === icon)
+        // The room of its shadow is not the tile.
+        XCTAssertTrue(view.hitTest(NSPoint(x: 56, y: 86)) === view)
     }
 
     // MARK: - The window
@@ -425,60 +557,69 @@ final class PermissionGuideTests: XCTestCase {
 
     // MARK: - Going away
 
-    func testCheckAgainGoesOnlyWithThePermission() throws {
-        let (controller, panel) = try show(.screenRecording)
-        let view = try view(of: panel)
-
-        view.checkAgain.performClick(nil)
-        XCTAssertNotNil(controller.panel)
-        XCTAssertFalse(try note(in: view).isHidden)
-
-        hasAccess = true
-        view.checkAgain.performClick(nil)
-        XCTAssertNil(controller.panel)
-        XCTAssertEqual(grants, 1)
-        XCTAssertEqual(closings, 1)
-    }
-
-    func testGoesByItselfOncePermissionIsThere() throws {
+    func testSaysThatThePermissionIsThereAndThenGoes() throws {
         for permission in Self.permissions {
             hasAccess = false
-            let (controller, _) = try show(permission, accessInterval: 0.02)
-            wait(0.1)
-            XCTAssertNotNil(controller.panel)
+            let (controller, panel, view) = try showBesideSettings(
+                permission,
+                accessInterval: 0.02,
+                grantedPause: 0.5
+            )
+            view.link.performClick(nil)
+            let top = panel.frame.maxY
 
             hasAccess = true
-            wait(0.1)
+            wait(until: { view.step == .granted })
 
+            // Dart hears of it at once.
+            XCTAssertEqual(grants, closings + 1)
+            XCTAssertNotNil(controller.panel)
+            XCTAssertEqual(view.words, Self.arguments(permission)["granted"])
+            XCTAssertEqual(panel.frame.maxY, top)
+            XCTAssertEqual(offset(of: view), 0)
+            drag(view, to: onSettings)
+            XCTAssertEqual(view.step, .granted)
+
+            wait(until: { controller.panel == nil })
             XCTAssertNil(controller.panel)
         }
         XCTAssertEqual(grants, 2)
         XCTAssertEqual(closings, 2)
     }
 
-    func testReturnChecksAgainAndEscapeCloses() throws {
-        let (controller, panel) = try show()
+    func testGoesAtOnceWhenThePermissionIsThereBeforeItHasCome() throws {
+        let (controller, _) = try show(.screenRecording, accessInterval: 0.02)
+
+        hasAccess = true
+        wait(until: { controller.panel == nil })
+
+        XCTAssertNil(controller.panel)
+        XCTAssertEqual(presented, [])
+        XCTAssertEqual(grants, 1)
+        XCTAssertEqual(closings, 1)
+    }
+
+    func testReturnOpensTheHelpAndEscapeCloses() throws {
+        let (controller, panel, view) = try showBesideSettings()
         panel.makeFirstResponder(panel.initialFirstResponder)
 
         panel.sendEvent(try key("\r", code: 36, in: panel))
-        XCTAssertNotNil(controller.panel)
-        XCTAssertFalse(try note(in: view(of: panel)).isHidden)
+        XCTAssertEqual(view.step, .oldEntry)
 
-        _ = panel.performKeyEquivalent(with: try key("\u{1b}", code: 53, in: panel))
+        panel.sendEvent(try key("\u{1b}", code: 53, in: panel))
         XCTAssertNil(controller.panel)
         XCTAssertEqual(grants, 0)
         XCTAssertEqual(closings, 1)
     }
 
-    func testCloseAndTheRedButtonCloseWithoutAGrant() throws {
-        let (first, firstPanel) = try show()
-        try view(of: firstPanel).closeButton.performClick(nil)
-        XCTAssertNil(first.panel)
+    func testTheRedButtonClosesWithoutAGrant() throws {
+        for permission in Self.permissions {
+            let (controller, panel) = try show(permission)
 
-        let (second, secondPanel) = try show(.screenRecording)
-        try XCTUnwrap(secondPanel.standardWindowButton(.closeButton)).performClick(nil)
-        XCTAssertNil(second.panel)
+            try XCTUnwrap(panel.standardWindowButton(.closeButton)).performClick(nil)
 
+            XCTAssertNil(controller.panel)
+        }
         XCTAssertEqual(grants, 0)
         XCTAssertEqual(closings, 2)
     }
@@ -549,48 +690,69 @@ final class PermissionGuideTests: XCTestCase {
             for language in Self.languages {
                 for scale in Self.scales {
                     for theme in [NSAppearance.Name.aqua, .darkAqua] {
-                        // The test host is the app, with its icon and name.
-                        let content = makeView(
-                            permission,
-                            language,
-                            scale: scale,
-                            appURL: Bundle.main.bundleURL
-                        )
-                        // System Settings is usually left of the guide.
-                        content.tile.arrow = .left
                         let name = [
                             "\(permission)",
                             language,
                             String(Int((scale * 14).rounded())),
                             theme == .aqua ? "light" : "dark"
                         ].joined(separator: "-")
-                        try draw(content, theme: theme, into: shouldWrite ? folder : nil, as: name)
+                        try draw(
+                            permission,
+                            language,
+                            scale: scale,
+                            theme: theme,
+                            into: shouldWrite ? folder : nil,
+                            as: name
+                        )
                     }
                 }
             }
         }
     }
 
-    /// Draws the window before and after Check Again has found nothing.
+    /// Draws the window in every step, and while the app is on its way.
     private func draw(
-        _ content: PermissionGuideView,
+        _ permission: GuidedPermission,
+        _ language: String,
+        scale: CGFloat,
         theme: NSAppearance.Name,
         into folder: URL?,
         as name: String
     ) throws {
-        let (controller, panel) = try show()
+        let (controller, panel) = try show(permission, language)
         panel.appearance = NSAppearance(named: theme)
+        // The test host is the app, with its icon and name.
+        let content = makeView(
+            permission,
+            language,
+            scale: scale,
+            appURL: Bundle.main.bundleURL
+        )
+        // As the controller does it: the window takes the size of the view first.
         panel.setContentSize(content.frame.size)
         panel.contentView = content
+        // System Settings is usually left of the guide.
+        content.arrow = .left
         let palette = WindowPalette.matching(panel.effectiveAppearance)
-        for isMissing in [false, true] {
-            if isMissing { content.showStillMissing() }
+        let pictures: [(String, PermissionGuideView.Step, CGFloat, GuideArrow)] = [
+            ("start", .start, 1, .left),
+            ("dragging", .start, 0, .left),
+            ("turn-on", .turnOn, 1, .left),
+            ("old-entry", .oldEntry, 1, .left),
+            ("granted", .granted, 1, .left),
+            ("right", .start, 1, .right)
+        ]
+        for (kind, step, alpha, side) in pictures {
+            content.step = step
+            content.arrow = side
+            content.icon.alphaValue = alpha
+            panel.setContentSize(content.frame.size)
+            content.setFrameOrigin(.zero)
             let picture = try XCTUnwrap(content.superview).picture()
-            XCTAssertTrue(picture.shows(palette.raised, at: NSPoint(x: 160, y: 8)), name)
+            XCTAssertTrue(picture.shows(palette.raised, at: NSPoint(x: 120, y: 8)), name)
             guard let folder else { continue }
-            let file = name + (isMissing ? "-missing" : "-start") + ".png"
             try XCTUnwrap(picture.representation(using: .png, properties: [:]))
-                .write(to: folder.appendingPathComponent(file))
+                .write(to: folder.appendingPathComponent("\(name)-\(kind).png"))
         }
         controller.close()
     }

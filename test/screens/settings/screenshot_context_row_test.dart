@@ -213,8 +213,8 @@ void main() {
         allOf(
           containsPair('permission', 'screenRecording'),
           containsPair('title', 'Allow Screen Recording'),
-          containsPair('drag', 'Drag this app into the top list.'),
-          contains('reopen'),
+          containsPair('drag', 'Drag this into the top list'),
+          containsPair('link', 'Already turned on?'),
         ),
       );
       expect(page.launched, [contains('Privacy_ScreenCapture')]);

@@ -32,6 +32,14 @@ enum GuidePlacement {
         return NSPoint(x: x, y: y)
     }
 
+    /// The frame of a guide that takes another `height`. It grows downward,
+    /// and goes up only as far as the `visible` part of its screen asks.
+    static func frame(of guide: NSRect, height: CGFloat, in visible: NSRect) -> NSRect {
+        let room = visible.insetBy(dx: screenMargin, dy: screenMargin)
+        let y = max(room.minY, min(guide.maxY - height, room.maxY - height))
+        return NSRect(x: guide.minX, y: y, width: guide.width, height: height)
+    }
+
     /// The side of the `guide` on which System Settings stands, or nil without
     /// a window to point at.
     static func arrow(from guide: NSRect, to settings: NSRect?) -> GuideArrow? {

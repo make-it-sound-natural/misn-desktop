@@ -2,20 +2,19 @@ import Foundation
 
 /// The words of the guide for a permission, in the language of the app.
 struct PermissionGuideText {
+    /// The name of the window, which has no title to see.
     let title: String
-    /// The first step: what to drag, and where to.
+    /// What to drag, and where to.
     let drag: String
-    /// The second step.
+    /// What is left to do once the app is in the list.
     let turnOn: String
-    /// What macOS may ask after the second step. Only Screen Recording has it.
-    let reopen: String?
-    /// For a list that shows the app as turned on, saved for another build.
+    /// The link for a list that shows the app as turned on, though macOS
+    /// refuses it: the entry is saved for another build.
+    let link: String
+    /// What to do then.
     let oldEntryTitle: String
     let oldEntry: String
-    let stillMissing: String
-    let checkAgain: String
-    let close: String
-    /// Said to VoiceOver when the guide goes because the permission is there.
+    /// Says that the permission is there.
     let granted: String
 
     init(permission: GuidedPermission, arguments: Any?) {
@@ -24,22 +23,13 @@ struct PermissionGuideText {
         title = data["title"]
             ?? (isRecording ? "Allow Screen Recording" : "Allow Accessibility")
         drag = data["drag"]
-            ?? (isRecording ? "Drag this app into the top list." : "Drag this app into the list.")
-        turnOn = data["turnOn"] ?? "Turn it on. This window will close."
-        reopen = isRecording
-            ? data["reopen"] ?? """
-            macOS may ask to quit and reopen the app. That's fine: your choice \
-            is kept.
-            """
-            : nil
-        oldEntryTitle = data["oldEntryTitle"] ?? "Already in the list and turned on?"
+            ?? (isRecording ? "Drag this into the top list" : "Drag this into the list")
+        turnOn = data["turnOn"] ?? "Now turn it on"
+        link = data["link"] ?? "Already turned on?"
+        oldEntryTitle = data["oldEntryTitle"] ?? "Remove the old copy first"
         oldEntry = data["oldEntry"] ?? """
-        That's an older copy. Select it, click\u{a0}−, then drag this app in \
-        again.
+        Select it, click\u{a0}− below the list, then drag this in again.
         """
-        stillMissing = data["stillMissing"] ?? "This app doesn't have access yet."
-        checkAgain = data["checkAgain"] ?? "Check Again"
-        close = data["close"] ?? "Close"
         granted = data["granted"]
             ?? (isRecording ? "Screen Recording is granted." : "Accessibility is granted.")
     }

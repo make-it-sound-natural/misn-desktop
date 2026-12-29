@@ -110,7 +110,7 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   # MethodChannelHandler+Updates handles Sparkle update calls.
     │   # The helper beside System Settings, one for Accessibility and Screen
     │   #   Recording (GuidedPermission): PermissionGuide*, GuidePanel,
-    │   #   GuidePlacement, DraggableAppView, TextBlock+Guide and
+    │   #   GuidePlacement, DraggableAppView, GuideLink, TextBlock+Guide and
     │   #   MethodChannelHandler+PermissionGuide
     │   # A rewrite: RewriteTask (one at a time, can be stopped),
     │   #   RewriteFailure (why it has brought no text),

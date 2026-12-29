@@ -938,39 +938,35 @@
   },
   "permissionGuideAccessibilityTitle": "Allow Accessibility",
   "@permissionGuideAccessibilityTitle": {
-    "description": "Title of the native guide for Accessibility"
+    "description": "Name of the native guide window for Accessibility, which shows no title"
   },
   "permissionGuideScreenRecordingTitle": "Allow Screen Recording",
   "@permissionGuideScreenRecordingTitle": {
-    "description": "Title of the native guide for Screen Recording"
+    "description": "Name of the native guide window for Screen Recording, which shows no title"
   },
-  "permissionGuideDrag": "Drag this app into the list.",
+  "permissionGuideDrag": "Drag this into the list",
   "@permissionGuideDrag": {
-    "description": "Native guide: first step"
+    "description": "Native guide: drag the app icon shown above into the list of System Settings"
   },
-  "permissionGuideDragTop": "Drag this app into the top list.",
+  "permissionGuideDragTop": "Drag this into the top list",
   "@permissionGuideDragTop": {
-    "description": "Native guide for Screen Recording: first step, its pane has a second list below"
+    "description": "Native guide for Screen Recording: the same, its pane has a second list below"
   },
-  "permissionGuideTurnOn": "Turn it on. This window will close.",
+  "permissionGuideTurnOn": "Now turn it on",
   "@permissionGuideTurnOn": {
-    "description": "Native guide: second step"
+    "description": "Native guide: the app is in the list and has to be turned on"
   },
-  "permissionGuideReopen": "macOS may ask to quit and reopen the app. That's fine: your choice is kept.",
-  "@permissionGuideReopen": {
-    "description": "Native guide for Screen Recording: macOS may offer to restart the app"
+  "permissionGuideAlreadyOn": "Already turned on?",
+  "@permissionGuideAlreadyOn": {
+    "description": "Native guide: link for a list that already shows the app as turned on"
   },
-  "permissionGuideOldEntryTitle": "Already in the list and turned on?",
+  "permissionGuideOldEntryTitle": "Remove the old copy first",
   "@permissionGuideOldEntryTitle": {
-    "description": "Native guide: question about an entry of an older build"
+    "description": "Native guide after that link: the entry is of an older copy"
   },
-  "permissionGuideOldEntry": "That's an older copy. Select it, click\u00a0−, then drag this app in again.",
+  "permissionGuideOldEntry": "Select it, click\u00a0− below the list, then drag this in again.",
   "@permissionGuideOldEntry": {
-    "description": "Native guide: what to do with an entry of an older build"
-  },
-  "permissionGuideStillMissing": "This app doesn't have access yet.",
-  "@permissionGuideStillMissing": {
-    "description": "Native guide message after check again fails"
+    "description": "Native guide after that link: how to replace the older entry with the − button"
   },
   "screenRecordingGranted": "Screen Recording is granted.",
   "@screenRecordingGranted": {

@@ -57,6 +57,21 @@ final class GuidePlacementTests: XCTestCase {
         )
     }
 
+    func testAHigherGuideGrowsDownward() {
+        let guide = NSRect(x: 900, y: 400, width: 240, height: 216)
+
+        XCTAssertEqual(
+            GuidePlacement.frame(of: guide, height: 300, in: screen),
+            NSRect(x: 900, y: 316, width: 240, height: 300)
+        )
+    }
+
+    func testAGuideLowOnTheScreenGrowsUpward() {
+        let guide = NSRect(x: 900, y: 20, width: 240, height: 216)
+
+        XCTAssertEqual(GuidePlacement.frame(of: guide, height: 300, in: screen).minY, 8)
+    }
+
     func testTheArrowTurnsToTheSideOfSystemSettings() {
         let guide = NSRect(x: 500, y: 100, width: 320, height: 500)
         let left = NSRect(x: 0, y: 100, width: 700, height: 500)

@@ -4,14 +4,16 @@ import AppKit
 /// Settings.
 ///
 /// It waits for nobody: the user works in System Settings meanwhile. It goes
-/// when macOS has given the permission, when it is closed, or when System
-/// Settings quits.
+/// shortly after macOS has given the permission, when it is closed, or when
+/// System Settings quits.
 final class PermissionGuideController: NSObject, NSWindowDelegate {
     /// How often it looks, and for how long it waits for System Settings.
     struct Timing {
         var placeInterval: TimeInterval = 0.1
         var placeLimit: TimeInterval = 3
         var accessInterval: TimeInterval = 1
+        /// How long it says that the permission is there.
+        var grantedPause: TimeInterval = 1
     }
 
     let permission: GuidedPermission
@@ -20,6 +22,7 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
     private let appURL: URL
     private let hasAccess: () -> Bool
     private let settingsFrame: () -> NSRect?
+    private let visibleFrame: (NSRect?) -> NSRect?
     private let settingsBundleIdentifier: String
     private let notifications: NotificationCenter
     private let timing: Timing
@@ -31,6 +34,7 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
     private var isPresented = false
     private var placeTimer: Timer?
     private var accessTimer: Timer?
+    private var closeTimer: Timer?
     private var quitObserver: NSObjectProtocol?
 
     /// Without `hasAccess` it asks macOS about `permission`.
@@ -40,6 +44,7 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
         appURL: URL = Bundle.main.bundleURL,
         hasAccess: (() -> Bool)? = nil,
         settingsFrame: @escaping () -> NSRect? = GuidePlacement.settingsFrame,
+        visibleFrame: @escaping (NSRect?) -> NSRect? = GuidePlacement.visibleFrame,
         settingsBundleIdentifier: String = GuidePlacement.settingsBundleIdentifier,
         notifications: NotificationCenter = NSWorkspace.shared.notificationCenter,
         timing: Timing = Timing(),
@@ -52,6 +57,7 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
         self.appURL = appURL
         self.hasAccess = hasAccess ?? { permission.hasAccess }
         self.settingsFrame = settingsFrame
+        self.visibleFrame = visibleFrame
         self.settingsBundleIdentifier = settingsBundleIdentifier
         self.notifications = notifications
         self.timing = timing
@@ -83,6 +89,8 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         placeTimer?.invalidate()
         accessTimer?.invalidate()
+        closeTimer?.invalidate()
+        content?.stopPulling()
         if let quitObserver {
             notifications.removeObserver(quitObserver)
         }
@@ -115,29 +123,75 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
         panel.delegate = self
         panel.isMovableByWindowBackground = true
         WindowTitleBar.clear(panel)
+        // The red button stands closer to the corner than in the main window.
+        panel.toolbarStyle = .unifiedCompact
         // The two that do nothing here would only be grey.
         panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
         panel.standardWindowButton(.zoomButton)?.isHidden = true
         panel.setContentSize(content.frame.size)
         panel.contentView = content
-        panel.initialFirstResponder = content.checkAgain
-        content.closeButton.onPress = { [weak self] in self?.close() }
-        content.closeButton.keyEquivalent = "\u{1b}"
-        content.checkAgain.onPress = { [weak self, weak content] in
-            guard let self else { return }
-            if self.hasAccess() {
-                self.finishGranted()
-            } else {
-                content?.showStillMissing()
-            }
+        panel.initialFirstResponder = content.link
+        content.link.onPress = { [weak self] in self?.say(.oldEntry) }
+        content.icon.onDrop = { [weak self] point, operation in
+            self?.dropped(at: point, operation: operation)
         }
-        content.checkAgain.keyEquivalent = "\r"
         return panel
     }
 
+    private var content: PermissionGuideView? {
+        panel?.contentView as? PermissionGuideView
+    }
+
+    /// The app is in the list once another app has taken it over the window of
+    /// System Settings. After any other drag the window says what it said.
+    private func dropped(at point: NSPoint, operation: NSDragOperation) {
+        guard content?.step != .granted,
+              !operation.isEmpty,
+              settingsFrame()?.contains(point) == true
+        else { return }
+        say(.turnOn)
+    }
+
+    /// Changes what the window says, and its height with that.
+    private func say(_ step: PermissionGuideView.Step) {
+        guard let panel, let content, content.step != step else { return }
+        // The button that had the focus may go.
+        panel.makeFirstResponder(nil)
+        content.step = step
+        fit()
+        announce(content.words)
+    }
+
+    /// The window keeps its top and takes the height of its words, within the
+    /// visible part of its screen.
+    private func fit() {
+        guard let panel, let content else { return }
+        let height = content.frame.height
+        let frame = panel.frame
+        let visible = visibleFrame(frame) ?? frame
+        panel.setFrame(
+            GuidePlacement.frame(of: frame, height: height, in: visible),
+            display: true
+        )
+        // The window has moved the view by its new height.
+        content.setFrameOrigin(.zero)
+    }
+
     private func finishGranted() {
-        announce(text.granted)
-        close()
+        accessTimer?.invalidate()
+        guard isPresented else {
+            announce(text.granted)
+            close()
+            onGranted()
+            return
+        }
+        say(.granted)
+        closeTimer = Timer(timeInterval: timing.grantedPause, repeats: false) { [weak self] _ in
+            self?.close()
+        }
+        if let closeTimer {
+            RunLoop.main.add(closeTimer, forMode: .common)
+        }
         onGranted()
     }
 
@@ -186,7 +240,7 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
 
     private func arrive(beside settings: NSRect?) {
         guard let panel else { return }
-        if let visible = GuidePlacement.visibleFrame(for: settings) {
+        if let visible = visibleFrame(settings) {
             panel.setFrameOrigin(GuidePlacement.origin(
                 of: panel.frame.size,
                 beside: settings,
@@ -196,14 +250,14 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
         point(at: settings)
         isPresented = true
         present(panel)
-        let words = [text.drag, text.turnOn, text.reopen, text.oldEntryTitle, text.oldEntry]
-        announce(words.compactMap { $0 }.joined(separator: " "))
+        content?.startPulling()
+        announce(content?.words ?? "")
     }
 
-    /// Turns the arrow of the tile to the side where System Settings is now.
+    /// Turns the arrow and the icon to the side where System Settings is now.
     private func point(at settings: NSRect?) {
-        guard let panel, let content = panel.contentView as? PermissionGuideView else { return }
-        content.tile.arrow = GuidePlacement.arrow(from: panel.frame, to: settings)
+        guard let panel else { return }
+        content?.arrow = GuidePlacement.arrow(from: panel.frame, to: settings)
     }
 
     private func every(_ interval: TimeInterval, _ action: @escaping () -> Void) -> Timer {

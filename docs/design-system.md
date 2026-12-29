@@ -136,22 +136,29 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
   the ground of the window and the guides for Screen Recording and
   Accessibility. Keep it equal to `AppPalette`.
 - A missing permission, Accessibility or Screen Recording, opens its list in
-  System Settings and one narrow helper beside it, 320 px wide. The app never
-  triggers the question of macOS for Screen Recording.
-  - A title and two numbered steps say what to do. Below them are the way out
-    for an entry of an older copy, and the line that says after Check Again
-    that access is still missing. Its room is always there.
-  - Between the steps is the tile that is pulled into the list. It looks like
-    something to pull: an outline in `WindowPalette.edge`, a small shadow,
-    grip dots and an arrow. The arrow is on the side where System Settings is,
-    the dots on the other. Without its window there is no arrow. The tile
-    fades while it is on its way.
-  - Close and Check Again stand at the end of the reading direction, Check
-    Again above Close where one row is too narrow. Of the window buttons only
-    the red one shows. Return looks again, Escape closes.
-  - It stays over System Settings, takes neither the focus nor the app to the
-    front, and goes by itself once the permission is there. There is never
-    more than one.
+  System Settings and one small helper beside it, 240 px wide and 216 px high
+  at the usual text size. The app never triggers the question of macOS for
+  Screen Recording.
+  - It holds the icon of the running app, half pulled out of its dashed place,
+    an arrow to the list, one sentence, and the link "Already turned on?". It
+    has no title, no steps and no buttons. Its words are centered.
+  - The icon is what is pulled into the list. The arrow is on the side where
+    System Settings is, in right-to-left languages too, and the icon leans the
+    same way. Without its window there is no arrow and the icon rests.
+  - The icon moves toward the list three times and then rests. It holds still
+    under the pointer, and does not move with Reduce Motion.
+  - While the app is pulled, only the dashed place stays. After another app has
+    taken it over the window of System Settings, the sentence asks to turn it
+    on. After any other drag it says what it said.
+  - The link gives way to what to do about an entry of an older copy. The
+    window grows downward with its words, and stays on the visible screen.
+  - Once the permission is there, a check mark and one sentence show for a
+    second, and the window goes.
+  - Of the window buttons only the red one shows. It closes, as Escape does.
+  - It stays over System Settings and takes neither the focus nor the app to
+    the front. There is never more than one.
+  - A sentence with a word that is wider than the window is set smaller, so
+    that no word breaks apart.
 
 ## Motion
 

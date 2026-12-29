@@ -2,75 +2,47 @@ import Cocoa
 
 /// The texts of the guides that stand beside System Settings.
 extension TextBlock.Style {
-    /// The title of a guide.
-    static func heading(_ scale: CGFloat) -> Self {
+    /// What to do now.
+    static func sentence(_ scale: CGFloat) -> Self {
         Self(
             font: AppFont.of(size: 15 * scale, weight: .semibold),
-            lineHeight: 1.4,
+            lineHeight: 21 / 15,
             color: \.ink
         )
     }
 
-    static func step(_ scale: CGFloat) -> Self {
-        Self(
-            font: AppFont.of(size: 13.5 * scale, weight: .medium),
-            lineHeight: 1.45,
-            color: \.ink
-        )
-    }
-
-    static func alarm(_ scale: CGFloat) -> Self {
-        Self(
-            font: AppFont.of(size: 13.5 * scale, weight: .medium),
-            lineHeight: 1.45,
-            color: \.bad
-        )
-    }
-
-    /// The question above a small text.
-    static func smallTitle(_ scale: CGFloat) -> Self {
-        Self(
-            font: AppFont.of(size: max(11, 12 * scale), weight: .semibold),
-            lineHeight: 1.45,
-            color: \.ink
-        )
-    }
-
-    static func small(_ scale: CGFloat) -> Self {
+    /// The link and what to do about an old copy.
+    static func help(_ scale: CGFloat) -> Self {
         Self(
             font: AppFont.of(size: max(11, 12 * scale), weight: .regular),
-            lineHeight: 1.45,
+            lineHeight: 17 / 12,
             color: \.dim
+        )
+    }
+
+    /// The same style, smaller where one word of `words` is wider than a line:
+    /// it would break apart.
+    func fitting(_ words: String, into width: CGFloat) -> Self {
+        let widest = words.split(separator: " ")
+            .map { CTLine.of(String($0), font: font).width }
+            .max() ?? 0
+        // Chinese and Japanese have no spaces and break between any two signs.
+        guard widest > width, !words.hasSignsWithoutSpaces else { return self }
+        let smaller = font.pointSize * width / widest
+        return Self(
+            font: NSFont(descriptor: font.fontDescriptor, size: (smaller * 2).rounded(.down) / 2)
+                ?? font,
+            lineHeight: lineHeight,
+            color: color
         )
     }
 }
 
-extension TextBlock {
-    /// Shows a note that has had its room all along, says it to VoiceOver, and
-    /// shakes it unless macOS asks for less motion. The block has to draw into
-    /// a layer.
-    func showAsAlarm() {
-        let isNew = isHidden
-        isHidden = false
-        NSAccessibility.post(
-            element: window ?? self,
-            notification: .announcementRequested,
-            userInfo: [
-                .announcement: accessibilityValue() ?? "",
-                .priority: NSAccessibilityPriorityLevel.high.rawValue
-            ]
-        )
-        guard !ReduceMotionObserver.isReduced else { return }
-        if isNew {
-            let fade = CABasicAnimation(keyPath: "opacity")
-            fade.fromValue = 0
-            fade.duration = 0.16
-            fade.timingFunction = CAMediaTimingFunction(name: .default)
-            layer?.add(fade, forKey: "fade")
+private extension String {
+    /// Kana or Han, which need no space to break a line.
+    var hasSignsWithoutSpaces: Bool {
+        unicodeScalars.contains {
+            (0x3040...0x30FF).contains($0.value) || $0.properties.isIdeographic
         }
-        let shake = CAKeyframeAnimation(keyPath: "transform.translation.x")
-        shake.values = [0, -4, 4, -4, 4, 0]
-        shake.duration = 0.3
-        layer?.add(shake, forKey: "shake")
     }
 }

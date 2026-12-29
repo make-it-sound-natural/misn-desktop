@@ -21,6 +21,8 @@ struct WindowPalette {
     let edge: NSColor
     /// Words about what went wrong.
     let bad: NSColor
+    /// The check mark of what is done. Only AppKit draws it.
+    let ok: NSColor
     /// The main button.
     let solid: Fill
     /// The other buttons on the raised ground.
@@ -40,6 +42,7 @@ struct WindowPalette {
         line: .hex(0xE4E6E8),
         edge: .hex(0x9AA0A6),
         bad: .hex(0xB71C1C),
+        ok: .hex(0x2E7D32),
         solid: Fill(ground: .hex(0x1B1D20), ink: .hex(0xFFFFFF)),
         soft: Fill(ground: .hex(0xF1F3F5), ink: .hex(0x1B1D20)),
         softOver: Fill(ground: .hex(0xE3E6EA), ink: .hex(0x1B1D20))
@@ -53,6 +56,7 @@ struct WindowPalette {
         line: .hex(0x32353C),
         edge: .hex(0x757B84),
         bad: .hex(0xFF9D96),
+        ok: .hex(0x8FD694),
         solid: Fill(ground: .hex(0xF1F2F4), ink: .hex(0x17181B)),
         soft: Fill(ground: .hex(0x30333B), ink: .hex(0xF1F2F4)),
         softOver: Fill(ground: .hex(0x757B84), ink: .hex(0x17181B))

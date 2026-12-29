@@ -54,7 +54,6 @@ extension PermissionGuide on ShortcutService {
         ..._commonTexts(l10n),
         'title': l10n.permissionGuideScreenRecordingTitle,
         'drag': l10n.permissionGuideDragTop,
-        'reopen': l10n.permissionGuideReopen,
         'granted': l10n.screenRecordingGranted,
       },
     );
@@ -67,11 +66,9 @@ extension PermissionGuide on ShortcutService {
 
   Map<String, String> _commonTexts(AppLocalizations l10n) => {
     'turnOn': l10n.permissionGuideTurnOn,
+    'link': l10n.permissionGuideAlreadyOn,
     'oldEntryTitle': l10n.permissionGuideOldEntryTitle,
     'oldEntry': l10n.permissionGuideOldEntry,
-    'stillMissing': l10n.permissionGuideStillMissing,
-    'checkAgain': l10n.checkAgain,
-    'close': l10n.close,
   };
 
   Future<PermissionGrant> _grant(
