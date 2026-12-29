@@ -127,9 +127,9 @@
   "@apiKeySaved": {
     "description": "Confirmation message"
   },
-  "openAccessibilitySettings": "Please open System Settings > Privacy & Security > Accessibility",
+  "openAccessibilitySettings": "Please open System Settings > Privacy & Security and allow this app there",
   "@openAccessibilitySettings": {
-    "description": "Instruction to grant permissions"
+    "description": "Instruction to grant permissions. The name of the list in Privacy & Security is left out on purpose, because it depends on the version of macOS"
   },
   "settings": "Settings",
   "@settings": {

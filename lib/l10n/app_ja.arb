@@ -28,7 +28,7 @@
   "keychainUnavailable": "キーチェーンを利用できません",
   "keychainUnavailableDescription": "そのため、アプリは {provider} のキーを読み取れません。「ログイン」キーチェーンのロックが解除されていることを確認し、アプリを開き直してください。",
   "apiKeySaved": "APIキーを保存しました",
-  "openAccessibilitySettings": "システム設定 > プライバシーとセキュリティ > アクセシビリティを開いてください",
+  "openAccessibilitySettings": "システム設定 > プライバシーとセキュリティを開き、そこでこのアプリを許可してください",
   "settings": "設定",
   "shortcutCorrection": "修正",
   "shortcutReplaceContext": "コンテキストを置換",

@@ -28,7 +28,7 @@
   "keychainUnavailable": "سلسلة المفاتيح غير متاحة",
   "keychainUnavailableDescription": "لذلك لا يستطيع التطبيق قراءة مفتاح {provider}. تحقّق من أن سلسلة مفاتيح «الدخول» غير مقفلة، ثم افتح التطبيق من جديد.",
   "apiKeySaved": "تم حفظ مفتاح API",
-  "openAccessibilitySettings": "يرجى فتح إعدادات النظام > الخصوصية والأمن > تسهيلات الاستخدام",
+  "openAccessibilitySettings": "يرجى فتح إعدادات النظام > الخصوصية والأمن والسماح لهذا التطبيق هناك",
   "settings": "الإعدادات",
   "shortcutCorrection": "تصحيح",
   "shortcutReplaceContext": "استبدال السياق",

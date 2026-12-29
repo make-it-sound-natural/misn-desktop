@@ -28,7 +28,7 @@
   "keychainUnavailable": "Trousseau indisponible",
   "keychainUnavailableDescription": "L’app ne peut donc pas lire la clé de {provider}. Vérifiez que le trousseau «\u00a0session\u00a0» est déverrouillé, puis rouvrez l’app.",
   "apiKeySaved": "Clé API enregistrée",
-  "openAccessibilitySettings": "Veuillez ouvrir Réglages Système > Confidentialité et sécurité > Accessibilité",
+  "openAccessibilitySettings": "Veuillez ouvrir Réglages Système > Confidentialité et sécurité et y autoriser cette app",
   "settings": "Réglages",
   "shortcutCorrection": "Correction",
   "shortcutReplaceContext": "Remplacer le contexte",

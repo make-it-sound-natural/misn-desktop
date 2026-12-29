@@ -29,7 +29,8 @@ void main() {
       'permission is granted. Enable this app in System Settings, then check '
       'again.';
   const howToOpen =
-      'Please open System Settings > Privacy & Security > Accessibility';
+      'Please open System Settings > Privacy & Security and allow this app '
+      'there';
 
   final row = find.byType(AppSettingsRow);
   final check = find.byKey(const Key('permissions-check'));

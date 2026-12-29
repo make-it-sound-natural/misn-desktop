@@ -28,7 +28,7 @@
   "keychainUnavailable": "Chaves indisponíveis",
   "keychainUnavailableDescription": "Por isso, o app não consegue ler a chave de {provider}. Verifique se as Chaves “início de sessão” estão desbloqueadas e abra o app novamente.",
   "apiKeySaved": "Chave de API salva",
-  "openAccessibilitySettings": "Por favor abra Ajustes do Sistema > Privacidade e Segurança > Acessibilidade",
+  "openAccessibilitySettings": "Por favor abra Ajustes do Sistema > Privacidade e Segurança e permita este app lá",
   "settings": "Ajustes",
   "shortcutCorrection": "Correção",
   "shortcutReplaceContext": "Substituir contexto",

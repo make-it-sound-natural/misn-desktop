@@ -28,7 +28,7 @@
   "keychainUnavailable": "Schlüsselbund nicht verfügbar",
   "keychainUnavailableDescription": "Deshalb kann die App den Schlüssel für {provider} nicht lesen. Prüfe, ob der Schlüsselbund „Anmeldung“ entsperrt ist, und öffne die App erneut.",
   "apiKeySaved": "API-Schlüssel gespeichert",
-  "openAccessibilitySettings": "Öffne bitte Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen",
+  "openAccessibilitySettings": "Öffne bitte Systemeinstellungen > Datenschutz & Sicherheit und erlaube dort diese App",
   "settings": "Einstellungen",
   "shortcutCorrection": "Korrektur",
   "shortcutReplaceContext": "Kontext ersetzen",

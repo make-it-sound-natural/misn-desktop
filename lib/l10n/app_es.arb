@@ -28,7 +28,7 @@
   "keychainUnavailable": "Llavero no disponible",
   "keychainUnavailableDescription": "Por eso la app no puede leer la clave de {provider}. Comprueba que el llavero «inicio de sesión» esté desbloqueado y vuelve a abrir la app.",
   "apiKeySaved": "Clave de API guardada",
-  "openAccessibilitySettings": "Por favor abre Ajustes del Sistema > Privacidad y seguridad > Accesibilidad",
+  "openAccessibilitySettings": "Por favor abre Ajustes del Sistema > Privacidad y seguridad y permite allí esta app",
   "settings": "Ajustes",
   "shortcutCorrection": "Corrección",
   "shortcutReplaceContext": "Reemplazar contexto",
