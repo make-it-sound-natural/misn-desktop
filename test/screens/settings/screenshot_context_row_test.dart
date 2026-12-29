@@ -152,6 +152,148 @@ void main() {
     });
   });
 
+  group('while macOS is asked as the page opens', () {
+    /// Opens the page with [saved], while macOS says [permission]. The look
+    /// that the row takes then is answered when the test says so, and every
+    /// later one at once.
+    Future<(WritingPage, Completer<Object?>)> openUnanswered(
+      WidgetTester tester, {
+      required Map<String, Object> saved,
+      String permission = 'manualGrantRequired',
+    }) async {
+      final page = await WritingPage.open(
+        tester,
+        saved: saved,
+        permission: permission,
+      );
+      page.section.value = SettingsSectionId.about;
+      await tester.pumpAndSettle();
+      final answer = Completer<Object?>();
+      var isFirst = true;
+      page.native.answers[_check] = () {
+        if (!isFirst) return {'status': page.permission};
+        isFirst = false;
+        return answer.future;
+      };
+      page.native.calls.clear();
+      page.section.value = SettingsSectionId.writing;
+      await tester.pumpAndSettle();
+      return (page, answer);
+    }
+
+    /// The checks and the modes that native has heard of, in their order.
+    List<String> screenshotCalls(WritingPage page) => [
+      for (final call in page.native.calls)
+        if (call.method == _check)
+          'check ${call.arguments}'
+        else if (call.method == _tellNative)
+          'set ${call.arguments}',
+    ];
+
+    Future<void> answerGranted(
+      WidgetTester tester,
+      Completer<Object?> answer,
+    ) async {
+      answer.complete({'status': 'granted'});
+      await tester.pumpAndSettle();
+    }
+
+    for (final (name, saved, permission, shown) in [
+      (
+        'a mode that waits',
+        {_waitingMode: 'fullScreen'},
+        'manualGrantRequired',
+        'Off',
+      ),
+      ('a mode that is on', {_mode: 'fullScreen'}, 'granted', 'Full Screen'),
+    ]) {
+      testWidgets('Off wins over $name', (tester) async {
+        final (page, answer) = await openUnanswered(
+          tester,
+          saved: saved,
+          permission: permission,
+        );
+        expect(page.chosen(screenshotField), [shown]);
+        final writes = HeldWrites.install(from: (key) => true);
+
+        await page.choose(screenshotField, 'Off');
+
+        expect(page.chosen(screenshotField), ['Off']);
+        // At once, and again in the turn of the save, before its first write.
+        const told = ['check fullScreen', 'set off', 'set off'];
+        expect(writes.isHolding, isTrue);
+        expect(screenshotCalls(page), told);
+        writes.release();
+        await tester.pumpAndSettle();
+        await answerGranted(tester, answer);
+
+        await expectMode(page, 'Off', saved: 'off');
+        expect(screenshotCalls(page), told, reason: 'the look is outdated');
+      });
+    }
+
+    testWidgets('another mode takes the place of the one that waits', (
+      tester,
+    ) async {
+      final (page, answer) = await openUnanswered(
+        tester,
+        saved: {_waitingMode: 'fullScreen'},
+      );
+      page.permission = 'granted';
+
+      await page.choose(screenshotField, 'Application');
+      await page.press('Enable');
+      await answerGranted(tester, answer);
+
+      await expectMode(page, 'Application', saved: 'activeApplication');
+      expect(screenshotCalls(page), [
+        'check fullScreen',
+        'check activeApplication',
+        'set activeApplication',
+      ]);
+    });
+
+    testWidgets('another mode takes the place of the one that is on', (
+      tester,
+    ) async {
+      final (page, answer) = await openUnanswered(
+        tester,
+        saved: {_mode: 'fullScreen'},
+        permission: 'granted',
+      );
+
+      await page.choose(screenshotField, 'Around Field');
+      await answerGranted(tester, answer);
+
+      await expectMode(page, 'Around Field', saved: 'fieldArea');
+      expect(screenshotCalls(page), [
+        'check fullScreen',
+        'check fieldArea',
+        'set fieldArea',
+      ]);
+    });
+
+    testWidgets('the button of the note leads on', (tester) async {
+      final (page, answer) = await openUnanswered(
+        tester,
+        saved: {_waitingMode: 'fullScreen'},
+      );
+
+      await page.press(_help);
+      answer.complete({'status': 'manualGrantRequired'});
+      await tester.pumpAndSettle();
+
+      expect(page.native.argumentsOf(_guide), hasLength(1));
+      await expectMode(
+        page,
+        'Off',
+        saved: 'off',
+        waiting: 'fullScreen',
+        waitingLabel: 'Full Screen',
+      );
+    });
+  });
+
   group('from Off to a mode', () {
     testWidgets('asks first, and every way to say no changes nothing', (
       tester,

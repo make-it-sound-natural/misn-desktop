@@ -59,7 +59,9 @@ class _ScreenshotContextSettingsRowState
       dismissAppToast(subject: ScreenshotContextSettingsRow);
       unawaited(_showSaved());
     });
-    unawaited(_run(_load));
+    // Not a step of [_run]: a click while macOS is asked counts, and the choice
+    // outdates that look.
+    unawaited(_load());
   }
 
   @override
