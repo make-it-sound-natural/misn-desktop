@@ -4,11 +4,25 @@ import Cocoa
 /// The window of a guide beside System Settings. It comes and goes like the
 /// main one.
 final class GuidePanel: NSPanel {
+    private static let mouse: Set<NSEvent.EventType> = [
+        .leftMouseDown, .leftMouseUp, .leftMouseDragged,
+        .rightMouseDown, .rightMouseUp, .rightMouseDragged,
+        .otherMouseDown, .otherMouseUp, .otherMouseDragged
+    ]
+
     private lazy var fader = WindowFader(window: self)
+    private var isHandlingMouse = false
 
     override var windowTitlebarLayoutDirection: NSUserInterfaceLayoutDirection {
         .leftToRight
     }
+
+    /// No click or drag gives it the keyboard, and with that no click makes
+    /// the app active: what is typed for System Settings, such as a password,
+    /// must not come here. `becomesKeyOnlyIfNeeded` is not enough, as macOS
+    /// also makes a window key for a click on its title bar. The keys of macOS
+    /// and VoiceOver ask while no mouse event is handled, and get it.
+    override var canBecomeKey: Bool { !isHandlingMouse && super.canBecomeKey }
 
     /// Cancel, as with Command-period, closes it.
     override func cancelOperation(_ sender: Any?) {
@@ -19,6 +33,13 @@ final class GuidePanel: NSPanel {
     /// every macOS turns the key into `cancelOperation`, so the window takes it
     /// itself.
     override func sendEvent(_ event: NSEvent) {
+        if Self.mouse.contains(event.type) {
+            // A click can run a loop of its own, which brings more of them.
+            let wasHandlingMouse = isHandlingMouse
+            isHandlingMouse = true
+            defer { isHandlingMouse = wasHandlingMouse }
+            return super.sendEvent(event)
+        }
         guard event.type == .keyDown, event.keyCode == kVK_Escape else {
             return super.sendEvent(event)
         }

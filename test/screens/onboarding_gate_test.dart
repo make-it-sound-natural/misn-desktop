@@ -758,6 +758,71 @@ void main() {
     expect(syncs.skip(told), everyElement('off'));
   });
 
+  for (final step in [
+    'saving the waiting mode',
+    'the permission check',
+    'saving the active mode',
+    'clearing the waiting mode',
+    'the native call',
+  ]) {
+    testWidgets('never shows Off while native has a mode: at $step', (
+      tester,
+    ) async {
+      setScreenshotOnboardingState();
+      final answer = Completer<Object?>();
+      final told = <Object?>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            switch (call.method) {
+              case MethodChannelMethods.checkScreenRecordingPermission:
+                if (step == 'the permission check') await answer.future;
+                return {'status': 'granted'};
+              case MethodChannelMethods.setScreenshotContextMode:
+                told.add(call.arguments);
+                if (step == 'the native call' && call.arguments != 'off') {
+                  await answer.future;
+                }
+            }
+            return null;
+          });
+      await pumpGate(tester);
+      var waitingWrites = 0;
+      final writes = switch (step) {
+        'saving the waiting mode' => HeldWrites.install(
+          from: (key) => key.endsWith('pending_screenshot_context_mode'),
+        ),
+        'saving the active mode' => HeldWrites.install(
+          from: (key) => key == 'flutter.screenshot_context_mode',
+        ),
+        'clearing the waiting mode' => HeldWrites.install(
+          from: (key) =>
+              key.endsWith('pending_screenshot_context_mode') &&
+              ++waitingWrites == 2,
+        ),
+        _ => null,
+      };
+      await chooseScreenshotModeAndContinue(tester, 'Full Screen');
+
+      await tester.tap(find.text('Off'));
+      await tester.tap(find.byKey(const Key('onboarding-skip-optional')));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<AppSegmentedControl<ScreenshotContextMode>>(
+              find.byType(AppSegmentedControl<ScreenshotContextMode>),
+            )
+            .selected,
+        ScreenshotContextMode.fullScreen,
+      );
+
+      writes?.release();
+      if (!answer.isCompleted) answer.complete();
+      await tester.pumpAndSettle();
+      expect(told.last, 'fullScreen');
+    });
+  }
+
   testWidgets('Skip reaches native first, while a grant is being saved', (
     tester,
   ) async {

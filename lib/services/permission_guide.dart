@@ -16,6 +16,9 @@ enum PermissionGrant {
 
   /// System Settings did not open.
   notOpened,
+
+  /// The user has chosen again meanwhile, so it was not opened.
+  dropped,
 }
 
 final Uri _accessibilityList = Uri.parse(
@@ -46,8 +49,12 @@ extension PermissionGuide on ShortcutService {
   );
 
   /// Asks for Screen Recording. A screenshot mode that waits for it turns on
-  /// once it is there.
-  Future<PermissionGrant> grantScreenRecording(AppLocalizations l10n) async {
+  /// once it is there. Once [isDropped] answers true, System Settings does not
+  /// open any more.
+  Future<PermissionGrant> grantScreenRecording(
+    AppLocalizations l10n, {
+    bool Function()? isDropped,
+  }) async {
     final grant = await _grant(
       GuidedPermission.screenRecording,
       _screenRecordingList,
@@ -57,6 +64,7 @@ extension PermissionGuide on ShortcutService {
         'drag': l10n.permissionGuideDragTop,
         'granted': l10n.screenRecordingGranted,
       },
+      isDropped: isDropped,
     );
     // Without a helper, native does not tell of it.
     if (grant == PermissionGrant.granted) {
@@ -75,19 +83,24 @@ extension PermissionGuide on ShortcutService {
   Future<PermissionGrant> _grant(
     GuidedPermission permission,
     Uri list,
-    Map<String, String> texts,
-  ) async {
+    Map<String, String> texts, {
+    bool Function()? isDropped,
+  }) async {
+    bool isOver() => isDropped?.call() ?? false;
     if (await showPermissionGuide(permission, texts)) {
       return PermissionGrant.granted;
     }
+    if (isOver()) return PermissionGrant.dropped;
     // Saved first: macOS may restart the app from there.
     await PermissionTrip.begin(permission);
-    try {
-      if (await launchUrl(list)) return PermissionGrant.opened;
-    } on PlatformException catch (error) {
-      getLogger('Permissions').warning('System Settings did not open', error);
+    if (!isOver()) {
+      try {
+        if (await launchUrl(list)) return PermissionGrant.opened;
+      } on PlatformException catch (error) {
+        getLogger('Permissions').warning('System Settings did not open', error);
+      }
     }
     await PermissionTrip.end();
-    return PermissionGrant.notOpened;
+    return isOver() ? PermissionGrant.dropped : PermissionGrant.notOpened;
   }
 }

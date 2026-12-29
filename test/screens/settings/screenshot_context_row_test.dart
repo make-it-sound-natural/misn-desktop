@@ -5,9 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
+import 'package:make_it_sound_natural/services/permission_trip.dart';
 import 'package:make_it_sound_natural/widgets/app_note.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import '../../services/held_writes.dart';
 import 'writing_harness.dart';
@@ -22,6 +24,17 @@ const String _tellNative = MethodChannelMethods.setScreenshotContextMode;
 
 const _question = 'Send screenshot context?';
 const _help = 'Open Screen Recording settings';
+
+/// Keeps the saved settings, but cannot write the mode that is on.
+class _UnwritableMode extends InMemorySharedPreferencesStore {
+  _UnwritableMode() : super.empty();
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    if (key == 'flutter.$_mode') throw PlatformException(code: 'full');
+    return super.setValue(valueType, key, value);
+  }
+}
 
 void main() {
   final note = find.byType(AppNote);
@@ -392,6 +405,158 @@ void main() {
     });
   });
 
+  group('Off clicked while a step of turning a mode on is held', () {
+    const offCalls = 'set off';
+
+    /// The modes that native has heard of, in their order.
+    List<String> told(WritingPage page) => [
+      for (final mode in page.native.argumentsOf(_tellNative)) 'set $mode',
+    ];
+
+    String labelOf(String mode) => switch (mode) {
+      'fieldArea' => 'Around Field',
+      'fullScreen' => 'Full Screen',
+      _ => 'Off',
+    };
+
+    /// Each step holds what it is named after, and hands back what lets it go.
+    final steps = <String, VoidCallback Function(WritingPage)>{
+      'saving the waiting mode': (page) => HeldWrites.install(
+        from: (key) => key.endsWith(_waitingMode),
+      ).release,
+      'the permission check': (page) {
+        final answer = Completer<Object?>();
+        page.native.answers[_check] = () {
+          page.native.answers[_check] = () => {'status': 'granted'};
+          return answer.future;
+        };
+        return () => answer.complete({'status': 'granted'});
+      },
+      'the native call': (page) {
+        final answer = Completer<Object?>();
+        page.native.answers[_tellNative] = () {
+          page.native.answers.remove(_tellNative);
+          return answer.future;
+        };
+        return () => answer.complete(null);
+      },
+      'saving the active mode': (page) =>
+          HeldWrites.install(from: (key) => key == 'flutter.$_mode').release,
+      'clearing the waiting mode': (page) {
+        var writes = 0;
+        return HeldWrites.install(
+          from: (key) => key.endsWith(_waitingMode) && ++writes == 2,
+        ).release;
+      },
+    };
+
+    for (final MapEntry(key: step, value: hold) in steps.entries) {
+      for (final from in ['off', 'fieldArea']) {
+        for (final isReopened in [false, true]) {
+          final page = isReopened ? ', with the page reopened' : '';
+          testWidgets('at $step, from $from$page', (tester) async {
+            final page = await WritingPage.open(tester, saved: {_mode: from});
+            final release = hold(page);
+            await page.choose(screenshotField, 'Full Screen');
+            if (from == 'off') await page.press('Enable');
+            if (isReopened) {
+              page.section.value = SettingsSectionId.about;
+              await tester.pumpAndSettle();
+              page.section.value = SettingsSectionId.writing;
+              await tester.pumpAndSettle();
+            }
+            // Never Off while native has a mode.
+            final held = page.native.argumentsOf(_tellNative).last! as String;
+            expect(page.chosen(screenshotField), [labelOf(held)]);
+            final before = told(page).length;
+
+            await page.choose(screenshotField, 'Off');
+
+            expect(page.chosen(screenshotField), ['Off']);
+            expect(told(page).skip(before).first, offCalls, reason: 'at once');
+
+            release();
+            await tester.pumpAndSettle();
+
+            await expectMode(page, 'Off', saved: 'off');
+            expect(told(page).skip(before), everyElement(offCalls));
+            expect(page.native.argumentsOf(_guide), isEmpty);
+            expect(appToastMessage.value, isNull);
+          });
+        }
+      }
+    }
+
+    for (final from in ['off', 'fieldArea']) {
+      testWidgets('another mode counts right after it, from $from', (
+        tester,
+      ) async {
+        final page = await WritingPage.open(tester, saved: {_mode: from});
+        final answer = Completer<Object?>();
+        page.native.answers[_check] = () => answer.future;
+        await page.choose(screenshotField, 'Full Screen');
+        if (from == 'off') await page.press('Enable');
+        await page.choose(screenshotField, 'Off');
+        page.native.answers[_check] = () => {'status': 'granted'};
+
+        await page.choose(screenshotField, 'Application');
+        await page.press('Enable');
+        answer.complete({'status': 'granted'});
+        await tester.pumpAndSettle();
+
+        await expectMode(page, 'Application', saved: 'activeApplication');
+        expect(told(page).last, 'set activeApplication');
+      });
+    }
+
+    testWidgets('before System Settings opens, it does not open', (
+      tester,
+    ) async {
+      final page = await WritingPage.open(
+        tester,
+        permission: 'manualGrantRequired',
+      );
+      final writes = HeldWrites.install(
+        from: (key) => key.endsWith(PermissionTrip.key),
+      );
+      await page.choose(screenshotField, 'Full Screen');
+      await page.press('Enable');
+      expect(writes.isHolding, isTrue);
+
+      await page.choose(screenshotField, 'Off');
+      writes.release();
+      await tester.pumpAndSettle();
+
+      await expectMode(page, 'Off', saved: 'off');
+      expect(page.launched, isEmpty);
+      expect(await page.saved(PermissionTrip.key), isNull);
+      expect(page.native.calls.last.method, isNot(_guide));
+      expect(page.native.argumentsOf(_closeGuide), hasLength(1));
+      expect(appToastMessage.value, isNull);
+    });
+  });
+
+  testWidgets('shows the mode that native has when saving it fails', (
+    tester,
+  ) async {
+    addTearDown(dismissAppToast);
+    final page = await WritingPage.open(tester);
+    final usual = SharedPreferencesStorePlatform.instance;
+    addTearDown(() => SharedPreferencesStorePlatform.instance = usual);
+    SharedPreferencesStorePlatform.instance = _UnwritableMode();
+
+    await page.choose(screenshotField, 'Full Screen');
+    await page.press('Enable');
+
+    expect(page.native.argumentsOf(_tellNative).last, 'fullScreen');
+    expect(page.chosen(screenshotField), ['Full Screen']);
+    expect(note, findsNothing);
+    expect(
+      appToastMessage.value,
+      'Could not save screenshot context. Try again.',
+    );
+  });
+
   group('from Off to a mode', () {
     testWidgets('asks first, and every way to say no changes nothing', (
       tester,
@@ -746,7 +911,7 @@ void main() {
     await page.press('Enable');
 
     // macOS has not answered yet.
-    await page.choose(screenshotField, 'Off');
+    await page.choose(screenshotField, 'Around Field');
 
     expect(page.native.argumentsOf(_check), hasLength(1));
     answer.complete({'status': 'manualGrantRequired'});

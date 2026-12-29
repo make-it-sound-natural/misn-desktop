@@ -125,10 +125,6 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        // Nor does the mouse take the keyboard: what is typed for System
-        // Settings, such as a password, must not come here. Nothing in the
-        // window needs it. The keys of macOS and VoiceOver still move it here.
-        panel.becomesKeyOnlyIfNeeded = true
         panel.title = text.title
         panel.isReleasedWhenClosed = false
         panel.level = .floating

@@ -176,39 +176,72 @@ final class PermissionGuideTests: XCTestCase {
         wait(0.3)
     }
 
-    /// Presses and releases the mouse on the window, on its title bar, on the
-    /// icon and on the link. The link comes last: its press changes the words.
-    private func clickEverywhere(
-        _ panel: GuidePanel,
-        _ view: PermissionGuideView,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws {
+    /// Where the mouse can be pressed. The place of the link is bare window
+    /// once it has nothing to say.
+    private enum Spot: CaseIterable {
+        case window, titleBar, icon, link
+    }
+
+    private func point(
+        of spot: Spot,
+        in panel: GuidePanel,
+        _ view: PermissionGuideView
+    ) -> NSPoint {
         func middle(_ part: NSView) -> NSPoint {
             view.convert(NSPoint(x: part.frame.midX, y: part.frame.midY), to: nil)
         }
-        let spots = [
-            ("the window", NSPoint(x: 10, y: 10)),
-            ("the title bar", NSPoint(x: panel.frame.width / 2, y: panel.frame.height - 10)),
-            ("the icon", middle(view.icon)),
-            ("the link", middle(view.link))
-        ]
-        for (name, point) in spots {
-            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                panel.sendEvent(try XCTUnwrap(NSEvent.mouseEvent(
-                    with: type,
-                    location: point,
-                    modifierFlags: [],
-                    timestamp: 0,
-                    windowNumber: panel.windowNumber,
-                    context: nil,
-                    eventNumber: 0,
-                    clickCount: 1,
-                    pressure: 1
-                )))
-                XCTAssertFalse(panel.isKeyWindow, "\(name), \(view.step)", file: file, line: line)
-            }
+        switch spot {
+        case .window: return NSPoint(x: 10, y: 10)
+        case .titleBar: return NSPoint(x: panel.frame.width / 2, y: panel.frame.height - 10)
+        case .icon: return middle(view.icon)
+        case .link: return middle(view.link)
         }
+    }
+
+    private func mouse(
+        _ type: NSEvent.EventType,
+        at point: NSPoint,
+        in panel: NSPanel
+    ) throws {
+        panel.sendEvent(try XCTUnwrap(NSEvent.mouseEvent(
+            with: type,
+            location: point,
+            modifierFlags: [],
+            timestamp: 0,
+            windowNumber: panel.windowNumber,
+            context: nil,
+            eventNumber: 0,
+            clickCount: 1,
+            pressure: 1
+        )))
+    }
+
+    /// A guide in `step`, where the mouse can give it the keyboard, while
+    /// another app is in front.
+    private func showBehindAnotherApp(
+        _ permission: GuidedPermission,
+        step: PermissionGuideView.Step
+    ) throws -> (PermissionGuideController, GuidePanel, PermissionGuideView) {
+        hasAccess = false
+        let (controller, panel, view) = try showBesideSettings(
+            permission,
+            accessInterval: 0.02
+        )
+        orderBesideTheScreens(panel)
+        switch step {
+        case .start: break
+        case .turnOn: drag(view, to: onSettings)
+        case .oldEntry: view.link.performClick(nil)
+        case .granted:
+            hasAccess = true
+            wait(until: { view.step == .granted })
+        }
+        XCTAssertEqual(view.step, step)
+        NSApp.deactivate()
+        wait(until: { !NSApp.isActive })
+        XCTAssertFalse(NSApp.isActive)
+        XCTAssertFalse(panel.isKeyWindow)
+        return (controller, panel, view)
     }
 
     private func view(of panel: NSPanel) throws -> PermissionGuideView {
@@ -648,30 +681,74 @@ final class PermissionGuideTests: XCTestCase {
 
     /// Else what the user types for System Settings, such as a password, comes
     /// to this app.
-    func testNoClickGivesItTheKeyboardInAnyStep() throws {
+    func testNoClickOrDragGivesItTheKeyboardInAnyStep() throws {
+        let steps: [PermissionGuideView.Step] = [.start, .turnOn, .oldEntry, .granted]
         for permission in Self.permissions {
-            let (controller, panel, view) = try showBesideSettings(
-                permission,
-                accessInterval: 0.02
-            )
-            orderBesideTheScreens(panel)
+            for step in steps {
+                for spot in Spot.allCases {
+                    // A drag of the icon would begin a real one. The test below
+                    // ends such a drag by hand.
+                    for isDrag in spot == .icon ? [false] : [false, true] {
+                        let what = "\(permission), \(step), \(spot), drag: \(isDrag)"
+                        let (controller, panel, view) = try showBehindAnotherApp(
+                            permission,
+                            step: step
+                        )
+                        let start = point(of: spot, in: panel, view)
+                        var events: [(NSEvent.EventType, NSPoint)] = [(.leftMouseDown, start)]
+                        if isDrag {
+                            let away = NSPoint(x: start.x + 20, y: start.y)
+                            events.append((.leftMouseDragged, away))
+                        }
+                        events.append((.leftMouseUp, events[events.count - 1].1))
+                        for (type, place) in events {
+                            try mouse(type, at: place, in: panel)
+                            XCTAssertFalse(panel.isKeyWindow, what)
+                        }
+                        wait(0.05)
+                        XCTAssertFalse(panel.isKeyWindow, what)
+                        XCTAssertFalse(NSApp.isActive, what)
+                        if spot == .link, !isDrag, step == .start || step == .turnOn {
+                            XCTAssertEqual(view.step, .oldEntry, "the link works: \(what)")
+                        }
+                        controller.close()
+                    }
+                }
+            }
+        }
+    }
 
-            try clickEverywhere(panel, view)
-            XCTAssertEqual(view.step, .oldEntry, "a click on the link works")
-            try clickEverywhere(panel, view)
+    func testADragOfTheIconLeavesTheKeyboardWhereItIs() throws {
+        for permission in Self.permissions {
+            let (controller, panel, view) = try showBehindAnotherApp(permission, step: .start)
 
-            drag(view, to: NSPoint(x: 400, y: 400))
+            drag(view, to: onSettings)
+
             XCTAssertEqual(view.step, .turnOn)
-            XCTAssertFalse(panel.isKeyWindow, "after a drop")
-            try clickEverywhere(panel, view)
-
-            hasAccess = true
-            wait(until: { view.step == .granted })
             XCTAssertFalse(panel.isKeyWindow)
-            try clickEverywhere(panel, view)
-            hasAccess = false
+            XCTAssertFalse(NSApp.isActive)
             controller.close()
         }
+    }
+
+    func testAClickOnTheRedButtonClosesItWithoutTheKeyboard() throws {
+        for permission in Self.permissions {
+            let (controller, panel, _) = try showBehindAnotherApp(permission, step: .start)
+            let button = try XCTUnwrap(panel.standardWindowButton(.closeButton))
+            let middle = button.convert(
+                NSPoint(x: button.bounds.midX, y: button.bounds.midY),
+                to: nil
+            )
+
+            try mouse(.leftMouseDown, at: middle, in: panel)
+            XCTAssertFalse(panel.isKeyWindow)
+            try mouse(.leftMouseUp, at: middle, in: panel)
+
+            wait(until: { controller.panel == nil })
+            XCTAssertNil(controller.panel)
+            XCTAssertFalse(NSApp.isActive)
+        }
+        XCTAssertEqual(dismissals, 2)
     }
 
     /// The keys of macOS that move between windows, and VoiceOver, make a window
@@ -680,6 +757,9 @@ final class PermissionGuideTests: XCTestCase {
         let (controller, panel, view) = try showBesideSettings()
         orderBesideTheScreens(panel)
         drag(view, to: NSPoint(x: 400, y: 400))
+        // A click before does not stand in the way of the keys.
+        try mouse(.leftMouseDown, at: point(of: .titleBar, in: panel, view), in: panel)
+        try mouse(.leftMouseUp, at: point(of: .titleBar, in: panel, view), in: panel)
         XCTAssertFalse(panel.isKeyWindow)
 
         panel.makeKey()

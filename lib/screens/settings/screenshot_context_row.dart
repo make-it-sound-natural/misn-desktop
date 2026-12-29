@@ -24,6 +24,9 @@ import 'package:make_it_sound_natural/widgets/app_toast.dart';
 ///
 /// Every mode but Off needs the Screen Recording permission. Until macOS gives
 /// it, the mode waits: the setting stays off, and a note helps to go on.
+///
+/// It shows the mode that native works with, so it never shows Off while a
+/// screenshot may be taken. Off counts at any moment.
 class ScreenshotContextSettingsRow extends StatefulWidget {
   /// Creates the screenshot context row.
   const ScreenshotContextSettingsRow({super.key});
@@ -41,15 +44,21 @@ class _ScreenshotContextSettingsRowState
   late final SettingsStatus? _status;
   late final StreamSubscription<ScreenshotContextMode> _turnedOn;
 
-  /// The mode that is on, or null until the saved one is read.
-  ScreenshotContextMode? _mode;
+  /// The saved mode, or null until it is read.
+  ScreenshotContextMode? _savedMode;
+
+  /// The mode the row shows: the one native works with. The saved one stands in
+  /// until native has been told one.
+  ScreenshotContextMode? get _mode => _savedMode == null
+      ? null
+      : _shortcutService.nativeScreenshotContextMode.value ?? _savedMode;
 
   /// The mode that waits for the permission.
   ScreenshotContextMode? _waitingMode;
 
-  /// Whether the last choice is still being handled: the user or macOS has not
-  /// answered yet. The permission helper does not keep the row busy.
-  bool _isBusy = false;
+  /// The step that keeps the row busy, while the user or macOS has not
+  /// answered yet. The permission helper does not keep it busy.
+  Object? _step;
 
   @override
   void initState() {
@@ -70,14 +79,18 @@ class _ScreenshotContextSettingsRowState
     super.dispose();
   }
 
-  /// Runs [step] unless another one is still running.
-  Future<void> _run(Future<void> Function() step) async {
-    if (_isBusy) return;
-    _isBusy = true;
+  /// Runs [step] unless another one is still running. With [takesOver] it runs
+  /// anyway, and the other one is left to end by itself.
+  Future<void> _run(
+    Future<void> Function() step, {
+    bool takesOver = false,
+  }) async {
+    if (_step != null && !takesOver) return;
+    final own = _step = Object();
     try {
       await step();
     } finally {
-      _isBusy = false;
+      if (_step == own) _step = null;
     }
   }
 
@@ -88,13 +101,18 @@ class _ScreenshotContextSettingsRowState
     final checked = await _shortcutService.restoreScreenshotContextMode(
       _settingsService,
     );
-    if (checked == null) return;
+    // A choice may have been saved while this look waited for its turn.
+    if (checked == null) return _showSaved();
     _show(checked.mode, checked.status);
     unawaited(_status?.refresh());
   }
 
-  void _change(ScreenshotContextMode mode) =>
-      unawaited(_run(() => _choose(mode)));
+  void _change(ScreenshotContextMode mode) => unawaited(
+    _run(
+      () => _choose(mode),
+      takesOver: mode == ScreenshotContextMode.off,
+    ),
+  );
 
   Future<void> _choose(ScreenshotContextMode mode) async {
     final l10n = AppLocalizations.of(context)!;
@@ -116,6 +134,8 @@ class _ScreenshotContextSettingsRowState
         ScreenRecordingPermissionStatus.granted,
       );
       dismissAppToast(subject: ScreenshotContextSettingsRow);
+      // A look that was in line before may have read what was saved until now.
+      await _showSaved();
     } on PlatformException catch (error) {
       _log.warning('Could not save the screenshot context', error);
       await _showSaveFailed(l10n);
@@ -143,19 +163,20 @@ class _ScreenshotContextSettingsRowState
     );
     // A newer choice, made on this page when it was opened again, has it all.
     if (turnedOn == null) return;
-    final (:status, :failure) = turnedOn;
+    final (:status, :failure, :isOutdated) = turnedOn;
     if (failure == null) {
       dismissAppToast(subject: ScreenshotContextSettingsRow);
       _show(mode, status);
     } else {
-      await _showSaveFailed(l10n);
+      await _showSaveFailed(l10n, isOutdated: isOutdated);
     }
     unawaited(_status?.refresh());
+    if (isOutdated()) return;
     switch (status) {
       case ScreenRecordingPermissionStatus.granted:
         break;
       case ScreenRecordingPermissionStatus.manualGrantRequired:
-        await _openGuide(l10n);
+        await _openGuide(l10n, isOutdated);
       case ScreenRecordingPermissionStatus.unsupported:
         if (mounted) {
           showAppToast(context, l10n.screenRecordingPermissionUnsupported);
@@ -163,8 +184,14 @@ class _ScreenshotContextSettingsRowState
     }
   }
 
-  Future<void> _openGuide(AppLocalizations l10n) async {
-    final grant = await _shortcutService.grantScreenRecording(l10n);
+  Future<void> _openGuide(
+    AppLocalizations l10n,
+    bool Function() isOutdated,
+  ) async {
+    final grant = await _shortcutService.grantScreenRecording(
+      l10n,
+      isDropped: isOutdated,
+    );
     if (grant != PermissionGrant.notOpened || !mounted) return;
     showAppToast(
       context,
@@ -175,9 +202,12 @@ class _ScreenshotContextSettingsRowState
   }
 
   /// Goes back to what is saved and says that native did not take the choice.
-  Future<void> _showSaveFailed(AppLocalizations l10n) async {
+  Future<void> _showSaveFailed(
+    AppLocalizations l10n, {
+    bool Function()? isOutdated,
+  }) async {
     await _showSaved();
-    if (!mounted) return;
+    if (!mounted || (isOutdated?.call() ?? false)) return;
     showAppToast(
       context,
       l10n.screenshotContextSaveFailed,
@@ -193,7 +223,7 @@ class _ScreenshotContextSettingsRowState
     final savedMode = await _settingsService.getScreenshotContextMode();
     if (!mounted) return;
     setState(() {
-      _mode = savedMode;
+      _savedMode = savedMode;
       _waitingMode = waitingMode;
     });
   }
@@ -204,7 +234,7 @@ class _ScreenshotContextSettingsRowState
   ) {
     if (!mounted) return;
     setState(() {
-      _mode = status == ScreenRecordingPermissionStatus.granted
+      _savedMode = status == ScreenRecordingPermissionStatus.granted
           ? mode
           : ScreenshotContextMode.off;
       _waitingMode = status.isPending ? mode : null;
@@ -212,9 +242,17 @@ class _ScreenshotContextSettingsRowState
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _shortcutService.nativeScreenshotContextMode,
+    builder: _buildRow,
+  );
+
+  Widget _buildRow(BuildContext context, Widget? child) {
     final l10n = AppLocalizations.of(context)!;
-    final waitingMode = _waitingMode;
+    final mode = _mode;
+    final isOff = mode == ScreenshotContextMode.off;
+    // A mode waits only while the setting is off.
+    final waitingMode = isOff ? _waitingMode : null;
     return AppSettingsRow(
       title: l10n.screenshotContext,
       subtitle: l10n.screenshotContextHelper,
@@ -222,7 +260,7 @@ class _ScreenshotContextSettingsRowState
       trailing: Column(
         // The saved mode is chosen from the start, so the note does not unfold
         // while the page opens.
-        key: ValueKey(_mode != null),
+        key: ValueKey(mode != null),
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -237,13 +275,14 @@ class _ScreenshotContextSettingsRowState
                   label: l10n.screenshotContextLabel(mode),
                 ),
             ],
-            selected: _mode,
+            selected: mode,
             onChanged: _change,
-            // Off is chosen while a mode waits. A click on it takes the wait
-            // back.
-            onChosenAgain: waitingMode == null
-                ? null
-                : () => _change(ScreenshotContextMode.off),
+            // Off may be shown while a mode waits, or is on its way to being
+            // turned on, also from this page before it was opened again. A
+            // click on it takes that back.
+            onChosenAgain: isOff
+                ? () => _change(ScreenshotContextMode.off)
+                : null,
           ),
           AppFold(
             child: waitingMode == null
