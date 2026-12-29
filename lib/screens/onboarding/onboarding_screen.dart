@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
+import 'package:make_it_sound_natural/models/guided_permission.dart';
 import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
@@ -35,6 +36,11 @@ class OnboardingScreen extends StatefulWidget {
     required this.openScreenRecordingSettings,
     required this.onAccessibilityContextSelected,
     this.initialScreenshotPermissionStatus,
+    this.screenshotContextTurnedOn,
+    this.onScreenshotContextOff,
+    this.onScreenshotWaitingDropped,
+    this.accessibilityGranted,
+    this.onAccessibilitySkipped,
     super.key,
   });
 
@@ -61,7 +67,8 @@ class OnboardingScreen extends StatefulWidget {
   /// Checks Accessibility permission without prompting.
   final Future<bool> Function() checkAccessibility;
 
-  /// Requests Accessibility permission after a user action.
+  /// Helps the user to give the Accessibility permission. Answers true when
+  /// macOS has given it already.
   final Future<bool> Function() requestAccessibility;
 
   /// Saves the Screenshot context mode on Continue and Skip. A non-Off mode
@@ -73,6 +80,24 @@ class OnboardingScreen extends StatefulWidget {
 
   /// Opens Screen Recording in System Settings, then checks it again.
   final ScreenshotContextPermissionAction openScreenRecordingSettings;
+
+  /// Emits the Screenshot context mode that has turned on while it waited for
+  /// Screen Recording.
+  final Stream<ScreenshotContextMode>? screenshotContextTurnedOn;
+
+  /// Called as soon as the user chooses Off, before Continue: a mode saved
+  /// earlier must not turn on any more.
+  final VoidCallback? onScreenshotContextOff;
+
+  /// Called when the user chooses another mode than the one that waits for
+  /// Screen Recording: it must not turn on any more.
+  final VoidCallback? onScreenshotWaitingDropped;
+
+  /// Emits when the permission helper has seen that macOS gives Accessibility.
+  final Stream<void>? accessibilityGranted;
+
+  /// Called when the user skips Accessibility.
+  final VoidCallback? onAccessibilitySkipped;
 
   /// Saves the App context mode when the nearby text switch changes what is
   /// stored: raised to field and nearby text on Continue, lowered back to
@@ -102,10 +127,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     select: (mode) => widget.onScreenshotContextSelected(mode),
     recheck: (mode) => widget.recheckScreenshotContext(mode),
     openSettings: (mode) => widget.openScreenRecordingSettings(mode),
-    onSaved: () => dismissAppToast(subject: OnboardingScreen),
+    turnOff: () => widget.onScreenshotContextOff?.call(),
+    dropWaiting: () => widget.onScreenshotWaitingDropped?.call(),
+    onSaved: () {
+      dismissAppToast(subject: OnboardingScreen);
+      dismissAppToast(subject: GuidedPermission.screenRecording);
+    },
     onSaveFailed: _tellFailure,
   );
   late final AppLifecycleListener _lifecycle;
+  StreamSubscription<ScreenshotContextMode>? _turnedOn;
+  StreamSubscription<void>? _granted;
 
   /// The focus of the main button of every step.
   final List<FocusNode> _mainFocus = [
@@ -122,18 +154,37 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   bool get _isAccessStep => _state.lastStep == OnboardingStep.accessibility;
 
+  /// Whether the next step warns that Accessibility was skipped. The permission
+  /// may still come, and then the warning goes.
+  bool get _isAccessSkipped =>
+      _state.accessibilitySkipped && _access.access != OnboardingAccess.granted;
+
   @override
   void initState() {
     super.initState();
     _access.addListener(_onAccess);
     _context.addListener(_onContext);
-    _lifecycle = AppLifecycleListener(onResume: _onResume);
-    if (_isAccessStep) unawaited(_access.look());
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (_isAccessStep) {
+          unawaited(_access.welcomeBack());
+        } else if (_isAccessSkipped) {
+          unawaited(_access.look());
+        }
+      },
+    );
+    _granted = widget.accessibilityGranted?.listen(
+      (_) => unawaited(_access.look()),
+    );
+    _turnedOn = widget.screenshotContextTurnedOn?.listen(_context.turnedOn);
+    if (_isAccessStep || _isAccessSkipped) unawaited(_access.look());
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    unawaited(_turnedOn?.cancel());
+    unawaited(_granted?.cancel());
     _success?.cancel();
     _access.dispose();
     _context.dispose();
@@ -143,13 +194,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
-  void _onResume() {
-    if (_isAccessStep) unawaited(_access.welcomeBack());
-  }
-
   void _onAccess() {
     setState(() {});
     if (!_isAccessStep || _access.access != OnboardingAccess.granted) return;
+    // What a message says about the missing permission is no longer true.
+    dismissAppToast(subject: OnboardingScreen);
     _success = Timer(
       _successTime,
       () => _go(_state.continueFromCurrentStep()),
@@ -160,10 +209,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// there is nothing left to skip, and the next step comes by itself.
   void _skipAccess() {
     if (_access.access == OnboardingAccess.granted) return;
+    widget.onAccessibilitySkipped?.call();
+    // A message about the list has nothing to do with the next step.
+    dismissAppToast(subject: OnboardingScreen);
     _go(_state.skipAccessibilityPermission());
   }
 
-  void _onContext() => setState(() {});
+  void _onContext() {
+    setState(() {});
+    // What a message says about the missing permission is no longer true.
+    if (_context.status == ScreenRecordingPermissionStatus.granted) {
+      dismissAppToast(subject: GuidedPermission.screenRecording);
+    }
+  }
 
   /// It does not stop the user, who can choose again in the settings.
   void _tellFailure() => showAppToast(
@@ -242,7 +300,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         onSkip: _press(_skipAccess),
       ),
       OnboardingStep.screenshotContext => OnboardingContextPage(
-        isAccessSkipped: _state.accessibilitySkipped,
+        isAccessSkipped: _isAccessSkipped,
         nearbyText: OnboardingNearbyTextOption(
           value: _context.hasNearbyText,
           onChanged: (isOn) => _context.chooseNearbyText(isOn: isOn),

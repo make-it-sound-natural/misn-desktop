@@ -32,7 +32,8 @@
 		WINDOWGROUND01 /* WindowGround.swift in Sources */ = {isa = PBXBuildFile; fileRef = WINDOWGROUND02 /* WindowGround.swift */; };
 		APPWINLIFETEST01 /* AppWindowLifecycleControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = APPWINLIFETEST02 /* AppWindowLifecycleControllerTests.swift */; };
 		APPFONTTESTS01 /* AppFontTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = APPFONTTESTS02 /* AppFontTests.swift */; };
-		SCREENRECORDINGPERMISSIONGUIDETESTS01 /* ScreenRecordingPermissionGuideTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SCREENRECORDINGPERMISSIONGUIDETESTS02 /* ScreenRecordingPermissionGuideTests.swift */; };
+		GUIDEPLACEMENTTESTS01 /* GuidePlacementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = GUIDEPLACEMENTTESTS02 /* GuidePlacementTests.swift */; };
+		PERMISSIONGUIDETESTS01 /* PermissionGuideTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = PERMISSIONGUIDETESTS02 /* PermissionGuideTests.swift */; };
 		WINDOWTESTSUPPORT01 /* WindowTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = WINDOWTESTSUPPORT02 /* WindowTestSupport.swift */; };
 		WINDOWDRAGGERTESTS01 /* WindowDraggerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WINDOWDRAGGERTESTS02 /* WindowDraggerTests.swift */; };
 		WINDOWFADERTESTS01 /* WindowFaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WINDOWFADERTESTS02 /* WindowFaderTests.swift */; };
@@ -77,7 +78,6 @@
 		BUBSNAP01 /* StatusBubbleSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BUBSNAP02 /* StatusBubbleSnapshotTests.swift */; };
 		BUBLOGTEST01 /* StatusBubbleLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BUBLOGTEST02 /* StatusBubbleLogTests.swift */; };
 		PASTETEST01 /* PasteVerificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = PASTETEST02 /* PasteVerificationTests.swift */; };
-		PILLBUTTONTESTS01 /* PillButtonTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = PILLBUTTONTESTS02 /* PillButtonTests.swift */; };
 		TXTREPTEST01 /* TextReplacerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TXTREPTEST02 /* TextReplacerTests.swift */; };
 		B9A701 /* SparkleUpdaterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A702 /* SparkleUpdaterTests.swift */; };
 		BUBBLETEXTSTESTS01 /* BubbleTextsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BUBBLETEXTSTESTS02 /* BubbleTextsTests.swift */; };
@@ -162,13 +162,18 @@
 		SHOTCAPT001 /* ScreenshotCapturer.swift in Sources */ = {isa = PBXBuildFile; fileRef = SHOTCAPT002 /* ScreenshotCapturer.swift */; };
 		SHOTGEOM001 /* ScreenshotCaptureGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = SHOTGEOM002 /* ScreenshotCaptureGeometry.swift */; };
 		SRPERMISS01 /* ScreenRecordingPermission.swift in Sources */ = {isa = PBXBuildFile; fileRef = SRPERMISS02 /* ScreenRecordingPermission.swift */; };
-		SRGUIDECTL1 /* ScreenRecordingPermissionGuideController.swift in Sources */ = {isa = PBXBuildFile; fileRef = SRGUIDECTL2 /* ScreenRecordingPermissionGuideController.swift */; };
 		TEXTBLOCK01 /* TextBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = TEXTBLOCK02 /* TextBlock.swift */; };
 		TEXTLINE01 /* TextLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = TEXTLINE02 /* TextLine.swift */; };
-		SCREENRECORDINGPERMISSIONGUIDEVIEW01 /* ScreenRecordingPermissionGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SCREENRECORDINGPERMISSIONGUIDEVIEW02 /* ScreenRecordingPermissionGuideView.swift */; };
-		SCREENRECORDINGPERMISSIONGUIDETEXT01 /* ScreenRecordingPermissionGuideText.swift in Sources */ = {isa = PBXBuildFile; fileRef = SCREENRECORDINGPERMISSIONGUIDETEXT02 /* ScreenRecordingPermissionGuideText.swift */; };
-		PILLBUTTON01 /* PillButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = PILLBUTTON02 /* PillButton.swift */; };
 		DRAGGABLEAPPVIEW01 /* DraggableAppView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DRAGGABLEAPPVIEW02 /* DraggableAppView.swift */; };
+		MCHACCESSIBILITYPERMISSION01 /* MethodChannelHandler+PermissionGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = MCHACCESSIBILITYPERMISSION02 /* MethodChannelHandler+PermissionGuide.swift */; };
+		PERMISSIONGUIDECTL01 /* PermissionGuideController.swift in Sources */ = {isa = PBXBuildFile; fileRef = PERMISSIONGUIDECTL02 /* PermissionGuideController.swift */; };
+		PERMISSIONGUIDEVIEW01 /* PermissionGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = PERMISSIONGUIDEVIEW02 /* PermissionGuideView.swift */; };
+		PERMISSIONGUIDETEXT01 /* PermissionGuideText.swift in Sources */ = {isa = PBXBuildFile; fileRef = PERMISSIONGUIDETEXT02 /* PermissionGuideText.swift */; };
+		GUIDEPLACEMENT01 /* GuidePlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = GUIDEPLACEMENT02 /* GuidePlacement.swift */; };
+		TEXTBLOCKGUIDE01 /* TextBlock+Guide.swift in Sources */ = {isa = PBXBuildFile; fileRef = TEXTBLOCKGUIDE02 /* TextBlock+Guide.swift */; };
+		GUIDEPANEL01 /* GuidePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = GUIDEPANEL02 /* GuidePanel.swift */; };
+		GUIDELINK01 /* GuideLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = GUIDELINK02 /* GuideLink.swift */; };
+		GUIDEDPERMISSION01 /* GuidedPermission.swift in Sources */ = {isa = PBXBuildFile; fileRef = GUIDEDPERMISSION02 /* GuidedPermission.swift */; };
 		LLMPAYTEST01 /* LLMServicePayloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LLMPAYTEST02 /* LLMServicePayloadTests.swift */; };
 		LLMPROMPTTEST01 /* LLMServicePromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LLMPROMPTTEST02 /* LLMServicePromptTests.swift */; };
 		LLMCOMPTEST01 /* LLMServiceCompatibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LLMCOMPTEST02 /* LLMServiceCompatibilityTests.swift */; };
@@ -250,7 +255,6 @@
 		BUBSNAP02 /* StatusBubbleSnapshotTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatusBubbleSnapshotTests.swift; sourceTree = "<group>"; };
 		BUBLOGTEST02 /* StatusBubbleLogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBubbleLogTests.swift; sourceTree = "<group>"; };
 		PASTETEST02 /* PasteVerificationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasteVerificationTests.swift; sourceTree = "<group>"; };
-		PILLBUTTONTESTS02 /* PillButtonTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PillButtonTests.swift; sourceTree = "<group>"; };
 		TXTREPTEST02 /* TextReplacerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TextReplacerTests.swift; sourceTree = "<group>"; };
 		B9A702 /* SparkleUpdaterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SparkleUpdaterTests.swift; sourceTree = "<group>"; };
 		BUBBLETEXTSTESTS02 /* BubbleTextsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BubbleTextsTests.swift; sourceTree = "<group>"; };
@@ -305,7 +309,8 @@
 		WINDOWGROUND02 /* WindowGround.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowGround.swift; sourceTree = "<group>"; };
 		APPWINLIFETEST02 /* AppWindowLifecycleControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppWindowLifecycleControllerTests.swift; sourceTree = "<group>"; };
 		APPFONTTESTS02 /* AppFontTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppFontTests.swift; sourceTree = "<group>"; };
-		SCREENRECORDINGPERMISSIONGUIDETESTS02 /* ScreenRecordingPermissionGuideTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenRecordingPermissionGuideTests.swift; sourceTree = "<group>"; };
+		GUIDEPLACEMENTTESTS02 /* GuidePlacementTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GuidePlacementTests.swift; sourceTree = "<group>"; };
+		PERMISSIONGUIDETESTS02 /* PermissionGuideTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PermissionGuideTests.swift; sourceTree = "<group>"; };
 		WINDOWTESTSUPPORT02 /* WindowTestSupport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowTestSupport.swift; sourceTree = "<group>"; };
 		WINDOWDRAGGERTESTS02 /* WindowDraggerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowDraggerTests.swift; sourceTree = "<group>"; };
 		WINDOWFADERTESTS02 /* WindowFaderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowFaderTests.swift; sourceTree = "<group>"; };
@@ -410,13 +415,18 @@
 		SHOTCAPT002 /* ScreenshotCapturer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenshotCapturer.swift; sourceTree = "<group>"; };
 		SHOTGEOM002 /* ScreenshotCaptureGeometry.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenshotCaptureGeometry.swift; sourceTree = "<group>"; };
 		SRPERMISS02 /* ScreenRecordingPermission.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenRecordingPermission.swift; sourceTree = "<group>"; };
-		SRGUIDECTL2 /* ScreenRecordingPermissionGuideController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenRecordingPermissionGuideController.swift; sourceTree = "<group>"; };
 		TEXTBLOCK02 /* TextBlock.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TextBlock.swift; sourceTree = "<group>"; };
 		TEXTLINE02 /* TextLine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TextLine.swift; sourceTree = "<group>"; };
-		SCREENRECORDINGPERMISSIONGUIDEVIEW02 /* ScreenRecordingPermissionGuideView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenRecordingPermissionGuideView.swift; sourceTree = "<group>"; };
-		SCREENRECORDINGPERMISSIONGUIDETEXT02 /* ScreenRecordingPermissionGuideText.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenRecordingPermissionGuideText.swift; sourceTree = "<group>"; };
-		PILLBUTTON02 /* PillButton.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PillButton.swift; sourceTree = "<group>"; };
 		DRAGGABLEAPPVIEW02 /* DraggableAppView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DraggableAppView.swift; sourceTree = "<group>"; };
+		MCHACCESSIBILITYPERMISSION02 /* MethodChannelHandler+PermissionGuide.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "MethodChannelHandler+PermissionGuide.swift"; sourceTree = "<group>"; };
+		PERMISSIONGUIDECTL02 /* PermissionGuideController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PermissionGuideController.swift; sourceTree = "<group>"; };
+		PERMISSIONGUIDEVIEW02 /* PermissionGuideView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PermissionGuideView.swift; sourceTree = "<group>"; };
+		PERMISSIONGUIDETEXT02 /* PermissionGuideText.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PermissionGuideText.swift; sourceTree = "<group>"; };
+		GUIDEPLACEMENT02 /* GuidePlacement.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GuidePlacement.swift; sourceTree = "<group>"; };
+		TEXTBLOCKGUIDE02 /* TextBlock+Guide.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "TextBlock+Guide.swift"; sourceTree = "<group>"; };
+		GUIDEPANEL02 /* GuidePanel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GuidePanel.swift; sourceTree = "<group>"; };
+		GUIDELINK02 /* GuideLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GuideLink.swift; sourceTree = "<group>"; };
+		GUIDEDPERMISSION02 /* GuidedPermission.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GuidedPermission.swift; sourceTree = "<group>"; };
 		LLMPAYTEST02 /* LLMServicePayloadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMServicePayloadTests.swift; sourceTree = "<group>"; };
 		LLMPROMPTTEST02 /* LLMServicePromptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMServicePromptTests.swift; sourceTree = "<group>"; };
 		LLMCOMPTEST02 /* LLMServiceCompatibilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMServiceCompatibilityTests.swift; sourceTree = "<group>"; };
@@ -501,7 +511,6 @@
 				BUBSNAP02 /* StatusBubbleSnapshotTests.swift */,
 				BUBLOGTEST02 /* StatusBubbleLogTests.swift */,
 				PASTETEST02 /* PasteVerificationTests.swift */,
-				PILLBUTTONTESTS02 /* PillButtonTests.swift */,
 				TXTREPTEST02 /* TextReplacerTests.swift */,
 				B9A702 /* SparkleUpdaterTests.swift */,
 				BUBBLETEXTSTESTS02 /* BubbleTextsTests.swift */,
@@ -524,7 +533,8 @@
 				VARHTEST0002 /* VariantHandlerTests.swift */,
 				APPWINLIFETEST02 /* AppWindowLifecycleControllerTests.swift */,
 				APPFONTTESTS02 /* AppFontTests.swift */,
-				SCREENRECORDINGPERMISSIONGUIDETESTS02 /* ScreenRecordingPermissionGuideTests.swift */,
+				GUIDEPLACEMENTTESTS02 /* GuidePlacementTests.swift */,
+				PERMISSIONGUIDETESTS02 /* PermissionGuideTests.swift */,
 				WINDOWTESTSUPPORT02 /* WindowTestSupport.swift */,
 				WINDOWDRAGGERTESTS02 /* WindowDraggerTests.swift */,
 				WINDOWFADERTESTS02 /* WindowFaderTests.swift */,
@@ -721,13 +731,18 @@
 				SHOTCAPT002 /* ScreenshotCapturer.swift */,
 				SHOTGEOM002 /* ScreenshotCaptureGeometry.swift */,
 				SRPERMISS02 /* ScreenRecordingPermission.swift */,
-				SRGUIDECTL2 /* ScreenRecordingPermissionGuideController.swift */,
 				TEXTBLOCK02 /* TextBlock.swift */,
 				TEXTLINE02 /* TextLine.swift */,
-				SCREENRECORDINGPERMISSIONGUIDEVIEW02 /* ScreenRecordingPermissionGuideView.swift */,
-				SCREENRECORDINGPERMISSIONGUIDETEXT02 /* ScreenRecordingPermissionGuideText.swift */,
-				PILLBUTTON02 /* PillButton.swift */,
 				DRAGGABLEAPPVIEW02 /* DraggableAppView.swift */,
+				MCHACCESSIBILITYPERMISSION02 /* MethodChannelHandler+PermissionGuide.swift */,
+				PERMISSIONGUIDECTL02 /* PermissionGuideController.swift */,
+				PERMISSIONGUIDEVIEW02 /* PermissionGuideView.swift */,
+				PERMISSIONGUIDETEXT02 /* PermissionGuideText.swift */,
+				GUIDEPLACEMENT02 /* GuidePlacement.swift */,
+				TEXTBLOCKGUIDE02 /* TextBlock+Guide.swift */,
+				GUIDEPANEL02 /* GuidePanel.swift */,
+				GUIDELINK02 /* GuideLink.swift */,
+				GUIDEDPERMISSION02 /* GuidedPermission.swift */,
 				ACCTXMODE02 /* AccessibilityContextMode.swift */,
 				ACCTXMODEL02 /* AccessibilityContext.swift */,
 				ACCTXEXCP02 /* AccessibilityFieldExcerpt.swift */,
@@ -993,7 +1008,6 @@
 				BUBSNAP01 /* StatusBubbleSnapshotTests.swift in Sources */,
 				BUBLOGTEST01 /* StatusBubbleLogTests.swift in Sources */,
 				PASTETEST01 /* PasteVerificationTests.swift in Sources */,
-				PILLBUTTONTESTS01 /* PillButtonTests.swift in Sources */,
 				TXTREPTEST01 /* TextReplacerTests.swift in Sources */,
 				B9A701 /* SparkleUpdaterTests.swift in Sources */,
 				BUBBLETEXTSTESTS01 /* BubbleTextsTests.swift in Sources */,
@@ -1016,7 +1030,8 @@
 				VARHTEST0001 /* VariantHandlerTests.swift in Sources */,
 				APPWINLIFETEST01 /* AppWindowLifecycleControllerTests.swift in Sources */,
 				APPFONTTESTS01 /* AppFontTests.swift in Sources */,
-				SCREENRECORDINGPERMISSIONGUIDETESTS01 /* ScreenRecordingPermissionGuideTests.swift in Sources */,
+				GUIDEPLACEMENTTESTS01 /* GuidePlacementTests.swift in Sources */,
+				PERMISSIONGUIDETESTS01 /* PermissionGuideTests.swift in Sources */,
 				WINDOWTESTSUPPORT01 /* WindowTestSupport.swift in Sources */,
 				WINDOWDRAGGERTESTS01 /* WindowDraggerTests.swift in Sources */,
 				WINDOWFADERTESTS01 /* WindowFaderTests.swift in Sources */,
@@ -1155,13 +1170,18 @@
 				SHOTCAPT001 /* ScreenshotCapturer.swift in Sources */,
 				SHOTGEOM001 /* ScreenshotCaptureGeometry.swift in Sources */,
 				SRPERMISS01 /* ScreenRecordingPermission.swift in Sources */,
-				SRGUIDECTL1 /* ScreenRecordingPermissionGuideController.swift in Sources */,
 				TEXTBLOCK01 /* TextBlock.swift in Sources */,
 				TEXTLINE01 /* TextLine.swift in Sources */,
-				SCREENRECORDINGPERMISSIONGUIDEVIEW01 /* ScreenRecordingPermissionGuideView.swift in Sources */,
-				SCREENRECORDINGPERMISSIONGUIDETEXT01 /* ScreenRecordingPermissionGuideText.swift in Sources */,
-				PILLBUTTON01 /* PillButton.swift in Sources */,
 				DRAGGABLEAPPVIEW01 /* DraggableAppView.swift in Sources */,
+				MCHACCESSIBILITYPERMISSION01 /* MethodChannelHandler+PermissionGuide.swift in Sources */,
+				PERMISSIONGUIDECTL01 /* PermissionGuideController.swift in Sources */,
+				PERMISSIONGUIDEVIEW01 /* PermissionGuideView.swift in Sources */,
+				PERMISSIONGUIDETEXT01 /* PermissionGuideText.swift in Sources */,
+				GUIDEPLACEMENT01 /* GuidePlacement.swift in Sources */,
+				TEXTBLOCKGUIDE01 /* TextBlock+Guide.swift in Sources */,
+				GUIDEPANEL01 /* GuidePanel.swift in Sources */,
+				GUIDELINK01 /* GuideLink.swift in Sources */,
+				GUIDEDPERMISSION01 /* GuidedPermission.swift in Sources */,
 				ACCTXMODE01 /* AccessibilityContextMode.swift in Sources */,
 				ACCTXMODEL01 /* AccessibilityContext.swift in Sources */,
 				ACCTXEXCP01 /* AccessibilityFieldExcerpt.swift in Sources */,

@@ -138,8 +138,14 @@ appear for agent-style (`LSUIElement`) apps; it is usually harmless.
 
 There is no committed `.env` file. Configure an **OpenAI, OpenRouter, or
 Anthropic API key** and shortcuts in the in-app **Settings** UI after launch.
-Grant **Accessibility** permissions when macOS prompts, or global shortcuts and
-text injection will not work.
+Grant **Accessibility** permission, or global shortcuts and text injection will
+not work: click **Grant** in onboarding or under **Settings → Permissions**,
+drag the app into the list of System Settings and turn it on. macOS shows its
+own prompt only when a rewrite shortcut is used without the permission.
+
+With a build started from a terminal, macOS may ask to allow **Terminal** or
+**iTerm** instead of the app. Grant that launcher, or open the built `.app`
+directly.
 
 ## Development workflow
 

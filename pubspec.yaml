@@ -37,6 +37,8 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  # Lets a test hold back the writes of the saved settings.
+  shared_preferences_platform_interface: ^2.4.1
 
   # Strict linting rules from Very Good Ventures (~86% of available lint rules)
   very_good_analysis: ^10.0.0

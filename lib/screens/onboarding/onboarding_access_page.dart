@@ -33,10 +33,10 @@ class OnboardingAccessPage extends StatelessWidget {
   /// How often the user has looked for the permission in vain.
   final int misses;
 
-  /// Focus of the button that asks for the permission.
+  /// Focus of the button that leads to the permission.
   final FocusNode mainFocus;
 
-  /// Asks macOS for the permission.
+  /// Helps the user to give the permission in System Settings.
   final VoidCallback onRequest;
 
   /// Looks for the permission again.

@@ -50,7 +50,7 @@ in several styles without copying text into a separate chat window.
 - macOS 12 Monterey or later
 - An API key for OpenAI, OpenRouter, Anthropic, or a custom OpenAI-compatible
   provider
-- Accessibility permission, granted in macOS System Settings when prompted
+- Accessibility permission, granted in macOS System Settings
 - macOS 14 Sonoma or later and Screen Recording permission, only if screenshot
   context is enabled
 
@@ -61,8 +61,10 @@ Download the latest DMG from
 open it, and drag the app to Applications.
 
 On first launch, macOS may ask for confirmation because the app uses native
-automation APIs. Grant Accessibility permission when prompted; without it the
-global shortcut cannot capture and replace selected text.
+automation APIs. The app needs Accessibility permission: without it the global
+shortcut cannot capture and replace selected text. Click **Grant** in
+onboarding, drag the app from the small window into the list of System
+Settings and turn it on.
 
 ## First setup
 
@@ -79,7 +81,8 @@ later in Settings.
 4. Select a model from the **Model** menu to activate its provider.
 5. Choose your rewrite style.
 6. Set or confirm the global shortcut.
-7. Grant Accessibility permission in System Settings when macOS prompts.
+7. If Accessibility is still missing, open **Settings → Permissions**, click
+   **Grant**, drag the app into the list of System Settings and turn it on.
 
 <p align="center">
   <img

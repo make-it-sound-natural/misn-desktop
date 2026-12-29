@@ -34,14 +34,17 @@ extension StatusBubble {
         }
     }
 
-    func postAnnouncement(_ words: String) {
-        NSAccessibility.post(
-            element: self,
-            notification: .announcementRequested,
-            userInfo: [
-                .announcement: words,
-                .priority: NSAccessibilityPriorityLevel.high.rawValue
-            ]
-        )
-    }
+}
+
+/// Lets VoiceOver say `words`. The announcement is posted for the app, as
+/// `NSAccessibilityConstants.h` asks.
+func announceToVoiceOver(_ words: String) {
+    NSAccessibility.post(
+        element: NSApp as Any,
+        notification: .announcementRequested,
+        userInfo: [
+            .announcement: words,
+            .priority: NSAccessibilityPriorityLevel.high.rawValue
+        ]
+    )
 }

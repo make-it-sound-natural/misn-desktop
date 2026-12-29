@@ -105,18 +105,13 @@ class OnboardingScreenshotContextChoice extends StatelessWidget {
                   child: Text(l10n.onboardingCheckAgain),
                 ),
               ),
-              // The helper window would cover the macOS prompt. Only the
-              // first request can show it, and that returns
-              // promptMayBeVisible, so the helper waits for the next check.
-              // A check cannot tell whether the prompt is still up.
-              if (status == ScreenRecordingPermissionStatus.manualGrantRequired)
-                Appear(
-                  child: OutlinedButton(
-                    key: const Key('onboarding-screenshot-open-settings'),
-                    onPressed: onOpenSettings,
-                    child: Text(l10n.onboardingScreenshotOpenSettings),
-                  ),
+              Appear(
+                child: OutlinedButton(
+                  key: const Key('onboarding-screenshot-open-settings'),
+                  onPressed: onOpenSettings,
+                  child: Text(l10n.onboardingScreenshotOpenSettings),
                 ),
+              ),
             ],
           ),
       ],
@@ -128,8 +123,6 @@ class OnboardingScreenshotContextChoice extends StatelessWidget {
       l10n.onboardingScreenshotPermissionGranted,
     ScreenRecordingPermissionStatus.unsupported =>
       l10n.onboardingScreenshotUnsupported,
-    ScreenRecordingPermissionStatus.promptMayBeVisible =>
-      l10n.onboardingScreenshotPermissionNeeded,
     ScreenRecordingPermissionStatus.manualGrantRequired =>
       l10n.onboardingScreenshotPermissionManual,
     null when selectedMode == ScreenshotContextMode.off =>

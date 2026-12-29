@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
@@ -8,6 +9,7 @@ import 'package:make_it_sound_natural/constants/model_catalog.dart';
 import 'package:make_it_sound_natural/constants/shortcut_status.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
+import 'package:make_it_sound_natural/models/guided_permission.dart';
 import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/models/rewrite_failure.dart';
@@ -17,6 +19,7 @@ import 'package:make_it_sound_natural/models/screenshot_skip_reason.dart';
 import 'package:make_it_sound_natural/models/shortcut_owner.dart';
 import 'package:make_it_sound_natural/models/style_taken.dart';
 import 'package:make_it_sound_natural/models/target_profile.dart';
+import 'package:make_it_sound_natural/services/permission_trip.dart';
 import 'package:make_it_sound_natural/services/provider_catalog_service.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/speed_tracking_service.dart';
@@ -27,6 +30,15 @@ import 'package:make_it_sound_natural/utils/logger.dart';
 typedef SavedScreenshotContext = ({
   ScreenshotContextMode mode,
   ScreenRecordingPermissionStatus status,
+});
+
+/// What became of turning a screenshot context mode on. It has a failure when
+/// native did not take the mode. Once `isOutdated` answers true, the user has
+/// chosen again, and nothing more may follow from this.
+typedef ScreenshotContextTurnOn = ({
+  ScreenRecordingPermissionStatus status,
+  PlatformException? failure,
+  bool Function() isOutdated,
 });
 
 /// Service for managing global keyboard shortcuts and Flutter-Swift
@@ -107,6 +119,20 @@ class ShortcutService {
   Stream<ScreenshotSkipReason> get screenshotSkippedStream =>
       _screenshotSkippedController.stream;
 
+  final _screenshotContextTurnedOnController =
+      StreamController<ScreenshotContextMode>.broadcast();
+
+  /// Emits the screenshot context mode that waited for Screen Recording and is
+  /// on now.
+  Stream<ScreenshotContextMode> get screenshotContextTurnedOnStream =>
+      _screenshotContextTurnedOnController.stream;
+
+  final _accessibilityGrantedController = StreamController<void>.broadcast();
+
+  /// Emits when the permission helper has seen that macOS gives Accessibility.
+  Stream<void> get accessibilityGrantedStream =>
+      _accessibilityGrantedController.stream;
+
   final _reduceMotionController = StreamController<bool>.broadcast();
 
   /// Emits when "Reduce motion" was turned on or off in macOS.
@@ -121,6 +147,25 @@ class ShortcutService {
 
   /// Stream that emits when settings should be opened.
   Stream<void> get openSettingsStream => _openSettingsController.stream;
+
+  /// Counts the choices of a screenshot context mode. A look at macOS that
+  /// began before the newest one must neither save nor send anything.
+  int _screenshotChoices = 0;
+
+  /// Completes once the screenshot context change that runs now is done. Null
+  /// while none runs.
+  Future<void>? _screenshotChange;
+
+  final _nativeScreenshotMode = ValueNotifier<ScreenshotContextMode?>(null);
+
+  /// The last mode that native has taken, and how often one has been sent.
+  ScreenshotContextMode? _takenScreenshotMode;
+  int _screenshotModeSends = 0;
+
+  /// The screenshot context mode that native works with, from the moment it is
+  /// sent, or null before native has been told one. Storage may lag behind it.
+  ValueListenable<ScreenshotContextMode?> get nativeScreenshotContextMode =>
+      _nativeScreenshotMode;
 
   // Singleton instance
   static final ShortcutService _instance = ShortcutService._internal();
@@ -231,20 +276,99 @@ class ShortcutService {
   /// result and syncs native. A pending mode wins over the active one: it is
   /// the newer choice. Returns null when no mode is saved.
   ///
-  /// When native fails, the next start syncs it.
+  /// When native fails, the next start syncs it. Also returns null, and saves
+  /// and syncs nothing more, once the user has chosen meanwhile.
   Future<SavedScreenshotContext?> restoreScreenshotContextMode(
     SettingsService settings,
   ) async {
-    final mode =
-        await settings.getPendingScreenshotContextMode() ??
-        await settings.getScreenshotContextMode();
-    if (mode == ScreenshotContextMode.off) {
-      await _syncScreenshotContextMode(ScreenshotContextMode.off);
-      return null;
+    final choice = _screenshotChoices;
+    bool isOutdated() => choice != _screenshotChoices;
+    // Read in turn, so that no earlier choice is still on its way to storage.
+    final mode = await _inTurn(() => _chosenScreenshotContextMode(settings));
+    final status = mode == ScreenshotContextMode.off
+        ? null
+        : await checkScreenRecordingPermission(mode);
+    return _inTurn(() async {
+      if (isOutdated()) return null;
+      if (status == null) {
+        await _syncScreenshotContextMode(ScreenshotContextMode.off);
+        return null;
+      }
+      await _storeScreenshotContextMode(settings, mode, status, isOutdated);
+      if (isOutdated()) return null;
+      await _syncScreenshotContextMode(_activeMode(mode, status));
+      return isOutdated() ? null : (mode: mode, status: status);
+    });
+  }
+
+  /// Turns a waiting screenshot mode on once macOS has given Screen Recording,
+  /// and tells [screenshotContextTurnedOnStream].
+  Future<void> turnOnWaitingScreenshotContext() async {
+    final settings = SettingsService();
+    if (await settings.getPendingScreenshotContextMode() == null) return;
+    final restored = await restoreScreenshotContextMode(settings);
+    // Nothing is on when native has not taken the mode.
+    if (restored?.status == ScreenRecordingPermissionStatus.granted &&
+        nativeScreenshotContextMode.value == restored!.mode) {
+      _screenshotContextTurnedOnController.add(restored.mode);
     }
+  }
+
+  Future<ScreenshotContextMode> _chosenScreenshotContextMode(
+    SettingsService settings,
+  ) async =>
+      await settings.getPendingScreenshotContextMode() ??
+      await settings.getScreenshotContextMode();
+
+  /// Saves [mode] as the waiting one before macOS is asked, which may restart
+  /// the app. Null drops the waiting mode.
+  Future<void> setWaitingScreenshotContextMode(
+    SettingsService settings,
+    ScreenshotContextMode? mode,
+  ) => _choose(
+    (_) => mode == null
+        ? settings.clearPendingScreenshotContextMode()
+        : settings.setPendingScreenshotContextMode(mode),
+  );
+
+  /// Turns [mode] on, or lets it wait for the permission. The write before
+  /// macOS is asked, the look at macOS and the save are one choice: once a
+  /// newer one has come, this saves and sends nothing more and returns null.
+  /// What the caller does afterwards has to ask the result's `isOutdated`.
+  ///
+  /// When native does not take the mode, [waitedBefore] waits again, unless
+  /// [mode] itself has to wait.
+  Future<ScreenshotContextTurnOn?> turnOnScreenshotContext(
+    SettingsService settings,
+    ScreenshotContextMode mode, {
+    required ScreenshotContextMode? waitedBefore,
+  }) async {
+    // Each write counts as a choice, so the number is taken right after it.
+    var choice = 0;
+    bool isOutdated() => choice != _screenshotChoices;
+    Future<void> write(Future<void> change) {
+      choice = _screenshotChoices;
+      return change;
+    }
+
+    // Saved first: macOS may restart the app when it gives the permission.
+    await write(setWaitingScreenshotContextMode(settings, mode));
+    if (isOutdated()) return null;
     final status = await checkScreenRecordingPermission(mode);
-    await keepScreenshotContextMode(settings, mode, status);
-    return (mode: mode, status: status);
+    if (isOutdated()) return null;
+    PlatformException? failure;
+    try {
+      await write(saveScreenshotContextMode(settings, mode, status));
+    } on PlatformException catch (error) {
+      _log.warning('Could not save the screenshot context', error);
+      failure = error;
+      if (!isOutdated() && !status.isPending) {
+        await write(setWaitingScreenshotContextMode(settings, waitedBefore));
+      }
+    }
+    return isOutdated()
+        ? null
+        : (status: status, failure: failure, isOutdated: isOutdated);
   }
 
   /// Saves [mode] for a Screen Recording [status] and syncs native: granted
@@ -256,10 +380,10 @@ class ShortcutService {
     SettingsService settings,
     ScreenshotContextMode mode,
     ScreenRecordingPermissionStatus status,
-  ) async {
+  ) => _choose(turnsOff: _turnsOff(mode, status), (isOutdated) async {
     await setScreenshotContextMode(_activeMode(mode, status));
-    await _storeScreenshotContextMode(settings, mode, status);
-  }
+    await _storeScreenshotContextMode(settings, mode, status, isOutdated);
+  });
 
   /// Like [saveScreenshotContextMode], but also saves the mode when native
   /// fails. The next start syncs it then.
@@ -267,9 +391,53 @@ class ShortcutService {
     SettingsService settings,
     ScreenshotContextMode mode,
     ScreenRecordingPermissionStatus status,
-  ) async {
-    await _storeScreenshotContextMode(settings, mode, status);
+  ) => _choose(turnsOff: _turnsOff(mode, status), (isOutdated) async {
+    await _storeScreenshotContextMode(settings, mode, status, isOutdated);
+    if (isOutdated()) return;
     await _syncScreenshotContextMode(_activeMode(mode, status));
+  });
+
+  /// Makes a choice of the user in its turn. It outdates every look at macOS
+  /// that has begun before, and every earlier choice: one that waits for its
+  /// turn is dropped, and one that runs stops before its next step.
+  ///
+  /// With [turnsOff] native hears of Off before anything is awaited: the page
+  /// shows Off already, and a rewrite may come before the choice is saved.
+  Future<void> _choose(
+    Future<void> Function(bool Function() isOutdated) change, {
+    bool turnsOff = false,
+  }) {
+    final choice = ++_screenshotChoices;
+    bool isOutdated() => choice != _screenshotChoices;
+    if (turnsOff) {
+      unawaited(_syncScreenshotContextMode(ScreenshotContextMode.off));
+    }
+    return _inTurn(() async {
+      // Native may have heard of a newer Off already.
+      if (!isOutdated()) await change(isOutdated);
+    });
+  }
+
+  /// Whether saving [mode] for [status] leaves native without screenshots.
+  bool _turnsOff(
+    ScreenshotContextMode mode,
+    ScreenRecordingPermissionStatus status,
+  ) => _activeMode(mode, status) == ScreenshotContextMode.off;
+
+  /// Runs one change of the screenshot context mode after another, through
+  /// storage and native, so that the last one wins.
+  Future<T> _inTurn<T>(Future<T> Function() change) async {
+    while (_screenshotChange != null) {
+      await _screenshotChange;
+    }
+    final done = Completer<void>();
+    _screenshotChange = done.future;
+    try {
+      return await change();
+    } finally {
+      _screenshotChange = null;
+      done.complete();
+    }
   }
 
   Future<void> _syncScreenshotContextMode(ScreenshotContextMode mode) => _orLog(
@@ -289,12 +457,19 @@ class ShortcutService {
     SettingsService settings,
     ScreenshotContextMode mode,
     ScreenRecordingPermissionStatus status,
+    bool Function() isOutdated,
   ) async {
+    if (isOutdated()) return;
     await settings.setScreenshotContextMode(_activeMode(mode, status));
+    if (isOutdated()) return;
     if (status.isPending) {
       await settings.setPendingScreenshotContextMode(mode);
     } else {
       await settings.clearPendingScreenshotContextMode();
+    }
+    // With Off, nothing is left for the helper to help with.
+    if (mode == ScreenshotContextMode.off && !isOutdated()) {
+      await closePermissionGuide(GuidedPermission.screenRecording);
     }
   }
 
@@ -305,12 +480,23 @@ class ShortcutService {
       ) ??
       false;
 
-  /// Requests Accessibility permission through the native prompt or settings.
-  Future<bool> requestAccessibilityPermission() async =>
-      await _tryInvoke<bool>(
-        MethodChannelMethods.requestAccessibilityPermission,
-      ) ??
+  /// Returns whether macOS has given [permission]. While it has not, native
+  /// shows the helper for it, with [texts], in place of an open one.
+  Future<bool> showPermissionGuide(
+    GuidedPermission permission,
+    Map<String, String> texts,
+  ) async =>
+      await _tryInvoke<bool>(MethodChannelMethods.showPermissionGuide, {
+        'permission': permission.name,
+        ...texts,
+      }) ??
       false;
+
+  /// Closes the helper for [permission]. One for another permission stays.
+  Future<void> closePermissionGuide(GuidedPermission permission) =>
+      _tryInvoke<void>(MethodChannelMethods.closePermissionGuide, {
+        'permission': permission.name,
+      });
 
   /// Replaces this app's own previous paste in the app the text came from.
   ///
@@ -513,11 +699,23 @@ class ShortcutService {
 
   /// Sets screenshot context mode in the native layer. Throws when
   /// native fails.
-  Future<void> setScreenshotContextMode(ScreenshotContextMode mode) =>
-      _channel.invokeMethod<void>(
+  Future<void> setScreenshotContextMode(ScreenshotContextMode mode) async {
+    final send = ++_screenshotModeSends;
+    _nativeScreenshotMode.value = mode;
+    try {
+      await _channel.invokeMethod<void>(
         MethodChannelMethods.setScreenshotContextMode,
         mode.value,
       );
+      _takenScreenshotMode = mode;
+    } on Exception {
+      // A newer send has the last word.
+      if (send == _screenshotModeSends) {
+        _nativeScreenshotMode.value = _takenScreenshotMode;
+      }
+      rethrow;
+    }
+  }
 
   /// Sets App context (Accessibility) mode in the native layer. Throws when
   /// native fails.
@@ -527,68 +725,23 @@ class ShortcutService {
         mode.value,
       );
 
-  /// Checks Screen Recording permission without showing a prompt.
+  /// Checks Screen Recording permission without showing a prompt. Off needs
+  /// none. When native does not answer, the user has to look in System
+  /// Settings.
   Future<ScreenRecordingPermissionStatus> checkScreenRecordingPermission(
-    ScreenshotContextMode mode,
-  ) => _askForScreenRecording(
-    MethodChannelMethods.checkScreenRecordingPermission,
-    mode,
-  );
-
-  /// Requests Screen Recording permission for screenshot context.
-  Future<ScreenRecordingPermissionStatus> requestScreenRecordingPermission(
-    ScreenshotContextMode mode,
-  ) => _askForScreenRecording(
-    MethodChannelMethods.requestScreenRecordingPermission,
-    mode,
-  );
-
-  /// Off needs no permission. When native does not answer, the user has to look
-  /// in System Settings.
-  Future<ScreenRecordingPermissionStatus> _askForScreenRecording(
-    String method,
     ScreenshotContextMode mode,
   ) async {
     if (mode == ScreenshotContextMode.off) {
       return ScreenRecordingPermissionStatus.granted;
     }
-    final answer = await _tryInvoke<Map<Object?, Object?>>(method, mode.value);
+    final answer = await _tryInvoke<Map<Object?, Object?>>(
+      MethodChannelMethods.checkScreenRecordingPermission,
+      mode.value,
+    );
     return ScreenRecordingPermissionStatus.fromValue(
       answer?['status'] as String?,
     );
   }
-
-  /// Shows the native Screen Recording permission helper.
-  Future<bool> presentScreenRecordingPermissionGuide({
-    required String title,
-    required String message,
-    required String dragInstruction,
-    required String openSettings,
-    required String revealInFinder,
-    required String checkAgain,
-    required String cancel,
-    required String stillMissing,
-    required String debugHint,
-    bool manualAddRequired = true,
-    bool openSettingsOnAppear = false,
-  }) async =>
-      await _tryInvoke<bool>(
-        MethodChannelMethods.presentScreenRecordingPermissionGuide,
-        {
-          'title': title,
-          'message': message,
-          'dragInstruction': dragInstruction,
-          'openSettings': openSettings,
-          'revealInFinder': revealInFinder,
-          'checkAgain': checkAgain,
-          'cancel': cancel,
-          'stillMissing': stillMissing,
-          'debugHint': debugHint,
-          'manualAddRequired': manualAddRequired,
-          'openSettingsOnAppear': openSettingsOnAppear,
-        },
-      ) ??
-      false;
 
   /// Sets the custom prompt template in the native layer.
   Future<void> setCustomPrompt(String prompt) async {
@@ -749,6 +902,12 @@ class ShortcutService {
         _screenshotSkippedController.add(
           ScreenshotSkipReason.fromName(call.arguments),
         );
+      case MethodChannelMethods.onScreenRecordingGranted:
+        await turnOnWaitingScreenshotContext();
+      case MethodChannelMethods.onAccessibilityGranted:
+        _accessibilityGrantedController.add(null);
+      case MethodChannelMethods.onPermissionGuideDismissed:
+        await PermissionTrip.end();
       case MethodChannelMethods.onSuccess:
         _statusController.add(ShortcutStatus.success);
       case MethodChannelMethods.onNotEditable:

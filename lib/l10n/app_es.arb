@@ -28,7 +28,7 @@
   "keychainUnavailable": "Llavero no disponible",
   "keychainUnavailableDescription": "Por eso la app no puede leer la clave de {provider}. Comprueba que el llavero «inicio de sesión» esté desbloqueado y vuelve a abrir la app.",
   "apiKeySaved": "Clave de API guardada",
-  "openAccessibilitySettings": "Por favor abre Ajustes del Sistema > Privacidad y Seguridad > Accesibilidad",
+  "openAccessibilitySettings": "Por favor abre Ajustes del Sistema > Privacidad y seguridad y permite allí esta app",
   "settings": "Ajustes",
   "shortcutCorrection": "Corrección",
   "shortcutReplaceContext": "Reemplazar contexto",
@@ -226,13 +226,17 @@
   "screenshotSkippedWindow": "No se adjuntó la captura: no se encontró la ventana",
   "screenshotSkippedFailed": "No se adjuntó la captura: macOS no pudo hacerla",
   "screenRecordingPermissionUnsupported": "El contexto de captura requiere macOS 14 o posterior.",
-  "screenRecordingPermissionGuideTitle": "Se requiere permiso de grabación de pantalla",
-  "screenRecordingPermissionGuideMessage": "Activa Make It Sound Natural en Grabación de pantalla y vuelve a comprobar.",
-  "screenRecordingPermissionDragInstruction": "Arrastra esta app a la lista de grabación de pantalla y actívala.",
-  "screenRecordingPermissionStillMissing": "El permiso de grabación de pantalla aún no está concedido.",
-  "screenRecordingPermissionDebugHint": "Debug: si macOS pidió Terminal o iTerm, permite ese lanzador o abre la .app compilada directamente.",
-  "openSystemSettings": "Abrir Ajustes del Sistema",
-  "revealInFinder": "Mostrar en el Finder",
+  "permissionGuideAccessibilityTitle": "Permitir Accesibilidad",
+  "permissionGuideScreenRecordingTitle": "Permitir Grabación de pantalla",
+  "permissionGuideDrag": "Arrastra esto a la lista",
+  "permissionGuideDragTop": "Arrastra esto a la lista de arriba",
+  "permissionGuideTurnOn": "Comprueba que la app está activada",
+  "permissionGuideAlreadyOn": "¿Ya está activada?",
+  "permissionGuideOldEntryTitle": "Quita primero la copia antigua",
+  "permissionGuideOldEntry": "Selecciónala, haz clic en\u00a0− debajo de la lista y vuelve a arrastrar el icono.",
+  "screenRecordingGranted": "Grabación de pantalla está concedida.",
+  "allPermissionsGranted": "Todos los permisos están concedidos.",
+  "openScreenRecordingSettings": "Por favor abre Ajustes del Sistema > Privacidad y seguridad > Grabación de pantalla y del audio del sistema",
   "appearance": "Apariencia",
   "@appearance": {
     "description": "Settings sidebar appearance item and page title"
@@ -328,7 +332,7 @@
   "@onboardingAccessibilitySkipped": {
     "description": "Onboarding warning when Accessibility was skipped"
   },
-  "onboardingAccessibilityStillMissing": "Accesibilidad sigue faltando. Activa Make It Sound Natural en Ajustes del Sistema y vuelve a comprobar.",
+  "onboardingAccessibilityStillMissing": "Accesibilidad sigue faltando. Activa esta app en Ajustes del Sistema y vuelve a comprobar.",
   "@onboardingAccessibilityStillMissing": {
     "description": "Onboarding warning after Accessibility request still finds no permission"
   },
@@ -367,15 +371,11 @@
   "@onboardingScreenshotPermissionGranted": {
     "description": "Onboarding status after Screen Recording is granted"
   },
-  "onboardingScreenshotPermissionNeeded": "Aún se necesita el permiso de Grabación de pantalla para usar el contexto de captura.",
-  "@onboardingScreenshotPermissionNeeded": {
-    "description": "Onboarding status while the macOS Screen Recording prompt may be visible"
-  },
   "onboardingScreenshotUnsupported": "El contexto de captura requiere macOS 14 o posterior.",
   "@onboardingScreenshotUnsupported": {
     "description": "Onboarding status when Screenshot context is unsupported"
   },
-  "onboardingScreenshotPermissionManual": "El permiso de grabación de pantalla aún no está concedido. Activa Make It Sound Natural en los ajustes de Grabación de pantalla y vuelve a comprobar. Reinicia la app si macOS lo pide. También puedes continuar, la opción se conserva.",
+  "onboardingScreenshotPermissionManual": "El permiso de grabación de pantalla aún no está concedido. Activa esta app en los ajustes de Grabación de pantalla y vuelve a comprobar. Reinicia la app si macOS lo pide. También puedes continuar, la opción se conserva.",
   "@onboardingScreenshotPermissionManual": {
     "description": "Onboarding status when Screen Recording must be enabled in System Settings"
   },

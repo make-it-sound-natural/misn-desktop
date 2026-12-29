@@ -58,7 +58,7 @@ class StatusBubble: NSPanel {
     var texts = BubbleTexts()
 
     /// Lets VoiceOver say something.
-    lazy var announce: (String) -> Void = { [weak self] in self?.postAnnouncement($0) }
+    var announce: (String) -> Void = announceToVoiceOver
 
     /// There the user chooses the style in the window itself.
     var isOwnWindowInFront: () -> Bool = { NSApp.isActive && NSApp.mainWindow != nil }

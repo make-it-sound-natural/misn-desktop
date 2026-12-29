@@ -15,6 +15,7 @@ final class TextBlock: NSView {
     private let style: Style
     private let lines: [CTLine]
     private let isRightToLeft: Bool
+    private let isCentered: Bool
 
     private var lineHeight: CGFloat { style.font.pointSize * style.lineHeight }
 
@@ -23,10 +24,12 @@ final class TextBlock: NSView {
         style: Style,
         width: CGFloat,
         isTitle: Bool = false,
-        isRightToLeft: Bool = false
+        isRightToLeft: Bool = false,
+        isCentered: Bool = false
     ) {
         self.style = style
         self.isRightToLeft = isRightToLeft
+        self.isCentered = isCentered
         let breaker = LineBreaker(text, font: style.font, isRightToLeft: isRightToLeft)
         lines = isTitle ? breaker.balanced(in: width) : breaker.tidy(in: width)
         super.init(frame: NSRect(x: 0, y: 0, width: width, height: 0))
@@ -49,9 +52,10 @@ final class TextBlock: NSView {
         let pixels = window?.backingScaleFactor ?? 2
         for (index, line) in lines.enumerated() {
             let low = CGFloat(index) * lineHeight + baseline
+            let spare = bounds.width - line.width
             line.draw(
                 at: NSPoint(
-                    x: isRightToLeft ? bounds.width - line.width : 0,
+                    x: isCentered ? spare / 2 : isRightToLeft ? spare : 0,
                     y: (low * pixels).rounded() / pixels
                 ),
                 in: color

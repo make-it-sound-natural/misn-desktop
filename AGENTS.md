@@ -111,6 +111,10 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   #   RequestRecorder, RequestRecord, RequestCapture,
     │   #   MethodChannelHandler+Diagnostics
     │   # MethodChannelHandler+Updates handles Sparkle update calls.
+    │   # The helper beside System Settings, one for Accessibility and Screen
+    │   #   Recording (GuidedPermission): PermissionGuide*, GuidePanel,
+    │   #   GuidePlacement, DraggableAppView, GuideLink, TextBlock+Guide and
+    │   #   MethodChannelHandler+PermissionGuide
     │   # A rewrite: RewriteTask (one at a time, can be stopped),
     │   #   RewriteFailure (why it has brought no text),
     │   #   ShortcutHandler+Failures, ShortcutHandler+Styles and StyleSwapper
@@ -125,7 +129,7 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   #   WindowDragger, WindowChannel (the Dart half is
     │   #   lib/services/window_service.dart), ReduceMotionObserver
     │   # The look of the app in AppKit: AppFont, BubblePalette,
-    │   #   WindowPalette, TextBlock, TextLine, LineBreaker, PillButton
+    │   #   WindowPalette, TextBlock, TextLine, LineBreaker
     │   # Keyboard diagnostics (logs where key presses get lost when
     │   # typing stops working; the Dart half is
     │   # lib/services/keyboard_input_watchdog.dart):

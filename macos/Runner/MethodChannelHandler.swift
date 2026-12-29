@@ -40,6 +40,12 @@ class MethodChannelHandler {
     var reasoningEffort = AppDefaults.reasoningEffort
     var requestSpeed = AppDefaults.requestSpeed
     var model: String = ""
+    /// The open guide for a permission, until it is closed.
+    var permissionGuide: PermissionGuideController?
+    /// What macOS has given, and how a guide comes to the screen. Tests put
+    /// their own in the place of both.
+    var permissionAccess: (GuidedPermission) -> Bool = { $0.hasAccess }
+    var presentPermissionGuide: (NSPanel) -> Void = { $0.orderFront(nil) }
     private var defaultVariant: String = AppDefaults.variant
     private var customPrompt: String = ""
     private var targetProfileId: String = "americanEnglish"
@@ -105,7 +111,8 @@ class MethodChannelHandler {
         "generateVariants": handleGenerateVariants,
         "cancelRewrite": handleCancelRewrite,
         "checkAccessibilityPermissions": handleCheckAccessibilityPermissions,
-        "requestAccessibilityPermission": handleRequestAccessibilityPermission,
+        "showPermissionGuide": handleShowPermissionGuide,
+        "closePermissionGuide": handleClosePermissionGuide,
         "setProvider": handleSetProvider,
         "storeApiKey": handleStoreApiKey,
         "getStoredApiKey": handleGetStoredApiKey,
@@ -128,10 +135,6 @@ class MethodChannelHandler {
         "setAccessibilityContextMode": handleSetAccessibilityContextMode,
         "checkScreenRecordingPermission":
             handleCheckScreenRecordingPermission,
-        "requestScreenRecordingPermission":
-            handleRequestScreenRecordingPermission,
-        "presentScreenRecordingPermissionGuide":
-            handlePresentScreenRecordingPermissionGuide,
         "bringToForeground": handleBringToForeground,
         "getReduceMotion": handleGetReduceMotion,
         "setAppearance": handleSetAppearance,
@@ -192,20 +195,6 @@ class MethodChannelHandler {
         replace(text) { replaced in
             result(replaced)
         }
-    }
-
-    private func handleCheckAccessibilityPermissions(
-        _ call: FlutterMethodCall,
-        result: @escaping FlutterResult
-    ) {
-        result(AccessibilityPermissionProbe.status(prompt: false))
-    }
-
-    private func handleRequestAccessibilityPermission(
-        _ call: FlutterMethodCall,
-        result: @escaping FlutterResult
-    ) {
-        result(AccessibilityPermissionProbe.status(prompt: true))
     }
 
     private func handleSetProvider(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -438,37 +427,6 @@ class MethodChannelHandler {
         result(status.channelResponse)
     }
 
-    private func handleRequestScreenRecordingPermission(
-        _ call: FlutterMethodCall,
-        result: @escaping FlutterResult
-    ) {
-        guard let value = call.arguments as? String else {
-            result(FlutterError(
-                code: "INVALID_ARGUMENT",
-                message: "Screenshot context mode must be a string",
-                details: nil
-            ))
-            return
-        }
-        let mode = ScreenshotContextMode.parse(value)
-        let status = ScreenRecordingPermission.request(for: mode)
-        result(status.channelResponse)
-    }
-
-    private func handlePresentScreenRecordingPermissionGuide(
-        _ call: FlutterMethodCall,
-        result: @escaping FlutterResult
-    ) {
-        ScreenRecordingPermissionGuideController.afterThisEvent {
-            let guide = ScreenRecordingPermissionGuideController(
-                text: ScreenRecordingPermissionGuideText(
-                    arguments: call.arguments
-                )
-            )
-            result(guide.presentModal())
-        }
-    }
-
     private func handleUpdateShortcut(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         guard let shortcut = call.arguments as? String else {
             result(FlutterError(code: "INVALID_ARGUMENT", message: "Shortcut must be a string", details: nil))
@@ -686,6 +644,9 @@ extension MethodChannelHandler {
     func sendScreenshotSkipped(_ warning: ScreenshotCaptureWarning) {
         messageSender.sendScreenshotSkipped(warning)
     }
+    func sendScreenRecordingGranted() { messageSender.sendScreenRecordingGranted() }
+    func sendAccessibilityGranted() { messageSender.sendAccessibilityGranted() }
+    func sendPermissionGuideDismissed() { messageSender.sendPermissionGuideDismissed() }
     func sendSuccess() { messageSender.sendSuccess() }
     func sendNotEditable(_ reason: String) { messageSender.sendNotEditable(reason) }
     func sendOpenSettings() { messageSender.sendOpenSettings() }

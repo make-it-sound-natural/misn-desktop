@@ -42,6 +42,27 @@ class FlutterMessageSender {
         }
     }
 
+    /// The guide has seen that macOS gives Screen Recording now.
+    func sendScreenRecordingGranted() {
+        DispatchQueue.main.async {
+            self.channel.invokeMethod("onScreenRecordingGranted", arguments: nil)
+        }
+    }
+
+    /// The guide has seen that macOS gives Accessibility now.
+    func sendAccessibilityGranted() {
+        DispatchQueue.main.async {
+            self.channel.invokeMethod("onAccessibilityGranted", arguments: nil)
+        }
+    }
+
+    /// The user has closed the guide before macOS gave the permission.
+    func sendPermissionGuideDismissed() {
+        DispatchQueue.main.async {
+            self.channel.invokeMethod("onPermissionGuideDismissed", arguments: nil)
+        }
+    }
+
     /// A shortcut has brought no text.
     func sendRewriteFailed(_ failure: RewriteFailure) {
         DispatchQueue.main.async {

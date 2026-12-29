@@ -43,6 +43,86 @@ final class MethodChannelHandlerTests: XCTestCase {
         try Data("text".utf8).write(to: file)
     }
 
+    // MARK: - Permission guide
+
+    /// A guide that stays off the screen.
+    private func openGuide(for permission: GuidedPermission) -> PermissionGuideController {
+        let guide = PermissionGuideController(
+            permission: permission,
+            text: PermissionGuideText(arguments: nil),
+            hasAccess: { false },
+            settingsFrame: { nil },
+            present: { _ in },
+            onClose: { [unowned self] in bridge.permissionGuide = nil }
+        )
+        bridge.permissionGuide = guide
+        guide.show()
+        return guide
+    }
+
+    func testClosesOnlyTheGuideOfTheNamedPermission() {
+        let guide = openGuide(for: .accessibility)
+
+        _ = answer(to: "closePermissionGuide", ["permission": "screenRecording"])
+        XCTAssertTrue(bridge.permissionGuide === guide)
+
+        _ = answer(to: "closePermissionGuide", ["permission": "accessibility"])
+        XCTAssertNil(bridge.permissionGuide)
+    }
+
+    /// Asks for the guide while macOS gives only `granted`.
+    private func showGuide(
+        for permission: GuidedPermission,
+        granted: @escaping () -> Set<GuidedPermission> = { [] }
+    ) -> Bool? {
+        bridge.permissionAccess = { granted().contains($0) }
+        bridge.presentPermissionGuide = { _ in }
+        return answer(to: "showPermissionGuide", ["permission": permission.rawValue]) as? Bool
+    }
+
+    func testShowsOneGuideForAMissingPermission() {
+        XCTAssertEqual(showGuide(for: .accessibility), false)
+        let first = bridge.permissionGuide
+        XCTAssertEqual(first?.permission, .accessibility)
+
+        XCTAssertEqual(showGuide(for: .screenRecording), false)
+
+        XCTAssertNil(first?.panel)
+        XCTAssertEqual(bridge.permissionGuide?.permission, .screenRecording)
+        bridge.permissionGuide?.close()
+
+        XCTAssertEqual(showGuide(for: .accessibility, granted: { [.accessibility] }), true)
+        XCTAssertNil(bridge.permissionGuide)
+    }
+
+    func testTellsDartWhichPermissionTheGuideHasSeen() {
+        for (permission, message) in [
+            (GuidedPermission.screenRecording, "onScreenRecordingGranted"),
+            (.accessibility, "onAccessibilityGranted")
+        ] {
+            var granted: Set<GuidedPermission> = []
+            XCTAssertEqual(showGuide(for: permission, granted: { granted }), false)
+            let before = dart.names.count
+
+            granted = [permission]
+            let deadline = Date().addingTimeInterval(5)
+            while bridge.permissionGuide != nil, Date() < deadline {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+            }
+            drainMainQueue()
+
+            XCTAssertEqual(Array(dart.names.dropFirst(before)), [message])
+        }
+    }
+
+    func testRefusesAGuideForAnUnknownPermission() {
+        for method in ["showPermissionGuide", "closePermissionGuide"] {
+            let error = answer(to: method, ["permission": "camera"]) as? FlutterError
+
+            XCTAssertEqual(error?.code, "INVALID_ARGUMENT", method)
+        }
+    }
+
     // MARK: - Logs
 
     func testKnowsWhetherThereIsALogOrARecord() throws {
