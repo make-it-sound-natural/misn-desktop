@@ -12,6 +12,7 @@ import 'onboarding_test_support.dart';
 void main() {
   late FakeSetup setup;
   var failures = 0;
+  var turnedOff = 0;
 
   OnboardingContextController create({
     AccessibilityContextMode context = AccessibilityContextMode.field,
@@ -25,6 +26,7 @@ void main() {
     select: setup.select,
     recheck: setup.recheck,
     openSettings: setup.openSettings,
+    turnOff: () => turnedOff++,
     onSaved: () {},
     onSaveFailed: () => failures++,
   );
@@ -32,6 +34,7 @@ void main() {
   setUp(() {
     setup = FakeSetup();
     failures = 0;
+    turnedOff = 0;
   });
 
   test('goes on without a screenshot', () async {
@@ -84,6 +87,16 @@ void main() {
 
     controller.turnedOn(ScreenshotContextMode.fullScreen);
     expect(controller.status, ScreenRecordingPermissionStatus.granted);
+  });
+
+  test('only Off counts before the choices are saved', () {
+    final controller = create()..chooseMode(ScreenshotContextMode.fullScreen);
+    expect(turnedOff, 0);
+
+    controller.chooseMode(ScreenshotContextMode.off);
+
+    expect(turnedOff, 1);
+    expect(setup.calls, isEmpty);
   });
 
   test('another choice has to be asked for first', () async {

@@ -8,6 +8,7 @@ import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart'
 import 'package:make_it_sound_natural/widgets/app_note.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import 'writing_harness.dart';
 
@@ -359,20 +360,6 @@ void main() {
       expect(page.native.argumentsOf(_guide), hasLength(1));
     });
 
-    testWidgets('it is on when the user comes back with the permission', (
-      tester,
-    ) async {
-      final page = await pumpWaiting(tester);
-      await page.press(_help);
-      await page.comeBack();
-      expect(note, findsOneWidget);
-
-      page.permission = 'granted';
-      await page.comeBack();
-
-      await expectMode(page, 'Full Screen', saved: 'fullScreen');
-    });
-
     testWidgets('Off wins over a permission that comes later', (tester) async {
       final page = await pumpWaiting(tester);
       final answer = Completer<Object?>();
@@ -391,6 +378,63 @@ void main() {
       await expectMode(page, 'Off', saved: 'off');
       expect(page.native.argumentsOf(_tellNative).last, 'off');
       expect(page.native.argumentsOf(_closeGuide), hasLength(1));
+    });
+
+    testWidgets('Off wins while a grant is being saved', (tester) async {
+      final page = await pumpWaiting(tester);
+      final writes = _HeldWrites.install(
+        from: (key) => key.endsWith(_waitingMode),
+      );
+      page.permission = 'granted';
+      final seen = page.native.send(
+        MethodChannelMethods.onScreenRecordingGranted,
+      );
+      await tester.pump();
+      expect(writes.isHolding, isTrue);
+      final told = page.native.argumentsOf(_tellNative).length;
+
+      await page.choose(screenshotField, 'Off');
+      expect(
+        page.native.argumentsOf(_tellNative).skip(told),
+        ['off'],
+        reason: 'native hears of Off at once',
+      );
+      writes.release();
+      await seen;
+      await tester.pumpAndSettle();
+
+      await expectMode(page, 'Off', saved: 'off');
+      expect(
+        page.native.argumentsOf(_tellNative).skip(told),
+        everyElement('off'),
+      );
+    });
+
+    testWidgets('Off wins over a grant that comes while Off is being saved', (
+      tester,
+    ) async {
+      final page = await pumpWaiting(tester);
+      final writes = _HeldWrites.install(
+        from: (key) => key == 'flutter.$_mode',
+      );
+      final told = page.native.argumentsOf(_tellNative).length;
+      await page.choose(screenshotField, 'Off');
+      expect(writes.isHolding, isTrue);
+
+      page.permission = 'granted';
+      final seen = page.native.send(
+        MethodChannelMethods.onScreenRecordingGranted,
+      );
+      await tester.pump();
+      writes.release();
+      await seen;
+      await tester.pumpAndSettle();
+
+      await expectMode(page, 'Off', saved: 'off');
+      expect(
+        page.native.argumentsOf(_tellNative).skip(told),
+        everyElement('off'),
+      );
     });
 
     testWidgets('a click on Off takes it back', (tester) async {
@@ -664,4 +708,42 @@ void main() {
 
     await expectMode(page, 'Full Screen', saved: 'fullScreen');
   });
+}
+
+/// Keeps the saved settings, and holds back every write from the first one
+/// that [from] picks until [release].
+class _HeldWrites extends InMemorySharedPreferencesStore {
+  _HeldWrites._(this.from) : super.empty();
+
+  /// Takes the place of the store until the test ends.
+  factory _HeldWrites.install({required bool Function(String key) from}) {
+    final usual = SharedPreferencesStorePlatform.instance;
+    addTearDown(() => SharedPreferencesStorePlatform.instance = usual);
+    return SharedPreferencesStorePlatform.instance = _HeldWrites._(from);
+  }
+
+  final bool Function(String key) from;
+  final _released = Completer<void>();
+
+  /// Whether a write waits.
+  bool isHolding = false;
+
+  void release() => _released.complete();
+
+  Future<void> _wait(String key) async {
+    isHolding = isHolding || from(key);
+    if (isHolding) await _released.future;
+  }
+
+  @override
+  Future<bool> remove(String key) async {
+    await _wait(key);
+    return super.remove(key);
+  }
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    await _wait(key);
+    return super.setValue(valueType, key, value);
+  }
 }

@@ -332,7 +332,7 @@
   "@onboardingAccessibilitySkipped": {
     "description": "Onboarding warning when Accessibility was skipped"
   },
-  "onboardingAccessibilityStillMissing": "仍缺少辅助功能权限。请在系统设置中启用 Make It Sound Natural，然后再次检查。",
+  "onboardingAccessibilityStillMissing": "仍缺少辅助功能权限。请在系统设置中启用此应用，然后再次检查。",
   "@onboardingAccessibilityStillMissing": {
     "description": "Onboarding warning after Accessibility request still finds no permission"
   },
@@ -375,7 +375,7 @@
   "@onboardingScreenshotUnsupported": {
     "description": "Onboarding status when Screenshot context is unsupported"
   },
-  "onboardingScreenshotPermissionManual": "尚未授予屏幕录制权限。请在屏幕录制设置中启用 Make It Sound Natural，然后再次检查。如果 macOS 要求，请重新启动应用。你也可以继续，所选内容会保留。",
+  "onboardingScreenshotPermissionManual": "尚未授予屏幕录制权限。请在屏幕录制设置中启用此应用，然后再次检查。如果 macOS 要求，请重新启动应用。你也可以继续，所选内容会保留。",
   "@onboardingScreenshotPermissionManual": {
     "description": "Onboarding status when Screen Recording must be enabled in System Settings"
   },

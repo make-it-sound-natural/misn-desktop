@@ -27,8 +27,8 @@ void main() {
   const missing = 'Accessibility Required · Needed to read and replace text';
   const stillMissing =
       'Accessibility is still missing. Shortcut rewrites will not work until '
-      'permission is granted. Enable Make It Sound Natural in System '
-      'Settings, then check again.';
+      'permission is granted. Enable this app in System Settings, then check '
+      'again.';
   const howToOpen =
       'Please open System Settings > Privacy & Security > Accessibility';
 

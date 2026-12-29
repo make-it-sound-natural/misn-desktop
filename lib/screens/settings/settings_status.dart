@@ -39,12 +39,6 @@ class SettingsStatus extends ChangeNotifier {
       (_) => unawaited(refresh()),
     );
     _lifecycle = AppLifecycleListener(
-      // The permission may have come while the user was away.
-      onResume: () {
-        if (isScreenshotWaiting) {
-          unawaited(_shortcutService.turnOnWaitingScreenshotContext());
-        }
-      },
       onHide: _stopAsking,
       onShow: () {
         if (hasAccess == false) unawaited(checkAccess());

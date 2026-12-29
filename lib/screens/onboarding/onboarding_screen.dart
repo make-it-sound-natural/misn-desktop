@@ -36,6 +36,7 @@ class OnboardingScreen extends StatefulWidget {
     required this.onAccessibilityContextSelected,
     this.initialScreenshotPermissionStatus,
     this.screenshotContextTurnedOn,
+    this.onScreenshotContextOff,
     this.onAccessibilitySkipped,
     super.key,
   });
@@ -80,6 +81,10 @@ class OnboardingScreen extends StatefulWidget {
   /// Screen Recording.
   final Stream<ScreenshotContextMode>? screenshotContextTurnedOn;
 
+  /// Called as soon as the user chooses Off, before Continue: a mode saved
+  /// earlier must not turn on any more.
+  final VoidCallback? onScreenshotContextOff;
+
   /// Called when the user skips Accessibility.
   final VoidCallback? onAccessibilitySkipped;
 
@@ -111,6 +116,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     select: (mode) => widget.onScreenshotContextSelected(mode),
     recheck: (mode) => widget.recheckScreenshotContext(mode),
     openSettings: (mode) => widget.openScreenRecordingSettings(mode),
+    turnOff: () => widget.onScreenshotContextOff?.call(),
     onSaved: () => dismissAppToast(subject: OnboardingScreen),
     onSaveFailed: _tellFailure,
   );
@@ -137,7 +143,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.initState();
     _access.addListener(_onAccess);
     _context.addListener(_onContext);
-    _lifecycle = AppLifecycleListener(onResume: _onResume);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (_isAccessStep) unawaited(_access.welcomeBack());
+      },
+    );
     _turnedOn = widget.screenshotContextTurnedOn?.listen(_context.turnedOn);
     if (_isAccessStep) unawaited(_access.look());
   }
@@ -155,18 +165,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
-  void _onResume() {
-    if (_isAccessStep) unawaited(_access.welcomeBack());
-    // The user comes back from System Settings, perhaps with the permission.
-    if (_state.lastStep == OnboardingStep.screenshotContext &&
-        (_context.status?.isPending ?? false)) {
-      unawaited(_context.checkAgain());
-    }
-  }
-
   void _onAccess() {
     setState(() {});
     if (!_isAccessStep || _access.access != OnboardingAccess.granted) return;
+    // What a message says about the missing permission is no longer true.
+    dismissAppToast(subject: OnboardingScreen);
     _success = Timer(
       _successTime,
       () => _go(_state.continueFromCurrentStep()),

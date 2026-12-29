@@ -131,6 +131,14 @@ class ShortcutService {
   /// Stream that emits when settings should be opened.
   Stream<void> get openSettingsStream => _openSettingsController.stream;
 
+  /// Counts the choices of a screenshot context mode. A look at macOS that
+  /// began before the newest one must neither save nor send anything.
+  int _screenshotChoices = 0;
+
+  /// Completes once the screenshot context change that runs now is done. Null
+  /// while none runs.
+  Future<void>? _screenshotChange;
+
   // Singleton instance
   static final ShortcutService _instance = ShortcutService._internal();
 
@@ -241,19 +249,28 @@ class ShortcutService {
   /// the newer choice. Returns null when no mode is saved.
   ///
   /// When native fails, the next start syncs it. Also returns null, and saves
-  /// nothing, when the user has chosen another mode meanwhile.
+  /// and syncs nothing more, once the user has chosen meanwhile.
   Future<SavedScreenshotContext?> restoreScreenshotContextMode(
     SettingsService settings,
   ) async {
-    final mode = await _chosenScreenshotContextMode(settings);
-    if (mode == ScreenshotContextMode.off) {
-      await _syncScreenshotContextMode(ScreenshotContextMode.off);
-      return null;
-    }
-    final status = await checkScreenRecordingPermission(mode);
-    if (await _chosenScreenshotContextMode(settings) != mode) return null;
-    await keepScreenshotContextMode(settings, mode, status);
-    return (mode: mode, status: status);
+    final choice = _screenshotChoices;
+    bool isOutdated() => choice != _screenshotChoices;
+    // Read in turn, so that no earlier choice is still on its way to storage.
+    final mode = await _inTurn(() => _chosenScreenshotContextMode(settings));
+    final status = mode == ScreenshotContextMode.off
+        ? null
+        : await checkScreenRecordingPermission(mode);
+    return _inTurn(() async {
+      if (isOutdated()) return null;
+      if (status == null) {
+        await _syncScreenshotContextMode(ScreenshotContextMode.off);
+        return null;
+      }
+      await _storeScreenshotContextMode(settings, mode, status);
+      if (isOutdated()) return null;
+      await _syncScreenshotContextMode(_activeMode(mode, status));
+      return isOutdated() ? null : (mode: mode, status: status);
+    });
   }
 
   /// Turns a waiting screenshot mode on once macOS has given Screen Recording,
@@ -273,6 +290,18 @@ class ShortcutService {
       await settings.getPendingScreenshotContextMode() ??
       await settings.getScreenshotContextMode();
 
+  /// Saves [mode] as the waiting one before macOS is asked, which may restart
+  /// the app. Null drops the waiting mode.
+  Future<void> setWaitingScreenshotContextMode(
+    SettingsService settings,
+    ScreenshotContextMode? mode,
+  ) => _choose(
+    mode,
+    () => mode == null
+        ? settings.clearPendingScreenshotContextMode()
+        : settings.setPendingScreenshotContextMode(mode),
+  );
+
   /// Saves [mode] for a Screen Recording [status] and syncs native: granted
   /// turns it on, a missing permission keeps it pending, unsupported drops
   /// it. Pass [ScreenRecordingPermissionStatus.granted] to save Off.
@@ -282,10 +311,10 @@ class ShortcutService {
     SettingsService settings,
     ScreenshotContextMode mode,
     ScreenRecordingPermissionStatus status,
-  ) async {
+  ) => _choose(mode, () async {
     await setScreenshotContextMode(_activeMode(mode, status));
     await _storeScreenshotContextMode(settings, mode, status);
-  }
+  });
 
   /// Like [saveScreenshotContextMode], but also saves the mode when native
   /// fails. The next start syncs it then.
@@ -293,9 +322,39 @@ class ShortcutService {
     SettingsService settings,
     ScreenshotContextMode mode,
     ScreenRecordingPermissionStatus status,
-  ) async {
+  ) => _choose(mode, () async {
     await _storeScreenshotContextMode(settings, mode, status);
     await _syncScreenshotContextMode(_activeMode(mode, status));
+  });
+
+  /// Makes a choice of the user in its turn. It outdates every look at macOS
+  /// that has begun before.
+  Future<void> _choose(
+    ScreenshotContextMode? mode,
+    Future<void> Function() change,
+  ) {
+    _screenshotChoices++;
+    // Native hears of Off at once: a rewrite may come before its turn does.
+    if (mode == ScreenshotContextMode.off && _screenshotChange != null) {
+      unawaited(_syncScreenshotContextMode(ScreenshotContextMode.off));
+    }
+    return _inTurn(change);
+  }
+
+  /// Runs one change of the screenshot context mode after another, through
+  /// storage and native, so that the last one wins.
+  Future<T> _inTurn<T>(Future<T> Function() change) async {
+    while (_screenshotChange != null) {
+      await _screenshotChange;
+    }
+    final done = Completer<void>();
+    _screenshotChange = done.future;
+    try {
+      return await change();
+    } finally {
+      _screenshotChange = null;
+      done.complete();
+    }
   }
 
   Future<void> _syncScreenshotContextMode(ScreenshotContextMode mode) => _orLog(

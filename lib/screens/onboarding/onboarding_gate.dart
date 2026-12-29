@@ -42,13 +42,26 @@ class _OnboardingGateState extends State<OnboardingGate> {
   ScreenRecordingPermissionStatus? _screenshotPermissionStatus;
   bool _showOnboarding = false;
   bool _loaded = false;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    // Screen Recording may have come while the user was away. This widget is
+    // there for as long as the app is, whatever page lies over it.
+    _lifecycle = AppLifecycleListener(
+      onResume: () =>
+          unawaited(_shortcutService.turnOnWaitingScreenshotContext()),
+    );
     // The window comes up with the first real page, not with an empty one.
     WidgetsBinding.instance.deferFirstFrame();
     unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   /// What cannot be read keeps its first value.
@@ -104,7 +117,10 @@ class _OnboardingGateState extends State<OnboardingGate> {
 
     // Saved first: macOS may ask to relaunch the app, and the next launch
     // turns the pending mode on once permission is granted.
-    await _settingsService.setPendingScreenshotContextMode(mode);
+    await _shortcutService.setWaitingScreenshotContextMode(
+      _settingsService,
+      mode,
+    );
     final status = await _shortcutService.checkScreenRecordingPermission(mode);
     await _saveScreenshotContextMode(mode, status);
     if (status.isPending) await _openGuide();
@@ -155,9 +171,16 @@ class _OnboardingGateState extends State<OnboardingGate> {
   /// True only when macOS has given the permission already. Otherwise the
   /// user gets it in System Settings, and the step looks for it on return.
   Future<bool> _grantAccessibility() async {
-    final grant = await _shortcutService.grantAccessibility(
-      AppLocalizations.of(context)!,
-    );
+    final l10n = AppLocalizations.of(context)!;
+    final grant = await _shortcutService.grantAccessibility(l10n);
+    if (grant == PermissionGrant.notOpened && mounted) {
+      showAppToast(
+        context,
+        l10n.openAccessibilitySettings,
+        kind: AppToastKind.error,
+        subject: OnboardingScreen,
+      );
+    }
     return grant == PermissionGrant.granted;
   }
 
@@ -188,6 +211,14 @@ class _OnboardingGateState extends State<OnboardingGate> {
       openScreenRecordingSettings: _openScreenRecordingSettings,
       screenshotContextTurnedOn:
           _shortcutService.screenshotContextTurnedOnStream,
+      onScreenshotContextOff: () => unawaited(
+        _store(
+          _saveScreenshotContextMode(
+            ScreenshotContextMode.off,
+            ScreenRecordingPermissionStatus.granted,
+          ),
+        ),
+      ),
       onAccessibilitySkipped: () => unawaited(
         _shortcutService.closePermissionGuide(GuidedPermission.accessibility),
       ),

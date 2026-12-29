@@ -1084,7 +1084,7 @@
   "@onboardingAccessibilitySkipped": {
     "description": "Onboarding warning when Accessibility was skipped"
   },
-  "onboardingAccessibilityStillMissing": "Accessibility is still missing. Shortcut rewrites will not work until permission is granted. Enable Make It Sound Natural in System Settings, then check again.",
+  "onboardingAccessibilityStillMissing": "Accessibility is still missing. Shortcut rewrites will not work until permission is granted. Enable this app in System Settings, then check again.",
   "@onboardingAccessibilityStillMissing": {
     "description": "Onboarding warning after Accessibility request still finds no permission"
   },
@@ -1136,7 +1136,7 @@
   "@onboardingScreenshotUnsupported": {
     "description": "Onboarding status when Screenshot context is unsupported"
   },
-  "onboardingScreenshotPermissionManual": "Screen Recording is not granted yet. Enable Make It Sound Natural in Screen Recording settings, then check again. Restart the app if macOS asks. You can also go on, the choice is kept.",
+  "onboardingScreenshotPermissionManual": "Screen Recording is not granted yet. Enable this app in Screen Recording settings, then check again. Restart the app if macOS asks. You can also go on, the choice is kept.",
   "@onboardingScreenshotPermissionManual": {
     "description": "Onboarding status when Screen Recording must be enabled in System Settings. Continue goes on without it and keeps the chosen mode"
   },

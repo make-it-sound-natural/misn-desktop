@@ -332,7 +332,7 @@
   "@onboardingAccessibilitySkipped": {
     "description": "Onboarding warning when Accessibility was skipped"
   },
-  "onboardingAccessibilityStillMissing": "Accesibilidad sigue faltando. Activa Make It Sound Natural en Ajustes del Sistema y vuelve a comprobar.",
+  "onboardingAccessibilityStillMissing": "Accesibilidad sigue faltando. Activa esta app en Ajustes del Sistema y vuelve a comprobar.",
   "@onboardingAccessibilityStillMissing": {
     "description": "Onboarding warning after Accessibility request still finds no permission"
   },
@@ -375,7 +375,7 @@
   "@onboardingScreenshotUnsupported": {
     "description": "Onboarding status when Screenshot context is unsupported"
   },
-  "onboardingScreenshotPermissionManual": "El permiso de grabación de pantalla aún no está concedido. Activa Make It Sound Natural en los ajustes de Grabación de pantalla y vuelve a comprobar. Reinicia la app si macOS lo pide. También puedes continuar, la opción se conserva.",
+  "onboardingScreenshotPermissionManual": "El permiso de grabación de pantalla aún no está concedido. Activa esta app en los ajustes de Grabación de pantalla y vuelve a comprobar. Reinicia la app si macOS lo pide. También puedes continuar, la opción se conserva.",
   "@onboardingScreenshotPermissionManual": {
     "description": "Onboarding status when Screen Recording must be enabled in System Settings"
   },

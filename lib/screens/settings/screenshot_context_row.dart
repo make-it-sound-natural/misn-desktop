@@ -127,7 +127,10 @@ class _ScreenshotContextSettingsRowState
   ) async {
     final waitedBefore = _waitingMode;
     // macOS may restart the app when it gives the permission.
-    await _settingsService.setPendingScreenshotContextMode(mode);
+    await _shortcutService.setWaitingScreenshotContextMode(
+      _settingsService,
+      mode,
+    );
     final status = await _shortcutService.checkScreenRecordingPermission(mode);
     await _save(mode, status, waitedBefore: waitedBefore, l10n: l10n);
     switch (status) {
@@ -172,7 +175,12 @@ class _ScreenshotContextSettingsRowState
     } on PlatformException catch (error) {
       _log.warning('Could not save the screenshot context', error);
       // A mode without its permission goes on waiting.
-      if (!status.isPending) await _waitAgainFor(waitedBefore);
+      if (!status.isPending) {
+        await _shortcutService.setWaitingScreenshotContextMode(
+          _settingsService,
+          waitedBefore,
+        );
+      }
       await _showSaved();
       if (mounted) {
         showAppToast(
@@ -185,10 +193,6 @@ class _ScreenshotContextSettingsRowState
     }
     unawaited(_status?.refresh());
   }
-
-  Future<void> _waitAgainFor(ScreenshotContextMode? mode) => mode == null
-      ? _settingsService.clearPendingScreenshotContextMode()
-      : _settingsService.setPendingScreenshotContextMode(mode);
 
   /// Shows what is saved.
   Future<void> _showSaved() async {
