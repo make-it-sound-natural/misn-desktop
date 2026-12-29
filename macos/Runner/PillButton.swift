@@ -103,10 +103,11 @@ final class PillButton: NSButton {
         return super.resignFirstResponder()
     }
 
-    /// Return presses the button that has the focus. AppKit would press the
-    /// default button.
+    /// Return and Space press the button that has the focus. AppKit would press
+    /// the default button for Return, and ignores Space in a window that is not
+    /// on the screen.
     override func keyDown(with event: NSEvent) {
-        if ["\r", "\u{3}"].contains(event.charactersIgnoringModifiers) {
+        if ["\r", "\u{3}", " "].contains(event.charactersIgnoringModifiers) {
             performClick(nil)
         } else {
             super.keyDown(with: event)
