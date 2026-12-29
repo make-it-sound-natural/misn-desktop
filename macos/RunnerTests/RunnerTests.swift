@@ -5,13 +5,25 @@ import XCTest
 @testable import Make_It_Sound_Natural
 
 final class RunnerTests: XCTestCase {
-    func testTestHostDoesNotStartFlutterEngine() {
-        // A rendering engine crashed the host when XCTest called exit().
+    func testTestHostStaysHiddenWithoutStartingFlutter() throws {
         XCTAssertTrue(AppDelegate.isTestHost)
-        let window = (NSApp.delegate as? AppDelegate)?.mainFlutterWindow
-        XCTAssertNotNil(window)
-        XCTAssertNil(window?.contentViewController)
-        XCTAssertFalse(window?.isVisible ?? true)
+        let delegate = try XCTUnwrap(NSApp.delegate as? AppDelegate)
+        let window = try XCTUnwrap(delegate.mainFlutterWindow)
+        XCTAssertNil(window.contentViewController)
+        XCTAssertNil(window.toolbar)
+        XCTAssertEqual(NSApp.activationPolicy(), .accessory)
+        XCTAssertFalse(NSApp.isActive)
+        XCTAssertFalse(window.isKeyWindow)
+        XCTAssertFalse(window.isVisible)
+
+        delegate.showMainWindow()
+        delegate.openPreferences(nil)
+        for visible in [false, true] {
+            XCTAssertFalse(delegate.applicationShouldHandleReopen(NSApp, hasVisibleWindows: visible))
+        }
+        XCTAssertFalse(NSApp.isActive)
+        XCTAssertFalse(window.isKeyWindow)
+        XCTAssertFalse(window.isVisible)
     }
 
     func testAccessibilityCheckDoesNotRequestPrompt() {

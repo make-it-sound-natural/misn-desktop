@@ -155,6 +155,7 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
 | Lint Swift | `make lint-swift` (requires SwiftLint) |
 | Check localizations | `make l10n-check` |
 | Lint all | `make lint` (format-check + Flutter analyze + SwiftLint) |
+| Local Dart-only checks | `make lint-flutter` and `make test-flutter test-release` |
 | **All tests** | `make test` (release policy, Flutter, macOS XCTest) |
 | Nightly release policy tests | `make test-release` |
 | Flutter tests only | `make test-flutter` |
@@ -176,21 +177,19 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
 
   For a quick pass without Swift: `make format-check` then `flutter analyze`.
 
-- Before committing and pushing remotely, run the relevant checks for the
-  changed surface. At minimum for Dart/Flutter changes, run
-  `make lint-flutter`; for Swift changes, also run `make lint-swift` and a
-  debug macOS build. If a required check is blocked by the local environment,
-  report the exact blocker before pushing.
+- For Dart-only changes, run `make lint-flutter` and
+  `make test-flutter test-release` locally. Skip `make test-macos` in this case.
+
+- For changes to `macos/`, native plugins or dependencies, or the build,
+  run `make lint` (includes `make lint-swift`) and the full `make test`.
+  Build with `flutter build macos --debug --no-pub` and check the output for
+  Swift compiler warnings. Tests, release builds and SwiftLint can all pass
+  while Xcode still reports debug-only warnings such as unreachable code.
+
+- Report any local blocker to a required check before pushing.
 
 - You MUST add or update **unit/widget tests** for changed Dart logic and
   **XCTest** when changing native behavior covered by `RunnerTests/`.
-
-- You MUST run **`make test`** so both Flutter tests and macOS XCTest pass.
-
-- When changing Swift, you MUST also run a debug macOS build (`make start` or
-  `flutter build macos --debug --no-pub`) and scan the build output for Swift
-  compiler warnings. `make test`, release builds, and SwiftLint can pass while
-  Xcode still reports debug-only compiler warnings such as unreachable code.
 
 - When you change folder layout or entrypoints, update the **Project
   structure** section in this file so it stays accurate.
@@ -321,12 +320,14 @@ business rules that belong in shared Dart unless required for OS integration.
 - **Dart**: tests under `test/`; use `flutter_test`; Arrange-Act-Assert.
 - **Native**: `macos/RunnerTests/` — XCTest; `@testable import` the app module
   (e.g. `Make_It_Sound_Natural`).
-- **XCTest host**: the app that hosts `RunnerTests` starts no Flutter engine
-  and hides its window (`AppDelegate.isTestHost`); an engine still rendering
-  crashed the host when XCTest called `exit()`. You MUST NOT write native
-  tests that need the engine or the Flutter window; test Swift types
-  directly. `AppLog.sharedSink` starts as `nil` in the host. For tests that
-  read `app.log`, use `TemporaryAppLog` (`AppLogTestSupport.swift`) or a
+- **XCTest host** (`AppDelegate.isTestHost`) starts hidden and inactive.
+  Keep it that way throughout the run. Never bring windows forward, make
+  them key, install system status items, or activate any app (including
+  Finder). Use hidden controls, `SpyWindow` and injected presenters and
+  timers. Test Swift types directly. The host starts no Flutter engine
+  because rendering during XCTest exit can crash it.
+  `AppLog.sharedSink` starts as `nil` in the host. For tests that read
+  `app.log`, use `TemporaryAppLog` (`AppLogTestSupport.swift`) or a
   sink rooted in a temporary directory. Clear `AppLog.sharedSink` in
   `tearDown` if the test assigns it.
 - **`make test`** runs release policy tests and **both** app stacks; CI runs

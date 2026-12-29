@@ -95,7 +95,12 @@ extension XCTestCase {
     ) {
         let present = bubble.present
         bubble.present = onPresent
-        addTeardownBlock { bubble.present = present }
+        addTeardownBlock { [unowned self] in
+            // A queued terminal state can bring a hidden bubble back.
+            drainMainQueue()
+            bubble.hide()
+            bubble.present = present
+        }
     }
 
     /// Runs everything that waits on the main queue, also what is put there

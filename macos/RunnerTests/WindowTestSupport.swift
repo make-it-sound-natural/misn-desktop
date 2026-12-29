@@ -6,6 +6,7 @@ import XCTest
 final class SpyWindow: NSWindow {
     var isShown = false
     var fillsScreen = false
+    var isMinimized = false
     private(set) var asked: [String] = []
 
     init() {
@@ -19,6 +20,25 @@ final class SpyWindow: NSWindow {
     }
 
     override var isVisible: Bool { isShown }
+
+    override var isMiniaturized: Bool { isMinimized }
+
+    override func orderOut(_ sender: Any?) {
+        asked.append("hide")
+        isShown = false
+    }
+
+    override func deminiaturize(_ sender: Any?) {
+        asked.append("restore")
+        isMinimized = false
+    }
+
+    func activate() { asked.append("activate") }
+
+    override func makeKeyAndOrderFront(_ sender: Any?) {
+        asked.append("keyAndFront")
+        isShown = true
+    }
 
     override var styleMask: NSWindow.StyleMask {
         get { fillsScreen ? super.styleMask.union(.fullScreen) : super.styleMask }

@@ -19,7 +19,7 @@ final class StatusBubbleLogTests: XCTestCase {
         appLog.remove()
         let bubble = StatusBubble.shared
         bubble.updateState(.success(.nothing))
-        RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        drainMainQueue()
         bubble.hide()
         bubble.present = present
         super.tearDown()
@@ -32,7 +32,7 @@ final class StatusBubbleLogTests: XCTestCase {
 
         bubble.updateState(.success(.text(marker)))
         bubble.updateState(.error(.auth))
-        RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        drainMainQueue()
         bubble.hide()
 
         let log = try appLog.read()

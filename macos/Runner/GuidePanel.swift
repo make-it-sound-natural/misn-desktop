@@ -33,15 +33,19 @@ final class GuidePanel: NSPanel {
     /// every macOS turns the key into `cancelOperation`, so the window takes it
     /// itself.
     override func sendEvent(_ event: NSEvent) {
+        dispatch(event) { super.sendEvent(event) }
+    }
+
+    func dispatch(_ event: NSEvent, to deliver: () -> Void) {
         if Self.mouse.contains(event.type) {
             // A click can run a loop of its own, which brings more of them.
             let wasHandlingMouse = isHandlingMouse
             isHandlingMouse = true
             defer { isHandlingMouse = wasHandlingMouse }
-            return super.sendEvent(event)
+            return deliver()
         }
         guard event.type == .keyDown, event.keyCode == kVK_Escape else {
-            return super.sendEvent(event)
+            return deliver()
         }
         if event.modifierFlags.isDisjoint(with: [.command, .option, .control, .shift]) {
             close()
@@ -53,6 +57,10 @@ final class GuidePanel: NSPanel {
     /// does not lead there from the window itself.
     override func becomeKey() {
         super.becomeKey()
+        focusInitialResponder()
+    }
+
+    func focusInitialResponder() {
         if firstResponder === self,
            let start = initialFirstResponder,
            !start.isHiddenOrHasHiddenAncestor {

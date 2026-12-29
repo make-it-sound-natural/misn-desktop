@@ -2,41 +2,47 @@ import Cocoa
 import XCTest
 @testable import Make_It_Sound_Natural
 
+private final class FakeStatusItem: StatusItem {
+    let button: NSStatusBarButton? = NSStatusBarButton(frame: .zero)
+    var menu: NSMenu?
+}
+
 private final class CountingStatusItemFactory: StatusItemFactory {
     private(set) var creationCount = 0
-    private(set) var createdItems: [NSStatusItem] = []
+    private(set) weak var item: FakeStatusItem?
 
-    func makeStatusItem() -> NSStatusItem {
+    func makeStatusItem() -> StatusItem {
         creationCount += 1
-        let item = NSStatusBar.system.statusItem(
-            withLength: NSStatusItem.squareLength
-        )
-        createdItems.append(item)
+        let item = FakeStatusItem()
+        self.item = item
         return item
     }
 }
 
 final class AppWindowLifecycleControllerTests: XCTestCase {
-    private var windowsToClose: [NSWindow] = []
-    private var statusItemFactories: [CountingStatusItemFactory] = []
+    private let factory = CountingStatusItemFactory()
+    private var window: SpyWindow!
+    private var controller: AppWindowLifecycleController!
 
     override func setUp() {
         super.setUp()
+        window = SpyWindow()
+        controller = AppWindowLifecycleController(
+            activate: window.activate,
+            findWindow: {
+                XCTFail("Expected the configured window")
+                return nil
+            },
+            statusItemFactory: factory
+        )
         NSWindow.removeFrame(usingName: MainWindowGeometry.autosaveName)
     }
 
     override func tearDown() {
-        for window in windowsToClose {
-            window.delegate = nil
-            window.close()
-        }
-        windowsToClose.removeAll()
-        for factory in statusItemFactories {
-            for item in factory.createdItems {
-                NSStatusBar.system.removeStatusItem(item)
-            }
-        }
-        statusItemFactories.removeAll()
+        window.delegate = nil
+        window.close()
+        window = nil
+        controller = nil
         NSWindow.removeFrame(usingName: MainWindowGeometry.autosaveName)
         super.tearDown()
     }
@@ -114,11 +120,6 @@ final class AppWindowLifecycleControllerTests: XCTestCase {
     }
 
     func testConfigureSetsWindowMinimumSizeAndAutosaveName() {
-        let controller = AppWindowLifecycleController(
-            statusItemFactory: makeStatusItemFactory()
-        )
-        let window = makeWindow()
-
         controller.configure(window: window)
 
         XCTAssertEqual(window.minSize, MainWindowGeometry.minimumFrameSize)
@@ -134,34 +135,52 @@ final class AppWindowLifecycleControllerTests: XCTestCase {
     }
 
     func testWindowShouldCloseHidesWindowAndKeepsItAlive() {
-        let factory = makeStatusItemFactory()
-        let controller = AppWindowLifecycleController(
-            statusItemFactory: factory
-        )
-        let window = makeWindow()
+        window.isReleasedWhenClosed = true
         controller.configure(window: window)
-        window.makeKeyAndOrderFront(nil)
+        window.isShown = true
 
         let shouldClose = controller.windowShouldClose(window)
 
         XCTAssertFalse(shouldClose)
+        XCTAssertEqual(window.asked, ["hide"])
         XCTAssertFalse(window.isVisible)
         XCTAssertFalse(window.isReleasedWhenClosed)
         XCTAssertTrue(window.delegate === controller)
     }
 
     func testShowWindowRestoresHiddenWindow() {
-        let factory = makeStatusItemFactory()
-        let controller = AppWindowLifecycleController(
-            statusItemFactory: factory
-        )
-        let window = makeWindow()
         controller.configure(window: window)
-        window.orderOut(nil)
 
         controller.showWindow()
 
+        XCTAssertEqual(window.asked, ["activate", "keyAndFront"])
         XCTAssertTrue(window.isVisible)
+    }
+
+    func testRestoresMinimizedWindowBeforeActivation() {
+        controller.configure(window: window)
+        window.isMinimized = true
+
+        controller.showWindow()
+
+        XCTAssertEqual(window.asked, ["restore", "activate", "keyAndFront"])
+        XCTAssertFalse(window.isMiniaturized)
+        XCTAssertTrue(window.isShown)
+    }
+
+    func testOpenLooksUpAnUnconfiguredWindowBeforeActivating() {
+        var found: SpyWindow?
+        let controller = AppWindowLifecycleController(
+            activate: window.activate,
+            findWindow: { found },
+            statusItemFactory: factory
+        )
+        controller.openFromStatusItem(nil)
+        XCTAssertTrue(window.asked.isEmpty)
+
+        found = window
+        controller.openFromStatusItem(nil)
+        XCTAssertEqual(window.asked, ["activate", "keyAndFront"])
     }
 
     func testTheBubbleIsNotTheWindowOfTheApp() {
@@ -180,38 +199,27 @@ final class AppWindowLifecycleControllerTests: XCTestCase {
     }
 
     func testShouldNotTerminateAfterLastWindowClosed() {
-        let controller = AppWindowLifecycleController(
-            statusItemFactory: makeStatusItemFactory()
-        )
-
         XCTAssertFalse(controller.shouldTerminateAfterLastWindowClosed())
     }
 
     func testHandleReopenShowsHiddenWindow() {
-        let controller = AppWindowLifecycleController(
-            statusItemFactory: makeStatusItemFactory()
-        )
-        let window = makeWindow()
         controller.configure(window: window)
-        window.orderOut(nil)
 
         let handled = controller.handleReopen(hasVisibleWindows: false)
 
         XCTAssertTrue(handled)
+        XCTAssertEqual(window.asked, ["activate", "keyAndFront"])
         XCTAssertTrue(window.isVisible)
     }
 
     func testHandleReopenFocusesExistingVisibleWindow() {
-        let controller = AppWindowLifecycleController(
-            statusItemFactory: makeStatusItemFactory()
-        )
-        let window = makeWindow()
         controller.configure(window: window)
-        window.makeKeyAndOrderFront(nil)
+        window.isShown = true
 
         let handled = controller.handleReopen(hasVisibleWindows: true)
 
         XCTAssertTrue(handled)
+        XCTAssertEqual(window.asked, ["activate", "keyAndFront"])
         XCTAssertTrue(window.isVisible)
     }
 
@@ -223,17 +231,11 @@ final class AppWindowLifecycleControllerTests: XCTestCase {
     }
 
     func testStatusItemInstallsOnceWithOpenAndQuitMenuItems() throws {
-        let factory = makeStatusItemFactory()
-        let controller = AppWindowLifecycleController(
-            statusItemFactory: factory
-        )
-        let window = makeWindow()
-
         controller.configure(window: window)
         controller.configure(window: window)
 
         XCTAssertEqual(factory.creationCount, 1)
-        let item = try XCTUnwrap(factory.createdItems.first)
+        let item = try XCTUnwrap(factory.item)
         let menu = try XCTUnwrap(item.menu)
         XCTAssertEqual(menu.items.map(\.title), [
             "Open",
@@ -253,14 +255,9 @@ final class AppWindowLifecycleControllerTests: XCTestCase {
     }
 
     func testStatusItemConfiguresVisibleButton() throws {
-        let factory = makeStatusItemFactory()
-        let controller = AppWindowLifecycleController(
-            statusItemFactory: factory
-        )
+        controller.configure(window: window)
 
-        controller.configure(window: makeWindow())
-
-        let item = try XCTUnwrap(factory.createdItems.first)
+        let item = try XCTUnwrap(factory.item)
         let button = try XCTUnwrap(item.button)
         XCTAssertNotNil(button.image)
         XCTAssertTrue(button.image?.isTemplate ?? false)
@@ -275,22 +272,5 @@ final class AppWindowLifecycleControllerTests: XCTestCase {
 
         XCTAssertEqual(image.size, NSSize(width: 18, height: 18))
         XCTAssertTrue(image.isTemplate)
-    }
-
-    private func makeStatusItemFactory() -> CountingStatusItemFactory {
-        let factory = CountingStatusItemFactory()
-        statusItemFactories.append(factory)
-        return factory
-    }
-
-    private func makeWindow() -> NSWindow {
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 320, height: 200),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
-            backing: .buffered,
-            defer: false
-        )
-        windowsToClose.append(window)
-        return window
     }
 }

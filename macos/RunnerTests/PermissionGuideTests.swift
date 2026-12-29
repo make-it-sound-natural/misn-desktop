@@ -2,6 +2,39 @@ import Cocoa
 import XCTest
 @testable import Make_It_Sound_Natural
 
+/// Unscheduled timers for one guide. The two repeating timers have
+/// distinct intervals, and only the delayed close fires just once.
+final class GuideTimers {
+    private(set) var access: Timer?
+    private(set) var placement: Timer?
+    private(set) var close: Timer?
+
+    func register(_ timer: Timer) {
+        let timing = PermissionGuideController.Timing()
+        switch timer.timeInterval {
+        case timing.accessInterval: access = timer
+        case timing.placeInterval: placement = timer
+        case 0: close = timer
+        default: XCTFail("Unexpected guide timer")
+        }
+    }
+
+    func place(after looks: Int = 2) throws {
+        let timer = try XCTUnwrap(placement)
+        for _ in 0..<looks {
+            XCTAssertTrue(timer.isValid)
+            timer.fire()
+        }
+        XCTAssertFalse(timer.isValid)
+    }
+
+    func checkAccess() throws {
+        let timer = try XCTUnwrap(access)
+        XCTAssertTrue(timer.isValid)
+        timer.fire()
+    }
+}
+
 /// The window from which the app is pulled into a list of System Settings. It
 /// never comes to the screen here.
 final class PermissionGuideTests: XCTestCase {
@@ -64,10 +97,8 @@ final class PermissionGuideTests: XCTestCase {
     private var controllers: [PermissionGuideController] = []
     private var textScale: CGFloat = 1
 
-    /// Whether the test host can be put behind another app. A machine can have
-    /// none that comes forward in its place, such as a runner of CI, and asking
-    /// again would only wait again.
-    private static var canLeaveFront = true
+    private var timers = GuideTimers()
+    private var hasKeyboard = false
 
     override func setUp() {
         super.setUp()
@@ -107,16 +138,12 @@ final class PermissionGuideTests: XCTestCase {
         )
     }
 
-    /// A guide that has not looked for anything yet. The intervals are short,
-    /// or long enough that the test does not see the timer.
     private func show(
         _ permission: GuidedPermission = .accessibility,
         _ language: String = "en",
-        accessInterval: TimeInterval = 60,
-        placeInterval: TimeInterval = 60,
-        placeLimit: TimeInterval = 600,
-        grantedPause: TimeInterval = 60
+        placeLimit: TimeInterval = PermissionGuideController.Timing().placeLimit
     ) throws -> (PermissionGuideController, GuidePanel) {
+        timers = GuideTimers()
         let controller = PermissionGuideController(
             permission: permission,
             text: PermissionGuideText(arguments: Self.arguments(permission, language)),
@@ -132,12 +159,9 @@ final class PermissionGuideTests: XCTestCase {
             visibleFrame: { [unowned self] _ in screen },
             settingsBundleIdentifier: Bundle.main.bundleIdentifier ?? "",
             notifications: notifications,
-            timing: .init(
-                placeInterval: placeInterval,
-                placeLimit: placeLimit,
-                accessInterval: accessInterval,
-                grantedPause: grantedPause
-            ),
+            timing: .init(placeLimit: placeLimit),
+            scheduleTimer: timers.register,
+            isKey: { [unowned self] _ in hasKeyboard },
             present: { [unowned self] in presented.append($0) },
             onGranted: { [unowned self] in grants += 1 },
             onClose: { [unowned self] in closings += 1 },
@@ -151,31 +175,15 @@ final class PermissionGuideTests: XCTestCase {
     /// A guide that has come beside a window of System Settings on the left.
     private func showBesideSettings(
         _ permission: GuidedPermission = .accessibility,
-        _ language: String = "en",
-        accessInterval: TimeInterval = 60,
-        grantedPause: TimeInterval = 60
+        _ language: String = "en"
     ) throws -> (PermissionGuideController, GuidePanel, PermissionGuideView) {
         settings = NSRect(x: 100, y: 200, width: 700, height: 500)
         presented = []
-        let (controller, panel) = try show(
-            permission,
-            language,
-            accessInterval: accessInterval,
-            placeInterval: 0.02,
-            grantedPause: grantedPause
-        )
-        waitUntilPresented()
-        XCTAssertEqual(presented.last, panel)
+        let (controller, panel) = try show(permission, language)
+        try timers.place()
+        XCTAssertEqual(presented, [panel])
+        XCTAssertFalse(panel.isVisible)
         return (controller, panel, try view(of: panel))
-    }
-
-    /// Brings the guide to where a click can give it the keyboard, far beside
-    /// the screens, so nobody sees it.
-    private func orderBesideTheScreens(_ panel: GuidePanel) {
-        screen = NSRect(x: -30_000, y: -2_000, width: 60_000, height: 5_000)
-        panel.setFrameOrigin(NSPoint(x: -20_000, y: 100))
-        panel.orderFrontRegardless()
-        wait(0.3)
     }
 
     /// Where the mouse can be pressed. The place of the link is bare window
@@ -200,31 +208,6 @@ final class PermissionGuideTests: XCTestCase {
         }
     }
 
-    private func mouse(
-        _ type: NSEvent.EventType,
-        at point: NSPoint,
-        in panel: NSPanel
-    ) throws {
-        panel.sendEvent(try mouseEvent(type, at: point, in: panel))
-    }
-
-    /// A click on a button of the window. Some versions of macOS wait for the
-    /// release in the queue while the press is handled, so it is there before.
-    private func click(at point: NSPoint, in panel: NSPanel) throws {
-        NSApp.postEvent(try mouseEvent(.leftMouseUp, at: point, in: panel), atStart: true)
-        try mouse(.leftMouseDown, at: point, in: panel)
-        XCTAssertFalse(panel.isKeyWindow)
-        // Else it is still to be delivered.
-        if let release = NSApp.nextEvent(
-            matching: .leftMouseUp,
-            until: nil,
-            inMode: .default,
-            dequeue: true
-        ) {
-            panel.sendEvent(release)
-        }
-    }
-
     private func mouseEvent(
         _ type: NSEvent.EventType,
         at point: NSPoint,
@@ -243,74 +226,27 @@ final class PermissionGuideTests: XCTestCase {
         ))
     }
 
-    /// A guide in `step`, where the mouse can give it the keyboard, while
-    /// another app is in front, if the machine lets one come there.
-    private func showBehindAnotherApp(
+    private func showHiddenGuide(
         _ permission: GuidedPermission,
         step: PermissionGuideView.Step
     ) throws -> (PermissionGuideController, GuidePanel, PermissionGuideView) {
         hasAccess = false
-        let (controller, panel, view) = try showBesideSettings(
-            permission,
-            accessInterval: 0.02
-        )
-        orderBesideTheScreens(panel)
+        let (controller, panel, view) = try showBesideSettings(permission)
         switch step {
         case .start: break
         case .turnOn: drag(view, to: onSettings)
         case .oldEntry: view.link.performClick(nil)
         case .granted:
             hasAccess = true
-            wait(until: { view.step == .granted })
+            try timers.checkAccess()
         }
         XCTAssertEqual(view.step, step)
-        leaveFront()
         XCTAssertFalse(panel.isKeyWindow)
         return (controller, panel, view)
     }
 
-    private func leaveFront() {
-        guard Self.canLeaveFront, NSApp.isActive else { return }
-        // Finder always runs, and the app in front may hand its place to it.
-        let finder = NSRunningApplication.runningApplications(
-            withBundleIdentifier: "com.apple.finder"
-        ).first
-        if #available(macOS 14, *), let finder {
-            NSApp.yieldActivation(to: finder)
-            finder.activate()
-        }
-        NSApp.deactivate()
-        wait(until: { !NSApp.isActive })
-        Self.canLeaveFront = !NSApp.isActive
-    }
-
-    /// Only an app that was put behind can show that nothing brought it forward.
-    /// The keyboard of the guide is checked wherever the app is.
-    private func assertNotBroughtForward(_ what: String = "") {
-        if Self.canLeaveFront {
-            XCTAssertFalse(NSApp.isActive, what)
-        }
-    }
-
     private func view(of panel: NSPanel) throws -> PermissionGuideView {
         try XCTUnwrap(panel.contentView as? PermissionGuideView)
-    }
-
-    private func wait(_ time: TimeInterval) {
-        RunLoop.current.run(until: Date().addingTimeInterval(time))
-    }
-
-    /// Waits for something that a timer does. The run loop of a busy test host
-    /// can be late with it.
-    private func wait(until isDone: () -> Bool) {
-        let deadline = Date().addingTimeInterval(5)
-        while !isDone(), Date() < deadline {
-            wait(0.02)
-        }
-    }
-
-    private func waitUntilPresented() {
-        wait(until: { !presented.isEmpty })
     }
 
     /// Pulls the app to a place on the screen, where something does
@@ -541,17 +477,20 @@ final class PermissionGuideTests: XCTestCase {
     func testTheIconLeansToSystemSettingsAndFollowsIt() throws {
         for permission in Self.permissions {
             settings = Self.farLeft
-            let (_, panel) = try show(permission, accessInterval: 0.02, placeInterval: 0.02)
+            let (_, panel) = try show(permission)
             let view = try view(of: panel)
-            wait(until: { view.arrow == .left })
+            try timers.place()
+            XCTAssertEqual(view.arrow, .left)
             XCTAssertEqual(offset(of: view), -12)
 
             settings = Self.farRight
-            wait(until: { view.arrow == .right })
+            try timers.checkAccess()
+            XCTAssertEqual(view.arrow, .right)
             XCTAssertEqual(offset(of: view), 12)
 
             settings = nil
-            wait(until: { view.arrow == nil })
+            try timers.checkAccess()
+            XCTAssertNil(view.arrow)
             XCTAssertEqual(offset(of: view), 0)
         }
     }
@@ -671,45 +610,47 @@ final class PermissionGuideTests: XCTestCase {
         let moving = NSRect(x: 100, y: 100, width: 700, height: 500)
         let still = NSRect(x: 120, y: 100, width: 700, height: 500)
         frames = [nil, moving, still, still]
-        let (_, panel) = try show(placeInterval: 0.02)
+        let (_, panel) = try show()
         XCTAssertEqual(presented, [])
 
-        waitUntilPresented()
+        try timers.place(after: 4)
 
         XCTAssertEqual(presented, [panel])
-        XCTAssertEqual(frames.count, 0)
+        XCTAssertTrue(frames.isEmpty)
     }
 
     func testComesWithoutAWindowOfSystemSettings() throws {
-        let (_, panel) = try show(placeInterval: 0.02, placeLimit: 0.1)
+        let (_, panel) = try show(placeLimit: 0.5)
 
-        waitUntilPresented()
+        try timers.place(after: 5)
 
         XCTAssertEqual(presented, [panel])
-        // Five looks in the 0.1 seconds that it waits.
         XCTAssertEqual(looks, 5)
     }
 
     func testMovesBesideAWindowOfSystemSettingsThatComesLate() throws {
-        let (_, panel) = try show(accessInterval: 0.02, placeInterval: 0.02, placeLimit: 0.1)
-        waitUntilPresented()
+        let (_, panel) = try show(placeLimit: 0.5)
+        try timers.place(after: 5)
         let corner = panel.frame.origin
 
         settings = NSRect(x: 100, y: 200, width: 700, height: 500)
-        wait(until: { panel.frame.origin != corner })
+        try timers.checkAccess()
+        XCTAssertEqual(panel.frame.origin, corner)
+        try timers.checkAccess()
 
         XCTAssertEqual(panel.frame.origin, NSPoint(x: 816, y: 700 - panel.frame.height))
     }
 
     func testStaysWhereTheUserHasPutItWhenSystemSettingsComesLate() throws {
-        let (_, panel) = try show(accessInterval: 0.02, placeInterval: 0.02, placeLimit: 0.1)
-        waitUntilPresented()
+        let (_, panel) = try show(placeLimit: 0.5)
+        try timers.place(after: 5)
         panel.setFrameOrigin(NSPoint(x: 40, y: 50))
 
         settings = NSRect(x: 100, y: 200, width: 700, height: 500)
         let view = try view(of: panel)
-        wait(until: { view.arrow == .right })
-        wait(0.1)
+        try timers.checkAccess()
+        try timers.checkAccess()
+        XCTAssertEqual(view.arrow, .right)
 
         XCTAssertEqual(panel.frame.origin, NSPoint(x: 40, y: 50))
     }
@@ -719,16 +660,12 @@ final class PermissionGuideTests: XCTestCase {
     func testSaysThatThePermissionIsThereAndThenGoes() throws {
         for permission in Self.permissions {
             hasAccess = false
-            let (controller, panel, view) = try showBesideSettings(
-                permission,
-                accessInterval: 0.02,
-                grantedPause: 0.5
-            )
+            let (controller, panel, view) = try showBesideSettings(permission)
             view.link.performClick(nil)
             let top = panel.frame.maxY
 
             hasAccess = true
-            wait(until: { view.step == .granted })
+            try timers.checkAccess()
 
             // Dart hears of it at once.
             XCTAssertEqual(grants, closings + 1)
@@ -739,7 +676,11 @@ final class PermissionGuideTests: XCTestCase {
             drag(view, to: onSettings)
             XCTAssertEqual(view.step, .granted)
 
-            wait(until: { controller.panel == nil })
+            XCTAssertFalse(try XCTUnwrap(timers.access).isValid)
+            let close = try XCTUnwrap(timers.close)
+            XCTAssertTrue(close.isValid)
+            close.fire()
+            XCTAssertFalse(close.isValid)
             XCTAssertNil(controller.panel)
         }
         XCTAssertEqual(grants, 2)
@@ -747,83 +688,122 @@ final class PermissionGuideTests: XCTestCase {
     }
 
     func testGoesAtOnceWhenThePermissionIsThereBeforeItHasCome() throws {
-        let (controller, _) = try show(.screenRecording, accessInterval: 0.02)
+        let (controller, _) = try show(.screenRecording)
 
         hasAccess = true
-        wait(until: { controller.panel == nil })
+        try timers.checkAccess()
 
+        XCTAssertFalse(try XCTUnwrap(timers.placement).isValid)
+        XCTAssertFalse(try XCTUnwrap(timers.access).isValid)
+        XCTAssertNil(timers.close)
         XCTAssertNil(controller.panel)
         XCTAssertEqual(presented, [])
         XCTAssertEqual(grants, 1)
         XCTAssertEqual(closings, 1)
     }
 
-    /// Else what the user types for System Settings, such as a password, comes
-    /// to this app.
+    /// A click can start a nested event loop. Neither dispatch may give
+    /// the panel the keyboard, even while the inner event is returning.
+    private func dispatchMouse(
+        _ event: NSEvent,
+        in panel: GuidePanel,
+        _ what: String,
+        action: () -> Void = {}
+    ) throws {
+        let nested = try mouseEvent(.rightMouseDown, at: event.locationInWindow, in: panel)
+        XCTAssertTrue(panel.canBecomeKey, what)
+        var delivered = false
+        panel.dispatch(event) {
+            XCTAssertFalse(panel.canBecomeKey, what)
+            panel.dispatch(nested) {
+                XCTAssertFalse(panel.canBecomeKey, what)
+                delivered = true
+            }
+            XCTAssertFalse(panel.canBecomeKey, what)
+            action()
+        }
+        XCTAssertTrue(delivered, what)
+        XCTAssertTrue(panel.canBecomeKey, what)
+        XCTAssertFalse(panel.isKeyWindow, what)
+        XCTAssertFalse(panel.isVisible, what)
+        XCTAssertFalse(NSApp.isActive, what)
+    }
+
     func testNoClickOrDragGivesItTheKeyboardInAnyStep() throws {
-        let steps: [PermissionGuideView.Step] = [.start, .turnOn, .oldEntry, .granted]
         for permission in Self.permissions {
-            for step in steps {
+            for step in Self.steps {
                 for spot in Spot.allCases {
-                    // A drag of the icon would begin a real one. The test below
-                    // ends such a drag by hand.
+                    // The icon's dragging session is simulated separately.
                     for isDrag in spot == .icon ? [false] : [false, true] {
-                        let what = "\(permission), \(step), \(spot), drag: \(isDrag)"
-                        let (controller, panel, view) = try showBehindAnotherApp(
-                            permission,
-                            step: step
-                        )
-                        let start = point(of: spot, in: panel, view)
-                        var events: [(NSEvent.EventType, NSPoint)] = [(.leftMouseDown, start)]
-                        if isDrag {
-                            let away = NSPoint(x: start.x + 20, y: start.y)
-                            events.append((.leftMouseDragged, away))
-                        }
-                        events.append((.leftMouseUp, events[events.count - 1].1))
-                        for (type, place) in events {
-                            try mouse(type, at: place, in: panel)
-                            XCTAssertFalse(panel.isKeyWindow, what)
-                        }
-                        wait(0.05)
-                        XCTAssertFalse(panel.isKeyWindow, what)
-                        assertNotBroughtForward(what)
-                        if spot == .link, !isDrag, step == .start || step == .turnOn {
-                            XCTAssertEqual(view.step, .oldEntry, "the link works: \(what)")
-                        }
-                        controller.close()
+                        try checkMouse(permission, step: step, spot: spot, isDrag: isDrag)
                     }
                 }
             }
         }
     }
 
+    private func checkMouse(
+        _ permission: GuidedPermission,
+        step: PermissionGuideView.Step,
+        spot: Spot,
+        isDrag: Bool
+    ) throws {
+        let what = "\(permission), \(step), \(spot), drag: \(isDrag)"
+        let (controller, panel, view) = try showHiddenGuide(permission, step: step)
+        defer { controller.close() }
+        let start = point(of: spot, in: panel, view)
+        let down = try mouseEvent(.leftMouseDown, at: start, in: panel)
+        try dispatchMouse(down, in: panel, what)
+        var end = start
+        if isDrag {
+            end.x += 20
+            let drag = try mouseEvent(.leftMouseDragged, at: end, in: panel)
+            try dispatchMouse(drag, in: panel, what)
+        }
+        let up = try mouseEvent(.leftMouseUp, at: end, in: panel)
+        let parent = try XCTUnwrap(view.superview)
+        try dispatchMouse(up, in: panel, what) {
+            guard spot == .link, !isDrag else { return }
+            let hit = view.hitTest(parent.convert(start, from: nil))
+            if step == .start || step == .turnOn {
+                XCTAssertTrue(hit === view.link, what)
+                view.link.mouseUp(with: up)
+                XCTAssertEqual(view.step, .oldEntry, what)
+            } else {
+                XCTAssertFalse(hit === view.link, what)
+            }
+        }
+    }
+
     func testAnAcceptedDropDoesNotMakeThePanelKey() throws {
         for permission in Self.permissions {
-            let (controller, panel, view) = try showBehindAnotherApp(permission, step: .start)
+            let (controller, panel, view) = try showBesideSettings(permission)
 
             drag(view, to: onSettings)
 
             XCTAssertEqual(view.step, .turnOn)
             XCTAssertFalse(panel.isKeyWindow)
-            assertNotBroughtForward()
+            XCTAssertFalse(NSApp.isActive)
             controller.close()
         }
     }
 
     func testAClickOnTheRedButtonClosesItWithoutTheKeyboard() throws {
         for permission in Self.permissions {
-            let (controller, panel, _) = try showBehindAnotherApp(permission, step: .start)
+            let (controller, panel, _) = try showBesideSettings(permission)
             let button = try XCTUnwrap(panel.standardWindowButton(.closeButton))
             let middle = button.convert(
                 NSPoint(x: button.bounds.midX, y: button.bounds.midY),
                 to: nil
             )
 
-            try click(at: middle, in: panel)
+            let down = try mouseEvent(.leftMouseDown, at: middle, in: panel)
+            try dispatchMouse(down, in: panel, "close") {
+                button.performClick(nil)
+            }
 
-            wait(until: { controller.panel == nil })
             XCTAssertNil(controller.panel)
-            assertNotBroughtForward()
+            XCTAssertFalse(NSApp.isActive)
         }
         XCTAssertEqual(dismissals, 2)
     }
@@ -832,16 +812,16 @@ final class PermissionGuideTests: XCTestCase {
     /// key without a click.
     func testWithoutAClickItTakesTheKeyboardAndItsKeysWork() throws {
         let (controller, panel, view) = try showBesideSettings()
-        orderBesideTheScreens(panel)
-        drag(view, to: NSPoint(x: 400, y: 400))
-        // A click before does not stand in the way of the keys.
-        try mouse(.leftMouseDown, at: point(of: .titleBar, in: panel, view), in: panel)
-        try mouse(.leftMouseUp, at: point(of: .titleBar, in: panel, view), in: panel)
-        XCTAssertFalse(panel.isKeyWindow)
+        drag(view, to: onSettings)
+        let title = point(of: .titleBar, in: panel, view)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            try dispatchMouse(mouseEvent(type, at: title, in: panel), in: panel, "title bar")
+        }
 
-        panel.makeKey()
+        XCTAssertTrue(panel.initialFirstResponder === view.link)
+        hasKeyboard = true
+        panel.focusInitialResponder()
 
-        XCTAssertTrue(panel.isKeyWindow)
         XCTAssertTrue(panel.firstResponder === view.link)
         XCTAssertTrue(view.link.hasRing)
         panel.sendEvent(try key("\r", code: 36, in: panel))
@@ -853,8 +833,8 @@ final class PermissionGuideTests: XCTestCase {
 
     func testALinkThatStaysKeepsTheKeyboardAfterADrop() throws {
         let (_, panel, view) = try showBesideSettings()
-        orderBesideTheScreens(panel)
-        panel.makeKey()
+        hasKeyboard = true
+        panel.focusInitialResponder()
         XCTAssertTrue(panel.firstResponder === view.link)
 
         drag(view, to: onSettings)
@@ -865,11 +845,24 @@ final class PermissionGuideTests: XCTestCase {
         panel.sendEvent(try key("\r", code: 36, in: panel))
         XCTAssertEqual(view.step, .oldEntry)
         XCTAssertFalse(panel.firstResponder === view.link)
+        XCTAssertFalse(view.link.hasRing)
 
         // The link comes back, and with it the focus.
         drag(view, to: onSettings)
         XCTAssertTrue(panel.firstResponder === view.link)
         XCTAssertTrue(view.link.hasRing)
+    }
+
+    func testReturningLinkLeavesFocusAloneWithoutTheKeyboard() throws {
+        let (_, panel, view) = try showBesideSettings()
+        view.link.performClick(nil)
+        XCTAssertTrue(view.link.isHidden)
+
+        drag(view, to: onSettings)
+
+        XCTAssertFalse(view.link.isHidden)
+        XCTAssertFalse(panel.firstResponder === view.link)
+        XCTAssertFalse(view.link.hasRing)
     }
 
     func testOnlyTheUserDismissesIt() throws {
@@ -881,11 +874,14 @@ final class PermissionGuideTests: XCTestCase {
         let (byApp, _) = try show()
         byApp.close()
 
-        let (afterGrant, panel, view) = try showBesideSettings(accessInterval: 0.02)
+        let (afterGrant, panel, view) = try showBesideSettings()
         hasAccess = true
-        wait(until: { view.step == .granted })
+        try timers.checkAccess()
+        XCTAssertEqual(view.step, .granted)
+        let delayedClose = try XCTUnwrap(timers.close)
         try XCTUnwrap(panel.standardWindowButton(.closeButton)).performClick(nil)
         XCTAssertNil(afterGrant.panel)
+        XCTAssertFalse(delayedClose.isValid)
 
         XCTAssertEqual(closings, 3)
         XCTAssertEqual(dismissals, 1)
@@ -977,11 +973,16 @@ final class PermissionGuideTests: XCTestCase {
     func testAClosedGuideLooksForNothing() throws {
         let window = NSRect(x: 100, y: 100, width: 700, height: 500)
         frames = Array(repeating: nil, count: 3) + [window, window]
-        let (controller, _) = try show(accessInterval: 0.02, placeInterval: 0.02)
+        let (controller, _) = try show()
 
         controller.close()
         let looks = (checks, frames.count)
-        wait(0.2)
+        let access = try XCTUnwrap(timers.access)
+        let placement = try XCTUnwrap(timers.placement)
+        XCTAssertFalse(access.isValid)
+        XCTAssertFalse(placement.isValid)
+        access.fire()
+        placement.fire()
 
         XCTAssertEqual(checks, looks.0)
         XCTAssertEqual(frames.count, looks.1)

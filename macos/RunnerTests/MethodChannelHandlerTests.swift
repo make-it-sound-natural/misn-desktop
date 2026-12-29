@@ -7,6 +7,7 @@ import XCTest
 /// What the native side answers when Dart asks for something.
 final class MethodChannelHandlerTests: XCTestCase {
     private let dart = DartSideStub()
+    private var timers = GuideTimers()
     private let directory = FileManager.default.temporaryDirectory
         .appendingPathComponent(UUID().uuidString, isDirectory: true)
     private var bridge: MethodChannelHandler!
@@ -52,6 +53,7 @@ final class MethodChannelHandlerTests: XCTestCase {
             text: PermissionGuideText(arguments: nil),
             hasAccess: { false },
             settingsFrame: { nil },
+            scheduleTimer: timers.register,
             present: { _ in },
             onClose: { [unowned self] in bridge.permissionGuide = nil }
         )
@@ -76,6 +78,8 @@ final class MethodChannelHandlerTests: XCTestCase {
         granted: @escaping () -> Set<GuidedPermission> = { [] }
     ) -> Bool? {
         bridge.permissionAccess = { granted().contains($0) }
+        timers = GuideTimers()
+        bridge.scheduleGuideTimer = timers.register
         bridge.presentPermissionGuide = { _ in }
         return answer(to: "showPermissionGuide", ["permission": permission.rawValue]) as? Bool
     }
@@ -95,7 +99,7 @@ final class MethodChannelHandlerTests: XCTestCase {
         XCTAssertNil(bridge.permissionGuide)
     }
 
-    func testTellsDartWhichPermissionTheGuideHasSeen() {
+    func testTellsDartWhichPermissionTheGuideHasSeen() throws {
         for (permission, message) in [
             (GuidedPermission.screenRecording, "onScreenRecordingGranted"),
             (.accessibility, "onAccessibilityGranted")
@@ -105,10 +109,8 @@ final class MethodChannelHandlerTests: XCTestCase {
             let before = dart.names.count
 
             granted = [permission]
-            let deadline = Date().addingTimeInterval(5)
-            while bridge.permissionGuide != nil, Date() < deadline {
-                RunLoop.current.run(until: Date().addingTimeInterval(0.05))
-            }
+            try timers.checkAccess()
+            XCTAssertNil(bridge.permissionGuide)
             drainMainQueue()
 
             XCTAssertEqual(Array(dart.names.dropFirst(before)), [message])

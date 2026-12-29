@@ -50,17 +50,17 @@ class MainFlutterWindow: NSWindow {
   }
 
   override func awakeFromNib() {
-    isReleasedWhenClosed = false
-    // Before the frame of the last run comes back: a toolbar changes the size.
-    WindowTitleBar.clear(self)
-    (NSApp.delegate as? AppDelegate)?.configureWindowLifecycle(window: self)
-
     // The XCTest host never starts the Flutter engine; see
     // AppDelegate.isTestHost.
     guard !AppDelegate.isTestHost else {
       super.awakeFromNib()
       return
     }
+
+    isReleasedWhenClosed = false
+    // Before the frame of the last run comes back: a toolbar changes the size.
+    WindowTitleBar.clear(self)
+    (NSApp.delegate as? AppDelegate)?.configureWindowLifecycle(window: self)
 
     let flutterViewController = makePage()
 
