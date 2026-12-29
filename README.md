@@ -10,17 +10,23 @@ replaces it, and you can switch to another style right after.
 The app is for users who write across many macOS apps and want quick rewrites
 in several styles without copying text into a separate chat window.
 
-<img
-  src="docs/images/demo.gif"
-  width="640"
-  alt="In TextEdit, a message with mistakes is selected and Command-Shift-K is pressed. A corrected version replaces it, and a bubble offers four styles. Option-3 makes the message formal, and Option-2 makes it casual.">
+<p align="center">
+  <img
+    src="docs/images/demo.gif"
+    width="640"
+    alt="In TextEdit, a message with mistakes is selected and Command-Shift-K is pressed. A corrected version replaces it, and a bubble offers four styles. Option-3 makes the message formal, and Option-2 makes it casual.">
+</p>
 
-Recorded in TextEdit at real speed. The keys above the text were added to the
-GIF.
+<p align="center">
+  Recorded in TextEdit at real speed. The keys above the text were added to the
+  GIF.
+</p>
 
-<img
-  src="docs/images/rewrite-window.png"
-  alt="The app window: a draft message with mistakes and its context at the top, and below them the same message rewritten in four styles, Balanced, Casual, Formal, and Concise">
+<p align="center">
+  <img
+    src="docs/images/rewrite-window.png"
+    alt="The app window: a draft message with mistakes and its context at the top, and below them the same message rewritten in four styles, Balanced, Casual, Formal, and Concise">
+</p>
 
 ## Key concepts
 
@@ -75,10 +81,12 @@ later in Settings.
 6. Set or confirm the global shortcut.
 7. Grant Accessibility permission in System Settings when macOS prompts.
 
-<img
-  src="docs/images/settings-ai-provider.png"
-  width="760"
-  alt="The AI Provider page in Settings: the model, reasoning effort, and speed for rewrites, and a list of providers with buttons to set or change their API keys">
+<p align="center">
+  <img
+    src="docs/images/settings-ai-provider.png"
+    width="760"
+    alt="The AI Provider page in Settings: the model, reasoning effort, and speed for rewrites, and a list of providers with buttons to set or change their API keys">
+</p>
 
 ### Automatic model updates
 
@@ -117,10 +125,12 @@ rewrites.
    bubble. If an app does not let its text be replaced again, the text is
    copied, and you can paste it yourself.
 
-<img
-  src="docs/images/style-bubble.png"
-  width="680"
-  alt="A rewritten message in a text window, and beside the pointer the bubble with a check mark, the name of the Balanced style, and the keys Option 1 to Option 4 for the four styles">
+<p align="center">
+  <img
+    src="docs/images/style-bubble.png"
+    width="680"
+    alt="A rewritten message in a text window, and beside the pointer the bubble with a check mark, the name of the Balanced style, and the keys Option 1 to Option 4 for the four styles">
+</p>
 
 The app window keeps all four styles. There you can compare them, see what
 each one has changed, and rewrite text that you type or paste in.

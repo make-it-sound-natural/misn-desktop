@@ -77,7 +77,8 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
 │   └── tool/                 # Dart CLI and Python nightly policy tests
 ├── docs/                     # Design system, request speed, reasoning effort,
 │   │                         # token limits, nightly versioning, CI/CD
-│   └── images/               # Pictures for the README, see tool/readme_images
+│   └── images/               # README pictures, see tool/readme_images;
+│                             # demo.gif is an edited screen recording
 ├── .github/workflows/        # CI/CD workflows
 │   ├── test.yml              # PR / push test pipeline
 │   ├── bump-version.yml      # Bump pubspec version (dispatch)
