@@ -956,6 +956,18 @@
   "@screenRecordingPermissionDebugHint": {
     "description": "Native helper debug-only note"
   },
+  "accessibilityGuideInstruction": "Drag this app into the Accessibility list, then turn it on.",
+  "@accessibilityGuideInstruction": {
+    "description": "Native guide beside System Settings: what to do with the app icon"
+  },
+  "accessibilityGuideOldEntry": "Already in the list and turned on? Select it, remove it with the − button, then drag it in again.",
+  "@accessibilityGuideOldEntry": {
+    "description": "Native guide: what to do when the list has an entry of an older build"
+  },
+  "accessibilityGuideStillMissing": "This app doesn't have access yet.",
+  "@accessibilityGuideStillMissing": {
+    "description": "Native guide message after check again fails"
+  },
   "openSystemSettings": "Open System Settings",
   "@openSystemSettings": {
     "description": "Button to open System Settings"

@@ -55,8 +55,7 @@ struct AccessibilityHelper {
     /// Checks if accessibility permissions are granted
     /// - Returns: true if the app is trusted with accessibility permissions
     static func checkPermissions() -> Bool {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
-        return AXIsProcessTrustedWithOptions(options as CFDictionary)
+        AccessibilityPermissionProbe.status(prompt: true)
     }
 
     /// Checks if the currently focused UI element is editable

@@ -153,61 +153,6 @@ final class ScreenRecordingPermissionGuideView: NSView {
     /// Says that macOS has not given the permission yet. The room for these words
     /// is always there, so nothing moves but they.
     func showStillMissing() {
-        let isNew = note.isHidden
-        note.isHidden = false
-        NSAccessibility.post(
-            element: window ?? self,
-            notification: .announcementRequested,
-            userInfo: [
-                .announcement: note.accessibilityValue() ?? "",
-                .priority: NSAccessibilityPriorityLevel.high.rawValue
-            ]
-        )
-        guard !ReduceMotionObserver.isReduced else { return }
-        if isNew {
-            let fade = CABasicAnimation(keyPath: "opacity")
-            fade.fromValue = 0
-            fade.duration = 0.16
-            fade.timingFunction = CAMediaTimingFunction(name: .default)
-            note.layer?.add(fade, forKey: "fade")
-        }
-        let shake = CAKeyframeAnimation(keyPath: "transform.translation.x")
-        shake.values = [0, -4, 4, -4, 4, 0]
-        shake.duration = 0.3
-        note.layer?.add(shake, forKey: "shake")
-    }
-}
-
-private extension TextBlock.Style {
-    static func title(_ scale: CGFloat) -> Self {
-        Self(
-            font: AppFont.of(size: min(20 * scale, 25), weight: .semibold),
-            lineHeight: 1.3,
-            color: \.ink
-        )
-    }
-
-    static func body(_ scale: CGFloat) -> Self {
-        Self(
-            font: AppFont.of(size: 13.5 * scale, weight: .regular),
-            lineHeight: 1.45,
-            color: \.ink
-        )
-    }
-
-    static func alarm(_ scale: CGFloat) -> Self {
-        Self(
-            font: AppFont.of(size: 13.5 * scale, weight: .medium),
-            lineHeight: 1.45,
-            color: \.bad
-        )
-    }
-
-    static func small(_ scale: CGFloat) -> Self {
-        Self(
-            font: AppFont.of(size: max(11, 12 * scale), weight: .regular),
-            lineHeight: 1.45,
-            color: \.dim
-        )
+        note.showAsAlarm()
     }
 }

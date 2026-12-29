@@ -1,0 +1,78 @@
+import AppKit
+
+/// Where a guide stands beside the window of System Settings.
+enum GuidePlacement {
+    static let settingsBundleIdentifier = "com.apple.systempreferences"
+
+    private static let gap: CGFloat = 16
+    private static let screenMargin: CGFloat = 8
+
+    /// The place of a guide of a `size` on the `visible` part of a screen. The
+    /// list of System Settings is on its right, so that side comes first. With
+    /// no room on either side, the guide covers only the sidebar of System
+    /// Settings. With no window, it goes to the top right.
+    static func origin(of size: NSSize, beside settings: NSRect?, in visible: NSRect) -> NSPoint {
+        let room = visible.insetBy(dx: screenMargin, dy: screenMargin)
+        guard let settings else {
+            return NSPoint(x: room.maxX - size.width, y: room.maxY - size.height)
+        }
+        var x = settings.maxX + gap
+        if x + size.width > room.maxX {
+            x = settings.minX - gap - size.width
+        }
+        if x < room.minX {
+            x = room.minX
+        }
+        let y = max(room.minY, min(settings.maxY - size.height, room.maxY - size.height))
+        return NSPoint(x: x, y: y)
+    }
+
+    /// The visible part of the screen that shows most of `settings`. Without a
+    /// window it is that of the main window.
+    static func visibleFrame(for settings: NSRect?) -> NSRect? {
+        func shared(_ screen: NSScreen) -> CGFloat {
+            guard let settings else { return 0 }
+            let both = screen.frame.intersection(settings)
+            return both.width * both.height
+        }
+        let screen = settings == nil
+            ? (NSApp.delegate as? AppDelegate)?.mainFlutterWindow?.screen
+            : NSScreen.screens.max { shared($0) < shared($1) }
+        return (screen ?? NSScreen.main)?.visibleFrame
+    }
+
+    /// The window of System Settings, or nil while it shows none. macOS tells
+    /// where windows are without any permission.
+    static func settingsFrame() -> NSRect? {
+        guard
+            let app = NSRunningApplication
+                .runningApplications(withBundleIdentifier: settingsBundleIdentifier).first,
+            let windows = CGWindowListCopyWindowInfo(
+                [.optionOnScreenOnly, .excludeDesktopElements],
+                kCGNullWindowID
+            ) as? [[String: Any]],
+            let primary = NSScreen.screens.first
+        else { return nil }
+        // The list begins with the window in front.
+        for window in windows {
+            guard
+                window[kCGWindowOwnerPID as String] as? pid_t == app.processIdentifier,
+                window[kCGWindowLayer as String] as? Int == 0,
+                let bounds = window[kCGWindowBounds as String] as? NSDictionary,
+                let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary)
+            else { continue }
+            return flipped(frame, primaryHeight: primary.frame.height)
+        }
+        return nil
+    }
+
+    /// Quartz counts from the top of the first screen, AppKit from its bottom.
+    static func flipped(_ frame: CGRect, primaryHeight: CGFloat) -> NSRect {
+        NSRect(
+            x: frame.minX,
+            y: primaryHeight - frame.maxY,
+            width: frame.width,
+            height: frame.height
+        )
+    }
+}

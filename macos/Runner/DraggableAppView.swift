@@ -152,3 +152,65 @@ final class DraggableAppPermissionView: DraggableAppView {
         )
     }
 }
+
+/// A tile with the icon and the name of the app. All of it can be pulled into a
+/// list.
+final class DraggableAppTile: DraggableAppView {
+    private static let iconSide: CGFloat = 48
+    private static let margin: CGFloat = 18
+    private static let gap: CGFloat = 16
+    private static let leastHeight: CGFloat = 80
+
+    private let isMirrored: Bool
+
+    /// `hint` says what the tile is good for. It is as high as the name needs.
+    init(
+        appURL: URL,
+        hint: String,
+        width: CGFloat,
+        scale: CGFloat = 1,
+        isMirrored: Bool = false
+    ) {
+        self.isMirrored = isMirrored
+        super.init(appURL: appURL)
+        let appName = appURL.deletingPathExtension().lastPathComponent
+        let name = TextBlock(
+            appName,
+            style: TextBlock.Style(
+                font: AppFont.of(size: 13.5 * scale, weight: .medium),
+                lineHeight: 1.45,
+                color: \.ink
+            ),
+            width: width - 2 * Self.margin - Self.iconSide - Self.gap,
+            isRightToLeft: isMirrored
+        )
+        // The tile says the name.
+        name.setAccessibilityElement(false)
+        let height = max(Self.leastHeight, (name.frame.height + 2 * 16).rounded(.up))
+        setFrameSize(NSSize(width: width, height: height))
+        let nameLeft = isMirrored ? Self.margin : Self.margin + Self.iconSide + Self.gap
+        name.setFrameOrigin(NSPoint(x: nameLeft, y: ((height - name.frame.height) / 2).rounded()))
+        addSubview(name)
+        toolTip = hint
+        setAccessibilityElement(true)
+        setAccessibilityRole(.image)
+        setAccessibilityLabel(appName)
+        setAccessibilityHelp(hint)
+    }
+
+    /// The name is a part of the tile: pulling it pulls the app.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        super.hitTest(point) == nil ? nil : self
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        WindowPalette.matching(effectiveAppearance).soft.ground.setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: 20, yRadius: 20).fill()
+        drawIcon(in: NSRect(
+            x: isMirrored ? bounds.width - Self.margin - Self.iconSide : Self.margin,
+            y: (bounds.height - Self.iconSide) / 2,
+            width: Self.iconSide,
+            height: Self.iconSide
+        ))
+    }
+}

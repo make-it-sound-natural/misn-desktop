@@ -133,8 +133,13 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
 - `WindowDragArea` stands around the top of every screen: its empty parts move
   the window. Put no tap detector around it.
 - `WindowPalette` in Swift has the colors of the page for what AppKit draws:
-  the ground of the window and the guide for Screen Recording. Keep it equal
-  to `AppPalette`.
+  the ground of the window and the guides for Screen Recording and
+  Accessibility. Keep it equal to `AppPalette`.
+- Grant for Accessibility opens its list in System Settings and a narrow
+  helper beside it, 320 px wide. It says what to do, holds a tile with the
+  icon and name of the app that is pulled into the list, and has one button to
+  look again. It stays over System Settings, takes neither the focus nor the
+  app to the front, and goes by itself once the permission is there.
 
 ## Motion
 

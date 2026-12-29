@@ -161,6 +161,57 @@ void main() {
     );
   });
 
+  for (final isGranted in [false, true]) {
+    testWidgets(
+      'Grant ${isGranted ? 'opens nothing when the permission is '
+                'there' : 'asks for the helper and opens System Settings'}',
+      (
+        tester,
+      ) async {
+        const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+        final launched = <Object?>[];
+        final asked = <Object?>[];
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              ..setMockMethodCallHandler(launcher, (call) async {
+                launched.add((call.arguments as Map<Object?, Object?>)['url']);
+                return true;
+              })
+              ..setMockMethodCallHandler(channel, (call) async {
+                if (call.method ==
+                    MethodChannelMethods.requestAccessibilityPermission) {
+                  asked.add(call.arguments);
+                  return isGranted;
+                }
+                return null;
+              });
+        addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
+
+        await pumpGate(tester);
+        await tester.tap(find.byKey(const Key('onboarding-continue')));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const Key('onboarding-accessibility-grant')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          asked.single,
+          containsPair(
+            'instruction',
+            lookupAppLocalizations(
+              const Locale('en'),
+            ).accessibilityGuideInstruction,
+          ),
+        );
+        expect(
+          launched,
+          isGranted ? isEmpty : [contains('Privacy_Accessibility')],
+        );
+      },
+    );
+  }
+
   testWidgets('Off Screenshot context completes without native permission', (
     tester,
   ) async {

@@ -9,6 +9,7 @@ import 'package:make_it_sound_natural/models/screen_recording_permission_status.
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/screens/home_screen.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_screen.dart';
+import 'package:make_it_sound_natural/services/accessibility_permission_guide.dart';
 import 'package:make_it_sound_natural/services/onboarding_service.dart';
 import 'package:make_it_sound_natural/services/screen_recording_permission_guide.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
@@ -140,6 +141,15 @@ class _OnboardingGateState extends State<OnboardingGate> {
     status,
   );
 
+  /// True only when macOS has given the permission already. Otherwise the
+  /// user gets it in System Settings, and the step looks for it on return.
+  Future<bool> _grantAccessibility() async {
+    final grant = await _shortcutService.grantAccessibility(
+      AppLocalizations.of(context)!,
+    );
+    return grant == AccessibilityGrant.granted;
+  }
+
   Future<void> _chooseAccessibilityContextMode(
     AccessibilityContextMode mode,
   ) async {
@@ -161,7 +171,7 @@ class _OnboardingGateState extends State<OnboardingGate> {
       onStateChanged: (state) => unawaited(_store(_service.saveState(state))),
       onCompleted: () => unawaited(_complete()),
       checkAccessibility: _shortcutService.checkAccessibilityPermissions,
-      requestAccessibility: _shortcutService.requestAccessibilityPermission,
+      requestAccessibility: _grantAccessibility,
       onScreenshotContextSelected: _chooseScreenshotContextMode,
       recheckScreenshotContext: _recheckScreenshotContextMode,
       openScreenRecordingSettings: _openScreenRecordingSettings,

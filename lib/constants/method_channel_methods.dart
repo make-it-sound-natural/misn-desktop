@@ -30,7 +30,7 @@ abstract class MethodChannelMethods {
   static const String checkAccessibilityPermissions =
       'checkAccessibilityPermissions';
 
-  /// Requests Accessibility permission through the macOS prompt/path.
+  /// Shows the Accessibility helper unless macOS has given the permission.
   static const String requestAccessibilityPermission =
       'requestAccessibilityPermission';
 

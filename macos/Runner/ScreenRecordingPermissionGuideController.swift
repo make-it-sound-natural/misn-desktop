@@ -117,16 +117,3 @@ final class ScreenRecordingPermissionGuideController: NSObject, NSWindowDelegate
         return false
     }
 }
-
-/// A window that comes and goes like the main one.
-private final class GuidePanel: NSPanel {
-    private lazy var fader = WindowFader(window: self)
-
-    override var windowTitlebarLayoutDirection: NSUserInterfaceLayoutDirection {
-        .leftToRight
-    }
-
-    override func order(_ place: NSWindow.OrderingMode, relativeTo otherWin: Int) {
-        fader.order(place) { super.order(place, relativeTo: otherWin) }
-    }
-}

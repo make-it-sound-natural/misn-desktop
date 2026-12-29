@@ -305,10 +305,14 @@ class ShortcutService {
       ) ??
       false;
 
-  /// Requests Accessibility permission through the native prompt or settings.
-  Future<bool> requestAccessibilityPermission() async =>
+  /// Returns whether macOS has given Accessibility. While it has not, native
+  /// shows the helper with [guideTexts], or with English ones without them.
+  Future<bool> requestAccessibilityPermission([
+    Map<String, String>? guideTexts,
+  ]) async =>
       await _tryInvoke<bool>(
         MethodChannelMethods.requestAccessibilityPermission,
+        guideTexts,
       ) ??
       false;
 

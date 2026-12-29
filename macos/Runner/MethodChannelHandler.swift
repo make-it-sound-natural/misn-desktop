@@ -40,6 +40,8 @@ class MethodChannelHandler {
     var reasoningEffort = AppDefaults.reasoningEffort
     var requestSpeed = AppDefaults.requestSpeed
     var model: String = ""
+    /// The open guide for Accessibility, until it is closed.
+    var accessibilityGuide: AccessibilityPermissionGuideController?
     private var defaultVariant: String = AppDefaults.variant
     private var customPrompt: String = ""
     private var targetProfileId: String = "americanEnglish"
@@ -192,20 +194,6 @@ class MethodChannelHandler {
         replace(text) { replaced in
             result(replaced)
         }
-    }
-
-    private func handleCheckAccessibilityPermissions(
-        _ call: FlutterMethodCall,
-        result: @escaping FlutterResult
-    ) {
-        result(AccessibilityPermissionProbe.status(prompt: false))
-    }
-
-    private func handleRequestAccessibilityPermission(
-        _ call: FlutterMethodCall,
-        result: @escaping FlutterResult
-    ) {
-        result(AccessibilityPermissionProbe.status(prompt: true))
     }
 
     private func handleSetProvider(_ call: FlutterMethodCall, result: @escaping FlutterResult) {

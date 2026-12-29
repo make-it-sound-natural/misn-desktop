@@ -288,6 +288,42 @@ void main() {
     expect(find.text(given), findsOneWidget);
   });
 
+  testWidgets('Grant asks native for the helper with its words', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    await tap(tester, grant);
+
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    expect(
+      native.argumentsOf(MethodChannelMethods.requestAccessibilityPermission),
+      [
+        {
+          'title': l10n.onboardingAccessibilityTitle,
+          'instruction': l10n.accessibilityGuideInstruction,
+          'oldEntry': l10n.accessibilityGuideOldEntry,
+          'stillMissing': l10n.accessibilityGuideStillMissing,
+          'checkAgain': l10n.checkAgain,
+          'granted': l10n.onboardingAccessibilityGranted,
+        },
+      ],
+    );
+    expect(launched, hasLength(1));
+  });
+
+  testWidgets('Grant opens nothing when macOS has given the permission '
+      'meanwhile', (tester) async {
+    await pumpPage(tester);
+    isTrusted = true;
+    native.answers[MethodChannelMethods.requestAccessibilityPermission] = () =>
+        true;
+    await tap(tester, grant);
+
+    expect(launched, isEmpty);
+    expect(find.text(given), findsOneWidget);
+    expect(appToastMessage.value, isNull);
+  });
+
   for (final (what, answer) in <(String, Object? Function())>[
     ('says no', () => false),
     ('fails', () => throw PlatformException(code: 'LAUNCH')),
