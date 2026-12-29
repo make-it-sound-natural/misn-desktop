@@ -10,6 +10,14 @@ natural version to paste back in place.
 The app is for users who write across many macOS apps and want quick rewrites
 in several styles without copying text into a separate chat window.
 
+<img
+  src="docs/images/demo.gif"
+  width="640"
+  alt="In TextEdit, a message with mistakes is selected and Command-Shift-K is pressed. A corrected version replaces it, and a bubble offers four styles. Option-3 makes the message formal, and Option-2 makes it casual.">
+
+Recorded in TextEdit at real speed. The keys above the text were added to the
+GIF.
+
 ## Key concepts
 
 - **Provider**: the AI service used for rewrites. The app supports OpenAI,
