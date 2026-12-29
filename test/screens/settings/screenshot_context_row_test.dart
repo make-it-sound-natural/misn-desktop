@@ -294,6 +294,104 @@ void main() {
     });
   });
 
+  group('when the page is opened again while a mode is being turned on', () {
+    Future<void> reopen(WritingPage page, WidgetTester tester) async {
+      for (final section in [
+        SettingsSectionId.about,
+        SettingsSectionId.writing,
+      ]) {
+        page.section.value = section;
+        await tester.pumpAndSettle();
+      }
+    }
+
+    for (final (name, saved) in [
+      ('from Off', 'off'),
+      ('from another mode', 'fieldArea'),
+    ]) {
+      testWidgets('Off wins $name', (tester) async {
+        final page = await WritingPage.open(tester, saved: {_mode: saved});
+        final writes = HeldWrites.install(
+          from: (key) => key.endsWith(_waitingMode),
+        );
+        page.native.calls.clear();
+        await page.choose(screenshotField, 'Full Screen');
+        if (saved == 'off') await page.press('Enable');
+        expect(writes.isHolding, isTrue);
+        expect(page.native.argumentsOf(_check), isEmpty);
+        await reopen(page, tester);
+
+        await page.choose(screenshotField, 'Off');
+        expect(page.native.argumentsOf(_tellNative), ['off']);
+        writes.release();
+        await tester.pumpAndSettle();
+
+        await expectMode(page, 'Off', saved: 'off');
+        expect(page.native.argumentsOf(_tellNative), everyElement('off'));
+        expect(page.native.argumentsOf(_guide), isEmpty);
+      });
+    }
+
+    for (final status in ['granted', 'manualGrantRequired', 'unsupported']) {
+      testWidgets('Off wins over a look that answers $status later', (
+        tester,
+      ) async {
+        addTearDown(dismissAppToast);
+        final page = await WritingPage.open(
+          tester,
+          saved: {_mode: 'fieldArea'},
+        );
+        final answer = Completer<Object?>();
+        page.native.answers[_check] = () => answer.future;
+        await page.choose(screenshotField, 'Full Screen');
+        page.native.answers[_check] = () => {'status': 'granted'};
+        await reopen(page, tester);
+        await page.choose(screenshotField, 'Off');
+        final told = page.native.argumentsOf(_tellNative).length;
+
+        answer.complete({'status': status});
+        await tester.pumpAndSettle();
+
+        await expectMode(page, 'Off', saved: 'off');
+        expect(page.native.argumentsOf(_tellNative), hasLength(told));
+        expect(page.native.argumentsOf(_guide), isEmpty);
+        expect(appToastMessage.value, isNull);
+      });
+    }
+
+    testWidgets('Off wins over a save that waits for its turn', (tester) async {
+      final page = await WritingPage.open(tester);
+      final answer = Completer<Object?>();
+      page.native.answers[_check] = () => answer.future;
+      await page.choose(screenshotField, 'Full Screen');
+      await page.press('Enable');
+      await reopen(page, tester);
+      // The helper's look takes its turn and holds it, so the save and Off
+      // queue up behind it.
+      final writes = HeldWrites.install(from: (key) => key == 'flutter.$_mode');
+      page.native.answers[_check] = () => {'status': 'manualGrantRequired'};
+      final seen = page.native.send(
+        MethodChannelMethods.onScreenRecordingGranted,
+      );
+      await tester.pumpAndSettle();
+      expect(writes.isHolding, isTrue);
+      answer.complete({'status': 'granted'});
+      await tester.pumpAndSettle();
+      final told = page.native.argumentsOf(_tellNative).length;
+
+      await page.choose(screenshotField, 'Off');
+      writes.release();
+      await seen;
+      await tester.pumpAndSettle();
+
+      await expectMode(page, 'Off', saved: 'off');
+      expect(
+        page.native.argumentsOf(_tellNative).skip(told),
+        everyElement('off'),
+      );
+    });
+  });
+
   group('from Off to a mode', () {
     testWidgets('asks first, and every way to say no changes nothing', (
       tester,

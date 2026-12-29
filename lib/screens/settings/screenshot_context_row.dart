@@ -98,20 +98,29 @@ class _ScreenshotContextSettingsRowState
 
   Future<void> _choose(ScreenshotContextMode mode) async {
     final l10n = AppLocalizations.of(context)!;
-    if (mode == ScreenshotContextMode.off) {
-      await _save(
-        mode,
-        ScreenRecordingPermissionStatus.granted,
-        waitedBefore: _waitingMode,
-        l10n: l10n,
-      );
-      return;
-    }
+    if (mode == ScreenshotContextMode.off) return _turnOff(l10n);
     // From one mode to another the user has agreed already.
     final isOff =
         (_mode ?? ScreenshotContextMode.off) == ScreenshotContextMode.off;
     if (isOff && !await _confirmEnable(l10n)) return;
     await _turnOn(mode, l10n);
+  }
+
+  /// Shows and saves Off. When native fails, it goes back to what is saved.
+  Future<void> _turnOff(AppLocalizations l10n) async {
+    _show(ScreenshotContextMode.off, ScreenRecordingPermissionStatus.granted);
+    try {
+      await _shortcutService.saveScreenshotContextMode(
+        _settingsService,
+        ScreenshotContextMode.off,
+        ScreenRecordingPermissionStatus.granted,
+      );
+      dismissAppToast(subject: ScreenshotContextSettingsRow);
+    } on PlatformException catch (error) {
+      _log.warning('Could not save the screenshot context', error);
+      await _showSaveFailed(l10n);
+    }
+    unawaited(_status?.refresh());
   }
 
   Future<bool> _confirmEnable(AppLocalizations l10n) => showAppConsentDialog(
@@ -127,14 +136,21 @@ class _ScreenshotContextSettingsRowState
     ScreenshotContextMode mode,
     AppLocalizations l10n,
   ) async {
-    final waitedBefore = _waitingMode;
-    // macOS may restart the app when it gives the permission.
-    await _shortcutService.setWaitingScreenshotContextMode(
+    final turnedOn = await _shortcutService.turnOnScreenshotContext(
       _settingsService,
       mode,
+      waitedBefore: _waitingMode,
     );
-    final status = await _shortcutService.checkScreenRecordingPermission(mode);
-    await _save(mode, status, waitedBefore: waitedBefore, l10n: l10n);
+    // A newer choice, made on this page when it was opened again, has it all.
+    if (turnedOn == null) return;
+    final (:status, :failure) = turnedOn;
+    if (failure == null) {
+      dismissAppToast(subject: ScreenshotContextSettingsRow);
+      _show(mode, status);
+    } else {
+      await _showSaveFailed(l10n);
+    }
+    unawaited(_status?.refresh());
     switch (status) {
       case ScreenRecordingPermissionStatus.granted:
         break;
@@ -158,42 +174,16 @@ class _ScreenshotContextSettingsRowState
     );
   }
 
-  /// Shows and stores what [status] makes of [mode]. When native fails, the
-  /// row goes back to the mode of before, and to the one that [waitedBefore].
-  Future<void> _save(
-    ScreenshotContextMode mode,
-    ScreenRecordingPermissionStatus status, {
-    required ScreenshotContextMode? waitedBefore,
-    required AppLocalizations l10n,
-  }) async {
-    _show(mode, status);
-    try {
-      await _shortcutService.saveScreenshotContextMode(
-        _settingsService,
-        mode,
-        status,
-      );
-      dismissAppToast(subject: ScreenshotContextSettingsRow);
-    } on PlatformException catch (error) {
-      _log.warning('Could not save the screenshot context', error);
-      // A mode without its permission goes on waiting.
-      if (!status.isPending) {
-        await _shortcutService.setWaitingScreenshotContextMode(
-          _settingsService,
-          waitedBefore,
-        );
-      }
-      await _showSaved();
-      if (mounted) {
-        showAppToast(
-          context,
-          l10n.screenshotContextSaveFailed,
-          kind: AppToastKind.error,
-          subject: ScreenshotContextSettingsRow,
-        );
-      }
-    }
-    unawaited(_status?.refresh());
+  /// Goes back to what is saved and says that native did not take the choice.
+  Future<void> _showSaveFailed(AppLocalizations l10n) async {
+    await _showSaved();
+    if (!mounted) return;
+    showAppToast(
+      context,
+      l10n.screenshotContextSaveFailed,
+      kind: AppToastKind.error,
+      subject: ScreenshotContextSettingsRow,
+    );
   }
 
   /// Shows what is saved.

@@ -612,6 +612,41 @@ final class PermissionGuideTests: XCTestCase {
         XCTAssertEqual(closings, 1)
     }
 
+    func testEscapeClosesInTheFirstState() throws {
+        let (controller, panel, view) = try showBesideSettings()
+        XCTAssertEqual(view.step, .start)
+
+        panel.sendEvent(try key("\u{1b}", code: 53, in: panel))
+
+        XCTAssertNil(controller.panel)
+        XCTAssertEqual(grants, 0)
+        XCTAssertEqual(closings, 1)
+    }
+
+    func testEscapeClosesAfterTheLinkHasLostTheFocus() throws {
+        let (controller, panel, view) = try showBesideSettings()
+        panel.makeFirstResponder(view.link)
+        panel.sendEvent(try key("\r", code: 36, in: panel))
+        XCTAssertEqual(view.step, .oldEntry)
+        panel.makeFirstResponder(nil)
+
+        panel.sendEvent(try key("\u{1b}", code: 53, in: panel))
+
+        XCTAssertNil(controller.panel)
+        XCTAssertEqual(closings, 1)
+    }
+
+    func testEscapeWithModifiersKeepsItOpen() throws {
+        let (controller, panel) = try show()
+
+        for modifiers: NSEvent.ModifierFlags in [.command, .option, .control, .shift] {
+            panel.sendEvent(try key("\u{1b}", code: 53, in: panel, modifiers: modifiers))
+        }
+
+        XCTAssertNotNil(controller.panel)
+        XCTAssertEqual(closings, 0)
+    }
+
     func testTheRedButtonClosesWithoutAGrant() throws {
         for permission in Self.permissions {
             let (controller, panel) = try show(permission)
@@ -660,11 +695,16 @@ final class PermissionGuideTests: XCTestCase {
         XCTAssertEqual(presented, [])
     }
 
-    private func key(_ character: String, code: UInt16, in window: NSWindow) throws -> NSEvent {
+    private func key(
+        _ character: String,
+        code: UInt16,
+        in window: NSWindow,
+        modifiers: NSEvent.ModifierFlags = []
+    ) throws -> NSEvent {
         try XCTUnwrap(NSEvent.keyEvent(
             with: .keyDown,
             location: .zero,
-            modifierFlags: [],
+            modifierFlags: modifiers,
             timestamp: 0,
             windowNumber: window.windowNumber,
             context: nil,

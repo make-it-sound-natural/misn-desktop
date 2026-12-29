@@ -30,6 +30,13 @@ typedef SavedScreenshotContext = ({
   ScreenRecordingPermissionStatus status,
 });
 
+/// What became of turning a screenshot context mode on. It has a failure when
+/// native did not take the mode.
+typedef ScreenshotContextTurnOn = ({
+  ScreenRecordingPermissionStatus status,
+  PlatformException? failure,
+});
+
 /// Service for managing global keyboard shortcuts and Flutter-Swift
 /// communication.
 class ShortcutService {
@@ -301,6 +308,43 @@ class ShortcutService {
         : settings.setPendingScreenshotContextMode(mode),
   );
 
+  /// Turns [mode] on, or lets it wait for the permission. The write before
+  /// macOS is asked, the look at macOS and the save are one choice: once a
+  /// newer one has come, this saves and sends nothing more and returns null.
+  ///
+  /// When native does not take the mode, [waitedBefore] waits again, unless
+  /// [mode] itself has to wait.
+  Future<ScreenshotContextTurnOn?> turnOnScreenshotContext(
+    SettingsService settings,
+    ScreenshotContextMode mode, {
+    required ScreenshotContextMode? waitedBefore,
+  }) async {
+    // Each write counts as a choice, so the number is taken right after it.
+    var choice = 0;
+    bool isOutdated() => choice != _screenshotChoices;
+    Future<void> write(Future<void> change) {
+      choice = _screenshotChoices;
+      return change;
+    }
+
+    // Saved first: macOS may restart the app when it gives the permission.
+    await write(setWaitingScreenshotContextMode(settings, mode));
+    if (isOutdated()) return null;
+    final status = await checkScreenRecordingPermission(mode);
+    if (isOutdated()) return null;
+    PlatformException? failure;
+    try {
+      await write(saveScreenshotContextMode(settings, mode, status));
+    } on PlatformException catch (error) {
+      _log.warning('Could not save the screenshot context', error);
+      failure = error;
+      if (!isOutdated() && !status.isPending) {
+        await write(setWaitingScreenshotContextMode(settings, waitedBefore));
+      }
+    }
+    return isOutdated() ? null : (status: status, failure: failure);
+  }
+
   /// Saves [mode] for a Screen Recording [status] and syncs native: granted
   /// turns it on, a missing permission keeps it pending, unsupported drops
   /// it. Pass [ScreenRecordingPermissionStatus.granted] to save Off.
@@ -327,7 +371,8 @@ class ShortcutService {
   });
 
   /// Makes a choice of the user in its turn. It outdates every look at macOS
-  /// that has begun before.
+  /// that has begun before, and every earlier choice that still waits for its
+  /// turn.
   ///
   /// With [turnsOff] native hears of Off before anything is awaited: the page
   /// shows Off already, and a rewrite may come before the choice is saved.
@@ -335,11 +380,14 @@ class ShortcutService {
     Future<void> Function() change, {
     bool turnsOff = false,
   }) {
-    _screenshotChoices++;
+    final choice = ++_screenshotChoices;
     if (turnsOff) {
       unawaited(_syncScreenshotContextMode(ScreenshotContextMode.off));
     }
-    return _inTurn(change);
+    return _inTurn(() async {
+      // Native may have heard of a newer Off already.
+      if (choice == _screenshotChoices) await change();
+    });
   }
 
   /// Whether saving [mode] for [status] leaves native without screenshots.
