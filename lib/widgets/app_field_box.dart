@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:make_it_sound_natural/theme/app_cursor.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
+import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/reading_direction.dart';
 import 'package:make_it_sound_natural/widgets/app_field_frame.dart';
@@ -13,6 +15,9 @@ import 'package:make_it_sound_natural/widgets/app_field_note.dart';
 /// The line below the box is always there, also when it is empty. It says what
 /// belongs into the field or what is wrong with it, and nothing moves when
 /// that changes.
+///
+/// With a [requiredText] that word stands at the end of the name line while the
+/// field is empty. It turns pink once the user has skipped the field.
 class AppFieldBox extends StatelessWidget {
   /// Creates a field for the text of [controller].
   const AppFieldBox({
@@ -25,6 +30,7 @@ class AppFieldBox extends StatelessWidget {
     this.error,
     this.errorKey,
     this.alert,
+    this.requiredText,
     this.obscureText = false,
     this.enabled = true,
     this.autofocus = false,
@@ -57,6 +63,10 @@ class AppFieldBox extends StatelessWidget {
   /// Why the field cannot be used now. It stands in the line below in pink.
   final String? alert;
 
+  /// The word that says that the field must be filled. It is there while the
+  /// field has no words and nothing is wrong with it.
+  final String? requiredText;
+
   /// Whether dots stand for the letters.
   final bool obscureText;
 
@@ -88,29 +98,34 @@ class AppFieldBox extends StatelessWidget {
           isEnabled: enabled,
           isWrong: error != null,
           showsPointer: true,
-          child: Stack(
-            children: [
-              Semantics(
-                label: label,
-                hint: error ?? alert ?? note,
-                child: _Input(this),
-              ),
-              PositionedDirectional(
-                start: _inset,
-                end: _inset,
-                top: _labelTop,
-                child: IgnorePointer(
-                  child: ExcludeSemantics(
-                    child: Text(
-                      label,
-                      style: _labelStyleOf(context),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+          child: _SkipWatch(
+            controller: controller,
+            builder: (context, {required isSkipped}) => Semantics(
+              // Screen readers go through the parts of one box in the order of
+              // their sort keys.
+              container: requiredText != null,
+              explicitChildNodes: requiredText != null,
+              child: Stack(
+                children: [
+                  Semantics(
+                    sortKey: requiredText == null
+                        ? null
+                        : const OrdinalSortKey(1),
+                    label: label,
+                    hint: error ?? alert ?? note,
+                    child: _Input(this),
+                  ),
+                  PositionedDirectional(
+                    start: _inset,
+                    end: _inset,
+                    top: _labelTop,
+                    child: IgnorePointer(
+                      child: _NameLine(this, isSkipped: isSkipped),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
         AppFieldNote(
@@ -145,6 +160,174 @@ class AppFieldBox extends StatelessWidget {
   static TextStyle _labelStyleOf(BuildContext context) => AppTextStyles.smallOf(
     context,
   ).copyWith(fontWeight: FontWeight.w500, height: 1.4);
+}
+
+/// Tells whether the user has left the field empty for another control.
+///
+/// Only a control that Tab can reach counts. The focus also leaves the field
+/// for a click on an empty spot, for another app, and when the dialog closes.
+class _SkipWatch extends StatefulWidget {
+  const _SkipWatch({required this.controller, required this.builder});
+
+  final TextEditingController controller;
+
+  final Widget Function(BuildContext context, {required bool isSkipped})
+  builder;
+
+  @override
+  State<_SkipWatch> createState() => _SkipWatchState();
+}
+
+class _SkipWatchState extends State<_SkipWatch> {
+  final _focus = FocusNode(canRequestFocus: false, skipTraversal: true);
+
+  /// Whether the field had the focus since the user last went elsewhere.
+  bool _isVisited = false;
+
+  bool _isSkipped = false;
+
+  bool get _isEmpty => widget.controller.text.trim().isEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_onFocus);
+    widget.controller.addListener(_onText);
+  }
+
+  @override
+  void didUpdateWidget(_SkipWatch oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller == widget.controller) return;
+    oldWidget.controller.removeListener(_onText);
+    widget.controller.addListener(_onText);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_onFocus);
+    widget.controller.removeListener(_onText);
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _onFocus() {
+    if (_focus.hasFocus) {
+      _isVisited = true;
+      return;
+    }
+    final other = FocusManager.instance.primaryFocus;
+    if (!_isVisited || other == null || !_isControl(other)) return;
+    _isVisited = false;
+    if (_isEmpty) setState(() => _isSkipped = true);
+  }
+
+  /// Whether Tab can reach [node] in the dialog of this field.
+  bool _isControl(FocusNode node) =>
+      node is! FocusScopeNode &&
+      !node.skipTraversal &&
+      node.enclosingScope == _focus.enclosingScope;
+
+  /// A field with words starts over.
+  void _onText() {
+    if (_isSkipped && !_isEmpty) setState(() => _isSkipped = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    focusNode: _focus,
+    includeSemantics: false,
+    child: widget.builder(context, isSkipped: _isSkipped),
+  );
+}
+
+/// The name of the field, and at its end the word that says it is required.
+/// When there is no room for both, the name is cut off.
+class _NameLine extends StatelessWidget {
+  const _NameLine(this.box, {required this.isSkipped});
+
+  final AppFieldBox box;
+
+  final bool isSkipped;
+
+  @override
+  Widget build(BuildContext context) {
+    final requiredText = box.requiredText;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Expanded(
+          child: ExcludeSemantics(
+            child: Text(
+              box.label,
+              style: AppFieldBox._labelStyleOf(context),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+        if (requiredText != null)
+          ValueListenableBuilder(
+            valueListenable: box.controller,
+            builder: (context, value, _) => AnimatedSwitcher(
+              duration: AppMotion.of(context, AppMotion.fade),
+              transitionBuilder: AppMotion.fadeOver,
+              child: box.error == null && value.text.trim().isEmpty
+                  ? _RequiredWord(
+                      requiredText,
+                      name: box.label,
+                      isSkipped: isSkipped,
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _RequiredWord extends StatelessWidget {
+  const _RequiredWord(
+    this.text, {
+    required this.name,
+    required this.isSkipped,
+  });
+
+  final String text;
+
+  /// Name of the field, which screen readers hear with the word.
+  final String name;
+
+  final bool isSkipped;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppTextStyles.smallOf(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 12),
+      // Flutter gives VoiceOver on macOS neither the label nor the hint of a
+      // text field (flutter#120779, flutter#192782), so the word says both.
+      child: Semantics(
+        sortKey: const OrdinalSortKey(0),
+        container: true,
+        label: '$name, $text',
+        excludeSemantics: true,
+        child: AnimatedDefaultTextStyle(
+          duration: AppMotion.of(context, AppMotion.fade),
+          style: style.copyWith(
+            height: 1.4,
+            fontWeight: isSkipped ? FontWeight.w500 : FontWeight.w400,
+            color: isSkipped
+                ? AppPalette.of(context).pink.ink
+                : AppPalette.of(context).dim,
+          ),
+          maxLines: 1,
+          child: Text(text),
+        ),
+      ),
+    );
+  }
 }
 
 /// The text field. It covers the whole box, so a click on the name works too.

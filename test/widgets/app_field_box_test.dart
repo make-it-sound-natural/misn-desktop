@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
@@ -324,6 +325,34 @@ void main() {
         text.clear();
       }
     }
+  });
+
+  testWidgets('without room the name is cut off, not the required word', (
+    tester,
+  ) async {
+    final label = 'A name that is far too long for its box ' * 3;
+    await pumpField(
+      tester,
+      AppFieldBox(label: 'Name', controller: text, requiredText: 'Required'),
+    );
+    final wordWidth = tester.getSize(find.text('Required')).width;
+
+    await pumpField(
+      tester,
+      AppFieldBox(label: label, controller: text, requiredText: 'Required'),
+    );
+
+    expect(tester.getSize(find.text('Required')).width, wordWidth);
+    final name = tester.renderObject<RenderParagraph>(
+      find.descendant(of: find.text(label), matching: find.byType(RichText)),
+    );
+    expect(name.didExceedMaxLines, isTrue);
+    expect(
+      tester.getRect(find.text('Required')).left -
+          tester.getRect(find.text(label)).right,
+      12,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a text runs the way its letters do', (tester) async {
