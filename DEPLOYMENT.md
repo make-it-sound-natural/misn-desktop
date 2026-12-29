@@ -26,7 +26,7 @@ almost entirely **on-device** (user-entered API keys and local preferences).
 | Deployable artifact | Signed, notarized `.app` packaged as a `.dmg`; updates via **Sparkle** |
 | Runtime environment variables | None for production config; debug-only variables can enable extra local logging/artifacts |
 | Central infrastructure | **None** — no database, cache, or app server |
-| Primary external dependencies | **OpenAI** and **OpenRouter** HTTPS APIs (user-supplied keys) |
+| Primary external dependencies | **OpenAI**, **OpenRouter**, **Anthropic**, and custom OpenAI-compatible HTTPS APIs (user-supplied keys) |
 
 For local development and build commands, see [DEVELOPMENT.md](DEVELOPMENT.md).
 
@@ -39,6 +39,7 @@ For local development and build commands, see [DEVELOPMENT.md](DEVELOPMENT.md).
 | OpenAI API key | Calls the OpenAI Responses API | If provider is OpenAI | macOS **Keychain** in release builds |
 | OpenRouter API key | Calls OpenRouter chat completions | If provider is OpenRouter | macOS **Keychain** in release builds |
 | Anthropic API key | Calls the Anthropic Messages API | If provider is Anthropic | macOS **Keychain** in release builds |
+| Custom provider API key | Calls the chat completions API of that provider | If a custom provider is selected | macOS **Keychain** in release builds |
 | Provider and model | Routing and model selection | Explicit selection required for rewrites | SharedPreferences |
 
 Secrets are **never** committed; users enter keys in the app UI. There is no
