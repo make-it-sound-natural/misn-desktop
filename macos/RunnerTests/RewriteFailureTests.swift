@@ -22,25 +22,63 @@ final class RewriteFailureTests: XCTestCase {
     }
 
     func testWithoutAConnection() {
-        XCTAssertEqual(reason(.notConnectedToInternet), .offline)
-        XCTAssertEqual(reason(.cannotFindHost), .offline)
-        XCTAssertEqual(
-            reason(.notConnectedToInternet, hasFixedAddress: false), .offline
-        )
+        let codes: [URLError.Code] = [
+            .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff
+        ]
+        for hasFixedAddress in [true, false] {
+            for code in codes {
+                XCTAssertEqual(
+                    reason(code, hasFixedAddress: hasFixedAddress),
+                    .offline,
+                    "hasFixedAddress: \(hasFixedAddress), code: \(code.rawValue)"
+                )
+            }
+        }
+        for code in [URLError.Code.cannotFindHost, .dnsLookupFailed] {
+            XCTAssertEqual(reason(code), .offline, "code: \(code.rawValue)")
+        }
     }
 
-    /// A local server may be off, or its address may have a mistake in it.
+    /// The name in an address that the user has typed may have a mistake.
     func testAnAddressThatTheUserHasTypedMayBeWrong() {
-        XCTAssertEqual(reason(.cannotFindHost, hasFixedAddress: false), .other)
-        XCTAssertEqual(
-            reason(.cannotConnectToHost, hasFixedAddress: false), .other
-        )
+        for code in [URLError.Code.cannotFindHost, .dnsLookupFailed] {
+            XCTAssertEqual(
+                reason(code, hasFixedAddress: false),
+                .network,
+                "code: \(code.rawValue)"
+            )
+        }
     }
 
     func testOtherTroubleOfTheNetwork() {
-        XCTAssertEqual(reason(.timedOut), .other)
-        XCTAssertEqual(reason(.secureConnectionFailed), .other)
-        let file = NSError(domain: NSCocoaErrorDomain, code: -1009)
+        let codes: [URLError.Code] = [
+            .timedOut,
+            .secureConnectionFailed,
+            .cannotConnectToHost,
+            .networkConnectionLost
+        ]
+        let proxy = NSError(
+            domain: kCFErrorDomainCFNetwork as String, code: 310
+        )
+        for hasFixedAddress in [true, false] {
+            for code in codes {
+                XCTAssertEqual(
+                    reason(code, hasFixedAddress: hasFixedAddress),
+                    .network,
+                    "hasFixedAddress: \(hasFixedAddress), code: \(code.rawValue)"
+                )
+            }
+            XCTAssertEqual(
+                RewriteFailureReason(
+                    networkError: proxy, hasFixedAddress: hasFixedAddress
+                ),
+                .network,
+                "hasFixedAddress: \(hasFixedAddress)"
+            )
+        }
+        let file = NSError(
+            domain: NSCocoaErrorDomain, code: NSURLErrorNotConnectedToInternet
+        )
         XCTAssertEqual(
             RewriteFailureReason(networkError: file, hasFixedAddress: true),
             .other
@@ -70,6 +108,10 @@ final class RewriteFailureTests: XCTestCase {
             ["reason": "auth", "message": "No", "provider": "openai"]
         )
         XCTAssertNil(RewriteFailure.noAccess.arguments["provider"])
+        XCTAssertEqual(
+            RewriteFailure(reason: .network, message: "No").arguments,
+            ["reason": "network", "message": "No"]
+        )
     }
 
     /// Dart has words for it in the language of the app.
@@ -164,9 +206,9 @@ final class RewriteFailureTests: XCTestCase {
         }
     }
 
-    func testTheWindowSeesTheWordsOfMacOSWithoutAPrefix() {
+    func testTheMessageKeepsTheWordsOfMacOSWithoutAPrefix() {
         let settings = URLSessionConfiguration.ephemeral
-        settings.protocolClasses = [UnreachableURLProtocol.self]
+        settings.protocolClasses = [UnknownHostURLProtocol.self]
         let session = URLSession(configuration: settings)
         defer { session.invalidateAndCancel() }
 
@@ -176,15 +218,15 @@ final class RewriteFailureTests: XCTestCase {
         )
 
         XCTAssertEqual(ours?.reason, .offline)
-        XCTAssertEqual(own?.reason, .other)
+        XCTAssertEqual(own?.reason, .network)
         XCTAssertEqual(
-            own?.message, URLError(.cannotConnectToHost).localizedDescription
+            own?.message, URLError(.cannotFindHost).localizedDescription
         )
     }
 }
 
-/// Nobody answers at any address.
-private final class UnreachableURLProtocol: URLProtocol {
+/// No address is found.
+private final class UnknownHostURLProtocol: URLProtocol {
     override class func canInit(with request: URLRequest) -> Bool { true }
 
     override class func canonicalRequest(
@@ -195,7 +237,7 @@ private final class UnreachableURLProtocol: URLProtocol {
 
     override func startLoading() {
         client?.urlProtocol(
-            self, didFailWithError: URLError(.cannotConnectToHost)
+            self, didFailWithError: URLError(.cannotFindHost)
         )
     }
 

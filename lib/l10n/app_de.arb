@@ -401,6 +401,7 @@
   "rewriteFailureSelection": "Kein Text ausgewählt oder Kopieren fehlgeschlagen",
   "rewriteFailureAuth": "Der Anbieter hat den API-Schlüssel abgelehnt",
   "rewriteFailureOffline": "Keine Internetverbindung",
+  "rewriteFailureNetwork": "Vom Anbieter kam keine Antwort. Versuche es noch einmal.",
   "rewriteFailureLimit": "Das Limit des Anbieters ist erreicht",
   "rewriteFailureOther": "Die Anfrage ist fehlgeschlagen. Versuche es noch einmal.",
   "processingCancelled": "Verarbeitung abgebrochen",

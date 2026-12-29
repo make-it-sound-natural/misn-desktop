@@ -401,6 +401,7 @@
   "rewriteFailureSelection": "テキストが選択されていないか、コピーできませんでした",
   "rewriteFailureAuth": "プロバイダーが APIキーを拒否しました",
   "rewriteFailureOffline": "インターネットに接続されていません",
+  "rewriteFailureNetwork": "プロバイダーから応答を得られませんでした。もう一度お試しください。",
   "rewriteFailureLimit": "プロバイダーの利用上限に達しました",
   "rewriteFailureOther": "リクエストに失敗しました。もう一度お試しください。",
   "processingCancelled": "処理をキャンセルしました",

@@ -425,7 +425,6 @@ app_context.
             "Error: network request failed " +
             "(\(networkError.domain) \(networkError.code))"
         )
-        appLog.debugOnly("Error: \(message)")
         let provider = rewrite.config.provider
         reportFailure(
             message,
@@ -457,7 +456,9 @@ app_context.
     ///
     /// `fullMessage` is the text before it was cut for display: the record
     /// keeps all of it.
-    /// `shownMessage` is what the window writes behind the word "Error".
+    /// `shownMessage` is the message that the failure keeps. The window writes
+    /// it behind the word "Error" only when the reason is `.other` and it is
+    /// not blank.
     private func reportFailure(
         _ message: String,
         recordedAs fullMessage: String? = nil,

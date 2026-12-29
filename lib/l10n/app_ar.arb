@@ -401,6 +401,7 @@
   "rewriteFailureSelection": "لم يُحدَّد أي نص أو تعذّر نسخه",
   "rewriteFailureAuth": "رفض المزوّد مفتاح API",
   "rewriteFailureOffline": "لا يوجد اتصال بالإنترنت",
+  "rewriteFailureNetwork": "تعذّر الحصول على رد من المزوّد، حاول مرة أخرى",
   "rewriteFailureLimit": "تم بلوغ الحد المسموح به لدى المزوّد",
   "rewriteFailureOther": "فشل الطلب، حاول مرة أخرى",
   "processingCancelled": "تم إلغاء المعالجة",
