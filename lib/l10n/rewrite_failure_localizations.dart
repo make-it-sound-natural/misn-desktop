@@ -15,6 +15,7 @@ extension RewriteFailureLocalizations on AppLocalizations {
       RewriteFailureReason.selection => rewriteFailureSelection,
       RewriteFailureReason.auth => rewriteFailureAuth,
       RewriteFailureReason.offline => rewriteFailureOffline,
+      RewriteFailureReason.network => rewriteFailureNetwork,
       RewriteFailureReason.limit => rewriteFailureLimit,
       RewriteFailureReason.other =>
         failure.message.trim().isEmpty ? rewriteFailureOther : failure.message,

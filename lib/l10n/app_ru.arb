@@ -401,6 +401,7 @@
   "rewriteFailureSelection": "текст не выделен или не скопировался",
   "rewriteFailureAuth": "провайдер отклонил API-ключ",
   "rewriteFailureOffline": "нет подключения к интернету",
+  "rewriteFailureNetwork": "не удалось подключиться, проверьте сеть и попробуйте ещё раз",
   "rewriteFailureLimit": "исчерпан лимит провайдера",
   "rewriteFailureOther": "запрос не удался, попробуйте ещё раз",
   "processingCancelled": "Обработка отменена",

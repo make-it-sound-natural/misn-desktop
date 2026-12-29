@@ -18,6 +18,9 @@ enum RewriteFailureReason: String {
     case auth
     /// The Mac has no connection to the internet.
     case offline
+    /// The request got no answer: TLS failed, it timed out, or the server is
+    /// out of reach.
+    case network
     /// Too many requests, or the quota is used up.
     case limit
     /// Anything else. Only the message says what.
@@ -75,10 +78,12 @@ extension RewriteFailureReason {
     ///   and the connection is fine.
     init(networkError: Error, hasFixedAddress: Bool) {
         let error = networkError as NSError
-        let isOffline = error.domain == NSURLErrorDomain && (
-            Self.offlineCodes.contains(error.code)
-                || hasFixedAddress && Self.unreachableCodes.contains(error.code)
-        )
-        self = isOffline ? .offline : .other
+        guard error.domain == NSURLErrorDomain else {
+            self = .other
+            return
+        }
+        let isOffline = Self.offlineCodes.contains(error.code)
+            || hasFixedAddress && Self.unreachableCodes.contains(error.code)
+        self = isOffline ? .offline : .network
     }
 }

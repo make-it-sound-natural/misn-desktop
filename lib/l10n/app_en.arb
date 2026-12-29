@@ -1168,6 +1168,10 @@
   "@rewriteFailureOffline": {
     "description": "Why a rewrite has failed, comes after “Error:”"
   },
+  "rewriteFailureNetwork": "Connection failed. Check your network and try again.",
+  "@rewriteFailureNetwork": {
+    "description": "Why a rewrite has failed, comes after “Error:”. The provider could not be reached"
+  },
   "rewriteFailureLimit": "The provider’s limit has been reached",
   "@rewriteFailureLimit": {
     "description": "Why a rewrite has failed, comes after “Error:”. Too many requests, or the paid quota is used up"

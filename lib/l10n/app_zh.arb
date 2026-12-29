@@ -401,6 +401,7 @@
   "rewriteFailureSelection": "未选中文本或复制失败",
   "rewriteFailureAuth": "提供商拒绝了 API 密钥",
   "rewriteFailureOffline": "未连接到互联网",
+  "rewriteFailureNetwork": "连接失败，请检查网络后重试",
   "rewriteFailureLimit": "已达到提供商的使用限额",
   "rewriteFailureOther": "请求失败，请重试",
   "processingCancelled": "已取消处理",

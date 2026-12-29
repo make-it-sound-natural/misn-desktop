@@ -31,15 +31,27 @@ final class RewriteFailureTests: XCTestCase {
 
     /// A local server may be off, or its address may have a mistake in it.
     func testAnAddressThatTheUserHasTypedMayBeWrong() {
-        XCTAssertEqual(reason(.cannotFindHost, hasFixedAddress: false), .other)
+        XCTAssertEqual(reason(.cannotConnectToHost), .offline)
         XCTAssertEqual(
-            reason(.cannotConnectToHost, hasFixedAddress: false), .other
+            reason(.cannotFindHost, hasFixedAddress: false), .network
+        )
+        XCTAssertEqual(
+            reason(.cannotConnectToHost, hasFixedAddress: false), .network
         )
     }
 
     func testOtherTroubleOfTheNetwork() {
-        XCTAssertEqual(reason(.timedOut), .other)
-        XCTAssertEqual(reason(.secureConnectionFailed), .other)
+        for hasFixedAddress in [true, false] {
+            XCTAssertEqual(
+                reason(.timedOut, hasFixedAddress: hasFixedAddress), .network
+            )
+            XCTAssertEqual(
+                reason(
+                    .secureConnectionFailed, hasFixedAddress: hasFixedAddress
+                ),
+                .network
+            )
+        }
         let file = NSError(domain: NSCocoaErrorDomain, code: -1009)
         XCTAssertEqual(
             RewriteFailureReason(networkError: file, hasFixedAddress: true),
@@ -176,7 +188,7 @@ final class RewriteFailureTests: XCTestCase {
         )
 
         XCTAssertEqual(ours?.reason, .offline)
-        XCTAssertEqual(own?.reason, .other)
+        XCTAssertEqual(own?.reason, .network)
         XCTAssertEqual(
             own?.message, URLError(.cannotConnectToHost).localizedDescription
         )
