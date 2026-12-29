@@ -126,6 +126,11 @@ lint-swift:
 l10n-check: pub-get
 	@$(DART) run tool/check_l10n.dart
 
+# Draw the pictures of the README from the code of the app, off-screen
+.PHONY: readme-images
+readme-images: pub-get
+	@FLUTTER="$(FLUTTER)" tool/readme_images/draw.sh docs/images
+
 # Run release policy tests, Flutter tests, then native XCTest.
 test: test-release test-flutter test-macos
 
@@ -248,6 +253,7 @@ help:
 	@echo "  make lint-flutter   - format-check + Flutter analyze"
 	@echo "  make lint-swift     - Lint Swift code only (requires swiftlint)"
 	@echo "  make l10n-check     - Verify localization key coverage"
+	@echo "  make readme-images  - Draw docs/images again from the code of the app"
 	@echo "  make test           - Run Flutter tests + macOS XCTest"
 	@echo "  make test-flutter   - Run Flutter tests only"
 	@echo "  make test-macos     - Run macOS XCTest only (CocoaPods workspace)"

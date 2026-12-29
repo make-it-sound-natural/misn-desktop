@@ -1,0 +1,11 @@
+{
+  "title": "Reply to Nora",
+  "draft": "Hi Nora! I made the changes what you asked, please look when you will have a time. Also I think we need to move the release on Thursday, because tests is still red and I don't want to ship it like this.",
+  "context": "Nora: Support is asking what to tell customers about the new date, so I need an answer today.",
+  "styles": {
+    "Balanced": "Hi Nora! I've made the changes you asked for. Please take a look when you have time. Also, I think we need to move the release to Thursday because the tests are still failing, and I don't want to ship it like this.",
+    "Casual": "Hi Nora! I made those changes you asked for, so take a look when you get a chance. I also think we should push the release to Thursday. The tests are still red and I don't want to ship it like this.",
+    "Formal": "Hello Nora! I have completed the changes you requested. Please review them when you have time. I would also suggest moving the release to Thursday, as the tests are still failing and I would prefer not to ship it in its current state.",
+    "Concise": "Hi Nora! Your changes are done, please take a look. I'd move the release to Thursday: the tests are still failing."
+  }
+}
