@@ -28,7 +28,7 @@
   "keychainUnavailable": "سلسلة المفاتيح غير متاحة",
   "keychainUnavailableDescription": "لذلك لا يستطيع التطبيق قراءة مفتاح {provider}. تحقّق من أن سلسلة مفاتيح «الدخول» غير مقفلة، ثم افتح التطبيق من جديد.",
   "apiKeySaved": "تم حفظ مفتاح API",
-  "openAccessibilitySettings": "يرجى فتح إعدادات النظام > الخصوصية والأمن > تسهيلات الاستخدام",
+  "openAccessibilitySettings": "يرجى فتح إعدادات النظام > الخصوصية والأمن والسماح لهذا التطبيق هناك",
   "settings": "الإعدادات",
   "shortcutCorrection": "تصحيح",
   "shortcutReplaceContext": "استبدال السياق",
@@ -226,13 +226,17 @@
   "screenshotSkippedWindow": "لم تُرفق لقطة الشاشة: لم يُعثر على النافذة",
   "screenshotSkippedFailed": "لم تُرفق لقطة الشاشة: تعذّر على macOS التقاطها",
   "screenRecordingPermissionUnsupported": "يتطلب سياق لقطة الشاشة macOS 14 أو أحدث.",
-  "screenRecordingPermissionGuideTitle": "مطلوب إذن تسجيل الشاشة",
-  "screenRecordingPermissionGuideMessage": "فعّل Make It Sound Natural في تسجيل الشاشة، ثم تحقق مرة أخرى.",
-  "screenRecordingPermissionDragInstruction": "اسحب هذا التطبيق إلى قائمة تسجيل الشاشة، ثم فعّله.",
-  "screenRecordingPermissionStillMissing": "لم يتم منح إذن تسجيل الشاشة بعد.",
-  "screenRecordingPermissionDebugHint": "Debug: إذا طلب macOS تطبيق Terminal أو iTerm، فامنح ذلك المشغّل الإذن أو افتح ملف .app المبني مباشرة.",
-  "openSystemSettings": "فتح إعدادات النظام",
-  "revealInFinder": "إظهار في Finder",
+  "permissionGuideAccessibilityTitle": "السماح بتسهيلات الاستخدام",
+  "permissionGuideScreenRecordingTitle": "السماح بتسجيل الشاشة",
+  "permissionGuideDrag": "اسحب الأيقونة إلى القائمة",
+  "permissionGuideDragTop": "اسحب الأيقونة إلى القائمة العلوية",
+  "permissionGuideTurnOn": "تأكد من تفعيله",
+  "permissionGuideAlreadyOn": "مفعّل بالفعل؟",
+  "permissionGuideOldEntryTitle": "أزل النسخة القديمة أولًا",
+  "permissionGuideOldEntry": "حدّدها وانقر\u00a0− أسفل القائمة، ثم اسحب الأيقونة من جديد.",
+  "screenRecordingGranted": "تم منح إذن تسجيل الشاشة.",
+  "allPermissionsGranted": "تم منح جميع الأذونات.",
+  "openScreenRecordingSettings": "يرجى فتح إعدادات النظام > الخصوصية والأمن > تسجيل الشاشة وصوت النظام",
   "appearance": "المظهر",
   "@appearance": {
     "description": "Settings sidebar appearance item and page title"
@@ -328,7 +332,7 @@
   "@onboardingAccessibilitySkipped": {
     "description": "Onboarding warning when Accessibility was skipped"
   },
-  "onboardingAccessibilityStillMissing": "لا يزال إذن تسهيلات الاستخدام مفقودًا. فعّل Make It Sound Natural في إعدادات النظام، ثم تحقق مرة أخرى.",
+  "onboardingAccessibilityStillMissing": "لا يزال إذن تسهيلات الاستخدام مفقودًا. فعّل هذا التطبيق في إعدادات النظام، ثم تحقق مرة أخرى.",
   "@onboardingAccessibilityStillMissing": {
     "description": "Onboarding warning after Accessibility request still finds no permission"
   },
@@ -367,15 +371,11 @@
   "@onboardingScreenshotPermissionGranted": {
     "description": "Onboarding status after Screen Recording is granted"
   },
-  "onboardingScreenshotPermissionNeeded": "لا يزال إذن تسجيل الشاشة مطلوبًا قبل استخدام سياق لقطة الشاشة.",
-  "@onboardingScreenshotPermissionNeeded": {
-    "description": "Onboarding status while the macOS Screen Recording prompt may be visible"
-  },
   "onboardingScreenshotUnsupported": "يتطلب سياق لقطة الشاشة macOS 14 أو أحدث.",
   "@onboardingScreenshotUnsupported": {
     "description": "Onboarding status when Screenshot context is unsupported"
   },
-  "onboardingScreenshotPermissionManual": "لم يتم منح إذن تسجيل الشاشة بعد. فعّل Make It Sound Natural في إعدادات تسجيل الشاشة، ثم تحقق مرة أخرى. أعد تشغيل التطبيق إذا طلب macOS ذلك. يمكنك أيضًا المتابعة، وسيبقى اختيارك محفوظًا.",
+  "onboardingScreenshotPermissionManual": "لم يتم منح إذن تسجيل الشاشة بعد. فعّل هذا التطبيق في إعدادات تسجيل الشاشة، ثم تحقق مرة أخرى. أعد تشغيل التطبيق إذا طلب macOS ذلك. يمكنك أيضًا المتابعة، وسيبقى اختيارك محفوظًا.",
   "@onboardingScreenshotPermissionManual": {
     "description": "Onboarding status when Screen Recording must be enabled in System Settings"
   },
@@ -401,6 +401,7 @@
   "rewriteFailureSelection": "لم يُحدَّد أي نص أو تعذّر نسخه",
   "rewriteFailureAuth": "رفض المزوّد مفتاح API",
   "rewriteFailureOffline": "لا يوجد اتصال بالإنترنت",
+  "rewriteFailureNetwork": "تعذّر الحصول على رد من المزوّد، حاول مرة أخرى",
   "rewriteFailureLimit": "تم بلوغ الحد المسموح به لدى المزوّد",
   "rewriteFailureOther": "فشل الطلب، حاول مرة أخرى",
   "processingCancelled": "تم إلغاء المعالجة",

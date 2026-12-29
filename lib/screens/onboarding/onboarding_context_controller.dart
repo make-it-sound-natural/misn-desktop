@@ -5,7 +5,7 @@ import 'package:make_it_sound_natural/models/screen_recording_permission_status.
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
 
-/// Saves, checks or requests Screen Recording for a Screenshot context mode.
+/// Saves or checks Screen Recording for a Screenshot context mode.
 typedef ScreenshotContextPermissionAction =
     Future<ScreenRecordingPermissionStatus> Function(
       ScreenshotContextMode mode,
@@ -25,6 +25,8 @@ class OnboardingContextController extends ChangeNotifier {
     required ScreenshotContextPermissionAction select,
     required ScreenshotContextPermissionAction recheck,
     required ScreenshotContextPermissionAction openSettings,
+    required VoidCallback turnOff,
+    required VoidCallback dropWaiting,
     required VoidCallback onSaved,
     required VoidCallback onSaveFailed,
   }) : _savedContext = savedContext,
@@ -35,6 +37,8 @@ class OnboardingContextController extends ChangeNotifier {
        _select = select,
        _recheck = recheck,
        _openSettings = openSettings,
+       _turnOff = turnOff,
+       _dropWaiting = dropWaiting,
        _onSaved = onSaved,
        _onSaveFailed = onSaveFailed;
 
@@ -42,6 +46,8 @@ class OnboardingContextController extends ChangeNotifier {
   final ScreenshotContextPermissionAction _select;
   final ScreenshotContextPermissionAction _recheck;
   final ScreenshotContextPermissionAction _openSettings;
+  final VoidCallback _turnOff;
+  final VoidCallback _dropWaiting;
   final VoidCallback _onSaved;
   final VoidCallback _onSaveFailed;
   final Logger _log = getLogger('OnboardingScreen');
@@ -73,12 +79,26 @@ class OnboardingContextController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Chooses which screenshot is sent along.
+  /// Chooses which screenshot is sent along. Off counts at once, the other
+  /// modes once the choices are saved. A mode that waits for the permission
+  /// stops waiting with either.
   void chooseMode(ScreenshotContextMode mode) {
     if (_isBusy) return;
+    final isWaiting = _status?.isPending ?? false;
     _mode = mode;
     _status = null;
     notifyListeners();
+    if (mode == ScreenshotContextMode.off) {
+      _turnOff();
+    } else if (isWaiting) {
+      _dropWaiting();
+    }
+  }
+
+  /// Shows that [turnedOn], which waited for the permission, is on now.
+  void turnedOn(ScreenshotContextMode turnedOn) {
+    if (turnedOn != _mode || !(_status?.isPending ?? false)) return;
+    _show(ScreenRecordingPermissionStatus.granted);
   }
 
   /// Saves the choices. Returns whether the user may go on.
@@ -108,8 +128,11 @@ class OnboardingContextController extends ChangeNotifier {
     _mode = ScreenshotContextMode.off;
     _status = null;
     notifyListeners();
+    // Asked for before anything is awaited: a look that is running must not
+    // turn the screenshot on meanwhile.
+    final turningOff = _ask(_select);
     await _saveNearbyText();
-    await _ask(_select);
+    await turningOff;
     return true;
   });
 

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/models/processing_mode.dart';
+import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
@@ -37,6 +38,9 @@ class SettingsStatus extends ChangeNotifier {
     _authFailures = SettingsService.authFailureChanges.listen(
       (_) => unawaited(refresh()),
     );
+    _turnedOn = _shortcutService.screenshotContextTurnedOnStream.listen(
+      (_) => unawaited(refresh()),
+    );
     _lifecycle = AppLifecycleListener(
       onHide: _stopAsking,
       onShow: () {
@@ -52,6 +56,7 @@ class SettingsStatus extends ChangeNotifier {
   final SettingsService _settingsService = SettingsService();
   final ShortcutService _shortcutService = ShortcutService();
   late final StreamSubscription<void> _authFailures;
+  late final StreamSubscription<ScreenshotContextMode> _turnedOn;
   late final AppLifecycleListener _lifecycle;
   int _generation = 0;
   Timer? _accessTimer;
@@ -147,6 +152,7 @@ class SettingsStatus extends ChangeNotifier {
     _shortcutService.account?.removeListener(_routeChanged);
     _isDisposed = true;
     unawaited(_authFailures.cancel());
+    unawaited(_turnedOn.cancel());
     _lifecycle.dispose();
     _stopAsking();
     super.dispose();

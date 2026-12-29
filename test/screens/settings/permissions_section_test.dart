@@ -18,19 +18,19 @@ import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/native_side_stub.dart';
+import '../../services/url_launcher_stub.dart';
 import '../../widgets/control_harness.dart';
 
 void main() {
-  const launcher = MethodChannel('plugins.flutter.io/url_launcher');
-
   const given = 'Accessibility Permitted · Needed to read and replace text';
   const missing = 'Accessibility Required · Needed to read and replace text';
   const stillMissing =
       'Accessibility is still missing. Shortcut rewrites will not work until '
-      'permission is granted. Enable Make It Sound Natural in System '
-      'Settings, then check again.';
+      'permission is granted. Enable this app in System Settings, then check '
+      'again.';
   const howToOpen =
-      'Please open System Settings > Privacy & Security > Accessibility';
+      'Please open System Settings > Privacy & Security and allow this app '
+      'there';
 
   final row = find.byType(AppSettingsRow);
   final check = find.byKey(const Key('permissions-check'));
@@ -43,8 +43,7 @@ void main() {
   late bool isTrusted;
 
   /// What opens System Settings.
-  late Object? Function() launch;
-  late List<String> launched;
+  late UrlLauncherStub launcher;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -52,16 +51,7 @@ void main() {
     native = NativeSideStub();
     native.answers[MethodChannelMethods.checkAccessibilityPermissions] = () =>
         isTrusted;
-    launch = () => true;
-    launched = [];
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          ..setMockMethodCallHandler(launcher, (call) async {
-            final arguments = call.arguments as Map<Object?, Object?>;
-            launched.add(arguments['url']! as String);
-            return launch();
-          });
-    addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
+    launcher = UrlLauncherStub();
     addTearDown(dismissAppToast);
   });
 
@@ -276,7 +266,7 @@ void main() {
     expect(find.text(missing), findsOneWidget);
 
     await tap(tester, grant);
-    expect(launched, [contains('Privacy_Accessibility')]);
+    expect(launcher.launched, [accessibilityList]);
     expect(find.text(missing), findsOneWidget);
     expect(appToastMessage.value, isNull);
     await leaveAndComeBack(tester);
@@ -288,12 +278,49 @@ void main() {
     expect(find.text(given), findsOneWidget);
   });
 
+  testWidgets('Grant asks native for the helper with its words', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    await tap(tester, grant);
+
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    expect(
+      native.argumentsOf(MethodChannelMethods.showPermissionGuide),
+      [
+        {
+          'permission': 'accessibility',
+          'title': l10n.permissionGuideAccessibilityTitle,
+          'drag': l10n.permissionGuideDrag,
+          'turnOn': l10n.permissionGuideTurnOn,
+          'link': l10n.permissionGuideAlreadyOn,
+          'oldEntryTitle': l10n.permissionGuideOldEntryTitle,
+          'oldEntry': l10n.permissionGuideOldEntry,
+          'granted': l10n.onboardingAccessibilityGranted,
+        },
+      ],
+    );
+    expect(launcher.launched, hasLength(1));
+  });
+
+  testWidgets('Grant opens nothing when macOS has given the permission '
+      'meanwhile', (tester) async {
+    await pumpPage(tester);
+    isTrusted = true;
+    native.answers[MethodChannelMethods.showPermissionGuide] = () => true;
+    await tap(tester, grant);
+
+    expect(launcher.launched, isEmpty);
+    expect(find.text(given), findsOneWidget);
+    expect(appToastMessage.value, isNull);
+  });
+
   for (final (what, answer) in <(String, Object? Function())>[
     ('says no', () => false),
     ('fails', () => throw PlatformException(code: 'LAUNCH')),
   ]) {
     testWidgets('says where to go when System Settings $what', (tester) async {
-      launch = answer;
+      launcher.answer = answer;
       await pumpPage(tester);
       await tap(tester, grant);
       expect(appToastMessage.value, howToOpen);
@@ -351,7 +378,7 @@ void main() {
     native.answers[MethodChannelMethods.checkAccessibilityPermissions] = () =>
         access.future;
     final opened = Completer<Object?>();
-    launch = () => opened.future;
+    launcher.answer = () => opened.future;
     await tester.tap(check);
     await tester.tap(grant);
     await tester.pump();
@@ -393,14 +420,14 @@ void main() {
     expect(hasFocus(check), isTrue);
     await tabTo(grant);
     await press(LogicalKeyboardKey.space);
-    expect(launched, hasLength(1));
+    expect(launcher.launched, hasLength(1));
 
     isTrusted = true;
     await waitForAccess(tester);
     expect(hasFocus(grant), isFalse);
     // One Enter too many does nothing, and Tab still finds its way.
     await press(LogicalKeyboardKey.enter);
-    expect(launched, hasLength(1));
+    expect(launcher.launched, hasLength(1));
     expect(section.value, SettingsSectionId.permissions);
     for (var i = 0; i < 20; i++) {
       await press(LogicalKeyboardKey.tab);

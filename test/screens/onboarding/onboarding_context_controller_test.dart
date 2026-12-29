@@ -12,6 +12,8 @@ import 'onboarding_test_support.dart';
 void main() {
   late FakeSetup setup;
   var failures = 0;
+  var turnedOff = 0;
+  var dropped = 0;
 
   OnboardingContextController create({
     AccessibilityContextMode context = AccessibilityContextMode.field,
@@ -25,6 +27,8 @@ void main() {
     select: setup.select,
     recheck: setup.recheck,
     openSettings: setup.openSettings,
+    turnOff: () => turnedOff++,
+    dropWaiting: () => dropped++,
     onSaved: () {},
     onSaveFailed: () => failures++,
   );
@@ -32,6 +36,8 @@ void main() {
   setUp(() {
     setup = FakeSetup();
     failures = 0;
+    turnedOff = 0;
+    dropped = 0;
   });
 
   test('goes on without a screenshot', () async {
@@ -72,19 +78,49 @@ void main() {
     });
   }
 
-  test('asks again as long as macOS may show its question', () async {
-    setup.recording = ScreenRecordingPermissionStatus.promptMayBeVisible;
+  test('shows a mode that has turned on while it waited', () async {
     final controller = create()..chooseMode(ScreenshotContextMode.fullScreen);
+    await controller.save();
 
-    expect(await controller.save(), isFalse);
-    setup.recording = ScreenRecordingPermissionStatus.manualGrantRequired;
-    expect(await controller.save(), isFalse);
-    expect(await controller.save(), isTrue);
-    expect(setup.calls, [
-      'request fullScreen',
-      'request fullScreen',
-      'check fullScreen',
-    ]);
+    controller.turnedOn(ScreenshotContextMode.fieldArea);
+    expect(
+      controller.status,
+      ScreenRecordingPermissionStatus.manualGrantRequired,
+    );
+
+    controller.turnedOn(ScreenshotContextMode.fullScreen);
+    expect(controller.status, ScreenRecordingPermissionStatus.granted);
+  });
+
+  test('marks no mode as on that the user has not saved', () {
+    final controller = create()
+      ..chooseMode(ScreenshotContextMode.fullScreen)
+      ..turnedOn(ScreenshotContextMode.fullScreen);
+
+    expect(controller.status, isNull);
+  });
+
+  test('a mode that waits stops waiting with another choice', () async {
+    final controller = create()..chooseMode(ScreenshotContextMode.fullScreen);
+    expect(dropped, 0, reason: 'nothing waits yet');
+    await controller.save();
+
+    controller
+      ..chooseMode(ScreenshotContextMode.fieldArea)
+      ..chooseMode(ScreenshotContextMode.fullScreen);
+
+    expect(dropped, 1);
+    expect(turnedOff, 0);
+  });
+
+  test('only Off counts before the choices are saved', () {
+    final controller = create()..chooseMode(ScreenshotContextMode.fullScreen);
+    expect(turnedOff, 0);
+
+    controller.chooseMode(ScreenshotContextMode.off);
+
+    expect(turnedOff, 1);
+    expect(setup.calls, isEmpty);
   });
 
   test('another choice has to be asked for first', () async {
@@ -133,7 +169,11 @@ void main() {
     expect(controller.hasNearbyText, isFalse);
     expect(controller.mode, ScreenshotContextMode.off);
     expect(controller.status, isNull);
-    expect(setup.calls, ['save field', 'request off']);
+    expect(
+      setup.calls,
+      ['request off', 'save field'],
+      reason: 'screenshots stop before anything is awaited',
+    );
   });
 
   test('counts the looks that find nothing', () async {

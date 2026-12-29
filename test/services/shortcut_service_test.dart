@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -8,6 +9,7 @@ import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/constants/shortcut_status.dart';
 import 'package:make_it_sound_natural/main.dart' as app;
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
+import 'package:make_it_sound_natural/models/guided_permission.dart';
 import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
@@ -19,6 +21,8 @@ import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/services/target_profile_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'held_writes.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -273,7 +277,8 @@ void main() {
       final calls = <Future<Object?> Function()>[
         service.initialize,
         service.checkAccessibilityPermissions,
-        service.requestAccessibilityPermission,
+        () => service.showPermissionGuide(GuidedPermission.accessibility, {}),
+        () => service.closePermissionGuide(GuidedPermission.accessibility),
         () => service.replaceTextInOriginalApp('Text'),
         () => service.setProvider('openai'),
         () => service.setCustomProviderConfig(
@@ -293,9 +298,6 @@ void main() {
         service.enableShortcuts,
         service.bringToForeground,
         () => service.checkScreenRecordingPermission(
-          ScreenshotContextMode.fullScreen,
-        ),
-        () => service.requestScreenRecordingPermission(
           ScreenshotContextMode.fullScreen,
         ),
       ];
@@ -384,25 +386,28 @@ void main() {
       );
     });
 
-    test('requestAccessibilityPermission uses prompt request method', () async {
+    test('showPermissionGuide names the permission beside the texts', () async {
       final calls = <MethodCall>[];
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
             const MethodChannel(MethodChannelMethods.channelName),
             (call) async {
               calls.add(call);
-              return call.method ==
-                  MethodChannelMethods.requestAccessibilityPermission;
+              return true;
             },
           );
 
-      final granted = await ShortcutService().requestAccessibilityPermission();
-
-      expect(granted, isTrue);
-      expect(
-        calls.single.method,
-        MethodChannelMethods.requestAccessibilityPermission,
+      final hasAccess = await ShortcutService().showPermissionGuide(
+        GuidedPermission.screenRecording,
+        {'title': 'Title'},
       );
+
+      expect(hasAccess, isTrue);
+      expect(calls.single.method, MethodChannelMethods.showPermissionGuide);
+      expect(calls.single.arguments, {
+        'permission': 'screenRecording',
+        'title': 'Title',
+      });
     });
   });
 
@@ -585,6 +590,106 @@ void main() {
       // Verify status was emitted
       expect(statusEvents, isNotEmpty);
       expect(statusEvents, contains(ShortcutStatus.contextReplaced));
+    });
+  });
+
+  group('ShortcutService screenshot context', () {
+    const channel = MethodChannel(MethodChannelMethods.channelName);
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final told = <Object?>[];
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      told.clear();
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == MethodChannelMethods.setScreenshotContextMode) {
+          told.add(call.arguments);
+        }
+        return null;
+      });
+    });
+
+    tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    test('a new waiting mode outdates a look that began before it', () async {
+      final settings = SettingsService();
+      await settings.setPendingScreenshotContextMode(
+        ScreenshotContextMode.fullScreen,
+      );
+      final look = Completer<Object?>();
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method ==
+            MethodChannelMethods.checkScreenRecordingPermission) {
+          return look.future;
+        }
+        if (call.method == MethodChannelMethods.setScreenshotContextMode) {
+          told.add(call.arguments);
+        }
+        return null;
+      });
+
+      final restored = ShortcutService().restoreScreenshotContextMode(settings);
+      await pumpEventQueue();
+      await ShortcutService().setWaitingScreenshotContextMode(
+        settings,
+        ScreenshotContextMode.fieldArea,
+      );
+      look.complete({'status': 'granted'});
+
+      expect(await restored, isNull);
+      expect(told, isEmpty);
+      expect(
+        await settings.getPendingScreenshotContextMode(),
+        ScreenshotContextMode.fieldArea,
+      );
+    });
+
+    test('tells of no mode that native has not taken', () async {
+      await SettingsService().setPendingScreenshotContextMode(
+        ScreenshotContextMode.fullScreen,
+      );
+      messenger.setMockMethodCallHandler(
+        channel,
+        (call) async => switch (call.method) {
+          MethodChannelMethods.checkScreenRecordingPermission => {
+            'status': 'granted',
+          },
+          MethodChannelMethods.setScreenshotContextMode =>
+            throw PlatformException(code: 'failed'),
+          _ => null,
+        },
+      );
+      final turnedOn = <ScreenshotContextMode>[];
+      final listening = ShortcutService().screenshotContextTurnedOnStream
+          .listen(
+            turnedOn.add,
+          );
+      addTearDown(listening.cancel);
+
+      await ShortcutService().turnOnWaitingScreenshotContext();
+      await pumpEventQueue();
+
+      expect(turnedOn, isEmpty);
+    });
+
+    test('tells native Off before saving a mode that has to wait', () async {
+      final settings = SettingsService();
+      await settings.setScreenshotContextMode(ScreenshotContextMode.fullScreen);
+      final writes = HeldWrites.install(from: (_) => true);
+
+      final saved = ShortcutService().keepScreenshotContextMode(
+        settings,
+        ScreenshotContextMode.fieldArea,
+        ScreenRecordingPermissionStatus.manualGrantRequired,
+      );
+      await pumpEventQueue();
+
+      expect(writes.isHolding, isTrue);
+      expect(told, ['off']);
+      writes.release();
+      await saved;
+      expect(told, everyElement('off'));
     });
   });
 
@@ -1127,23 +1232,6 @@ void main() {
       },
     );
 
-    test('requestScreenRecordingPermission sends mode to native', () async {
-      final status = await ShortcutService().requestScreenRecordingPermission(
-        ScreenshotContextMode.fullScreen,
-      );
-
-      final calls = methodCalls
-          .where(
-            (call) =>
-                call.method ==
-                MethodChannelMethods.requestScreenRecordingPermission,
-          )
-          .toList();
-      expect(calls, hasLength(1));
-      expect(calls.single.arguments, 'fullScreen');
-      expect(status, ScreenRecordingPermissionStatus.manualGrantRequired);
-    });
-
     test('checkScreenRecordingPermission sends mode to native', () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
@@ -1180,179 +1268,19 @@ void main() {
     });
 
     test(
-      'requestScreenRecordingPermission skips native for off mode',
-      () async {
-        final status = await ShortcutService().requestScreenRecordingPermission(
-          ScreenshotContextMode.off,
-        );
-
-        final calls = methodCalls
-            .where(
-              (call) =>
-                  call.method ==
-                  MethodChannelMethods.requestScreenRecordingPermission,
-            )
-            .toList();
-        expect(status, ScreenRecordingPermissionStatus.granted);
-        expect(calls, isEmpty);
-      },
-    );
-
-    test('requestScreenRecordingPermission parses granted status', () async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            const MethodChannel(MethodChannelMethods.channelName),
-            (call) async {
-              methodCalls.add(call);
-              if (call.method ==
-                  MethodChannelMethods.requestScreenRecordingPermission) {
-                return {'status': 'granted'};
-              }
-              return null;
-            },
-          );
-
-      final status = await ShortcutService().requestScreenRecordingPermission(
-        ScreenshotContextMode.fullScreen,
-      );
-
-      expect(status, ScreenRecordingPermissionStatus.granted);
-    });
-
-    test('requestScreenRecordingPermission parses prompt status', () async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            const MethodChannel(MethodChannelMethods.channelName),
-            (call) async {
-              methodCalls.add(call);
-              if (call.method ==
-                  MethodChannelMethods.requestScreenRecordingPermission) {
-                return {'status': 'promptMayBeVisible'};
-              }
-              return null;
-            },
-          );
-
-      final status = await ShortcutService().requestScreenRecordingPermission(
-        ScreenshotContextMode.fullScreen,
-      );
-
-      expect(status, ScreenRecordingPermissionStatus.promptMayBeVisible);
-    });
-
-    test(
-      'requestScreenRecordingPermission falls back for unknown status',
+      'checkScreenRecordingPermission falls back for unknown status',
       () async {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(
               const MethodChannel(MethodChannelMethods.channelName),
-              (call) async {
-                methodCalls.add(call);
-                if (call.method ==
-                    MethodChannelMethods.requestScreenRecordingPermission) {
-                  return {'status': 'future'};
-                }
-                return null;
-              },
+              (call) async => {'status': 'future'},
             );
 
-        final status = await ShortcutService().requestScreenRecordingPermission(
+        final status = await ShortcutService().checkScreenRecordingPermission(
           ScreenshotContextMode.fullScreen,
         );
 
         expect(status, ScreenRecordingPermissionStatus.manualGrantRequired);
-      },
-    );
-
-    test(
-      'presentScreenRecordingPermissionGuide returns native result',
-      () async {
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(
-              const MethodChannel(MethodChannelMethods.channelName),
-              (call) async {
-                methodCalls.add(call);
-                if (call.method ==
-                    MethodChannelMethods
-                        .presentScreenRecordingPermissionGuide) {
-                  return true;
-                }
-                return null;
-              },
-            );
-
-        final isGranted = await ShortcutService()
-            .presentScreenRecordingPermissionGuide(
-              title: 'Title',
-              message: 'Message',
-              dragInstruction: 'Drag',
-              openSettings: 'Open',
-              revealInFinder: 'Reveal',
-              checkAgain: 'Check',
-              cancel: 'Cancel',
-              stillMissing: 'Missing',
-              debugHint: 'Debug',
-              openSettingsOnAppear: true,
-            );
-
-        final calls = methodCalls
-            .where(
-              (call) =>
-                  call.method ==
-                  MethodChannelMethods.presentScreenRecordingPermissionGuide,
-            )
-            .toList();
-        expect(isGranted, isTrue);
-        expect(calls, hasLength(1));
-        expect(calls.single.arguments, containsPair('title', 'Title'));
-        expect(
-          calls.single.arguments,
-          containsPair('openSettingsOnAppear', true),
-        );
-        expect(
-          calls.single.arguments,
-          containsPair('manualAddRequired', true),
-        );
-      },
-    );
-
-    test(
-      'presentScreenRecordingPermissionGuide sends manual add flag',
-      () async {
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(
-              const MethodChannel(MethodChannelMethods.channelName),
-              (call) async {
-                methodCalls.add(call);
-                if (call.method ==
-                    MethodChannelMethods
-                        .presentScreenRecordingPermissionGuide) {
-                  return true;
-                }
-                return null;
-              },
-            );
-
-        await ShortcutService().presentScreenRecordingPermissionGuide(
-          title: 'Title',
-          message: 'Message',
-          dragInstruction: 'Drag',
-          openSettings: 'Open',
-          revealInFinder: 'Reveal',
-          checkAgain: 'Check',
-          cancel: 'Cancel',
-          stillMissing: 'Missing',
-          debugHint: 'Debug',
-          manualAddRequired: false,
-          openSettingsOnAppear: true,
-        );
-
-        final call = methodCalls.singleWhere(
-          (call) =>
-              call.method ==
-              MethodChannelMethods.presentScreenRecordingPermissionGuide,
-        );
-        expect(call.arguments, containsPair('manualAddRequired', false));
       },
     );
 

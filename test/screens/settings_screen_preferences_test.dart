@@ -11,34 +11,30 @@ import 'package:make_it_sound_natural/theme/app_theme.dart';
 import 'package:make_it_sound_natural/widgets/app_segmented_control.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/url_launcher_stub.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const channel = MethodChannel(MethodChannelMethods.channelName);
   final methodCalls = <MethodCall>[];
   var permissionStatus = 'granted';
-  var guideResult = false;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     methodCalls.clear();
     permissionStatus = 'granted';
-    guideResult = false;
+    UrlLauncherStub();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           methodCalls.add(call);
           if (call.method == MethodChannelMethods.getDefaultPrompt) return '';
           if (call.method ==
-              MethodChannelMethods.requestScreenRecordingPermission) {
-            return {'status': permissionStatus};
-          }
-          if (call.method ==
               MethodChannelMethods.checkScreenRecordingPermission) {
             return {'status': permissionStatus};
           }
-          if (call.method ==
-              MethodChannelMethods.presentScreenRecordingPermissionGuide) {
-            return guideResult;
+          if (call.method == MethodChannelMethods.showPermissionGuide) {
+            return false;
           }
           if (call.method == 'getAutomaticUpdateChecks') return true;
           if (call.method == 'getLastUpdateCheck') return null;
@@ -122,16 +118,14 @@ void main() {
         methodCalls.any(
           (call) =>
               call.method ==
-                  MethodChannelMethods.requestScreenRecordingPermission &&
+                  MethodChannelMethods.checkScreenRecordingPermission &&
               call.arguments == 'fullScreen',
         ),
         isTrue,
       );
       expect(
         methodCalls.any(
-          (call) =>
-              call.method ==
-              MethodChannelMethods.presentScreenRecordingPermissionGuide,
+          (call) => call.method == MethodChannelMethods.showPermissionGuide,
         ),
         isFalse,
       );
@@ -147,10 +141,9 @@ void main() {
   );
 
   testWidgets(
-    'Writing settings keeps off when manual guide is dismissed',
+    'Writing settings keeps off while the guide is open',
     (tester) async {
       permissionStatus = 'manualGrantRequired';
-      guideResult = false;
 
       await pumpWritingSettings(tester);
       await selectFullScreen(tester);
@@ -168,9 +161,7 @@ void main() {
       );
       expect(
         methodCalls.any(
-          (call) =>
-              call.method ==
-              MethodChannelMethods.presentScreenRecordingPermissionGuide,
+          (call) => call.method == MethodChannelMethods.showPermissionGuide,
         ),
         isTrue,
       );
@@ -179,29 +170,6 @@ void main() {
           (call) =>
               call.method == MethodChannelMethods.setScreenshotContextMode &&
               call.arguments == 'off',
-        ),
-        isTrue,
-      );
-    },
-  );
-
-  testWidgets(
-    'Writing settings saves requested mode when manual guide succeeds',
-    (tester) async {
-      permissionStatus = 'manualGrantRequired';
-      guideResult = true;
-
-      await pumpWritingSettings(tester);
-      await selectFullScreen(tester);
-
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('screenshot_context_mode'), 'fullScreen');
-      expect(prefs.getString('pending_screenshot_context_mode'), isNull);
-      expect(
-        methodCalls.any(
-          (call) =>
-              call.method ==
-              MethodChannelMethods.presentScreenRecordingPermissionGuide,
         ),
         isTrue,
       );
@@ -221,96 +189,11 @@ void main() {
     expect(prefs.getString('pending_screenshot_context_mode'), isNull);
     expect(
       methodCalls.any(
-        (call) =>
-            call.method ==
-            MethodChannelMethods.presentScreenRecordingPermissionGuide,
+        (call) => call.method == MethodChannelMethods.showPermissionGuide,
       ),
       isFalse,
     );
   });
-
-  testWidgets(
-    'Writing settings does not show guide when macOS prompt may be visible',
-    (tester) async {
-      permissionStatus = 'promptMayBeVisible';
-
-      await pumpWritingSettings(tester);
-      await selectFullScreen(tester);
-
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('screenshot_context_mode'), 'off');
-      expect(prefs.getString('pending_screenshot_context_mode'), 'fullScreen');
-      expect(
-        methodCalls.any(
-          (call) =>
-              call.method ==
-              MethodChannelMethods.presentScreenRecordingPermissionGuide,
-        ),
-        isFalse,
-      );
-      expect(
-        methodCalls.any(
-          (call) =>
-              call.method == MethodChannelMethods.setScreenshotContextMode &&
-              call.arguments == 'off',
-        ),
-        isTrue,
-      );
-    },
-  );
-
-  testWidgets(
-    'Writing settings shows guide after native prompt is no longer active',
-    (tester) async {
-      permissionStatus = 'manualGrantRequired';
-      guideResult = false;
-
-      await pumpWritingSettings(tester);
-      await selectFullScreen(tester);
-
-      final guideCalls = methodCalls
-          .where(
-            (call) =>
-                call.method ==
-                MethodChannelMethods.presentScreenRecordingPermissionGuide,
-          )
-          .toList();
-      expect(guideCalls, hasLength(1));
-      expect(
-        guideCalls.single.arguments,
-        containsPair('openSettingsOnAppear', true),
-      );
-
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('screenshot_context_mode'), 'off');
-      expect(prefs.getString('pending_screenshot_context_mode'), 'fullScreen');
-    },
-  );
-
-  testWidgets(
-    'Writing settings tells helper the app is already listed',
-    (tester) async {
-      permissionStatus = 'manualGrantRequired';
-      guideResult = false;
-
-      await pumpWritingSettings(tester);
-      await selectFullScreen(tester);
-
-      final guideCall = methodCalls.singleWhere(
-        (call) =>
-            call.method ==
-            MethodChannelMethods.presentScreenRecordingPermissionGuide,
-      );
-      expect(guideCall.arguments, containsPair('manualAddRequired', false));
-      expect(
-        guideCall.arguments,
-        containsPair(
-          'message',
-          'Enable Make It Sound Natural in Screen Recording, then check again.',
-        ),
-      );
-    },
-  );
 
   testWidgets(
     'Writing settings leaves default variant unchanged when permission missing',
@@ -320,7 +203,6 @@ void main() {
         'screenshot_context_mode': 'off',
       });
       permissionStatus = 'manualGrantRequired';
-      guideResult = false;
 
       await pumpWritingSettings(tester);
       await selectFullScreen(tester);
@@ -338,7 +220,6 @@ void main() {
       tester,
     ) async {
       permissionStatus = 'manualGrantRequired';
-      guideResult = false;
 
       await pumpWritingSettings(tester);
       await selectFullScreen(tester);

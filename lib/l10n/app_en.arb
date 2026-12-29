@@ -127,9 +127,9 @@
   "@apiKeySaved": {
     "description": "Confirmation message"
   },
-  "openAccessibilitySettings": "Please open System Settings > Privacy & Security > Accessibility",
+  "openAccessibilitySettings": "Please open System Settings > Privacy & Security and allow this app there",
   "@openAccessibilitySettings": {
-    "description": "Instruction to grant permissions"
+    "description": "Instruction to grant permissions. The name of the list in Privacy & Security is left out on purpose, because it depends on the version of macOS"
   },
   "settings": "Settings",
   "@settings": {
@@ -936,33 +936,49 @@
   "@screenRecordingPermissionUnsupported": {
     "description": "Message shown when screenshot context is unsupported"
   },
-  "screenRecordingPermissionGuideTitle": "Screen Recording permission required",
-  "@screenRecordingPermissionGuideTitle": {
-    "description": "Native helper title for screen recording permission"
+  "permissionGuideAccessibilityTitle": "Allow Accessibility",
+  "@permissionGuideAccessibilityTitle": {
+    "description": "Name of the native guide window for Accessibility, which shows no title"
   },
-  "screenRecordingPermissionGuideMessage": "Enable Make It Sound Natural in Screen Recording, then check again.",
-  "@screenRecordingPermissionGuideMessage": {
-    "description": "Native helper explanation for screen recording permission"
+  "permissionGuideScreenRecordingTitle": "Allow Screen Recording",
+  "@permissionGuideScreenRecordingTitle": {
+    "description": "Name of the native guide window for Screen Recording, which shows no title"
   },
-  "screenRecordingPermissionDragInstruction": "Drag this app into the Screen Recording list, then enable it.",
-  "@screenRecordingPermissionDragInstruction": {
-    "description": "Native helper drag instruction"
+  "permissionGuideDrag": "Drag this into the list",
+  "@permissionGuideDrag": {
+    "description": "Native guide: drag the app icon shown above into the list of System Settings"
   },
-  "screenRecordingPermissionStillMissing": "Screen Recording is still not granted.",
-  "@screenRecordingPermissionStillMissing": {
-    "description": "Native helper message after check again fails"
+  "permissionGuideDragTop": "Drag this into the top list",
+  "@permissionGuideDragTop": {
+    "description": "Native guide for Screen Recording: the same, its pane has a second list below"
   },
-  "screenRecordingPermissionDebugHint": "Debug: if macOS asked for Terminal or iTerm, grant that launcher or open the built .app directly.",
-  "@screenRecordingPermissionDebugHint": {
-    "description": "Native helper debug-only note"
+  "permissionGuideTurnOn": "Make sure it's turned on",
+  "@permissionGuideTurnOn": {
+    "description": "Native guide: the app is in the list. macOS may have turned it on already, so ask to check that it's on"
   },
-  "openSystemSettings": "Open System Settings",
-  "@openSystemSettings": {
-    "description": "Button to open System Settings"
+  "permissionGuideAlreadyOn": "Already turned on?",
+  "@permissionGuideAlreadyOn": {
+    "description": "Native guide: link for a list that already shows the app as turned on"
   },
-  "revealInFinder": "Reveal in Finder",
-  "@revealInFinder": {
-    "description": "Button to reveal the app in Finder"
+  "permissionGuideOldEntryTitle": "Remove the old copy first",
+  "@permissionGuideOldEntryTitle": {
+    "description": "Native guide after that link: the entry is of an older copy"
+  },
+  "permissionGuideOldEntry": "Select it, click\u00a0− below the list, then drag this in again.",
+  "@permissionGuideOldEntry": {
+    "description": "Native guide after that link: how to replace the older entry with the − button"
+  },
+  "screenRecordingGranted": "Screen Recording is granted.",
+  "@screenRecordingGranted": {
+    "description": "Shown by the Screen Recording guide before it closes, said by VoiceOver, and shown after a restart from System Settings"
+  },
+  "allPermissionsGranted": "All permissions are granted.",
+  "@allPermissionsGranted": {
+    "description": "Said after a restart from System Settings when Accessibility and Screen Recording are both there"
+  },
+  "openScreenRecordingSettings": "Please open System Settings > Privacy & Security > Screen & System Audio Recording",
+  "@openScreenRecordingSettings": {
+    "description": "Message when the Screen Recording pane does not open"
   },
   "appearance": "Appearance",
   "@appearance": {
@@ -1068,7 +1084,7 @@
   "@onboardingAccessibilitySkipped": {
     "description": "Onboarding warning when Accessibility was skipped"
   },
-  "onboardingAccessibilityStillMissing": "Accessibility is still missing. Shortcut rewrites will not work until permission is granted. Enable Make It Sound Natural in System Settings, then check again.",
+  "onboardingAccessibilityStillMissing": "Accessibility is still missing. Shortcut rewrites will not work until permission is granted. Enable this app in System Settings, then check again.",
   "@onboardingAccessibilityStillMissing": {
     "description": "Onboarding warning after Accessibility request still finds no permission"
   },
@@ -1116,15 +1132,11 @@
   "@onboardingScreenshotPermissionGranted": {
     "description": "Onboarding status after Screen Recording is granted"
   },
-  "onboardingScreenshotPermissionNeeded": "Screen Recording permission is still needed before Screenshot context can be used.",
-  "@onboardingScreenshotPermissionNeeded": {
-    "description": "Onboarding status while the macOS Screen Recording prompt may be visible"
-  },
   "onboardingScreenshotUnsupported": "Screenshot context requires macOS 14 or later.",
   "@onboardingScreenshotUnsupported": {
     "description": "Onboarding status when Screenshot context is unsupported"
   },
-  "onboardingScreenshotPermissionManual": "Screen Recording is not granted yet. Enable Make It Sound Natural in Screen Recording settings, then check again. Restart the app if macOS asks. You can also go on, the choice is kept.",
+  "onboardingScreenshotPermissionManual": "Screen Recording is not granted yet. Enable this app in Screen Recording settings, then check again. Restart the app if macOS asks. You can also go on, the choice is kept.",
   "@onboardingScreenshotPermissionManual": {
     "description": "Onboarding status when Screen Recording must be enabled in System Settings. Continue goes on without it and keeps the chosen mode"
   },
@@ -1167,6 +1179,10 @@
   "rewriteFailureOffline": "No internet connection",
   "@rewriteFailureOffline": {
     "description": "Why a rewrite has failed, comes after “Error:”"
+  },
+  "rewriteFailureNetwork": "Could not get an answer from the provider. Try again.",
+  "@rewriteFailureNetwork": {
+    "description": "Why a rewrite has failed, comes after “Error:”. No answer came from the provider: the request timed out, a custom provider is stopped or its address is mistyped, a proxy failed, or TLS or the certificate was refused. The user’s own connection may be fine"
   },
   "rewriteFailureLimit": "The provider’s limit has been reached",
   "@rewriteFailureLimit": {

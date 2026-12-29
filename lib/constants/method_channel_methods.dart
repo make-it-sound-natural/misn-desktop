@@ -57,9 +57,11 @@ abstract class MethodChannelMethods {
   static const String checkAccessibilityPermissions =
       'checkAccessibilityPermissions';
 
-  /// Requests Accessibility permission through the macOS prompt/path.
-  static const String requestAccessibilityPermission =
-      'requestAccessibilityPermission';
+  /// Shows the helper for a permission unless macOS has given it.
+  static const String showPermissionGuide = 'showPermissionGuide';
+
+  /// Closes the helper for a permission, if it is the open one.
+  static const String closePermissionGuide = 'closePermissionGuide';
 
   /// Replaces text in the original application.
   static const String replaceTextInOriginalApp = 'replaceTextInOriginalApp';
@@ -136,14 +138,6 @@ abstract class MethodChannelMethods {
   /// Checks Screen Recording permission without showing a prompt.
   static const String checkScreenRecordingPermission =
       'checkScreenRecordingPermission';
-
-  /// Requests Screen Recording permission for screenshot context.
-  static const String requestScreenRecordingPermission =
-      'requestScreenRecordingPermission';
-
-  /// Shows the native Screen Recording permission helper.
-  static const String presentScreenRecordingPermissionGuide =
-      'presentScreenRecordingPermissionGuide';
 
   /// Gets the default prompt template from native.
   static const String getDefaultPrompt = 'getDefaultPrompt';
@@ -254,6 +248,15 @@ abstract class MethodChannelMethods {
 
   /// Notifies Flutter that text is not editable.
   static const String onNotEditable = 'onNotEditable';
+
+  /// Tells Flutter that the helper has seen the Screen Recording permission.
+  static const String onScreenRecordingGranted = 'onScreenRecordingGranted';
+
+  /// Tells Flutter that the helper has seen the Accessibility permission.
+  static const String onAccessibilityGranted = 'onAccessibilityGranted';
+
+  /// Tells Flutter that the user has closed the permission helper.
+  static const String onPermissionGuideDismissed = 'onPermissionGuideDismissed';
 
   /// Requests Flutter to open settings screen.
   static const String openSettings = 'openSettings';

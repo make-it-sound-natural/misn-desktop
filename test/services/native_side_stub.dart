@@ -27,6 +27,17 @@ const Map<int, String> usKeyNames = {
   0x7e: 'arrow up',
 };
 
+/// Sends a message from native to Dart, which has handled it when this is done.
+Future<void> sendFromNative(String method, [Object? arguments]) =>
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .handlePlatformMessage(
+          MethodChannelMethods.channelName,
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall(method, arguments),
+          ),
+          (_) {},
+        );
+
 /// Stands in for the native side of the method channel: remembers what Dart
 /// calls, answers it, and sends messages.
 class NativeSideStub {
@@ -57,13 +68,7 @@ class NativeSideStub {
 
   /// Sends a message to Dart, which has handled it when this is done.
   Future<void> send(String method, [Object? arguments]) =>
-      _messenger.handlePlatformMessage(
-        MethodChannelMethods.channelName,
-        const StandardMethodCodec().encodeMethodCall(
-          MethodCall(method, arguments),
-        ),
-        (_) {},
-      );
+      sendFromNative(method, arguments);
 
   TestDefaultBinaryMessenger get _messenger =>
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

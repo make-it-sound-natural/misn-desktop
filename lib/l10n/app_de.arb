@@ -28,7 +28,7 @@
   "keychainUnavailable": "Schlüsselbund nicht verfügbar",
   "keychainUnavailableDescription": "Deshalb kann die App den Schlüssel für {provider} nicht lesen. Prüfe, ob der Schlüsselbund „Anmeldung“ entsperrt ist, und öffne die App erneut.",
   "apiKeySaved": "API-Schlüssel gespeichert",
-  "openAccessibilitySettings": "Öffne bitte Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen",
+  "openAccessibilitySettings": "Öffne bitte Systemeinstellungen > Datenschutz & Sicherheit und erlaube dort diese App",
   "settings": "Einstellungen",
   "shortcutCorrection": "Korrektur",
   "shortcutReplaceContext": "Kontext ersetzen",
@@ -226,13 +226,17 @@
   "screenshotSkippedWindow": "Kein Screenshot angehängt: Das Fenster wurde nicht gefunden",
   "screenshotSkippedFailed": "Kein Screenshot angehängt: macOS konnte ihn nicht aufnehmen",
   "screenRecordingPermissionUnsupported": "Screenshot-Kontext erfordert macOS 14 oder neuer.",
-  "screenRecordingPermissionGuideTitle": "Bildschirmaufnahme-Berechtigung erforderlich",
-  "screenRecordingPermissionGuideMessage": "Aktiviere Make It Sound Natural in der Bildschirmaufnahme und prüfe dann erneut.",
-  "screenRecordingPermissionDragInstruction": "Ziehe diese App in die Bildschirmaufnahme-Liste und aktiviere sie.",
-  "screenRecordingPermissionStillMissing": "Bildschirmaufnahme ist noch nicht erlaubt.",
-  "screenRecordingPermissionDebugHint": "Debug: Wenn macOS nach Terminal oder iTerm fragt, erlaube diesen Starter oder öffne die gebaute .app direkt.",
-  "openSystemSettings": "Systemeinstellungen öffnen",
-  "revealInFinder": "Im Finder anzeigen",
+  "permissionGuideAccessibilityTitle": "Bedienungshilfen erlauben",
+  "permissionGuideScreenRecordingTitle": "Bildschirmaufnahme erlauben",
+  "permissionGuideDrag": "Ziehe das Symbol in die Liste",
+  "permissionGuideDragTop": "Ziehe das Symbol in die obere Liste",
+  "permissionGuideTurnOn": "Prüfe, ob die App aktiviert ist",
+  "permissionGuideAlreadyOn": "Schon aktiviert?",
+  "permissionGuideOldEntryTitle": "Entferne zuerst die alte Kopie",
+  "permissionGuideOldEntry": "Wähle sie aus, klicke unter der Liste auf\u00a0− und ziehe das Symbol erneut hinein.",
+  "screenRecordingGranted": "Bildschirmaufnahme ist erlaubt.",
+  "allPermissionsGranted": "Alle Berechtigungen sind erteilt.",
+  "openScreenRecordingSettings": "Öffne bitte Systemeinstellungen > Datenschutz & Sicherheit > Aufnahme von Bildschirm & Systemaudio",
   "appearance": "Darstellung",
   "@appearance": {
     "description": "Settings sidebar appearance item and page title"
@@ -328,7 +332,7 @@
   "@onboardingAccessibilitySkipped": {
     "description": "Onboarding warning when Accessibility was skipped"
   },
-  "onboardingAccessibilityStillMissing": "Bedienungshilfen fehlen weiterhin. Aktiviere Make It Sound Natural in den Systemeinstellungen und prüfe dann erneut.",
+  "onboardingAccessibilityStillMissing": "Bedienungshilfen fehlen weiterhin. Aktiviere diese App in den Systemeinstellungen und prüfe dann erneut.",
   "@onboardingAccessibilityStillMissing": {
     "description": "Onboarding warning after Accessibility request still finds no permission"
   },
@@ -367,15 +371,11 @@
   "@onboardingScreenshotPermissionGranted": {
     "description": "Onboarding status after Screen Recording is granted"
   },
-  "onboardingScreenshotPermissionNeeded": "Bildschirmaufnahme-Berechtigung ist noch erforderlich, bevor Screenshot-Kontext verwendet werden kann.",
-  "@onboardingScreenshotPermissionNeeded": {
-    "description": "Onboarding status while the macOS Screen Recording prompt may be visible"
-  },
   "onboardingScreenshotUnsupported": "Screenshot-Kontext erfordert macOS 14 oder neuer.",
   "@onboardingScreenshotUnsupported": {
     "description": "Onboarding status when Screenshot context is unsupported"
   },
-  "onboardingScreenshotPermissionManual": "Bildschirmaufnahme ist noch nicht erlaubt. Aktiviere Make It Sound Natural in den Bildschirmaufnahme-Einstellungen und prüfe dann erneut. Starte die App neu, falls macOS danach fragt. Du kannst auch fortfahren, die Auswahl bleibt erhalten.",
+  "onboardingScreenshotPermissionManual": "Bildschirmaufnahme ist noch nicht erlaubt. Aktiviere diese App in den Bildschirmaufnahme-Einstellungen und prüfe dann erneut. Starte die App neu, falls macOS danach fragt. Du kannst auch fortfahren, die Auswahl bleibt erhalten.",
   "@onboardingScreenshotPermissionManual": {
     "description": "Onboarding status when Screen Recording must be enabled in System Settings"
   },
@@ -401,6 +401,7 @@
   "rewriteFailureSelection": "Kein Text ausgewählt oder Kopieren fehlgeschlagen",
   "rewriteFailureAuth": "Der Anbieter hat den API-Schlüssel abgelehnt",
   "rewriteFailureOffline": "Keine Internetverbindung",
+  "rewriteFailureNetwork": "Vom Anbieter kam keine Antwort. Versuche es noch einmal.",
   "rewriteFailureLimit": "Das Limit des Anbieters ist erreicht",
   "rewriteFailureOther": "Die Anfrage ist fehlgeschlagen. Versuche es noch einmal.",
   "processingCancelled": "Verarbeitung abgebrochen",

@@ -18,6 +18,9 @@ enum RewriteFailureReason: String {
     case auth
     /// The Mac has no connection to the internet.
     case offline
+    /// A URL loading or CFNetwork error that the app didn't classify as
+    /// offline.
+    case network
     /// Too many requests, or the quota is used up.
     case limit
     /// Anything else. Only the message says what.
@@ -70,23 +73,28 @@ extension RewriteFailureReason {
         NSURLErrorInternationalRoamingOff
     ]
 
-    /// Nobody answers at the address.
+    /// The name in the address is not found.
     private static let unreachableCodes: Set<Int> = [
         NSURLErrorCannotFindHost,
-        NSURLErrorCannotConnectToHost,
-        NSURLErrorDNSLookupFailed,
-        NSURLErrorNetworkConnectionLost
+        NSURLErrorDNSLookupFailed
     ]
 
     /// - Parameter hasFixedAddress: False when the user has typed the address of
-    ///   the provider. Then the address may be wrong or the server may be off,
-    ///   and the connection is fine.
+    ///   the provider. Then the address may be wrong, and the connection is fine.
     init(networkError: Error, hasFixedAddress: Bool) {
         let error = networkError as NSError
-        let isOffline = error.domain == NSURLErrorDomain && (
-            Self.offlineCodes.contains(error.code)
-                || hasFixedAddress && Self.unreachableCodes.contains(error.code)
-        )
-        self = isOffline ? .offline : .other
+        // CFNetwork has its own domain for some failures, such as those of a
+        // proxy.
+        if error.domain == kCFErrorDomainCFNetwork as String {
+            self = .network
+            return
+        }
+        guard error.domain == NSURLErrorDomain else {
+            self = .other
+            return
+        }
+        let isOffline = Self.offlineCodes.contains(error.code)
+            || hasFixedAddress && Self.unreachableCodes.contains(error.code)
+        self = isOffline ? .offline : .network
     }
 }

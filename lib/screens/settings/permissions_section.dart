@@ -1,14 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/rewrite_failure.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_status.dart';
+import 'package:make_it_sound_natural/services/permission_guide.dart';
+import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
-import 'package:make_it_sound_natural/utils/logger.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_mark.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
@@ -18,7 +18,6 @@ import 'package:make_it_sound_natural/widgets/app_state_sign.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:make_it_sound_natural/widgets/out_of_reach.dart';
 import 'package:make_it_sound_natural/widgets/passing_part.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// The page of the permissions: whether macOS lets the app read and replace
 /// text, and how to change that.
@@ -39,11 +38,6 @@ class _PermissionsSettingsSectionState
   /// What messages about the missing permission are about, also that of a
   /// rewrite that has failed without it.
   static const Object _missingAccess = RewriteFailureReason.access;
-
-  static final Uri _systemSettings = Uri.parse(
-    'x-apple.systempreferences:com.apple.preference.security'
-    '?Privacy_Accessibility',
-  );
 
   late final SettingsStatus? _status = SettingsStatusScope.maybeRead(context);
   late final AppLifecycleListener _lifecycle;
@@ -99,17 +93,20 @@ class _PermissionsSettingsSectionState
     if (mounted && !hasAccess) setState(() => _misses++);
   }
 
-  Future<void> _openSystemSettings() async {
+  Future<void> _grant() async {
     _isAway = false;
-    try {
-      _isAway = await launchUrl(_systemSettings);
-    } on PlatformException catch (error) {
-      getLogger('Permissions').warning('System Settings did not open', error);
+    final l10n = AppLocalizations.of(context)!;
+    final grant = await ShortcutService().grantAccessibility(l10n);
+    if (grant == PermissionGrant.granted) {
+      // The page has not heard of it yet.
+      await _status?.checkAccess();
+      return;
     }
+    _isAway = grant == PermissionGrant.opened;
     if (_isAway || !mounted) return;
     showAppToast(
       context,
-      AppLocalizations.of(context)!.openAccessibilitySettings,
+      l10n.openAccessibilitySettings,
       kind: AppToastKind.error,
       subject: _missingAccess,
     );
@@ -156,7 +153,7 @@ class _PermissionsSettingsSectionState
           ? _Buttons(
               isShown: hasAccess == false,
               onCheck: _checkAgain,
-              onGrant: _openSystemSettings,
+              onGrant: _grant,
             )
           : null,
     );

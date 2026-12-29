@@ -39,6 +39,18 @@ void main() {
     );
   });
 
+  test('a network failure does not show the words of macOS', () {
+    const failure = RewriteFailure(
+      reason: RewriteFailureReason.network,
+      message: 'A TLS error caused the secure connection to fail.',
+    );
+
+    expect(
+      russian.rewriteFailureText(failure),
+      russian.rewriteFailureNetwork,
+    );
+  });
+
   test('a provider speaks for itself when only it knows the reason', () {
     const told = RewriteFailure(
       reason: RewriteFailureReason.other,

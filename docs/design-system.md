@@ -133,8 +133,44 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
 - `WindowDragArea` stands around the top of every screen: its empty parts move
   the window. Put no tap detector around it.
 - `WindowPalette` in Swift has the colors of the page for what AppKit draws:
-  the ground of the window and the guide for Screen Recording. Keep it equal
-  to `AppPalette`.
+  the ground of the window and the permission helper. Keep it equal to
+  `AppPalette`. The one exception is `edge`, the outline of the dashed place in
+  the helper: in the light theme it is `#9AA0A6`, darker than `grey`.
+- A missing permission, Accessibility or Screen Recording, opens its list in
+  System Settings and one small helper beside it, 240 px wide and 216 px high
+  at the usual text size. The app never triggers the question of macOS for
+  Screen Recording.
+  - It holds the icon of the running app, half pulled out of its dashed place,
+    an arrow to the list, one sentence, and the link "Already turned on?". It
+    has no title, no steps and no buttons. Its words are centered.
+  - The icon is what is pulled into the list. The arrow is on the side where
+    System Settings is, in right-to-left languages too, and the icon leans the
+    same way. Without its window there is no arrow and the icon rests.
+  - The icon moves toward the list three times and then rests. It holds still
+    under the pointer, and does not move with Reduce Motion.
+  - While the app is pulled, only the dashed place stays. After another app has
+    taken it over the window of System Settings, the sentence asks to make sure
+    that it is turned on. After any other drag it says what it said.
+  - The link gives way to what to do about an entry of an older copy. The
+    window grows downward with its words, and stays on the visible screen.
+  - It comes beside the window of System Settings. Without one after three
+    seconds it comes to the top right, and moves beside a window that comes
+    later, unless the user has moved it.
+  - Once the permission is there, a check mark and one sentence show for a
+    second, and the window goes.
+  - Of the window buttons only the red one shows. It closes, as Escape does
+    while the window has the keyboard.
+  - It stays over System Settings and takes neither the focus nor the app to
+    the front. There is never more than one.
+  - No click and no drag gives it the keyboard: a password typed for System
+    Settings must not come to the app. The keys of macOS that move between
+    windows, and VoiceOver, do, and the link has the focus then.
+  - A sentence with a word that is wider than the window is set smaller, so
+    that no word breaks apart.
+- macOS may restart the app from System Settings. That start opens where the
+  user has left, Settings → Writing for Screen Recording, Settings →
+  Permissions for Accessibility or the step of the first run, and confirms what
+  is given with a success message. Any other start opens the main screen.
 
 ## Motion
 

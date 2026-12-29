@@ -72,12 +72,15 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
 ├── tool/                     # Release automation and localization tooling
 │   ├── nightly_version.py    # Nightly numbering and artifact validation
 │   ├── verify_nightly_update.py # Install signed candidate before publishing
+│   ├── readme_images/        # Draws docs/images off-screen (make readme-images)
 │   ├── release_manager.dart  # Entrypoint: dart run tool/release_manager.dart
 │   └── release_manager/      # Channel config, version policy, CLI commands
 ├── test/                     # Dart unit/widget tests
 │   └── tool/                 # Dart CLI and Python nightly policy tests
 ├── docs/                     # Design system, request speed, reasoning effort,
-│                             # token limits, nightly versioning, CI/CD
+│   │                         # token limits, nightly versioning, CI/CD
+│   └── images/               # README pictures, see tool/readme_images;
+│                             # demo.gif is an edited screen recording
 ├── .github/workflows/        # CI/CD workflows
 │   ├── test.yml              # PR / push test pipeline
 │   ├── bump-version.yml      # Bump pubspec version (dispatch)
@@ -110,6 +113,10 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   #   RequestRecorder, RequestRecord, RequestCapture,
     │   #   MethodChannelHandler+Diagnostics
     │   # MethodChannelHandler+Updates handles Sparkle update calls.
+    │   # The helper beside System Settings, one for Accessibility and Screen
+    │   #   Recording (GuidedPermission): PermissionGuide*, GuidePanel,
+    │   #   GuidePlacement, DraggableAppView, GuideLink, TextBlock+Guide and
+    │   #   MethodChannelHandler+PermissionGuide
     │   # MISN (rewrites as a guest or with an account): HostedSession
     │   #   (route, access, balance; the Dart half is
     │   #   lib/services/hosted_account.dart), HostedSession+Rewrite,
@@ -130,7 +137,7 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   #   WindowDragger, WindowChannel (the Dart half is
     │   #   lib/services/window_service.dart), ReduceMotionObserver
     │   # The look of the app in AppKit: AppFont, BubblePalette,
-    │   #   WindowPalette, TextBlock, TextLine, LineBreaker, PillButton
+    │   #   WindowPalette, TextBlock, TextLine, LineBreaker
     │   # Keyboard diagnostics (logs where key presses get lost when
     │   # typing stops working; the Dart half is
     │   # lib/services/keyboard_input_watchdog.dart):
@@ -160,6 +167,7 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
 | Nightly release policy tests | `make test-release` |
 | Flutter tests only | `make test-flutter` |
 | macOS XCTest only | `make test-macos` (needs `cd macos && pod install`) |
+| Draw the README pictures | `make readme-images` |
 | Clean | `make clean` |
 
 ## Contribution instructions

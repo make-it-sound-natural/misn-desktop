@@ -48,7 +48,7 @@ issues.
 
 When you use the App to rewrite text:
 
-1. **Selected Text**: The text you select and submit for rewriting is sent to your configured AI provider (OpenAI, OpenRouter, or Anthropic) for processing.
+1. **Selected Text**: The text you select and submit for rewriting is sent to your configured AI provider (OpenAI, OpenRouter, Anthropic, or a custom provider you add) for processing.
 2. **App context**: Unless you turn it off in Settings, the App also reads text from the app where you press the shortcut and sends it with the selected text. Depending on the mode, this is the app name, window title, field label, the text around your selection, and the text shown above the field, which can include other people's messages. Each part has a length cap. New installs read only the field text; the text above the field is read after you turn it on in onboarding or Settings. If you update from a version where screenshot context was on, the text above the field is read from the first launch without asking; you can turn it off in Settings. Nothing is read from password fields or from any app while a password field is focused.
 3. **Screenshot context**: Off by default for new installs; an update keeps whatever you already had, off included. Once you turn it on in onboarding or Settings, the App takes a screenshot every time you run the shortcut and sends it to your configured AI provider together with the selected text, at high detail (not a shrunk, low-resolution preview), so text in the screenshot stays readable to the provider. What the screenshot shows depends on the mode you pick: the active window cropped to the area around the field you're typing in (the whole window when that area can't be found), the whole active window, or the whole active display. The screenshot is independent of App context: it is sent whenever this setting is on, whether App context is on, off, or unable to read the field, and — unlike App context — it is not skipped while a password field is focused. Screenshot context needs macOS 14 or later and Screen Recording permission (see below); without either, no screenshot is taken and the App shows a warning instead.
 4. **Processing**: The AI provider processes your text to generate rewritten variants.
@@ -56,8 +56,8 @@ When you use the App to rewrite text:
 
 ### API Keys
 
-- Your API keys (OpenAI, OpenRouter, and/or Anthropic) are stored locally on
-	your device using macOS Keychain.
+- Your API keys (OpenAI, OpenRouter, Anthropic, and/or custom providers) are
+	stored locally on your device using macOS Keychain.
 - API keys are only used to authenticate requests to their respective services and are never transmitted to any other service.
 
 ### Local Storage
@@ -65,7 +65,7 @@ When you use the App to rewrite text:
 The App stores the following data locally on your device:
 
 - **Settings**: Your preferences (keyboard shortcuts, default style, custom prompts)
-- **API Keys**: Your OpenAI, OpenRouter, and/or Anthropic API keys (stored in macOS Keychain)
+- **API Keys**: Your OpenAI, OpenRouter, Anthropic, and/or custom provider API keys (stored in macOS Keychain)
 - **Context**: Optional context text you provide for better corrections (stored in the App's local settings and kept between launches until you change or clear it)
 - **Diagnostic logs**: Off by default. You can turn them on in Settings ›
   Advanced, in any build. While they are on, the App saves a record of each
@@ -188,7 +188,7 @@ The App uses Sparkle for automatic updates. When checking for updates:
 
 ## Data Security
 
-- All communication with AI providers (OpenAI, OpenRouter, Anthropic) uses HTTPS encryption
+- All communication with AI providers (OpenAI, OpenRouter, Anthropic, and custom providers) uses HTTPS encryption
 - Your API keys are stored in macOS Keychain and never shared
 - No analytics or tracking services are used
 

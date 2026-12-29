@@ -52,11 +52,11 @@ struct AccessibilityHelper {
         "AXSecureTextField"
     ]
 
-    /// Checks if accessibility permissions are granted
+    /// Checks if accessibility permissions are granted. While they are missing,
+    /// this also makes macOS show its alert about them.
     /// - Returns: true if the app is trusted with accessibility permissions
     static func checkPermissions() -> Bool {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
-        return AXIsProcessTrustedWithOptions(options as CFDictionary)
+        AccessibilityPermissionProbe.status(prompt: true)
     }
 
     /// Checks if the currently focused UI element is editable

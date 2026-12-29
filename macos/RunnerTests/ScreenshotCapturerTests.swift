@@ -118,205 +118,43 @@ final class ScreenshotCapturerTests: XCTestCase {
         XCTAssertEqual(dimensions.height, 600)
     }
 
-    func testPermissionStatusGrantsOffModeWithoutRequest() {
-        let status = ScreenRecordingPermission.status(
+    func testPermissionCheckGrantsOffModeWithoutLooking() {
+        let status = ScreenRecordingPermission.check(
             for: .off,
             probe: ScreenRecordingPermissionProbe(
-                isSupported: { false },
-                requestAccess: { XCTFail("Off mode should not request access"); return false },
-                preflight: { XCTFail("Off mode should not preflight"); return false },
-                didRequestBefore: { false },
-                markRequested: { XCTFail("Off mode should not mark requested") }
+                isSupported: { XCTFail("Off mode needs no screenshot"); return false },
+                preflight: { XCTFail("Off mode should not preflight"); return false }
             )
         )
 
         XCTAssertEqual(status, .granted)
     }
 
-    func testPermissionStatusReturnsUnsupported() {
-        let status = ScreenRecordingPermission.status(
+    func testPermissionCheckReturnsUnsupported() {
+        let status = ScreenRecordingPermission.check(
             for: .fullScreen,
             probe: ScreenRecordingPermissionProbe(
                 isSupported: { false },
-                requestAccess: { XCTFail("Unsupported OS should not request"); return false },
-                preflight: { XCTFail("Unsupported OS should not preflight"); return false },
-                didRequestBefore: { false },
-                markRequested: { XCTFail("Unsupported OS should not mark requested") }
+                preflight: { XCTFail("Unsupported OS should not preflight"); return false }
             )
         )
 
         XCTAssertEqual(status, .unsupported)
     }
 
-    func testPermissionStatusReturnsGrantedWhenRequestSucceeds() {
-        var didMarkRequested = false
-        let status = ScreenRecordingPermission.status(
-            for: .fullScreen,
-            probe: ScreenRecordingPermissionProbe(
-                isSupported: { true },
-                requestAccess: { true },
-                preflight: { false },
-                didRequestBefore: { false },
-                markRequested: { didMarkRequested = true }
+    func testPermissionCheckReturnsWhatMacOSSays() {
+        func status(hasAccess: Bool) -> ScreenRecordingPermissionStatus {
+            ScreenRecordingPermission.check(
+                for: .fullScreen,
+                probe: ScreenRecordingPermissionProbe(
+                    isSupported: { true },
+                    preflight: { hasAccess }
+                )
             )
-        )
+        }
 
-        XCTAssertEqual(status, .granted)
-        XCTAssertTrue(didMarkRequested)
-    }
-
-    func testPermissionStatusReturnsGrantedWhenPreflightSucceeds() {
-        let status = ScreenRecordingPermission.status(
-            for: .fullScreen,
-            probe: ScreenRecordingPermissionProbe(
-                isSupported: { true },
-                requestAccess: {
-                    XCTFail("Granted permission should not request")
-                    return false
-                },
-                preflight: { true },
-                didRequestBefore: { true },
-                markRequested: {
-                    XCTFail("Granted permission should not mark requested")
-                }
-            )
-        )
-
-        XCTAssertEqual(status, .granted)
-    }
-
-    func testPermissionCheckUsesPreflightWithoutRequest() {
-        let status = ScreenRecordingPermission.check(
-            for: .fullScreen,
-            probe: ScreenRecordingPermissionProbe(
-                isSupported: { true },
-                requestAccess: {
-                    XCTFail("No-prompt check should not request")
-                    return false
-                },
-                preflight: { true },
-                didRequestBefore: { false },
-                markRequested: {
-                    XCTFail("No-prompt check should not mark requested")
-                }
-            )
-        )
-
-        XCTAssertEqual(status, .granted)
-    }
-
-    func testPermissionStatusReturnsPromptMayBeVisibleOnFirstRequest() {
-        var didMarkRequested = false
-        let status = ScreenRecordingPermission.status(
-            for: .fullScreen,
-            probe: ScreenRecordingPermissionProbe(
-                isSupported: { true },
-                requestAccess: { false },
-                preflight: { false },
-                didRequestBefore: { false },
-                markRequested: { didMarkRequested = true }
-            )
-        )
-
-        XCTAssertEqual(status, .promptMayBeVisible)
-        XCTAssertTrue(didMarkRequested)
-    }
-
-    func testPermissionStatusReturnsManualWhenRequestAndPreflightFail() {
-        let status = ScreenRecordingPermission.status(
-            for: .fullScreen,
-            probe: ScreenRecordingPermissionProbe(
-                isSupported: { true },
-                requestAccess: {
-                    XCTFail("Existing request should not request")
-                    return false
-                },
-                preflight: { false },
-                didRequestBefore: { true },
-                markRequested: { XCTFail("Existing request should not mark requested") }
-            )
-        )
-
-        XCTAssertEqual(status, .manualGrantRequired)
-    }
-
-    func testDraggableAppPermissionViewWritesFileURL() {
-        let appURL = URL(fileURLWithPath: "/Applications/Test.app")
-        let view = DraggableAppPermissionView(
-            appURL: appURL,
-            title: "Test",
-            subtitle: "Drag"
-        )
-
-        let item = view.pasteboardItem()
-
-        XCTAssertEqual(item.string(forType: .fileURL), appURL.absoluteString)
-    }
-
-    func testPermissionGuideTextParsesOpenSettingsOnAppear() {
-        let text = ScreenRecordingPermissionGuideText(
-            arguments: [
-                "title": "Title",
-                "openSettingsOnAppear": true
-            ]
-        )
-
-        XCTAssertEqual(text.title, "Title")
-        XCTAssertTrue(text.openSettingsOnAppear)
-    }
-
-    func testPermissionGuideTextDefaultsToManualAddControls() {
-        let text = ScreenRecordingPermissionGuideText(arguments: [:])
-
-        XCTAssertTrue(text.manualAddRequired)
-    }
-
-    func testListedPermissionGuideContentOmitsManualAddViews() {
-        let controller = ScreenRecordingPermissionGuideController(
-            text: ScreenRecordingPermissionGuideText(
-                arguments: ["manualAddRequired": false]
-            ),
-            appURL: URL(fileURLWithPath: "/Applications/Test.app")
-        )
-
-        let content = controller.makeContentViewForTesting()
-
-        XCTAssertFalse(
-            content.containsSubview(ofType: DraggableAppPermissionView.self)
-        )
-        XCTAssertFalse(content.containsButton(titled: "Reveal in Finder"))
-    }
-
-    func testManualAddPermissionGuideContentKeepsManualAddViews() {
-        let controller = ScreenRecordingPermissionGuideController(
-            text: ScreenRecordingPermissionGuideText(
-                arguments: [
-                    "manualAddRequired": true,
-                    "revealInFinder": "Reveal in Finder"
-                ]
-            ),
-            appURL: URL(fileURLWithPath: "/Applications/Test.app")
-        )
-
-        let content = controller.makeContentViewForTesting()
-
-        XCTAssertTrue(
-            content.containsSubview(ofType: DraggableAppPermissionView.self)
-        )
-        XCTAssertTrue(content.containsButton(titled: "Reveal in Finder"))
-    }
-
-    func testDraggableAppPermissionViewLayoutAvoidsOverlappingText() {
-        XCTAssertGreaterThanOrEqual(
-            DraggableAppPermissionView.preferredHeight,
-            104
-        )
-        XCTAssertGreaterThan(
-            DraggableAppPermissionView.titleFrame.minY,
-            DraggableAppPermissionView.subtitleFrame.maxY - 1
-        )
-        XCTAssertGreaterThan(DraggableAppPermissionView.titleFrame.width, 0)
-        XCTAssertGreaterThan(DraggableAppPermissionView.subtitleFrame.width, 0)
+        XCTAssertEqual(status(hasAccess: true), .granted)
+        XCTAssertEqual(status(hasAccess: false), .manualGrantRequired)
     }
 
     func testSelectedDisplayUsesCursorContainingFrame() {
@@ -581,21 +419,5 @@ final class ScreenshotCapturerTests: XCTestCase {
         )
 
         XCTAssertEqual(selected, 10)
-    }
-}
-
-private extension NSView {
-    func containsSubview<T: NSView>(ofType type: T.Type) -> Bool {
-        if self is T {
-            return true
-        }
-        return subviews.contains { $0.containsSubview(ofType: type) }
-    }
-
-    func containsButton(titled title: String) -> Bool {
-        if let button = self as? NSButton, button.title == title {
-            return true
-        }
-        return subviews.contains { $0.containsButton(titled: title) }
     }
 }

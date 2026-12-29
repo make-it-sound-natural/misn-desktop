@@ -50,8 +50,9 @@ class OnboardingAccessController extends ChangeNotifier {
     _show(isGranted ? OnboardingAccess.granted : OnboardingAccess.stillMissing);
   }
 
-  /// Asks macOS for the permission. macOS answers at once, before the user can
-  /// give it.
+  /// Asks for the permission: the helper comes up and System Settings opens.
+  /// macOS shows no alert, and the answer comes before the user can give the
+  /// permission.
   Future<void> request() async {
     if (_isRequesting) return;
     _isRequesting = true;

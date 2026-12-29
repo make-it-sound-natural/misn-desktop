@@ -82,7 +82,7 @@ struct BubbleTexts: Equatable {
         case .auth: return auth
         case .offline: return offline
         case .notEditable: return notEditable
-        case .access, .selection, .limit, .other: return error
+        case .access, .selection, .network, .limit, .other: return error
         }
     }
 

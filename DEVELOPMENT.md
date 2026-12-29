@@ -30,6 +30,8 @@ Code style and architecture expectations are in [AGENTS.md](AGENTS.md).
 
 ### Required
 
+- **Mac with Apple silicon** — Debug and release builds are `arm64` only (see
+  `macos/Runner/Configs/`).
 - **macOS** — Target runtime is macOS 12+ (see `macos/Podfile` `platform :osx`).
 - **Xcode** — Current Xcode for your macOS version, with Command Line Tools
   (`xcode-select --install` if needed).
@@ -136,8 +138,14 @@ appear for agent-style (`LSUIElement`) apps; it is usually harmless.
 
 There is no committed `.env` file. Configure an **OpenAI, OpenRouter, or
 Anthropic API key** and shortcuts in the in-app **Settings** UI after launch.
-Grant **Accessibility** permissions when macOS prompts, or global shortcuts and
-text injection will not work.
+Grant **Accessibility** permission, or global shortcuts and text injection will
+not work: click **Grant** in onboarding or under **Settings → Permissions**,
+drag the app into the list of System Settings and turn it on. macOS shows its
+own prompt only when a rewrite shortcut is used without the permission.
+
+With a build started from a terminal, macOS may ask to allow **Terminal** or
+**iTerm** instead of the app. Grant that launcher, or open the built `.app`
+directly.
 
 ## Development workflow
 
@@ -211,7 +219,8 @@ Native XCTest requires a successful **`cd macos && pod install`** at least once.
 Run **`make help`** for the canonical list. Summary:
 
 **Development:** `start`, `build`, `clean`, `clean-xcode-derived`, `lint`,
-`lint-flutter`, `lint-swift`, `test`, `test-flutter`, `test-macos`.
+`lint-flutter`, `lint-swift`, `test`, `test-flutter`, `test-macos`,
+`readme-images` (draws `docs/images/` again after a change of the design).
 
 **Setup:** `fastlane-setup` (Bundler gems in `macos/`, see printed next steps).
 

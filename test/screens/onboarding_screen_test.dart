@@ -767,15 +767,13 @@ void main() {
     expect(find.text('Screenshot context is enabled.'), findsOneWidget);
   });
 
-  testWidgets('prompt-visible status offers Check again but not the helper', (
+  testWidgets('a missing permission offers Check again and the helper', (
     tester,
   ) async {
     await pumpOnboarding(
       tester,
       initialState: screenshotStepState,
       onScreenshotContextSelected: (_) async =>
-          ScreenRecordingPermissionStatus.promptMayBeVisible,
-      recheckScreenshotContext: (_) async =>
           ScreenRecordingPermissionStatus.manualGrantRequired,
     );
 
@@ -785,17 +783,6 @@ void main() {
       find.byKey(const Key('onboarding-screenshot-check-again')),
       findsOneWidget,
     );
-    expect(
-      find.byKey(const Key('onboarding-screenshot-open-settings')),
-      findsNothing,
-    );
-
-    // Check never reports a visible prompt, so the helper appears after it.
-    await tester.tap(
-      find.byKey(const Key('onboarding-screenshot-check-again')),
-    );
-    await tester.pumpAndSettle();
-
     expect(
       find.byKey(const Key('onboarding-screenshot-open-settings')),
       findsOneWidget,
