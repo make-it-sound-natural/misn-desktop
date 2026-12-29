@@ -16,6 +16,7 @@ import 'package:make_it_sound_natural/screens/onboarding/onboarding_layout.dart'
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_nearby_text_option.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_picture.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_screenshot_context_choice.dart';
+import 'package:make_it_sound_natural/services/hosted_account.dart';
 import 'package:make_it_sound_natural/utils/double_click_guard.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 
@@ -35,6 +36,7 @@ class OnboardingScreen extends StatefulWidget {
     required this.openScreenRecordingSettings,
     required this.onAccessibilityContextSelected,
     this.initialScreenshotPermissionStatus,
+    this.account,
     super.key,
   });
 
@@ -79,6 +81,9 @@ class OnboardingScreen extends StatefulWidget {
   /// field text on Continue with the switch off or on Skip.
   final Future<void> Function(AccessibilityContextMode mode)
   onAccessibilityContextSelected;
+
+  /// Has the notice of the first step, and hears that it was accepted.
+  final HostedAccount? account;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -173,6 +178,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     subject: OnboardingScreen,
   );
 
+  void _leaveIntro() {
+    if (widget.account case final account?) unawaited(account.acceptNotice());
+    _go(_state.continueFromCurrentStep());
+  }
+
   void _go(OnboardingSetupState next) {
     setState(() => _state = next);
     widget.onStateChanged(next);
@@ -230,8 +240,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final mainFocus = _mainFocus[step.index];
     return switch (step) {
       OnboardingStep.provider => OnboardingIntroPage(
+        account: widget.account,
         mainFocus: mainFocus,
-        onContinue: _press(() => _go(_state.continueFromCurrentStep())),
+        onContinue: _press(_leaveIntro),
       ),
       OnboardingStep.accessibility => OnboardingAccessPage(
         access: _access.access,

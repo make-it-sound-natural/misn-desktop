@@ -135,8 +135,8 @@ void main() {
       );
     }
 
-    // The way back and nine sections come first.
-    expect(isInList, [...List.filled(10, true), false, false]);
+    // The way back and ten sections come first.
+    expect(isInList, [...List.filled(11, true), false]);
   });
 
   testWidgets('Tab goes from the end of a long page back to the list', (

@@ -22,6 +22,33 @@ abstract class MethodChannelMethods {
   /// Reports a click on a part of the page that serves as the title bar.
   static const String clickTitleBar = 'clickTitleBar';
 
+  /// MISN account command or event.
+  static const configureMode = 'configureMode';
+
+  /// MISN account command or event.
+  static const selectMode = 'selectMode';
+
+  /// MISN account command or event.
+  static const getAccount = 'getAccount';
+
+  /// MISN account command or event.
+  static const exchangeOtt = 'exchangeOtt';
+
+  /// MISN account command or event.
+  static const cancelSignIn = 'cancelSignIn';
+
+  /// MISN account command or event.
+  static const refreshAccount = 'refreshAccount';
+
+  /// MISN account command or event.
+  static const logout = 'logout';
+
+  /// Remembers that the user has accepted the notice for guests.
+  static const acceptNotice = 'acceptNotice';
+
+  /// MISN account command or event.
+  static const accountChanged = 'accountChanged';
+
   // Outgoing methods (Flutter → Swift)
   /// Registers the global keyboard shortcut with the system.
   static const String registerShortcut = 'registerShortcut';
@@ -199,6 +226,9 @@ abstract class MethodChannelMethods {
 
   /// Notifies Flutter of shortcut status changes.
   static const String onStatusChanged = 'onStatusChanged';
+
+  /// Identifies a shortcut before access, setup or selection can fail.
+  static const String onShortcutStarted = 'onShortcutStarted';
 
   /// Notifies Flutter when text is captured.
   static const String onTextCaptured = 'onTextCaptured';

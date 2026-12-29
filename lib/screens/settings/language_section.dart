@@ -11,6 +11,7 @@ import 'package:make_it_sound_natural/widgets/app_button_label.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_overhang.dart';
+import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_rows.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
@@ -45,6 +46,7 @@ class _LanguageSettingsSectionState extends State<LanguageSettingsSection> {
   }
 
   Future<void> _load() async {
+    if (_shortcutService.account?.hosted ?? false) return;
     final chosen = await _service.getSelectedProfile();
     final profiles = await _service.getAllProfiles();
     if (!mounted) return;
@@ -135,6 +137,9 @@ class _LanguageSettingsSectionState extends State<LanguageSettingsSection> {
 
   @override
   Widget build(BuildContext context) {
+    if (_shortcutService.account?.hosted ?? false) {
+      return AppParagraph(AppLocalizations.of(context)!.misnOwnOnly);
+    }
     final profiles = _profiles;
     if (profiles == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;

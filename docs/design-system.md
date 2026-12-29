@@ -52,7 +52,7 @@ fill), `ink` (text on it), `solid` (main button, chosen option), `onSolid`
 
 | Hue | Style | Settings sections |
 | --- | --- | --- |
-| `blue` | Balanced | AI Provider, Permissions |
+| `blue` | Balanced | Account, AI Provider, Permissions |
 | `orange` | Casual | Appearance, Advanced |
 | `purple` | Formal | Shortcuts, About |
 | `green` | Concise | Language, Updates |
@@ -290,6 +290,29 @@ buttons.
 - `CorrectedText`: a rewrite with its corrections, drawn as with a pen
   (`penStroke`). Copying it gives the rewrite only.
 - `ReadingUnderline`: underlines the source text line by line during a run.
+
+## Account and quota
+
+- `HostedAccountRows` is the page Account. It says who rewrites, what is left,
+  and what the user can do: a guest reads what sign-in costs, an account shows
+  its address, plan, limit, and local reset time. An error stands above the rows
+  in a red `AppNote`, in every state.
+- The button in the header shows the balance and leads to this page. It is the
+  only place that announces a new balance, with `AppLiveRegion.status`. It is
+  there only while MISN rewrites.
+- Without an answer of the server the button and the page say that the balance
+  is being checked. They never show a number that nobody has sent, except the
+  trial of a guest who has not started it.
+- `HostedAccessScreen` opens when MISN refuses a text. One page tells the
+  reason and offers at most one main button. Escape and the quiet button lead
+  back to the editor, where the draft waits. During a sign-in the only way is to
+  cancel it. A second refusal turns the open page, it does not add another.
+- `HostedNotice` has the sentence that the user accepts with Continue, and the
+  links to the documents below it. It stands on the first step of the first run
+  and on the access screen.
+- `HostedRouteChoice` asks who rewrites. It stands above the editor and on the
+  page AI Provider until the user has chosen. The route changes only by a
+  button.
 
 ## Rewrite
 

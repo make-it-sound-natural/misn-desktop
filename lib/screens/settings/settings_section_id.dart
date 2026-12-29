@@ -1,5 +1,8 @@
 /// The sections of Settings, in the order of the list.
 enum SettingsSectionId {
+  /// The trial of this Mac or the account, and what is left.
+  account,
+
   /// Providers, their keys and models.
   aiProvider,
 

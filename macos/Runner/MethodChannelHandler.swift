@@ -26,6 +26,35 @@ class MethodChannelHandler {
     let diagnosticsSettings: DiagnosticsSettings
     let requestRecorder: RequestRecorder
     let logFileSink: LogFileSink
+    private(set) var accountSession: HostedSession?
+    var cancelRoute: (() -> Void)?
+    var currentRun: [String: Any]? {
+        get { messageSender.run }
+        set { messageSender.run = newValue }
+    }
+
+    func startShortcut(_ route: [String: Any]) {
+        currentRun = route
+        messageSender.sendShortcutStarted()
+    }
+
+    @MainActor
+    func useAccount(_ session: HostedSession) {
+        accountSession = session
+        session.beforeChange = { [weak self] in
+            self?.cancelRoute?()
+            self?.currentRun = nil
+        }
+    }
+
+    @MainActor lazy var hosted: HostedSession = {
+        let session = HostedSession()
+        session.onChange = { [weak self] snapshot in
+            self?.channel.invokeMethod("accountChanged", arguments: snapshot)
+        }
+        useAccount(session)
+        return session
+    }()
     private var channel: FlutterMethodChannel
     private var messageSender: FlutterMessageSender
     private var provider: String = AppDefaults.apiProvider
@@ -164,7 +193,11 @@ class MethodChannelHandler {
         channel.setMethodCallHandler { [weak self] (call, result) in
             guard let self = self else { return }
 
-            if let handler = self.methodHandlers[call.method] {
+            if let command = HostedCommand(rawValue: call.method) {
+                Task { @MainActor in
+                    await self.handleHosted(command, arguments: call.arguments, result: result)
+                }
+            } else if let handler = self.methodHandlers[call.method] {
                 handler(call, result)
             } else {
                 result(FlutterMethodNotImplemented)

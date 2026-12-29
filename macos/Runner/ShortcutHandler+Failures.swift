@@ -18,9 +18,12 @@ extension ShortcutHandler {
 
     /// The text is in the window, but it was not rewritten.
     func endRun(with failure: RewriteFailure) {
+        let run = runIdentifier
         DispatchQueue.main.async {
+            guard self.runIdentifier == run else { return }
             self.showEnd(with: failure)
             self.comeForward.start(after: Self.errorPause) {
+                guard self.runIdentifier == run else { return }
                 self.report(failure)
             }
         }

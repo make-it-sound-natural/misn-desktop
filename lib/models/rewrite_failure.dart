@@ -25,6 +25,37 @@ enum RewriteFailureReason {
   /// Too many requests, or the quota is used up.
   limit,
 
+  /// Hosted rewrite failure.
+  misnSignIn,
+
+  /// Hosted rewrite failure.
+  misnQuota,
+
+  /// Hosted rewrite failure.
+  misnInput,
+
+  /// Hosted rewrite failure.
+  misnLength,
+
+  /// Hosted rewrite failure.
+  misnRate,
+
+  /// Hosted rewrite failure.
+  misnModel,
+
+  /// Hosted rewrite failure.
+  misnUnavailable,
+
+  /// The user has not accepted the notice for guests yet.
+  misnTerms,
+
+  /// The server does not serve guests now.
+  misnGuest,
+
+  /// Keychain does not tell who the user is, or a session waits for its
+  /// deletion.
+  misnKeychain,
+
   /// Anything else. Only the message says what.
   other;
 

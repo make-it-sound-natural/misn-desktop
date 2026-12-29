@@ -40,6 +40,22 @@ final class ShortcutHandlerRunTests: XCTestCase {
         dart.call("setTargetProfile", ["selectionRequired": !language])
     }
 
+    private final class PasteSpy: VariantHandler {
+        var pastes: [String] = []
+
+        override func handleProcessingResult(_ context: ProcessingContext) -> Bool {
+            pastes.append(context.correctedText)
+            delegate?.variantHandler(self, didGenerateVariants: context.fullContent)
+            return true
+        }
+    }
+
+    private var focus: (String, CFTypeRef?)?
+    private lazy var spy = PasteSpy(
+        pasteboard: NSPasteboard.withUniqueName(), statusBubble: bubble,
+        frontmostBundleId: { nil }
+    )
+
     private func makeHandler() -> ShortcutHandler {
         ShortcutHandler(
             methodChannelHandler: bridge,
@@ -49,6 +65,9 @@ final class ShortcutHandlerRunTests: XCTestCase {
             hasAccess: { [unowned self] in self.hasAccess },
             checkField: { [unowned self] in self.field },
             copySelection: { [unowned self] in self.copies.append($0) },
+            activeApplication: { nil },
+            hostedFocus: { [unowned self] in self.focus },
+            variantHandler: spy,
             comeForward: DelayedCall { [unowned self] in
                 self.waiting.append(($0, $1))
             }
@@ -86,6 +105,264 @@ final class ShortcutHandlerRunTests: XCTestCase {
             for: NSPredicate { _, _ in condition() }, evaluatedWith: nil
         )
         wait(for: [isTrue], timeout: 3)
+    }
+
+    @MainActor
+    private func hostedSession(items: [String: String] = [:]) -> HostedSession {
+        let store = MemorySessionStore()
+        store.values = items
+        let service = HostedSession(
+            client: HostedClient(protocolClasses: [ScriptedURLProtocol.self]),
+            store: store,
+            defaults: UserDefaults(suiteName: UUID().uuidString) ?? .standard
+        )
+        bridge.useAccount(service)
+        return service
+    }
+
+    @MainActor
+    func testHostedWindowAndShortcut() async throws {
+        let transport = ScriptedLLMTransport(responses: [
+            (200, accountBody), (200, variantsLeftBody), (200, variantsLeftBody)
+        ])
+        defer { transport.invalidate() }
+        let service = hostedSession()
+        try await service.exchange(ott: "one")
+        choose(language: false, key: "")
+        let handler = makeHandler()
+        let result = await withCheckedContinuation { continuation in
+            dart.call("generateVariants", [
+                "mode": "misn", "generation": service.generation, "text": "window"
+            ]) { continuation.resume(returning: $0 as? String) }
+        }
+        XCTAssertTrue(result?.contains("answer-tag") == true)
+        handler.performCorrection()
+        XCTAssertTrue(copies.isEmpty)
+        hasAccess = true
+        handler.performCorrection()
+        let copy = try XCTUnwrap(copies.first)
+        copy("shortcut")
+        let announcements = NSPredicate { [weak self] _, _ in
+            self?.dart.arguments(of: "onVariantsGenerated") != nil
+        }
+        let observer = XCTNSPredicateExpectation(predicate: announcements, object: nil)
+        await fulfillment(of: [observer], timeout: 3)
+        XCTAssertEqual(transport.requests.map { $0.url?.path }, [
+            "/v1/auth/desktop/exchange", "/v1/rewrite", "/v1/rewrite"
+        ])
+        let captured = try XCTUnwrap(dart.arguments(of: "onTextCaptured") as? [String: Any])
+        let answer = try XCTUnwrap(dart.arguments(of: "onVariantsGenerated") as? [String: Any])
+        XCTAssertEqual(captured["runId"] as? String, answer["runId"] as? String)
+        XCTAssertEqual(answer["mode"] as? String, "misn")
+        XCTAssertNil(answer["provider"])
+    }
+
+    @MainActor
+    func testContextNeverCaptured() async throws {
+        let transport = ScriptedLLMTransport(responses: [(200, accountBody)])
+        defer { transport.invalidate() }
+        let service = hostedSession()
+        hasAccess = true
+        let handler = makeHandler()
+        service.selectMode("undecided")
+        handler.performCorrection()
+        XCTAssertTrue(copies.isEmpty)
+        try await service.exchange(ott: "one")
+        handler.captureContext(replace: true)
+        handler.captureContext(replace: false)
+        XCTAssertTrue(copies.isEmpty)
+        XCTAssertEqual(transport.requests.count, 1)
+    }
+
+    @MainActor
+    func testUndecidedShortcutAsksForSetup() async {
+        let service = hostedSession()
+        service.selectMode("undecided")
+        hasAccess = true
+        let handler = makeHandler()
+
+        handler.performCorrection()
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+
+        XCTAssertTrue(copies.isEmpty)
+        XCTAssertEqual(dart.names, ["onRewriteFailed"])
+        let failure = dart.arguments(of: "onRewriteFailed") as? [String: Any]
+        XCTAssertEqual(failure?["reason"] as? String, "setup")
+    }
+
+    @MainActor
+    func testSpentGuestBringsSelectionToEditor() async throws {
+        let transport = ScriptedLLMTransport(responses: [(200, guestStatus(remaining: 0))])
+        defer { transport.invalidate() }
+        let host = HostedClient().baseURL.host ?? ""
+        let service = hostedSession(items: ["misn.guest." + host: "g"])
+        service.configureMode("misn")
+        service.acceptNotice()
+        try await service.restore()
+        try await service.refresh()
+        hasAccess = true
+        focus = ("test.bundle", NSNumber(value: 1))
+        let handler = makeHandler()
+
+        handler.performCorrection()
+        try XCTUnwrap(copies.last)("selection")
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+        waiting.forEach { $0.action() }
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+
+        XCTAssertEqual(dart.names, [
+            "onShortcutStarted", "onTextCaptured", "onRewriteStopped", "onRewriteFailed"
+        ])
+        let captured = dart.arguments(of: "onTextCaptured") as? [String: Any]
+        XCTAssertTrue(captured?.values.contains { $0 as? String == "selection" } == true)
+        let failure = dart.arguments(of: "onRewriteFailed") as? [String: Any]
+        XCTAssertEqual(failure?["reason"] as? String, "misnQuota")
+        XCTAssertEqual(transport.calls, ["GET /v1/guest"])
+        XCTAssertTrue(spy.pastes.isEmpty)
+    }
+
+    @MainActor
+    func testCancelDuringCopyOrRequest() async throws {
+        let transport = ScriptedLLMTransport(responses: [(200, accountBody), (200, "{}")])
+        defer { transport.invalidate() }
+        let service = hostedSession()
+        try await service.exchange(ott: "one")
+        let handler = makeHandler()
+        hasAccess = true
+        handler.performCorrection()
+        handler.performCorrection()
+        let first = try XCTUnwrap(copies.first)
+        first("stale")
+        service.selectMode("byok")
+        let second = try XCTUnwrap(copies.last)
+        second("second")
+        service.selectMode("misn")
+        handler.performCorrection()
+        let third = try XCTUnwrap(copies.last)
+        try await service.logout()
+        third("after logout")
+        XCTAssertEqual(transport.requests.count, 2)
+        XCTAssertNil(dart.arguments(of: "onTextCaptured"))
+    }
+
+    @MainActor
+    func testHostedPasteRequiresMatchingWindow() async throws {
+        let windows: [(String, CFTypeRef?)?] = [
+            ("test.bundle", NSNumber(value: 2)), ("test.bundle", nil),
+            nil, ("test.bundle", NSNumber(value: 1))
+        ]
+        let transport = ScriptedLLMTransport(responses: [(200, accountBody)] + windows.map { _ in
+            (200, variantsLeftBody)
+        })
+        defer { transport.invalidate() }
+        let service = hostedSession()
+        try await service.exchange(ott: "one")
+        let handler = makeHandler()
+        hasAccess = true
+        for (index, window) in windows.enumerated() {
+            let before = dart.messages.count
+            focus = index == 1 ? ("test.bundle", nil) : ("test.bundle", NSNumber(value: 1))
+            handler.performCorrection()
+            try XCTUnwrap(copies.last)("selection")
+            focus = window
+            let delivered = NSPredicate { [weak self] _, _ in
+                self?.dart.messages.dropFirst(before).contains { $0.method == "onVariantsGenerated" } == true
+            }
+            let observer = XCTNSPredicateExpectation(predicate: delivered, object: nil)
+            await fulfillment(of: [observer], timeout: 3)
+            XCTAssertEqual(spy.pastes.count, index == 3 ? 1 : 0)
+        }
+    }
+
+    @MainActor
+    func testReportsEarlyFailuresWithRoute() async throws {
+        let transport = ScriptedLLMTransport(responses: [(200, accountBody)])
+        defer { transport.invalidate() }
+        let service = hostedSession()
+        try await service.exchange(ott: "one")
+        let handler = makeHandler()
+        func check(_ reason: String, _ action: () -> Void) async throws {
+            let before = dart.messages.count
+            action()
+            await withCheckedContinuation { continuation in
+                DispatchQueue.main.async { continuation.resume() }
+            }
+            let events = dart.messages.dropFirst(before)
+            XCTAssertEqual(events.map(\.method), ["onShortcutStarted", "onRewriteFailed"])
+            let start = try XCTUnwrap(events.first?.arguments as? [String: Any])
+            let failure = try XCTUnwrap(events.last?.arguments as? [String: Any])
+            XCTAssertNotNil(start["runId"])
+            XCTAssertEqual(start["runId"] as? String, failure["runId"] as? String)
+            XCTAssertEqual(start["mode"] as? String, service.mode)
+            XCTAssertEqual(start["generation"] as? Int, service.generation)
+            XCTAssertEqual(failure["reason"] as? String, reason)
+        }
+        try await check("access") { handler.performCorrection() }
+        hasAccess = true
+        try await check("selection") {
+            handler.performCorrection()
+            copies.last?(nil)
+        }
+        service.selectMode("byok")
+        choose(language: true, key: "")
+        await Task.yield()
+        try await check("setup") {
+            handler.performCorrection()
+            waiting.forEach { $0.action() }
+        }
+    }
+
+    @MainActor
+    func testCancelAfterHostedPost() async throws {
+        let started = expectation(description: "rewrite started")
+        let refreshed = expectation(description: "quota applied")
+        let release = DispatchSemaphore(value: 0)
+        var paths: [String] = []
+        ScriptedURLProtocol.handler = { request in
+            let path = request.url?.path ?? ""
+            paths.append(path)
+            if path == "/v1/rewrite" {
+                started.fulfill()
+                _ = release.wait(timeout: .now() + 5)
+                return (200, variantsBody)
+            }
+            if path == "/v1/me" {
+                return (200, hostedUser.replacingOccurrences(
+                    of: #""remaining":2"#, with: #""remaining":1"#
+                ))
+            }
+            return (200, accountBody)
+        }
+        let service = hostedSession()
+        try await service.exchange(ott: "one")
+        let handler = makeHandler()
+        hasAccess = true
+        service.onChange = { snapshot in
+            if let quota = snapshot["quota"] as? [String: Any], quota["remaining"] as? Int == 1 {
+                refreshed.fulfill()
+            }
+        }
+        focus = ("test.bundle", NSNumber(value: 1))
+        handler.performCorrection()
+        try XCTUnwrap(copies.last)("pending")
+        await fulfillment(of: [started], timeout: 3)
+        dart.call("cancelRewrite")
+        release.signal()
+        await fulfillment(of: [refreshed], timeout: 3)
+        await Task.yield()
+        XCTAssertEqual(paths, ["/v1/auth/desktop/exchange", "/v1/rewrite", "/v1/me"])
+        XCTAssertNil(dart.arguments(of: "onVariantsGenerated"))
+        XCTAssertNil(dart.arguments(of: "onRewriteFailed"))
+        XCTAssertEqual(dart.names.filter { $0 == "onRewriteStopped" }.count, 1)
+        XCTAssertNil(bubble.updatedState)
+        XCTAssertTrue(spy.pastes.isEmpty)
+        withExtendedLifetime(handler) {}
     }
 
     // MARK: - Before the copy

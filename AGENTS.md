@@ -55,7 +55,9 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
 ├── assets/fonts/             # Rubik, the font of the app, and its license
 ├── lib/                      # Flutter/Dart UI and logic
 │   ├── main.dart             # App entry
-│   ├── screens/              # One folder of parts for every screen
+│   ├── screens/              # One folder of parts for every screen;
+│   │   │                     # hosted_access_screen.dart tells why MISN has
+│   │   │                     # refused a text and what the user can do
 │   │   ├── home/             # Rewrite: fields, run button, cards, keys
 │   │   ├── onboarding/       # First run: picture, steps, their controllers
 │   │   └── settings/         # Sidebar and sections; ai_provider/ is the
@@ -108,6 +110,12 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   #   RequestRecorder, RequestRecord, RequestCapture,
     │   #   MethodChannelHandler+Diagnostics
     │   # MethodChannelHandler+Updates handles Sparkle update calls.
+    │   # MISN (rewrites as a guest or with an account): HostedSession
+    │   #   (route, access, balance; the Dart half is
+    │   #   lib/services/hosted_account.dart), HostedSession+Rewrite,
+    │   #   HostedCredentials (guest token, session and the marker of the
+    │   #   ended trial in Keychain), HostedClient,
+    │   #   MethodChannelHandler+Hosted
     │   # A rewrite: RewriteTask (one at a time, can be stopped),
     │   #   RewriteFailure (why it has brought no text),
     │   #   ShortcutHandler+Failures, ShortcutHandler+Styles and StyleSwapper

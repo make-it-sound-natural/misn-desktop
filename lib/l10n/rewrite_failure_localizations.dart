@@ -16,6 +16,16 @@ extension RewriteFailureLocalizations on AppLocalizations {
       RewriteFailureReason.auth => rewriteFailureAuth,
       RewriteFailureReason.offline => rewriteFailureOffline,
       RewriteFailureReason.limit => rewriteFailureLimit,
+      RewriteFailureReason.misnSignIn => misnSignIn,
+      RewriteFailureReason.misnQuota => misnQuota,
+      RewriteFailureReason.misnInput => misnInput,
+      RewriteFailureReason.misnLength => misnLength,
+      RewriteFailureReason.misnRate => misnRate,
+      RewriteFailureReason.misnModel => misnModel,
+      RewriteFailureReason.misnUnavailable => misnUnavailable,
+      RewriteFailureReason.misnTerms => misnTerms,
+      RewriteFailureReason.misnGuest => misnGuest,
+      RewriteFailureReason.misnKeychain => misnSessionError,
       RewriteFailureReason.other =>
         failure.message.trim().isEmpty ? rewriteFailureOther : failure.message,
     };

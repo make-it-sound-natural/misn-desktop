@@ -6,12 +6,15 @@ import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/constants/shortcut_status.dart';
+import 'package:make_it_sound_natural/main.dart' as app;
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
+import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/models/target_profile.dart';
+import 'package:make_it_sound_natural/services/hosted_account.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/services/target_profile_service.dart';
@@ -19,6 +22,203 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('starts offline without a provider', () async {
+    const channel = MethodChannel(MethodChannelMethods.channelName);
+    final calls = <String>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    Future<Object?> record(MethodCall call) async {
+      calls.add(call.method);
+      return null;
+    }
+
+    messenger.setMockMethodCallHandler(channel, record);
+    SharedPreferences.setMockInitialValues({});
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    for (final mode in [ProcessingMode.undecided, ProcessingMode.misn]) {
+      await ShortcutService().syncSettings(mode);
+      expect(calls, isNot(contains('getApiKey')));
+      expect(calls, isNot(contains('setProvider')));
+      expect(calls, isNot(contains('refreshAccount')));
+    }
+  });
+
+  group('route isolation', () {
+    final service = ShortcutService();
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const channel = MethodChannel(MethodChannelMethods.channelName);
+    final settings = SettingsService();
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({'api_provider': 'openrouter'});
+      service.account = HostedAccount()
+        ..applySnapshot({
+          'mode': 'misn',
+          'status': 'signedIn',
+          'revision': 1,
+          'generation': 2,
+        });
+      await settings.recordProviderAuthFailure(
+        provider: 'openrouter',
+        message: 'original',
+      );
+    });
+    tearDown(() {
+      service.account?.dispose();
+      service.account = null;
+      messenger.setMockMethodCallHandler(channel, null);
+    });
+
+    test('startup confirms route before applying all saved keys', () async {
+      SharedPreferences.setMockInitialValues({
+        'app_shortcut': 'Cmd+Shift+J',
+        'app_shortcut_replace': 'Cmd+Shift+K',
+        'app_shortcut_append': 'Cmd+Shift+L',
+      });
+      final calls = <String>[];
+      final registrations = <String, Object?>{};
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        if (call.method == 'registerShortcut') registrations.clear();
+        if (call.method.endsWith('Shortcut') &&
+            call.method.startsWith('update')) {
+          registrations[call.method] = call.arguments;
+        }
+        if (call.method == 'getAccount' || call.method == 'configureMode') {
+          return {
+            'stored': true,
+            'mode': 'misn',
+            'revision': 2,
+            'generation': 2,
+          };
+        }
+        return null;
+      });
+      final previous = service.account;
+      final account = await app.startShortcuts(() async {});
+      addTearDown(() {
+        service.account = previous;
+        account.dispose();
+      });
+      for (final method in [
+        'registerShortcut',
+        'enableShortcuts',
+        'updateShortcut',
+      ]) {
+        expect(
+          calls.indexOf(method),
+          greaterThan(calls.indexOf('configureMode')),
+        );
+      }
+      expect(calls, contains('configureMode'));
+      expect(registrations, {
+        'updateShortcut': 'Cmd+Shift+J',
+        'updateReplaceShortcut': 'Cmd+Shift+K',
+        'updateAppendShortcut': 'Cmd+Shift+L',
+      });
+    });
+
+    test('reports early shortcut errors only for the newest run', () async {
+      messenger.setMockMethodCallHandler(channel, (_) async => null);
+      final reasons = <String>[];
+      final subscription = service.failureStream.listen(
+        (failure) => reasons.add(failure.reason.name),
+      );
+      addTearDown(subscription.cancel);
+      Future<void> send(String method, String id, [String? reason]) async {
+        await messenger.handlePlatformMessage(
+          MethodChannelMethods.channelName,
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall(method, {
+              'mode': 'misn',
+              'generation': 2,
+              'runId': id,
+              'reason': ?reason,
+            }),
+          ),
+          (_) {},
+        );
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      for (final reason in ['access', 'selection', 'setup']) {
+        await send('onShortcutStarted', reason);
+        await send('onRewriteFailed', 'old', 'auth');
+        await send('onRewriteFailed', reason, reason);
+      }
+      expect(reasons, ['access', 'selection', 'setup']);
+      expect(
+        (await settings.getProviderAuthFailure('openrouter'))?.message,
+        'original',
+      );
+    });
+
+    test('keeps provider failure after hosted success', () async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.arguments, {
+          'text': 'source',
+          'mode': 'misn',
+          'generation': 2,
+        });
+        return 'answer';
+      });
+      await service.generateVariants('source');
+      expect(
+        (await settings.getProviderAuthFailure('openrouter'))?.message,
+        'original',
+      );
+    });
+
+    test('never falls back', () async {
+      var requests = 0;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        requests++;
+        throw PlatformException(
+          code: 'API_ERROR',
+          details: {'reason': 'misnUnavailable'},
+        );
+      });
+      await expectLater(
+        service.generateVariants('source'),
+        throwsA(isA<PlatformException>()),
+      );
+      expect(requests, 1);
+      expect(
+        (await settings.getProviderAuthFailure('openrouter'))?.message,
+        'original',
+      );
+    });
+
+    test('uses actual provider despite settings change', () async {
+      service.account!.applySnapshot({
+        'mode': 'byok',
+        'revision': 2,
+        'generation': 3,
+      });
+      final route = {
+        'runId': 'X',
+        'mode': 'byok',
+        'provider': 'openrouter',
+        'generation': 3,
+      };
+      Future<void> deliver(String event) async {
+        await messenger.handlePlatformMessage(
+          MethodChannelMethods.channelName,
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall(event, {...route, 'value': 'sample'}),
+          ),
+          (_) {},
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+
+      await settings.setProvider('anthropic');
+      await deliver('onTextCaptured');
+      await deliver('onVariantsGenerated');
+      expect(await settings.getProviderAuthFailure('openrouter'), isNull);
+    });
+  });
 
   group('ShortcutService logging', () {
     const channel = MethodChannel(MethodChannelMethods.channelName);

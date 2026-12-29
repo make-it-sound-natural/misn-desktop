@@ -8,11 +8,14 @@ import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/models/appearance_preferences.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
+import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/models/provider_auth_failure.dart';
 import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/services/model_catalog_service.dart';
+import 'package:make_it_sound_natural/services/onboarding_service.dart';
+import 'package:make_it_sound_natural/services/target_profile_service.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -57,6 +60,32 @@ class SettingsService {
   /// Emits when a provider has refused its key, and when that is over. It
   /// happens at the end of a rewrite, whatever screen is open.
   static Stream<void> get authFailureChanges => _authFailureChanges.stream;
+
+  /// Remember the pre-upgrade choice before onboarding or catalog writes.
+  Future<ProcessingMode> initialProcessingMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    const key = 'processing_mode';
+    final stored = prefs.getString(key);
+    if (stored != null) {
+      return ProcessingMode.values.asNameMap()[stored] ??
+          ProcessingMode.undecided;
+    }
+    final legacy =
+        (prefs.getBool(OnboardingService.completedKey) ?? false) ||
+        prefs.containsKey(_providerKey) ||
+        prefs.containsKey(_modelKey) ||
+        !await TargetProfileService().isSelectionRequired() ||
+        await _hasLegacyRouterKey(prefs);
+    final initial = legacy ? ProcessingMode.byok : ProcessingMode.undecided;
+    await prefs.setString(key, initial.name);
+    return initial;
+  }
+
+  Future<bool> _hasLegacyRouterKey(SharedPreferences prefs) async =>
+      !prefs.containsKey(_providerKey) &&
+      !prefs.containsKey(_modelKey) &&
+      (prefs.getInt(_schemaVersionKey) ?? 0) > 0 &&
+      await hasApiKey(AppDefaults.openRouterProvider);
 
   /// Migrates settings schema if needed.
   /// Call this on app startup before accessing settings.
@@ -122,7 +151,7 @@ class SettingsService {
     // becomes a removable custom model only when selected. Discard stale
     // visibility flags so adding it later doesn't create an invisible model.
     if (fromVersion < 4) {
-      await _preserveOpenRouterSelection(prefs, fromVersion);
+      await _preserveOpenRouterSelection(prefs);
     }
 
     // Migration v4 -> v5: the share of the source text was a height. It is a
@@ -132,7 +161,6 @@ class SettingsService {
 
   Future<void> _preserveOpenRouterSelection(
     SharedPreferences prefs,
-    int fromVersion,
   ) async {
     const provider = AppDefaults.openRouterProvider;
     const catalog = ModelCatalogService();
@@ -147,13 +175,11 @@ class SettingsService {
     }
     // Older pickers saved just the model. Users who kept both defaults
     // could have only a key. A key alone means nothing on a fresh install.
-    final keyOnly =
-        savedProvider == null && savedModel == null && fromVersion > 0;
     final model = _legacyOpenRouterModel(
       provider: savedProvider,
       model: savedModel,
       custom: custom,
-      hasLegacyKey: keyOnly && await hasApiKey(provider),
+      hasLegacyKey: await _hasLegacyRouterKey(prefs),
     );
     if (model == null) return;
     if (!custom.contains(model)) {

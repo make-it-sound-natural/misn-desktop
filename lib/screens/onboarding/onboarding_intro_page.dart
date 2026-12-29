@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_page.dart';
+import 'package:make_it_sound_natural/services/hosted_account.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/shortcut_formatter.dart';
 import 'package:make_it_sound_natural/widgets/app_hue_scope.dart';
 import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
+import 'package:make_it_sound_natural/widgets/hosted_notice.dart';
 
 /// The first step: how the app is used, and that it needs an AI provider.
 class OnboardingIntroPage extends StatelessWidget {
@@ -16,6 +18,7 @@ class OnboardingIntroPage extends StatelessWidget {
     required this.mainFocus,
     required this.onContinue,
     super.key,
+    this.account,
   });
 
   /// Focus of the button that goes on.
@@ -23,6 +26,9 @@ class OnboardingIntroPage extends StatelessWidget {
 
   /// Goes on.
   final VoidCallback onContinue;
+
+  /// Has the notice that the user accepts by going on.
+  final HostedAccount? account;
 
   /// A word of one letter looks lost at the end of a line of the large title.
   /// It stays with the word after it.
@@ -32,8 +38,16 @@ class OnboardingIntroPage extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([account]),
+    builder: (context, _) => _page(context),
+  );
+
+  Widget _page(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final account = this.account;
+    final isNewGuest =
+        account != null && account.guest && !account.trialStarted;
     return OnboardingPage(
       title: AppKeySentence(
         capSize: AppKeyCapSize.title,
@@ -55,6 +69,9 @@ class OnboardingIntroPage extends StatelessWidget {
         _Note(
           title: l10n.onboardingProviderTitle,
           text: l10n.onboardingProviderDescription,
+          promise: isNewGuest
+              ? l10n.misnTrial(AppDefaults.hostedGuestLimit)
+              : null,
         ),
       ],
       mainFocus: mainFocus,
@@ -63,16 +80,20 @@ class OnboardingIntroPage extends StatelessWidget {
         label: l10n.onboardingContinue,
         onPressed: onContinue,
       ),
+      notice: account == null ? null : HostedNotice(account: account),
     );
   }
 }
 
 /// Something to know, below a hairline.
 class _Note extends StatelessWidget {
-  const _Note({required this.title, required this.text});
+  const _Note({required this.title, required this.text, this.promise});
 
   final String title;
   final String text;
+
+  /// What the user gets, in a line of its own.
+  final String? promise;
 
   @override
   Widget build(BuildContext context) {
@@ -93,6 +114,8 @@ class _Note extends StatelessWidget {
         children: [
           AppParagraph(title, style: AppTextStyles.strongOf(context)),
           AppParagraph(text, style: AppTextStyles.bodyOf(context)),
+          if (promise case final promise?)
+            AppParagraph(promise, style: AppTextStyles.strongOf(context)),
         ],
       ),
     );

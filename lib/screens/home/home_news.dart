@@ -45,6 +45,12 @@ class ScreenshotSkipped extends HomeNews {
   final ScreenshotSkipReason reason;
 }
 
+/// A sign-in in the browser has brought a session.
+class SignedIn extends HomeNews {
+  /// Creates the news.
+  const SignedIn();
+}
+
 /// The user has applied a variant.
 class VariantApplied extends HomeNews {
   /// Creates the news.

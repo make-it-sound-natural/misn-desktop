@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
+import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
@@ -31,6 +32,8 @@ enum AiProviderProblem {
 class SettingsStatus extends ChangeNotifier {
   /// Nothing is known before the first [refresh].
   SettingsStatus() {
+    _route = _shortcutService.account?.mode;
+    _shortcutService.account?.addListener(_routeChanged);
     _authFailures = SettingsService.authFailureChanges.listen(
       (_) => unawaited(refresh()),
     );
@@ -66,16 +69,29 @@ class SettingsStatus extends ChangeNotifier {
   /// The style that is pasted right away.
   CorrectionVariantKind defaultVariant = AppDefaults.variant;
 
+  ProcessingMode? _route;
+
+  void _routeChanged() {
+    final mode = _shortcutService.account?.mode;
+    if (_route == mode) return;
+    _route = mode;
+    unawaited(refresh());
+  }
+
   /// Reads everything again.
   Future<void> refresh() async {
     final generation = ++_generation;
-    final problem = await _readProviderProblem();
+    final mode = _shortcutService.account?.mode;
+    final problem = mode == null || mode == ProcessingMode.byok
+        ? await _readProviderProblem()
+        : null;
     final pendingMode = await _settingsService
         .getPendingScreenshotContextMode();
     final variant = await _settingsService.getDefaultVariant();
     if (_isDisposed || generation != _generation) return;
     aiProviderProblem = problem;
-    isScreenshotWaiting = pendingMode != null;
+    isScreenshotWaiting =
+        pendingMode != null && (mode == null || mode == ProcessingMode.byok);
     defaultVariant = variant;
     notifyListeners();
     await checkAccess();
@@ -128,6 +144,7 @@ class SettingsStatus extends ChangeNotifier {
 
   @override
   void dispose() {
+    _shortcutService.account?.removeListener(_routeChanged);
     _isDisposed = true;
     unawaited(_authFailures.cancel());
     _lifecycle.dispose();

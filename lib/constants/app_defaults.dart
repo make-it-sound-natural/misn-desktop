@@ -45,6 +45,14 @@ class AppDefaults {
   /// Default correction variant used when no variant has been saved.
   static const CorrectionVariantKind variant = CorrectionVariantKind.balanced;
 
+  /// Rewrites that a guest gets, for display before the server has opened the
+  /// trial and tells its real size.
+  static const int hostedGuestLimit = 10;
+
+  /// Rewrites that an account gets every 7 days, for the offers before the
+  /// sign-in. After it the server tells the real size.
+  static const int hostedAccountLimit = 10;
+
   /// Part of the width that the text field takes beside the context field.
   static const double sourceFieldShare = 0.6;
 

@@ -50,6 +50,11 @@
 		PASTEEXCHANGE01 /* PasteExchange.swift in Sources */ = {isa = PBXBuildFile; fileRef = PASTEEXCHANGE02 /* PasteExchange.swift */; };
 		CLIPSNAPSHOT01 /* ClipboardSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = CLIPSNAPSHOT02 /* ClipboardSnapshot.swift */; };
 		REWRITETASK01 /* RewriteTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = REWRITETASK02 /* RewriteTask.swift */; };
+		METHODCHANNELHANDLERHOSTED01 /* MethodChannelHandler+Hosted.swift in Sources */ = {isa = PBXBuildFile; fileRef = METHODCHANNELHANDLERHOSTED02 /* MethodChannelHandler+Hosted.swift */; };
+		HOSTEDSESSIONREWRITE01 /* HostedSession+Rewrite.swift in Sources */ = {isa = PBXBuildFile; fileRef = HOSTEDSESSIONREWRITE02 /* HostedSession+Rewrite.swift */; };
+		HOSTEDSESSION01 /* HostedSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = HOSTEDSESSION02 /* HostedSession.swift */; };
+		HOSTEDCLIENT01 /* HostedClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = HOSTEDCLIENT02 /* HostedClient.swift */; };
+		HOSTEDCREDENTIALS01 /* HostedCredentials.swift in Sources */ = {isa = PBXBuildFile; fileRef = HOSTEDCREDENTIALS02 /* HostedCredentials.swift */; };
 		STYLEMOTION01 /* StyleMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = STYLEMOTION02 /* StyleMotion.swift */; };
 		STATUSBUBBLESPEECH01 /* StatusBubble+Speech.swift in Sources */ = {isa = PBXBuildFile; fileRef = STATUSBUBBLESPEECH02 /* StatusBubble+Speech.swift */; };
 		REDUCEMOTIONOBSERVER01 /* ReduceMotionObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = REDUCEMOTIONOBSERVER02 /* ReduceMotionObserver.swift */; };
@@ -87,6 +92,10 @@
 		7B3A01 /* KeyboardLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B3A02 /* KeyboardLayoutTests.swift */; };
 		TEXTBLOCKTESTS01 /* TextBlockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = TEXTBLOCKTESTS02 /* TextBlockTests.swift */; };
 		REWRITETASKTESTS01 /* RewriteTaskTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = REWRITETASKTESTS02 /* RewriteTaskTests.swift */; };
+		HOSTEDREWRITETESTS01 /* HostedRewriteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = HOSTEDREWRITETESTS02 /* HostedRewriteTests.swift */; };
+		HOSTEDSESSIONTESTS01 /* HostedSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = HOSTEDSESSIONTESTS02 /* HostedSessionTests.swift */; };
+		HOSTEDACCESSTESTS01 /* HostedAccessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = HOSTEDACCESSTESTS02 /* HostedAccessTests.swift */; };
+		HOSTEDGUESTTESTS01 /* HostedGuestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = HOSTEDGUESTTESTS02 /* HostedGuestTests.swift */; };
 		STATUSBUBBLESPEECHTESTS01 /* StatusBubbleSpeechTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = STATUSBUBBLESPEECHTESTS02 /* StatusBubbleSpeechTests.swift */; };
 		REDUCEMOTIONOBSERVERTESTS01 /* ReduceMotionObserverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = REDUCEMOTIONOBSERVERTESTS02 /* ReduceMotionObserverTests.swift */; };
 		METHODCHANNELHANDLERTESTS01 /* MethodChannelHandlerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = METHODCHANNELHANDLERTESTS02 /* MethodChannelHandlerTests.swift */; };
@@ -260,6 +269,10 @@
 		7B3A02 /* KeyboardLayoutTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyboardLayoutTests.swift; sourceTree = "<group>"; };
 		TEXTBLOCKTESTS02 /* TextBlockTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TextBlockTests.swift; sourceTree = "<group>"; };
 		REWRITETASKTESTS02 /* RewriteTaskTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RewriteTaskTests.swift; sourceTree = "<group>"; };
+		HOSTEDREWRITETESTS02 /* HostedRewriteTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HostedRewriteTests.swift; sourceTree = "<group>"; };
+		HOSTEDSESSIONTESTS02 /* HostedSessionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HostedSessionTests.swift; sourceTree = "<group>"; };
+		HOSTEDACCESSTESTS02 /* HostedAccessTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HostedAccessTests.swift; sourceTree = "<group>"; };
+		HOSTEDGUESTTESTS02 /* HostedGuestTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HostedGuestTests.swift; sourceTree = "<group>"; };
 		STATUSBUBBLESPEECHTESTS02 /* StatusBubbleSpeechTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatusBubbleSpeechTests.swift; sourceTree = "<group>"; };
 		REDUCEMOTIONOBSERVERTESTS02 /* ReduceMotionObserverTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReduceMotionObserverTests.swift; sourceTree = "<group>"; };
 		METHODCHANNELHANDLERTESTS02 /* MethodChannelHandlerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MethodChannelHandlerTests.swift; sourceTree = "<group>"; };
@@ -323,6 +336,11 @@
 		PASTEEXCHANGE02 /* PasteExchange.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PasteExchange.swift; sourceTree = "<group>"; };
 		CLIPSNAPSHOT02 /* ClipboardSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClipboardSnapshot.swift; sourceTree = "<group>"; };
 		REWRITETASK02 /* RewriteTask.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RewriteTask.swift; sourceTree = "<group>"; };
+		METHODCHANNELHANDLERHOSTED02 /* MethodChannelHandler+Hosted.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "MethodChannelHandler+Hosted.swift"; sourceTree = "<group>"; };
+		HOSTEDSESSIONREWRITE02 /* HostedSession+Rewrite.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "HostedSession+Rewrite.swift"; sourceTree = "<group>"; };
+		HOSTEDSESSION02 /* HostedSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HostedSession.swift; sourceTree = "<group>"; };
+		HOSTEDCLIENT02 /* HostedClient.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HostedClient.swift; sourceTree = "<group>"; };
+		HOSTEDCREDENTIALS02 /* HostedCredentials.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HostedCredentials.swift; sourceTree = "<group>"; };
 		STYLEMOTION02 /* StyleMotion.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StyleMotion.swift; sourceTree = "<group>"; };
 		STATUSBUBBLESPEECH02 /* StatusBubble+Speech.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "StatusBubble+Speech.swift"; sourceTree = "<group>"; };
 		REDUCEMOTIONOBSERVER02 /* ReduceMotionObserver.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReduceMotionObserver.swift; sourceTree = "<group>"; };
@@ -511,6 +529,10 @@
 				7B3A02 /* KeyboardLayoutTests.swift */,
 				TEXTBLOCKTESTS02 /* TextBlockTests.swift */,
 				REWRITETASKTESTS02 /* RewriteTaskTests.swift */,
+				HOSTEDREWRITETESTS02 /* HostedRewriteTests.swift */,
+				HOSTEDSESSIONTESTS02 /* HostedSessionTests.swift */,
+				HOSTEDACCESSTESTS02 /* HostedAccessTests.swift */,
+				HOSTEDGUESTTESTS02 /* HostedGuestTests.swift */,
 				STATUSBUBBLESPEECHTESTS02 /* StatusBubbleSpeechTests.swift */,
 				REDUCEMOTIONOBSERVERTESTS02 /* ReduceMotionObserverTests.swift */,
 				METHODCHANNELHANDLERTESTS02 /* MethodChannelHandlerTests.swift */,
@@ -653,6 +675,11 @@
 				PASTEEXCHANGE02 /* PasteExchange.swift */,
 				CLIPSNAPSHOT02 /* ClipboardSnapshot.swift */,
 				REWRITETASK02 /* RewriteTask.swift */,
+				METHODCHANNELHANDLERHOSTED02 /* MethodChannelHandler+Hosted.swift */,
+				HOSTEDSESSIONREWRITE02 /* HostedSession+Rewrite.swift */,
+				HOSTEDSESSION02 /* HostedSession.swift */,
+				HOSTEDCLIENT02 /* HostedClient.swift */,
+				HOSTEDCREDENTIALS02 /* HostedCredentials.swift */,
 				STYLEMOTION02 /* StyleMotion.swift */,
 				STATUSBUBBLESPEECH02 /* StatusBubble+Speech.swift */,
 				REDUCEMOTIONOBSERVER02 /* ReduceMotionObserver.swift */,
@@ -1003,6 +1030,10 @@
 				7B3A01 /* KeyboardLayoutTests.swift in Sources */,
 				TEXTBLOCKTESTS01 /* TextBlockTests.swift in Sources */,
 				REWRITETASKTESTS01 /* RewriteTaskTests.swift in Sources */,
+				HOSTEDREWRITETESTS01 /* HostedRewriteTests.swift in Sources */,
+				HOSTEDSESSIONTESTS01 /* HostedSessionTests.swift in Sources */,
+				HOSTEDACCESSTESTS01 /* HostedAccessTests.swift in Sources */,
+				HOSTEDGUESTTESTS01 /* HostedGuestTests.swift in Sources */,
 				STATUSBUBBLESPEECHTESTS01 /* StatusBubbleSpeechTests.swift in Sources */,
 				REDUCEMOTIONOBSERVERTESTS01 /* ReduceMotionObserverTests.swift in Sources */,
 				METHODCHANNELHANDLERTESTS01 /* MethodChannelHandlerTests.swift in Sources */,
@@ -1087,6 +1118,11 @@
 				PASTEEXCHANGE01 /* PasteExchange.swift in Sources */,
 				CLIPSNAPSHOT01 /* ClipboardSnapshot.swift in Sources */,
 				REWRITETASK01 /* RewriteTask.swift in Sources */,
+				METHODCHANNELHANDLERHOSTED01 /* MethodChannelHandler+Hosted.swift in Sources */,
+				HOSTEDSESSIONREWRITE01 /* HostedSession+Rewrite.swift in Sources */,
+				HOSTEDSESSION01 /* HostedSession.swift in Sources */,
+				HOSTEDCLIENT01 /* HostedClient.swift in Sources */,
+				HOSTEDCREDENTIALS01 /* HostedCredentials.swift in Sources */,
 				STYLEMOTION01 /* StyleMotion.swift in Sources */,
 				STATUSBUBBLESPEECH01 /* StatusBubble+Speech.swift in Sources */,
 				REDUCEMOTIONOBSERVER01 /* ReduceMotionObserver.swift in Sources */,

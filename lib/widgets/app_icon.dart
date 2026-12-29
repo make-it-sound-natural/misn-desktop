@@ -50,6 +50,9 @@ enum AppIcons {
   /// Edits.
   pen(_pen),
 
+  /// Account.
+  person(_person),
+
   /// Adds.
   plus(_plus),
 
@@ -464,6 +467,11 @@ Path _pen() => Path()
   ..close()
   ..moveTo(13.8, 7)
   ..lineTo(17, 10.2);
+
+Path _person() => Path()
+  ..addOval(Rect.fromCircle(center: const Offset(12, 8), radius: 4))
+  ..moveTo(4.5, 20)
+  ..arcToPoint(const Offset(19.5, 20), radius: const Radius.circular(7.5));
 
 Path _plus() => Path()
   ..moveTo(12, 5)

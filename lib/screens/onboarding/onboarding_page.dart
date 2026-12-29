@@ -46,6 +46,7 @@ class OnboardingPage extends StatefulWidget {
     super.key,
     this.details = const [],
     this.quietAction,
+    this.notice,
     this.answer,
     this.hasMuchToSay = false,
     this.isDone = false,
@@ -68,6 +69,9 @@ class OnboardingPage extends StatefulWidget {
 
   /// The way around this step.
   final OnboardingAction? quietAction;
+
+  /// What the user accepts by going on. It stands below the buttons.
+  final Widget? notice;
 
   /// What the user has been told at the end of the words. In a small window
   /// the words scroll there when it changes, or nobody would see it.
@@ -242,27 +246,43 @@ class _Buttons extends StatelessWidget {
         end: OnboardingMeasures.overhang,
         top: 14,
       ),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: _quietPadding),
-            child: FilledButton(
-              key: page.mainAction.key,
-              focusNode: page.mainFocus,
-              style: _style(OnboardingMeasures.of(context).mainButtonPadding),
-              onPressed: page.mainAction.onPressed,
-              child: Text(page.mainAction.label),
-            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: _quietPadding),
+                child: FilledButton(
+                  key: page.mainAction.key,
+                  focusNode: page.mainFocus,
+                  style: _style(
+                    OnboardingMeasures.of(context).mainButtonPadding,
+                  ),
+                  onPressed: page.mainAction.onPressed,
+                  child: Text(page.mainAction.label),
+                ),
+              ),
+              if (page.quietAction case final action?)
+                TextButton(
+                  key: action.key,
+                  style: _style(_quietPadding),
+                  onPressed: action.onPressed,
+                  child: Text(action.label),
+                ),
+            ],
           ),
-          if (page.quietAction case final action?)
-            TextButton(
-              key: action.key,
-              style: _style(_quietPadding),
-              onPressed: action.onPressed,
-              child: Text(action.label),
+          if (page.notice case final notice?)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: _quietPadding,
+                top: 12,
+              ),
+              child: notice,
             ),
         ],
       ),

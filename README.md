@@ -29,8 +29,9 @@ in several styles without copying text into a separate chat window.
 ## Requirements
 
 - macOS 12 Monterey or later
-- OpenAI, OpenRouter, or Anthropic API key
-- Accessibility permission, granted in macOS System Settings when prompted
+- Accessibility permission only for the global shortcut, granted in macOS
+  System Settings when prompted
+- A provider's API key only if you do not use MISN
 - Screen Recording permission only if screenshot context is enabled
 
 ## Installation
@@ -45,8 +46,27 @@ global shortcut cannot capture and replace selected text.
 
 ## First setup
 
-You can finish onboarding without choosing a provider and enable rewrites
-later in Settings.
+You can skip both permissions. After onboarding, paste text in Rewrite and
+choose **Process**. You need neither an account nor an API key to start.
+
+- **Guest.** A new Mac starts with a trial, currently 10 rewrites. A rewrite
+  sends your text via MISN to OpenAI with the American English profile.
+  Context, screenshots, API keys and personal prompts stay on this Mac. The
+  limit is 3,000 UTF-16 units. Copying another style does not use another
+  rewrite.
+- **MISN account.** Open **Settings → Account** and choose **Sign in with
+  Google**. The system browser opens, and you return to your draft. The free
+  account currently includes 10 rewrites in the seven days from the first one,
+  shared by all your devices. Signing in ends the trial on this Mac: unused
+  trial rewrites are lost, and signing out does not bring them back.
+- **Own key.** Open **Settings → AI Provider** and choose **Use your own API
+  key** to send requests directly to a provider. Your provider, language and
+  context settings are available there.
+
+The header shows how many rewrites are left. Click it to open
+**Settings → Account**, which also has the reset time and the sign-out.
+
+### Set up a direct provider
 
 1. Open **Settings → AI Provider**.
 2. For a built-in provider, add its API key. For Anthropic, use a key
@@ -155,11 +175,16 @@ icon. Use Quit from the app menu or menu bar icon to stop the app completely.
 API keys are stored in macOS Keychain. Provider, model, shortcut, appearance,
 context, and target profile settings are stored locally with app preferences.
 
-Selected text and optional context are sent directly from the app to the chosen
-provider. The app does not run a server and does not store user text in a remote
-database.
+As a guest or with a MISN account, your text goes via MISN to OpenAI. The app
+stores the guest token or the session in macOS Keychain. Sign out to remove the
+session on this Mac. For deletion requests see the
+[MISN privacy policy](https://misn.maximtop.dev/privacy).
+Diagnostic request records exclude MISN rewrites.
 
-App context is read from the app you rewrite in for each shortcut use. Depending
+With your own API key, selected text and optional context go directly to
+the provider you choose.
+
+With your own key, App context is read from the app where you use the shortcut. Depending
 on the mode, it includes the app name, window title, field label, the text
 around your selection and, in *Field and nearby text* mode, the text above the
 field, which can be other people's messages. Each part has a length cap. It

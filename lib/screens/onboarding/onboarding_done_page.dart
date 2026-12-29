@@ -33,6 +33,7 @@ class OnboardingDonePage extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return OnboardingPage(
       title: AppBalanced(child: Text(l10n.onboardingDoneTitle)),
+      // Rewriting in the window works even if both permissions were skipped.
       description: l10n.onboardingDoneDescription,
       details: [
         AppKeySentence(

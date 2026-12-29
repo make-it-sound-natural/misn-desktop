@@ -6,6 +6,25 @@ import 'package:make_it_sound_natural/models/rewrite_failure.dart';
 import 'package:make_it_sound_natural/models/screenshot_skip_reason.dart';
 
 void main() {
+  test('shows hosted failures without provider secrets', () {
+    for (final locale in AppLocalizations.supportedLocales) {
+      final words = lookupAppLocalizations(locale);
+      for (final reason in RewriteFailureReason.values.where(
+        (item) => item.name.startsWith('misn'),
+      )) {
+        final text = words.rewriteFailureText(
+          RewriteFailure(reason: reason, message: 'private'),
+        );
+        expect(text, isNot(contains('private')));
+        expect(text, isNot(contains('API')));
+      }
+      expect(
+        RewriteFailureReason.values.byName('misnSignIn'),
+        RewriteFailureReason.misnSignIn,
+      );
+    }
+  });
+
   final russian = lookupAppLocalizations(const Locale('ru'));
 
   test('a known reason is told in the language of the app', () {

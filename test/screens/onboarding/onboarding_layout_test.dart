@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
@@ -9,6 +10,7 @@ import 'package:make_it_sound_natural/screens/onboarding/onboarding_layout.dart'
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_look.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_page.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_picture.dart';
+import 'package:make_it_sound_natural/services/hosted_account.dart';
 import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/theme/app_theme.dart';
@@ -301,7 +303,7 @@ void main() {
       setup,
       window: const Size(980, 600),
       menuFontSize: 20,
-      locale: const Locale('ru'),
+      locale: const Locale('fr'),
     );
 
     final page = find.byType(OnboardingPage);
@@ -313,6 +315,49 @@ void main() {
     expect(scrolling.position.maxScrollExtent, greaterThan(0));
     expect(tester.getTopLeft(words).dy, tester.getTopLeft(page).dy);
   });
+
+  for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('the notice fits below the button in $locale', (tester) async {
+      const window = Size(980, 600);
+      final account = HostedAccount()
+        ..applySnapshot(const {
+          'revision': 1,
+          'mode': 'undecided',
+          'status': 'guest',
+          'notice': 'terms',
+          'baseURL': 'https://misn.invalid',
+        });
+      addTearDown(account.dispose);
+      await pumpOnboarding(
+        tester,
+        setup,
+        window: window,
+        menuFontSize: AppDefaults.menuFontSizeMax,
+        locale: locale,
+        account: account,
+      );
+      expect(tester.takeException(), isNull);
+
+      final button = tester.getRect(controlOf('continue'));
+      final l10n = lookupAppLocalizations(locale);
+      final notice = tester.getRect(find.text(l10n.misnNotice));
+      expect(notice.top, greaterThan(button.bottom));
+      for (final link in ['notice-terms', 'notice-privacy']) {
+        final place = find.byKey(Key(link));
+        expect(place.hitTestable(), findsOneWidget);
+        expect(tester.getRect(place).bottom, lessThanOrEqualTo(window.height));
+      }
+      final words = find.descendant(
+        of: find.byType(OnboardingPage),
+        matching: find.byType(CustomScrollView),
+      );
+      expect(
+        tester.getSize(words).height,
+        greaterThan(window.height / 4),
+        reason: 'the words above can still be read',
+      );
+    });
+  }
 
   testWidgets('a focus ring fits between the buttons', (tester) async {
     const room = AppRingShape.usualGap + AppRingShape.width;

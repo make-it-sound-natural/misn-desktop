@@ -8,6 +8,7 @@ import 'package:make_it_sound_natural/constants/model_catalog.dart';
 import 'package:make_it_sound_natural/constants/shortcut_status.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
+import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/models/rewrite_failure.dart';
@@ -17,6 +18,7 @@ import 'package:make_it_sound_natural/models/screenshot_skip_reason.dart';
 import 'package:make_it_sound_natural/models/shortcut_owner.dart';
 import 'package:make_it_sound_natural/models/style_taken.dart';
 import 'package:make_it_sound_natural/models/target_profile.dart';
+import 'package:make_it_sound_natural/services/hosted_account.dart';
 import 'package:make_it_sound_natural/services/provider_catalog_service.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/speed_tracking_service.dart';
@@ -131,8 +133,73 @@ class ShortcutService {
 
   /// Loads settings from storage and syncs them to the native layer.
   Future<void> loadAndSyncSettings() async {
-    final settings = SettingsService();
+    await syncSettings(account?.mode ?? ProcessingMode.byok);
+  }
 
+  /// The single account shared by the two application screens.
+  HostedAccount? _account;
+  String? _currentRun;
+  String? _stoppedRun;
+  int? _routeGeneration;
+
+  /// Shared account. Invalidating a route invalidates its event stream.
+  HostedAccount? get account => _account;
+  set account(HostedAccount? value) {
+    _account?.removeListener(_routeChanged);
+    _account = value;
+    _account?.addListener(_routeChanged);
+    _routeChanged();
+  }
+
+  void _routeChanged() {
+    if (_routeGeneration == account?.generation) return;
+    _routeGeneration = account?.generation;
+    _forgetRun();
+    _lastCapturedText = null;
+    _lastVariants = null;
+  }
+
+  void _forgetRun() {
+    _currentRun = null;
+    _stoppedRun = null;
+    _askedProvider = null;
+  }
+
+  /// Sets the common shortcut preferences for either route.
+  Future<void> syncSettings(ProcessingMode mode) async {
+    await syncShortcuts();
+    await syncDefaultVariant();
+    if (mode == ProcessingMode.byok) await syncByokSettings();
+  }
+
+  /// Sets the preferred style without registering global shortcuts.
+  Future<void> syncDefaultVariant() async {
+    final defaultVariant = await SettingsService().getDefaultVariant();
+    await _orLog(
+      MethodChannelMethods.setDefaultVariant,
+      () => setDefaultVariant(defaultVariant),
+    );
+  }
+
+  /// Restores the direct provider without touching MISN.
+  Future<void> syncByokSettings() async {
+    // The legacy sync is best effort. A route switch must be confirmed even
+    // if a preference update has failed, otherwise a stale route could run.
+    if (account == null) return _restoreProvider();
+    var failed = false;
+    await runZoned(
+      _restoreProvider,
+      zoneValues: {
+        _syncFailure: () => failed = true,
+      },
+    );
+    if (failed) throw PlatformException(code: 'SYNC_FAILED');
+  }
+
+  static final _syncFailure = Object();
+
+  Future<void> _restoreProvider() async {
+    final settings = SettingsService();
     final (:provider, :model) = await settings.activeSelection();
     await setProvider(provider);
 
@@ -157,15 +224,6 @@ class ShortcutService {
       );
       await _readKey(settings.getCustomProviderApiKey(provider));
     }
-
-    await syncShortcuts();
-
-    // Load and sync default variant
-    final defaultVariant = await settings.getDefaultVariant();
-    await _orLog(
-      MethodChannelMethods.setDefaultVariant,
-      () => setDefaultVariant(defaultVariant),
-    );
 
     // Load, restore, and sync screenshot context mode.
     await restoreScreenshotContextMode(settings);
@@ -333,11 +391,25 @@ class ShortcutService {
   /// stopped or a newer one has taken its place.
   Future<String> generateVariants(String text) async {
     // Nobody waits for it when the rewrite fails.
-    final provider = SettingsService().getProvider()..ignore();
+    _forgetRun();
+    final active = account;
+    final generation = active?.generation;
+    if (active != null && !active.ready) {
+      throw PlatformException(code: MethodChannelMethods.cancelledCode);
+    }
+    final provider = active?.hosted ?? false
+        ? null
+        : (SettingsService().getProvider()..ignore());
     try {
       final result = await _channel.invokeMethod<String>(
         MethodChannelMethods.generateVariants,
-        text,
+        active == null
+            ? text
+            : {
+                'text': text,
+                'mode': active.mode.name,
+                'generation': generation,
+              },
       );
       if (result == null) {
         // No body and no error is still a failed run. Treating it as success
@@ -347,12 +419,20 @@ class ShortcutService {
       }
       // Only a real response proves that the stored credentials still work,
       // and only those of the provider that was asked.
-      await SettingsService().clearProviderAuthFailure(await provider);
+      if (active?.generation != generation) {
+        throw PlatformException(code: MethodChannelMethods.cancelledCode);
+      }
+      if (provider != null) {
+        await SettingsService().clearProviderAuthFailure(await provider);
+      }
       return result;
     } on PlatformException catch (e) {
       if (e.code == MethodChannelMethods.cancelledCode) rethrow;
       _log.warning('Failed to generate variants: ${e.code}', e);
       // Without a message the screen has words of its own.
+      if (active?.generation != generation) {
+        throw PlatformException(code: MethodChannelMethods.cancelledCode);
+      }
       final failure = await _readFailure(e.details, message: e.message ?? '');
       throw PlatformException(
         code: e.code,
@@ -366,8 +446,10 @@ class ShortcutService {
   ///
   /// [generateVariants] then throws, and [rewriteCancelledStream] emits for a
   /// run of the shortcut.
-  Future<void> cancelRewrite() =>
-      _tryInvoke<void>(MethodChannelMethods.cancelRewrite);
+  Future<void> cancelRewrite() {
+    _forgetRun();
+    return _tryInvoke<void>(MethodChannelMethods.cancelRewrite);
+  }
 
   /// Reads what native says about a failure.
   ///
@@ -398,6 +480,7 @@ class ShortcutService {
 
   /// The answer to a shortcut proves that the stored credentials still work.
   Future<void> _clearFailureOfAskedProvider() async {
+    if (_currentRun != null && _askedProvider == null) return;
     final provider = _askedProvider ?? SettingsService().getProvider();
     await SettingsService().clearProviderAuthFailure(await provider);
   }
@@ -421,8 +504,10 @@ class ShortcutService {
     try {
       return await call();
     } on PlatformException catch (e) {
+      (Zone.current[_syncFailure] as VoidCallback?)?.call();
       _log.warning('$method failed: ${e.code}', e);
     } on MissingPluginException catch (e) {
+      (Zone.current[_syncFailure] as VoidCallback?)?.call();
       _log.warning('$method is not available', e);
     }
     return null;
@@ -710,7 +795,40 @@ class ShortcutService {
   }
 
   Future<dynamic> _handleMethodCall(MethodCall call) async {
+    final raw = call.arguments;
+    final event = raw is Map ? raw : null;
+    final id = event?['runId'] as String?;
+    final active = account;
+    if (id != null) {
+      if (active == null ||
+          !active.ready ||
+          event?['generation'] != active.generation ||
+          event?['mode'] != active.mode.name) {
+        return;
+      }
+      if (call.method == MethodChannelMethods.onShortcutStarted ||
+          call.method == MethodChannelMethods.onTextCaptured) {
+        _currentRun = id;
+        _stoppedRun = null;
+        if (call.method == MethodChannelMethods.onTextCaptured) {
+          _lastVariants = null;
+        }
+        final provider = event?['provider'] as String?;
+        _askedProvider = !active.hosted && provider != null
+            ? Future.value(provider)
+            : null;
+      } else if (id != _currentRun &&
+          !(id == _stoppedRun &&
+              call.method == MethodChannelMethods.onRewriteFailed)) {
+        return;
+      }
+    }
+    final value = id == null ? raw : event?['value'];
     switch (call.method) {
+      case MethodChannelMethods.onShortcutStarted:
+        return;
+      case MethodChannelMethods.accountChanged:
+        account?.applySnapshot(call.arguments as Map<Object?, Object?>);
       case MethodChannelMethods.storeContext:
         if (call.arguments is Map) {
           final args = call.arguments as Map;
@@ -719,41 +837,47 @@ class ShortcutService {
           await _handleStoreContext(text, replace);
         }
       case MethodChannelMethods.onStatusChanged:
-        if (call.arguments is String) {
-          final status = ShortcutStatus.fromString(call.arguments as String);
+        if (value is String) {
+          final status = ShortcutStatus.fromString(value);
           if (status != null) {
             _statusController.add(status);
           }
         }
       case MethodChannelMethods.onTextCaptured:
-        if (call.arguments is String) {
-          _askedProvider = SettingsService().getProvider()..ignore();
-          _lastCapturedText = call.arguments as String;
+        if (value is String) {
+          if (id == null) {
+            _askedProvider = SettingsService().getProvider()..ignore();
+          }
+          _lastCapturedText = value;
           _textCapturedController.add(_lastCapturedText!);
         }
       case MethodChannelMethods.onVariantsGenerated:
-        if (call.arguments is String) {
-          _lastVariants = call.arguments as String;
+        if (value is String) {
+          _lastVariants = value;
           _variantsGeneratedController.add(_lastVariants!);
           await _clearFailureOfAskedProvider();
         }
       case MethodChannelMethods.onRewriteStopped:
+        _stoppedRun = _currentRun;
+        _currentRun = null;
         _rewriteCancelledController.add(null);
       case MethodChannelMethods.onRewriteFailed:
-        final failure = await _readFailure(call.arguments);
+        final failure = await _readFailure(event ?? value);
+        if (id != null && id != _currentRun && id != _stoppedRun) return;
+        _forgetRun();
         unawaited(bringToForeground());
         _failureController.add(failure);
       case MethodChannelMethods.onStyleTaken:
-        if (call.arguments is Map) _handleStyleTaken(call.arguments as Map);
+        if (raw is Map) _handleStyleTaken(raw);
       case MethodChannelMethods.onScreenshotSkipped:
         _screenshotSkippedController.add(
-          ScreenshotSkipReason.fromName(call.arguments),
+          ScreenshotSkipReason.fromName(value),
         );
       case MethodChannelMethods.onSuccess:
         _statusController.add(ShortcutStatus.success);
       case MethodChannelMethods.onNotEditable:
-        if (call.arguments is String) {
-          _notEditableController.add(call.arguments as String);
+        if (value is String) {
+          _notEditableController.add(value);
           _statusController.add(ShortcutStatus.notEditable);
         }
       case MethodChannelMethods.openSettings:

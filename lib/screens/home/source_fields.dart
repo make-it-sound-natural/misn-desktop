@@ -5,6 +5,7 @@ import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_field.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
+import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
 import 'package:make_it_sound_natural/utils/shortcut_formatter.dart';
@@ -27,6 +28,7 @@ class SourceFields extends StatefulWidget {
     required this.onContextChanged,
     required this.onClearContext,
     super.key,
+    this.onRestoreDraft,
     this.heightAtRest,
   });
 
@@ -53,6 +55,10 @@ class SourceFields extends StatefulWidget {
 
   /// Empties the context.
   final VoidCallback onClearContext;
+
+  /// Brings back the text that a shortcut has replaced. Null when there is
+  /// none.
+  final VoidCallback? onRestoreDraft;
 
   /// How high the fields will be when they have come to rest.
   final double? heightAtRest;
@@ -92,6 +98,20 @@ class _SourceFieldsState extends State<SourceFields> {
     return AppFocusGroup(
       child: LayoutBuilder(
         builder: (context, constraints) {
+          if (ShortcutService().account?.hosted ?? false) {
+            return RewriteField(
+              key: const Key('rewrite-source'),
+              label: l10n.textToImprove,
+              placeholder: l10n.textToImproveHint,
+              controller: widget.source,
+              onChanged: (_) => widget.onSourceChanged(),
+              onClear: widget.source.clear,
+              onRestoreDraft: widget.onRestoreDraft,
+              isReading: widget.isReading,
+              isCovered: true,
+              heightAtRest: widget.heightAtRest,
+            );
+          }
           final extent = constraints.maxWidth - AppSplitter.width;
           final first = extent * _share;
           return Stack(

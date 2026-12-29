@@ -23,6 +23,7 @@ class RewriteField extends StatefulWidget {
     super.key,
     this.labelWithText,
     this.onChanged,
+    this.onRestoreDraft,
     this.isReading = false,
     this.isCovered = false,
     this.isTailAtEnd = false,
@@ -47,6 +48,10 @@ class RewriteField extends StatefulWidget {
 
   /// Hears what the user types.
   final ValueChanged<String>? onChanged;
+
+  /// Brings back the text that a shortcut has replaced. Null when there is
+  /// none.
+  final VoidCallback? onRestoreDraft;
 
   /// Whether the model reads the text right now.
   final bool isReading;
@@ -95,6 +100,11 @@ class _RewriteFieldState extends State<RewriteField> {
 
   void _clear() {
     widget.onClear();
+    _focus.requestFocus();
+  }
+
+  void _restoreDraft() {
+    widget.onRestoreDraft?.call();
     _focus.requestFocus();
   }
 
@@ -176,6 +186,7 @@ class _RewriteFieldState extends State<RewriteField> {
         label: hasText ? widget.labelWithText ?? label : label,
         onLabelTap: _focus.requestFocus,
         onClear: hasText ? _clear : null,
+        onRestoreDraft: widget.onRestoreDraft == null ? null : _restoreDraft,
       );
     },
   );
@@ -270,12 +281,14 @@ class _Placeholder extends StatelessWidget {
   );
 }
 
-/// The name of the field, and the way to empty it.
+/// The name of the field, and the ways to empty it and to get an older text
+/// back.
 class _FieldTop extends StatelessWidget {
   const _FieldTop({
     required this.label,
     required this.onLabelTap,
     required this.onClear,
+    required this.onRestoreDraft,
   });
 
   static const double _height = 28;
@@ -283,9 +296,17 @@ class _FieldTop extends StatelessWidget {
   final String label;
   final VoidCallback onLabelTap;
   final VoidCallback? onClear;
+  final VoidCallback? onRestoreDraft;
+
+  static const _buttonStyle = ButtonStyle(
+    minimumSize: WidgetStatePropertyAll(Size(0, _height)),
+    maximumSize: WidgetStatePropertyAll(Size(double.infinity, _height)),
+    padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
+  );
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return SizedBox(
       height: _height,
       child: Row(
@@ -305,19 +326,18 @@ class _FieldTop extends StatelessWidget {
               ),
             ),
           ),
+          if (onRestoreDraft != null)
+            TextButton(
+              key: const Key('rewrite-previous-draft'),
+              onPressed: onRestoreDraft,
+              style: _buttonStyle,
+              child: Text(l10n.misnPreviousDraft),
+            ),
           if (onClear != null)
             TextButton(
               onPressed: onClear,
-              style: const ButtonStyle(
-                minimumSize: WidgetStatePropertyAll(Size(0, _height)),
-                maximumSize: WidgetStatePropertyAll(
-                  Size(double.infinity, _height),
-                ),
-                padding: WidgetStatePropertyAll(
-                  EdgeInsets.symmetric(horizontal: 12),
-                ),
-              ),
-              child: Text(AppLocalizations.of(context)!.clear),
+              style: _buttonStyle,
+              child: Text(l10n.clear),
             ),
         ],
       ),

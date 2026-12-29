@@ -87,7 +87,7 @@ class _SettingsSidebarState extends State<SettingsSidebar> {
                     height: height,
                     onTap: widget.onClose,
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -411,6 +411,7 @@ class _EntrySign extends StatelessWidget {
   Widget build(BuildContext context) {
     final icon = switch (section) {
       null => AppIcons.arrowLeft,
+      SettingsSectionId.account => AppIcons.person,
       SettingsSectionId.aiProvider => AppIcons.cloud,
       SettingsSectionId.appearance => AppIcons.sun,
       SettingsSectionId.language => AppIcons.globe,
