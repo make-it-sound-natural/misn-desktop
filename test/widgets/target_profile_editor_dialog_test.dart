@@ -270,6 +270,18 @@ void main() {
         )
         .focusNode;
 
+    double opacityOf(WidgetTester tester, Finder field) => tester
+        .widget<FadeTransition>(
+          find
+              .ancestor(
+                of: wordIn(field),
+                matching: find.byType(FadeTransition),
+              )
+              .first,
+        )
+        .opacity
+        .value;
+
     Future<void> click(WidgetTester tester, Finder target) async {
       await tester.tap(target, kind: PointerDeviceKind.mouse);
       await tester.pumpAndSettle();
@@ -475,7 +487,7 @@ void main() {
       await tester.enterText(name, 'Letters');
       await tester.pump();
       await tester.pump(AppMotion.fade ~/ 2);
-      expect(wordIn(name), findsOneWidget);
+      expect(opacityOf(tester, name), inExclusiveRange(0, 1));
 
       await tester.pumpAndSettle();
       expect(wordIn(name), findsNothing);
@@ -492,12 +504,7 @@ void main() {
 
       await tester.enterText(name, '');
       await tester.pump();
-      final fade = tester.widget<FadeTransition>(
-        find
-            .ancestor(of: wordIn(name), matching: find.byType(FadeTransition))
-            .first,
-      );
-      expect(fade.opacity.value, 1);
+      expect(opacityOf(tester, name), 1);
     });
 
     testWidgets(
@@ -535,20 +542,29 @@ void main() {
 
       List<String> labels() => [
         for (final node in tester.semantics.simulatedAccessibilityTraversal())
-          if (node.label.startsWith('Name') ||
-              node.label.startsWith('Instruction'))
-            node.label,
+          node.label,
       ];
 
       expect(labels(), [
+        'New profile',
         'Name, Required',
         'Name',
         'Instruction, Required',
         'Instruction',
+        'Cancel',
+        'Save',
+        'Dismiss',
       ]);
 
       await fill(tester, 'Letters', 'Formal.');
-      expect(labels(), ['Name', 'Instruction']);
+      expect(labels(), [
+        'New profile',
+        'Name',
+        'Instruction',
+        'Cancel',
+        'Save',
+        'Dismiss',
+      ]);
       semantics.dispose();
     });
 

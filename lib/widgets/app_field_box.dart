@@ -98,29 +98,22 @@ class AppFieldBox extends StatelessWidget {
           isEnabled: enabled,
           isWrong: error != null,
           showsPointer: true,
-          child: Semantics(
-            // Screen readers go through the parts of one box in the order of
-            // their sort keys.
-            container: requiredText != null,
-            explicitChildNodes: requiredText != null,
-            child: Stack(
-              children: [
-                Semantics(
-                  sortKey: requiredText == null
-                      ? null
-                      : const OrdinalSortKey(1),
-                  label: label,
-                  hint: error ?? alert ?? note,
-                  child: _Input(this),
-                ),
-                PositionedDirectional(
-                  start: _inset,
-                  end: _inset,
-                  top: _labelTop,
-                  child: IgnorePointer(child: _NameLine(this)),
-                ),
-              ],
-            ),
+          child: Stack(
+            children: [
+              Semantics(
+                // Screen readers hear the required word before the field.
+                sortKey: requiredText == null ? null : const OrdinalSortKey(1),
+                label: label,
+                hint: error ?? alert ?? note,
+                child: _Input(this),
+              ),
+              PositionedDirectional(
+                start: _inset,
+                end: _inset,
+                top: _labelTop,
+                child: IgnorePointer(child: _NameLine(this)),
+              ),
+            ],
           ),
         ),
         AppFieldNote(
@@ -279,9 +272,7 @@ class _SkipWatchState extends State<_SkipWatch> {
 
   /// Whether Tab can reach [node] in the dialog of this field.
   bool _isControl(FocusNode node) =>
-      node is! FocusScopeNode &&
-      !node.skipTraversal &&
-      node.enclosingScope == _field.enclosingScope;
+      !node.skipTraversal && node.enclosingScope == _field.enclosingScope;
 
   /// A field with words starts over.
   void _onText() => setState(() => _isSkipped = _isSkipped && _isEmpty);
