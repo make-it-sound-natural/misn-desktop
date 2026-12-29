@@ -42,6 +42,13 @@ class FlutterMessageSender {
         }
     }
 
+    /// The guide has seen that macOS gives Screen Recording now.
+    func sendScreenRecordingGranted() {
+        DispatchQueue.main.async {
+            self.channel.invokeMethod("onScreenRecordingGranted", arguments: nil)
+        }
+    }
+
     /// A shortcut has brought no text.
     func sendRewriteFailed(_ failure: RewriteFailure) {
         DispatchQueue.main.async {

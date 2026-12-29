@@ -2,15 +2,7 @@ import Cocoa
 
 /// The texts of the guides that stand beside System Settings.
 extension TextBlock.Style {
-    static func title(_ scale: CGFloat) -> Self {
-        Self(
-            font: AppFont.of(size: min(20 * scale, 25), weight: .semibold),
-            lineHeight: 1.3,
-            color: \.ink
-        )
-    }
-
-    /// The title of a narrow guide.
+    /// The title of a guide.
     static func heading(_ scale: CGFloat) -> Self {
         Self(
             font: AppFont.of(size: 15 * scale, weight: .semibold),
@@ -19,9 +11,9 @@ extension TextBlock.Style {
         )
     }
 
-    static func body(_ scale: CGFloat) -> Self {
+    static func step(_ scale: CGFloat) -> Self {
         Self(
-            font: AppFont.of(size: 13.5 * scale, weight: .regular),
+            font: AppFont.of(size: 13.5 * scale, weight: .medium),
             lineHeight: 1.45,
             color: \.ink
         )
@@ -32,6 +24,15 @@ extension TextBlock.Style {
             font: AppFont.of(size: 13.5 * scale, weight: .medium),
             lineHeight: 1.45,
             color: \.bad
+        )
+    }
+
+    /// The question above a small text.
+    static func smallTitle(_ scale: CGFloat) -> Self {
+        Self(
+            font: AppFont.of(size: max(11, 12 * scale), weight: .semibold),
+            lineHeight: 1.45,
+            color: \.ink
         )
     }
 

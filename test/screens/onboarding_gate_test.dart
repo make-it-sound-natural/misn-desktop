@@ -39,18 +39,35 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const channel = MethodChannel(MethodChannelMethods.channelName);
+  const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+  var opensSettings = true;
+
+  /// The helper has seen that macOS gives the permission now.
+  Future<void> sendGranted() => TestDefaultBinaryMessengerBinding
+      .instance
+      .defaultBinaryMessenger
+      .handlePlatformMessage(
+        MethodChannelMethods.channelName,
+        const StandardMethodCodec().encodeMethodCall(
+          const MethodCall(MethodChannelMethods.onScreenRecordingGranted),
+        ),
+        (_) {},
+      );
 
   setUp(() {
     SharedPreferences.setMockInitialValues({
       'target_profile_selection_confirmed': true,
       'target_profile_selected_id': 'americanEnglish',
     });
+    opensSettings = true;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(launcher, (_) async => opensSettings);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           switch (call.method) {
             case MethodChannelMethods.checkAccessibilityPermissions:
               return false;
-            case MethodChannelMethods.requestAccessibilityPermission:
+            case MethodChannelMethods.showPermissionGuide:
               return true;
             case MethodChannelMethods.getDefaultPrompt:
               return 'Default prompt';
@@ -63,6 +80,8 @@ void main() {
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(launcher, null);
   });
 
   Future<void> pumpGate(
@@ -168,7 +187,6 @@ void main() {
       (
         tester,
       ) async {
-        const launcher = MethodChannel('plugins.flutter.io/url_launcher');
         final launched = <Object?>[];
         final asked = <Object?>[];
         final messenger =
@@ -178,8 +196,7 @@ void main() {
                 return true;
               })
               ..setMockMethodCallHandler(channel, (call) async {
-                if (call.method ==
-                    MethodChannelMethods.requestAccessibilityPermission) {
+                if (call.method == MethodChannelMethods.showPermissionGuide) {
                   asked.add(call.arguments);
                   return isGranted;
                 }
@@ -198,10 +215,8 @@ void main() {
         expect(
           asked.single,
           containsPair(
-            'instruction',
-            lookupAppLocalizations(
-              const Locale('en'),
-            ).accessibilityGuideInstruction,
+            'drag',
+            lookupAppLocalizations(const Locale('en')).permissionGuideDrag,
           ),
         );
         expect(
@@ -229,7 +244,7 @@ void main() {
 
     expect(
       nativeMethods,
-      isNot(contains(MethodChannelMethods.requestScreenRecordingPermission)),
+      isNot(contains(MethodChannelMethods.showPermissionGuide)),
     );
   });
 
@@ -264,7 +279,7 @@ void main() {
     // Nearby text alone never asks for Screen Recording.
     expect(
       nativeCalls.map((call) => call.method),
-      isNot(contains(MethodChannelMethods.requestScreenRecordingPermission)),
+      isNot(contains(MethodChannelMethods.showPermissionGuide)),
     );
     expect(find.byKey(const Key('onboarding-complete')), findsOneWidget);
   });
@@ -326,7 +341,7 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
             if (call.method ==
-                MethodChannelMethods.requestScreenRecordingPermission) {
+                MethodChannelMethods.checkScreenRecordingPermission) {
               requestArgs.add(call.arguments);
               return {'status': 'granted'};
             }
@@ -354,7 +369,7 @@ void main() {
         .setMockMethodCallHandler(
           channel,
           (call) async => switch (call.method) {
-            MethodChannelMethods.requestScreenRecordingPermission => {
+            MethodChannelMethods.checkScreenRecordingPermission => {
               'status': 'granted',
             },
             MethodChannelMethods.setScreenshotContextMode =>
@@ -382,7 +397,7 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           if (call.method ==
-              MethodChannelMethods.requestScreenRecordingPermission) {
+              MethodChannelMethods.checkScreenRecordingPermission) {
             return {'status': 'manualGrantRequired'};
           }
           return null;
@@ -402,51 +417,18 @@ void main() {
     );
   });
 
-  testWidgets(
-    'prompt-visible Screenshot context does not show custom guide',
-    (tester) async {
-      setScreenshotOnboardingState();
-      final methodCalls = <MethodCall>[];
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, (call) async {
-            methodCalls.add(call);
-            if (call.method ==
-                MethodChannelMethods.requestScreenRecordingPermission) {
-              return {'status': 'promptMayBeVisible'};
-            }
-            return null;
-          });
-
-      await pumpGate(tester);
-      await chooseScreenshotModeAndContinue(tester, 'Full Screen');
-
-      final prefs = await SharedPreferences.getInstance();
-      expect(
-        prefs.getString('screenshot_context_mode'),
-        ScreenshotContextMode.off.value,
-      );
-      expect(
-        prefs.getString('pending_screenshot_context_mode'),
-        ScreenshotContextMode.fullScreen.value,
-      );
-      expect(
-        methodCalls.any(
-          (call) =>
-              call.method ==
-              MethodChannelMethods.presentScreenRecordingPermissionGuide,
-        ),
-        isFalse,
-      );
-    },
-  );
   testWidgets('Skip clears a screenshot mode pending Screen Recording', (
     tester,
   ) async {
     setScreenshotOnboardingState();
+    final closed = <Object?>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == MethodChannelMethods.closePermissionGuide) {
+            closed.add(call.arguments);
+          }
           if (call.method ==
-              MethodChannelMethods.requestScreenRecordingPermission) {
+              MethodChannelMethods.checkScreenRecordingPermission) {
             return {'status': 'manualGrantRequired'};
           }
           return null;
@@ -457,6 +439,9 @@ void main() {
     await tester.tap(find.byKey(const Key('onboarding-skip-optional')));
     await tester.pumpAndSettle();
 
+    expect(closed, [
+      {'permission': 'screenRecording'},
+    ]);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('pending_screenshot_context_mode'), isNull);
     expect(
@@ -495,16 +480,10 @@ void main() {
       find.textContaining('Screen Recording is not granted yet'),
       findsOneWidget,
     );
-    // Resuming only checks; it never prompts or shows the helper.
+    // Resuming only checks; it never shows the helper.
     expect(
       methods,
-      isNot(contains(MethodChannelMethods.requestScreenRecordingPermission)),
-    );
-    expect(
-      methods,
-      isNot(
-        contains(MethodChannelMethods.presentScreenRecordingPermissionGuide),
-      ),
+      isNot(contains(MethodChannelMethods.showPermissionGuide)),
     );
     final prefs = await SharedPreferences.getInstance();
     expect(
@@ -552,46 +531,38 @@ void main() {
     expect(find.text('Screenshot context is enabled.'), findsOneWidget);
   });
 
-  testWidgets('Open Screen Recording settings shows the helper, then checks', (
+  testWidgets('Continue and Open Screen Recording settings show the helper', (
     tester,
   ) async {
     setScreenshotOnboardingState();
-    final methods = <String>[];
+    final calls = <MethodCall>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-          methods.add(call.method);
+          calls.add(call);
           switch (call.method) {
-            case MethodChannelMethods.requestScreenRecordingPermission:
             case MethodChannelMethods.checkScreenRecordingPermission:
               return {'status': 'manualGrantRequired'};
-            case MethodChannelMethods.presentScreenRecordingPermissionGuide:
+            case MethodChannelMethods.showPermissionGuide:
               return false;
           }
           return null;
         });
+    Iterable<Object?> guides() => calls
+        .where(
+          (call) => call.method == MethodChannelMethods.showPermissionGuide,
+        )
+        .map((call) => call.arguments);
 
     await pumpGate(tester);
     await chooseScreenshotModeAndContinue(tester, 'Full Screen');
-    expect(
-      methods,
-      isNot(
-        contains(MethodChannelMethods.presentScreenRecordingPermissionGuide),
-      ),
-    );
-    methods.clear();
+    expect(guides(), [containsPair('permission', 'screenRecording')]);
 
     await tester.tap(
       find.byKey(const Key('onboarding-screenshot-open-settings')),
     );
     await tester.pumpAndSettle();
 
-    expect(
-      methods,
-      containsAllInOrder([
-        MethodChannelMethods.presentScreenRecordingPermissionGuide,
-        MethodChannelMethods.checkScreenRecordingPermission,
-      ]),
-    );
+    expect(guides(), hasLength(2));
     final prefs = await SharedPreferences.getInstance();
     expect(
       prefs.getString('pending_screenshot_context_mode'),
@@ -599,18 +570,110 @@ void main() {
     );
   });
 
+  testWidgets('a pane that does not open is named in a message', (
+    tester,
+  ) async {
+    addTearDown(dismissAppToast);
+    setScreenshotOnboardingState();
+    opensSettings = false;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          switch (call.method) {
+            case MethodChannelMethods.checkScreenRecordingPermission:
+              return {'status': 'manualGrantRequired'};
+            case MethodChannelMethods.showPermissionGuide:
+              return false;
+          }
+          return null;
+        });
+
+    await pumpGate(tester);
+    await chooseScreenshotModeAndContinue(tester, 'Full Screen');
+
+    expect(
+      appToastMessage.value,
+      lookupAppLocalizations(const Locale('en')).openScreenRecordingSettings,
+    );
+  });
+
+  for (final (name, arrive) in [
+    ('the helper', sendGranted),
+    (
+      'a return to the app',
+      () async {
+        TestWidgetsFlutterBinding.instance
+          ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      },
+    ),
+  ]) {
+    testWidgets('a waiting mode turns on from $name', (tester) async {
+      setScreenshotOnboardingState();
+      var granted = false;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            switch (call.method) {
+              case MethodChannelMethods.checkScreenRecordingPermission:
+                return {
+                  'status': granted ? 'granted' : 'manualGrantRequired',
+                };
+              case MethodChannelMethods.showPermissionGuide:
+                return false;
+            }
+            return null;
+          });
+      await pumpGate(tester);
+      await chooseScreenshotModeAndContinue(tester, 'Full Screen');
+
+      granted = true;
+      await arrive();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Screenshot context is enabled.'), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getString('screenshot_context_mode'),
+        ScreenshotContextMode.fullScreen.value,
+      );
+      expect(prefs.getString('pending_screenshot_context_mode'), isNull);
+    });
+  }
+
+  testWidgets('Skip for Accessibility closes its helper', (tester) async {
+    final closed = <Object?>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == MethodChannelMethods.closePermissionGuide) {
+            closed.add(call.arguments);
+          }
+          return null;
+        });
+    await pumpGate(tester);
+    await tester.tap(find.byKey(const Key('onboarding-continue')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('onboarding-accessibility-skip')));
+    await tester.pumpAndSettle();
+
+    expect(closed, [
+      {'permission': 'accessibility'},
+    ]);
+  });
+
   testWidgets('Off and Continue turn off a mode granted by Check again', (
     tester,
   ) async {
     setScreenshotOnboardingState();
     final syncedModes = <Object?>[];
+    var looks = 0;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           switch (call.method) {
-            case MethodChannelMethods.requestScreenRecordingPermission:
-              return {'status': 'manualGrantRequired'};
             case MethodChannelMethods.checkScreenRecordingPermission:
-              return {'status': 'granted'};
+              looks++;
+              return {
+                'status': looks == 1 ? 'manualGrantRequired' : 'granted',
+              };
             case MethodChannelMethods.setScreenshotContextMode:
               syncedModes.add(call.arguments);
           }
@@ -740,7 +803,6 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           switch (call.method) {
-            case MethodChannelMethods.requestScreenRecordingPermission:
             case MethodChannelMethods.checkScreenRecordingPermission:
               requests.add(call.method);
               return {'status': 'manualGrantRequired'};
@@ -756,7 +818,7 @@ void main() {
 
     expect(find.byKey(const Key('onboarding-complete')), findsOneWidget);
     expect(requests, [
-      MethodChannelMethods.requestScreenRecordingPermission,
+      MethodChannelMethods.checkScreenRecordingPermission,
       MethodChannelMethods.checkScreenRecordingPermission,
     ]);
     final prefs = await SharedPreferences.getInstance();

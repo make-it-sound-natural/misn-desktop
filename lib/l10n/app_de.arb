@@ -226,16 +226,17 @@
   "screenshotSkippedWindow": "Kein Screenshot angehängt: Das Fenster wurde nicht gefunden",
   "screenshotSkippedFailed": "Kein Screenshot angehängt: macOS konnte ihn nicht aufnehmen",
   "screenRecordingPermissionUnsupported": "Screenshot-Kontext erfordert macOS 14 oder neuer.",
-  "screenRecordingPermissionGuideTitle": "Bildschirmaufnahme-Berechtigung erforderlich",
-  "screenRecordingPermissionGuideMessage": "Aktiviere Make It Sound Natural in der Bildschirmaufnahme und prüfe dann erneut.",
-  "screenRecordingPermissionDragInstruction": "Ziehe diese App in die Bildschirmaufnahme-Liste und aktiviere sie.",
-  "screenRecordingPermissionStillMissing": "Bildschirmaufnahme ist noch nicht erlaubt.",
-  "screenRecordingPermissionDebugHint": "Debug: Wenn macOS nach Terminal oder iTerm fragt, erlaube diesen Starter oder öffne die gebaute .app direkt.",
-  "accessibilityGuideInstruction": "Ziehe diese App in die Liste „Bedienungshilfen“ und aktiviere sie.",
-  "accessibilityGuideOldEntry": "Steht sie schon aktiviert in der Liste? Wähle sie aus, entferne sie mit der Taste − und ziehe sie erneut hinein.",
-  "accessibilityGuideStillMissing": "Diese App hat noch keinen Zugriff.",
-  "openSystemSettings": "Systemeinstellungen öffnen",
-  "revealInFinder": "Im Finder anzeigen",
+  "permissionGuideAccessibilityTitle": "Bedienungshilfen erlauben",
+  "permissionGuideScreenRecordingTitle": "Bildschirmaufnahme erlauben",
+  "permissionGuideDrag": "Ziehe diese App in die Liste.",
+  "permissionGuideDragTop": "Ziehe diese App in die obere Liste.",
+  "permissionGuideTurnOn": "Aktiviere sie. Dieses Fenster schließt sich dann.",
+  "permissionGuideReopen": "macOS fragt vielleicht, ob die App beendet und neu geöffnet werden soll. Das ist in Ordnung: Deine Auswahl bleibt erhalten.",
+  "permissionGuideOldEntryTitle": "Schon in der Liste und aktiviert?",
+  "permissionGuideOldEntry": "Das ist eine ältere Kopie. Wähle sie aus, klicke auf\u00a0− und ziehe diese App erneut hinein.",
+  "permissionGuideStillMissing": "Diese App hat noch keinen Zugriff.",
+  "screenRecordingGranted": "Bildschirmaufnahme ist erlaubt.",
+  "openScreenRecordingSettings": "Öffne bitte Systemeinstellungen > Datenschutz & Sicherheit > Bildschirm- & Systemaudioaufnahme",
   "appearance": "Darstellung",
   "@appearance": {
     "description": "Settings sidebar appearance item and page title"
@@ -369,10 +370,6 @@
   "onboardingScreenshotPermissionGranted": "Screenshot-Kontext ist aktiviert.",
   "@onboardingScreenshotPermissionGranted": {
     "description": "Onboarding status after Screen Recording is granted"
-  },
-  "onboardingScreenshotPermissionNeeded": "Bildschirmaufnahme-Berechtigung ist noch erforderlich, bevor Screenshot-Kontext verwendet werden kann.",
-  "@onboardingScreenshotPermissionNeeded": {
-    "description": "Onboarding status while the macOS Screen Recording prompt may be visible"
   },
   "onboardingScreenshotUnsupported": "Screenshot-Kontext erfordert macOS 14 oder neuer.",
   "@onboardingScreenshotUnsupported": {

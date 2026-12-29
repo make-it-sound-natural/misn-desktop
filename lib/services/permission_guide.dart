@@ -1,0 +1,94 @@
+import 'package:flutter/services.dart';
+import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/models/guided_permission.dart';
+import 'package:make_it_sound_natural/services/shortcut_service.dart';
+import 'package:make_it_sound_natural/utils/logger.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// What became of asking for a permission.
+enum PermissionGrant {
+  /// macOS had given the permission already.
+  granted,
+
+  /// System Settings has opened the list for the permission.
+  opened,
+
+  /// System Settings did not open.
+  notOpened,
+}
+
+final Uri _accessibilityList = Uri.parse(
+  'x-apple.systempreferences:com.apple.preference.security'
+  '?Privacy_Accessibility',
+);
+
+final Uri _screenRecordingList = Uri.parse(
+  'x-apple.systempreferences:com.apple.preference.security'
+  '?Privacy_ScreenCapture',
+);
+
+/// How Settings and onboarding ask for a permission.
+///
+/// Unless the permission is there, they show the native helper, from which the
+/// app is pulled into the list, and open that list in System Settings.
+extension PermissionGuide on ShortcutService {
+  /// Asks for Accessibility.
+  Future<PermissionGrant> grantAccessibility(AppLocalizations l10n) => _grant(
+    GuidedPermission.accessibility,
+    _accessibilityList,
+    {
+      ..._commonTexts(l10n),
+      'title': l10n.permissionGuideAccessibilityTitle,
+      'drag': l10n.permissionGuideDrag,
+      'granted': l10n.onboardingAccessibilityGranted,
+    },
+  );
+
+  /// Asks for Screen Recording. A screenshot mode that waits for it turns on
+  /// once it is there.
+  Future<PermissionGrant> grantScreenRecording(AppLocalizations l10n) async {
+    final grant = await _grant(
+      GuidedPermission.screenRecording,
+      _screenRecordingList,
+      {
+        ..._commonTexts(l10n),
+        'title': l10n.permissionGuideScreenRecordingTitle,
+        'drag': l10n.permissionGuideDragTop,
+        'reopen': l10n.permissionGuideReopen,
+        'granted': l10n.screenRecordingGranted,
+      },
+    );
+    // Without a helper, native does not tell of it.
+    if (grant == PermissionGrant.granted) {
+      await turnOnWaitingScreenshotContext();
+    }
+    return grant;
+  }
+
+  Map<String, String> _commonTexts(AppLocalizations l10n) => {
+    'turnOn': l10n.permissionGuideTurnOn,
+    'oldEntryTitle': l10n.permissionGuideOldEntryTitle,
+    'oldEntry': l10n.permissionGuideOldEntry,
+    'stillMissing': l10n.permissionGuideStillMissing,
+    'checkAgain': l10n.checkAgain,
+    'close': l10n.close,
+  };
+
+  Future<PermissionGrant> _grant(
+    GuidedPermission permission,
+    Uri list,
+    Map<String, String> texts,
+  ) async {
+    if (await showPermissionGuide(permission, texts)) {
+      return PermissionGrant.granted;
+    }
+    try {
+      return await launchUrl(list)
+          ? PermissionGrant.opened
+          : PermissionGrant.notOpened;
+    } on PlatformException catch (error) {
+      getLogger('Permissions').warning('System Settings did not open', error);
+      return PermissionGrant.notOpened;
+    }
+  }
+}

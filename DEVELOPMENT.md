@@ -139,6 +139,10 @@ Anthropic API key** and shortcuts in the in-app **Settings** UI after launch.
 Grant **Accessibility** permissions when macOS prompts, or global shortcuts and
 text injection will not work.
 
+With a build started from a terminal, macOS may ask to allow **Terminal** or
+**iTerm** instead of the app. Grant that launcher, or open the built `.app`
+directly.
+
 ## Development workflow
 
 ### Branching and pull requests

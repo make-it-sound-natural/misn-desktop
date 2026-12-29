@@ -1,5 +1,10 @@
 import AppKit
 
+/// A side of a guide, as it is on the screen whatever the language.
+enum GuideArrow {
+    case left, right
+}
+
 /// Where a guide stands beside the window of System Settings.
 enum GuidePlacement {
     static let settingsBundleIdentifier = "com.apple.systempreferences"
@@ -25,6 +30,12 @@ enum GuidePlacement {
         }
         let y = max(room.minY, min(settings.maxY - size.height, room.maxY - size.height))
         return NSPoint(x: x, y: y)
+    }
+
+    /// The side of the `guide` on which System Settings stands, or nil without
+    /// a window to point at.
+    static func arrow(from guide: NSRect, to settings: NSRect?) -> GuideArrow? {
+        settings.map { $0.midX < guide.midX ? .left : .right }
     }
 
     /// The visible part of the screen that shows most of `settings`. Without a

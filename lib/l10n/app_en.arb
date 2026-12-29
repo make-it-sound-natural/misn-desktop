@@ -936,45 +936,49 @@
   "@screenRecordingPermissionUnsupported": {
     "description": "Message shown when screenshot context is unsupported"
   },
-  "screenRecordingPermissionGuideTitle": "Screen Recording permission required",
-  "@screenRecordingPermissionGuideTitle": {
-    "description": "Native helper title for screen recording permission"
+  "permissionGuideAccessibilityTitle": "Allow Accessibility",
+  "@permissionGuideAccessibilityTitle": {
+    "description": "Title of the native guide for Accessibility"
   },
-  "screenRecordingPermissionGuideMessage": "Enable Make It Sound Natural in Screen Recording, then check again.",
-  "@screenRecordingPermissionGuideMessage": {
-    "description": "Native helper explanation for screen recording permission"
+  "permissionGuideScreenRecordingTitle": "Allow Screen Recording",
+  "@permissionGuideScreenRecordingTitle": {
+    "description": "Title of the native guide for Screen Recording"
   },
-  "screenRecordingPermissionDragInstruction": "Drag this app into the Screen Recording list, then enable it.",
-  "@screenRecordingPermissionDragInstruction": {
-    "description": "Native helper drag instruction"
+  "permissionGuideDrag": "Drag this app into the list.",
+  "@permissionGuideDrag": {
+    "description": "Native guide: first step"
   },
-  "screenRecordingPermissionStillMissing": "Screen Recording is still not granted.",
-  "@screenRecordingPermissionStillMissing": {
-    "description": "Native helper message after check again fails"
+  "permissionGuideDragTop": "Drag this app into the top list.",
+  "@permissionGuideDragTop": {
+    "description": "Native guide for Screen Recording: first step, its pane has a second list below"
   },
-  "screenRecordingPermissionDebugHint": "Debug: if macOS asked for Terminal or iTerm, grant that launcher or open the built .app directly.",
-  "@screenRecordingPermissionDebugHint": {
-    "description": "Native helper debug-only note"
+  "permissionGuideTurnOn": "Turn it on. This window will close.",
+  "@permissionGuideTurnOn": {
+    "description": "Native guide: second step"
   },
-  "accessibilityGuideInstruction": "Drag this app into the Accessibility list, then turn it on.",
-  "@accessibilityGuideInstruction": {
-    "description": "Native guide beside System Settings: what to do with the app icon"
+  "permissionGuideReopen": "macOS may ask to quit and reopen the app. That's fine: your choice is kept.",
+  "@permissionGuideReopen": {
+    "description": "Native guide for Screen Recording: macOS may offer to restart the app"
   },
-  "accessibilityGuideOldEntry": "Already in the list and turned on? Select it, remove it with the − button, then drag it in again.",
-  "@accessibilityGuideOldEntry": {
-    "description": "Native guide: what to do when the list has an entry of an older build"
+  "permissionGuideOldEntryTitle": "Already in the list and turned on?",
+  "@permissionGuideOldEntryTitle": {
+    "description": "Native guide: question about an entry of an older build"
   },
-  "accessibilityGuideStillMissing": "This app doesn't have access yet.",
-  "@accessibilityGuideStillMissing": {
+  "permissionGuideOldEntry": "That's an older copy. Select it, click\u00a0−, then drag this app in again.",
+  "@permissionGuideOldEntry": {
+    "description": "Native guide: what to do with an entry of an older build"
+  },
+  "permissionGuideStillMissing": "This app doesn't have access yet.",
+  "@permissionGuideStillMissing": {
     "description": "Native guide message after check again fails"
   },
-  "openSystemSettings": "Open System Settings",
-  "@openSystemSettings": {
-    "description": "Button to open System Settings"
+  "screenRecordingGranted": "Screen Recording is granted.",
+  "@screenRecordingGranted": {
+    "description": "Said by VoiceOver when the Screen Recording guide closes"
   },
-  "revealInFinder": "Reveal in Finder",
-  "@revealInFinder": {
-    "description": "Button to reveal the app in Finder"
+  "openScreenRecordingSettings": "Please open System Settings > Privacy & Security > Screen & System Audio Recording",
+  "@openScreenRecordingSettings": {
+    "description": "Message when the Screen Recording pane does not open"
   },
   "appearance": "Appearance",
   "@appearance": {
@@ -1127,10 +1131,6 @@
   "onboardingScreenshotPermissionGranted": "Screenshot context is enabled.",
   "@onboardingScreenshotPermissionGranted": {
     "description": "Onboarding status after Screen Recording is granted"
-  },
-  "onboardingScreenshotPermissionNeeded": "Screen Recording permission is still needed before Screenshot context can be used.",
-  "@onboardingScreenshotPermissionNeeded": {
-    "description": "Onboarding status while the macOS Screen Recording prompt may be visible"
   },
   "onboardingScreenshotUnsupported": "Screenshot context requires macOS 14 or later.",
   "@onboardingScreenshotUnsupported": {

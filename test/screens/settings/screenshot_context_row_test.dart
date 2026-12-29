@@ -15,9 +15,8 @@ const _mode = 'screenshot_context_mode';
 const _waitingMode = 'pending_screenshot_context_mode';
 
 const String _check = MethodChannelMethods.checkScreenRecordingPermission;
-const String _request = MethodChannelMethods.requestScreenRecordingPermission;
-const String _guide =
-    MethodChannelMethods.presentScreenRecordingPermissionGuide;
+const String _guide = MethodChannelMethods.showPermissionGuide;
+const String _closeGuide = MethodChannelMethods.closePermissionGuide;
 const String _tellNative = MethodChannelMethods.setScreenshotContextMode;
 
 const _question = 'Send screenshot context?';
@@ -46,20 +45,27 @@ void main() {
     );
   }
 
+  /// The helper has seen that macOS gives the permission now.
+  Future<void> grant(WidgetTester tester, WritingPage page) async {
+    page.permission = 'granted';
+    await page.native.send(MethodChannelMethods.onScreenRecordingGranted);
+    await tester.pumpAndSettle();
+  }
+
   group('opens', () {
     testWidgets('with Off, without asking macOS', (tester) async {
       final page = await WritingPage.open(tester);
 
       await expectMode(page, 'Off', saved: 'off');
       expect(page.native.argumentsOf(_check), isEmpty);
-      expect(page.native.argumentsOf(_request), isEmpty);
+      expect(page.native.argumentsOf(_guide), isEmpty);
     });
 
     testWidgets('with the mode that is on', (tester) async {
       final page = await WritingPage.open(tester, saved: {_mode: 'fieldArea'});
 
       await expectMode(page, 'Around Field', saved: 'fieldArea');
-      expect(page.native.argumentsOf(_request), isEmpty);
+      expect(page.native.argumentsOf(_guide), isEmpty);
     });
 
     testWidgets('with a mode that has lost the permission', (tester) async {
@@ -104,7 +110,6 @@ void main() {
         waiting: 'activeApplication',
         waitingLabel: 'Application',
       );
-      expect(page.native.argumentsOf(_request), isEmpty);
       expect(page.native.argumentsOf(_guide), isEmpty);
     });
 
@@ -167,7 +172,8 @@ void main() {
       }
 
       await expectMode(page, 'Off', saved: 'off');
-      expect(page.native.argumentsOf(_request), isEmpty);
+      expect(page.native.argumentsOf(_check), isEmpty);
+      expect(page.native.argumentsOf(_guide), isEmpty);
     });
 
     testWidgets('turns it on when macOS has given the permission', (
@@ -176,7 +182,7 @@ void main() {
       final page = await WritingPage.open(tester);
       final settings = await SharedPreferences.getInstance();
       String? waiting;
-      page.native.answers[_request] = () {
+      page.native.answers[_check] = () {
         waiting = settings.getString(_waitingMode);
         return {'status': 'granted'};
       };
@@ -186,52 +192,79 @@ void main() {
 
       expect(waiting, 'fullScreen', reason: 'macOS may restart the app');
       await expectMode(page, 'Full Screen', saved: 'fullScreen');
-      expect(page.native.argumentsOf(_request), ['fullScreen']);
+      expect(page.native.argumentsOf(_check), ['fullScreen']);
       expect(page.native.argumentsOf(_tellNative).last, 'fullScreen');
       expect(page.native.argumentsOf(_guide), isEmpty);
     });
 
-    testWidgets('waits while macOS asks', (tester) async {
+    testWidgets('waits beside the guide, and is on once that has seen the '
+        'permission', (tester) async {
       final page = await WritingPage.open(
         tester,
-        permission: 'promptMayBeVisible',
+        permission: 'manualGrantRequired',
       );
 
-      await page.choose(screenshotField, 'Around Field');
+      await page.choose(screenshotField, 'Application');
       await page.press('Enable');
 
+      expect(
+        page.native.argumentsOf(_guide).single,
+        allOf(
+          containsPair('permission', 'screenRecording'),
+          containsPair('title', 'Allow Screen Recording'),
+          containsPair('drag', 'Drag this app into the top list.'),
+          contains('reopen'),
+        ),
+      );
+      expect(page.launched, [contains('Privacy_ScreenCapture')]);
       await expectMode(
         page,
         'Off',
         saved: 'off',
-        waiting: 'fieldArea',
-        waitingLabel: 'Around Field',
+        waiting: 'activeApplication',
+        waitingLabel: 'Application',
       );
-      expect(page.native.argumentsOf(_guide), isEmpty);
+
+      await grant(tester, page);
+
+      await expectMode(page, 'Application', saved: 'activeApplication');
+      expect(page.native.argumentsOf(_tellNative).last, 'activeApplication');
     });
 
-    testWidgets('waits beside the guide, and is on when that has helped', (
+    testWidgets('is on when the permission has come before the guide', (
       tester,
     ) async {
       final page = await WritingPage.open(
         tester,
         permission: 'manualGrantRequired',
       );
-      final guide = Completer<bool>();
-      page.native.answers[_guide] = () => guide.future;
+      page.native.answers[_guide] = () {
+        page.permission = 'granted';
+        return true;
+      };
 
       await page.choose(screenshotField, 'Application');
       await page.press('Enable');
-      expect(page.native.argumentsOf(_guide), hasLength(1));
-      expect(page.chosen(screenshotField), ['Off']);
-      expect(note, findsOneWidget);
-      expect(page.status.isScreenshotWaiting, isTrue);
-      expect(await page.saved(_waitingMode), 'activeApplication');
 
-      guide.complete(true);
-      await tester.pumpAndSettle();
       await expectMode(page, 'Application', saved: 'activeApplication');
-      expect(page.native.argumentsOf(_tellNative).last, 'activeApplication');
+      expect(page.launched, isEmpty);
+    });
+
+    testWidgets('says so when System Settings does not open', (tester) async {
+      final page = await WritingPage.open(
+        tester,
+        permission: 'manualGrantRequired',
+      );
+      page.opensSettings = false;
+
+      await page.choose(screenshotField, 'Application');
+      await page.press('Enable');
+
+      expect(
+        appToastMessage.value,
+        'Please open System Settings > Privacy & Security > '
+        'Screen & System Audio Recording',
+      );
     });
 
     testWidgets('says so when this macOS cannot do it', (tester) async {
@@ -258,14 +291,15 @@ void main() {
 
       expect(find.text(_question), findsNothing);
       await expectMode(page, 'Application', saved: 'activeApplication');
-      expect(page.native.argumentsOf(_request), ['activeApplication']);
+      expect(page.native.argumentsOf(_check), [
+        'fieldArea',
+        'activeApplication',
+      ]);
     });
 
     testWidgets('waits when the permission is gone', (tester) async {
       final page = await WritingPage.open(tester, saved: {_mode: 'fieldArea'});
-      page
-        ..permission = 'manualGrantRequired'
-        ..native.answers[_guide] = () => false;
+      page.permission = 'manualGrantRequired';
 
       await page.choose(screenshotField, 'Application');
 
@@ -287,7 +321,10 @@ void main() {
       expect(find.text(_question), findsNothing);
       await expectMode(page, 'Off', saved: 'off');
       expect(page.native.argumentsOf(_tellNative).last, 'off');
-      expect(page.native.argumentsOf(_request), isEmpty);
+      expect(page.native.argumentsOf(_guide), isEmpty);
+      expect(page.native.argumentsOf(_closeGuide), [
+        {'permission': 'screenRecording'},
+      ]);
     });
   });
 
@@ -304,11 +341,9 @@ void main() {
 
     testWidgets('the note leads on without another question', (tester) async {
       final page = await pumpWaiting(tester);
-      page.native.answers[_guide] = () => false;
 
       await page.press(_help);
       expect(find.text(_question), findsNothing);
-      expect(page.native.argumentsOf(_request), ['fullScreen']);
       expect(page.native.argumentsOf(_guide), hasLength(1));
       await expectMode(
         page,
@@ -324,6 +359,40 @@ void main() {
       expect(page.native.argumentsOf(_guide), hasLength(1));
     });
 
+    testWidgets('it is on when the user comes back with the permission', (
+      tester,
+    ) async {
+      final page = await pumpWaiting(tester);
+      await page.press(_help);
+      await page.comeBack();
+      expect(note, findsOneWidget);
+
+      page.permission = 'granted';
+      await page.comeBack();
+
+      await expectMode(page, 'Full Screen', saved: 'fullScreen');
+    });
+
+    testWidgets('Off wins over a permission that comes later', (tester) async {
+      final page = await pumpWaiting(tester);
+      final answer = Completer<Object?>();
+      page.native.answers[_check] = () => answer.future;
+      // The helper has seen the permission, and macOS has not answered yet.
+      final seen = page.native.send(
+        MethodChannelMethods.onScreenRecordingGranted,
+      );
+      await tester.pump();
+
+      await page.choose(screenshotField, 'Off');
+      answer.complete({'status': 'granted'});
+      await seen;
+      await tester.pumpAndSettle();
+
+      await expectMode(page, 'Off', saved: 'off');
+      expect(page.native.argumentsOf(_tellNative).last, 'off');
+      expect(page.native.argumentsOf(_closeGuide), hasLength(1));
+    });
+
     testWidgets('a click on Off takes it back', (tester) async {
       final page = await pumpWaiting(tester);
 
@@ -335,7 +404,6 @@ void main() {
 
     testWidgets('another mode can take its place', (tester) async {
       final page = await pumpWaiting(tester);
-      page.native.answers[_guide] = () => false;
 
       await page.choose(screenshotField, 'Around Field');
       await page.press('Enable');
@@ -384,8 +452,8 @@ void main() {
       tester,
       permission: 'manualGrantRequired',
     );
-    final guide = Completer<bool>();
-    page.native.answers[_guide] = () => guide.future;
+    final answer = Completer<Object?>();
+    page.native.answers[_check] = () => answer.future;
     final mode = tester.getCenter(page.choice(screenshotField, 'Application'));
     await tester.tapAt(mode);
     await tester.tapAt(mode);
@@ -393,15 +461,29 @@ void main() {
     expect(find.text(_question), findsOneWidget);
     await page.press('Enable');
 
-    // The note has a button for the same, and the guide is still open.
-    await tester.tap(find.text(_help));
-    await tester.tap(find.text(_help));
+    // macOS has not answered yet.
     await page.choose(screenshotField, 'Off');
 
-    expect(page.native.argumentsOf(_request), hasLength(1));
-    expect(page.native.argumentsOf(_guide), hasLength(1));
-    guide.complete(false);
+    expect(page.native.argumentsOf(_check), hasLength(1));
+    answer.complete({'status': 'manualGrantRequired'});
     await tester.pumpAndSettle();
+    expect(page.native.argumentsOf(_guide), hasLength(1));
+  });
+
+  testWidgets('the open guide does not keep the row busy', (tester) async {
+    final page = await WritingPage.open(
+      tester,
+      permission: 'manualGrantRequired',
+    );
+    await page.choose(screenshotField, 'Application');
+    await page.press('Enable');
+
+    await page.choose(screenshotField, 'Off');
+
+    await expectMode(page, 'Off', saved: 'off');
+    expect(page.native.argumentsOf(_closeGuide), [
+      {'permission': 'screenRecording'},
+    ]);
   });
 
   testWidgets('the keyboard does everything and keeps its place', (
@@ -428,19 +510,15 @@ void main() {
 
   group('when the page is gone before the answer', () {
     testWidgets('the mode is saved, and the list knows it', (tester) async {
-      final page = await WritingPage.open(
-        tester,
-        permission: 'manualGrantRequired',
-      );
-      final guide = Completer<bool>();
-      page.native.answers[_guide] = () => guide.future;
+      final page = await WritingPage.open(tester);
+      final answer = Completer<Object?>();
+      page.native.answers[_check] = () => answer.future;
       await page.choose(screenshotField, 'Full Screen');
       await page.press('Enable');
       page.section.value = SettingsSectionId.shortcuts;
       await tester.pumpAndSettle();
-      expect(page.status.isScreenshotWaiting, isTrue);
 
-      guide.complete(true);
+      answer.complete({'status': 'granted'});
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
@@ -450,10 +528,29 @@ void main() {
       expect(page.status.isScreenshotWaiting, isFalse);
     });
 
+    testWidgets('a waiting mode turns on from the helper', (tester) async {
+      final page = await WritingPage.open(
+        tester,
+        permission: 'manualGrantRequired',
+      );
+      await page.choose(screenshotField, 'Full Screen');
+      await page.press('Enable');
+      page.section.value = SettingsSectionId.shortcuts;
+      await tester.pumpAndSettle();
+      expect(page.status.isScreenshotWaiting, isTrue);
+
+      await grant(tester, page);
+
+      expect(tester.takeException(), isNull);
+      expect(await page.saved(_mode), 'fullScreen');
+      expect(await page.saved(_waitingMode), isNull);
+      expect(page.status.isScreenshotWaiting, isFalse);
+    });
+
     testWidgets('no message comes', (tester) async {
       final page = await WritingPage.open(tester);
       final answer = Completer<Object?>();
-      page.native.answers[_request] = () => answer.future;
+      page.native.answers[_check] = () => answer.future;
       await page.choose(screenshotField, 'Full Screen');
       await page.press('Enable');
       page.section.value = SettingsSectionId.shortcuts;
@@ -471,7 +568,7 @@ void main() {
   testWidgets('works on when the native side fails', (tester) async {
     final page = await WritingPage.open(tester);
     Never fail() => throw PlatformException(code: 'failed');
-    for (final method in [_check, _request, _guide, _tellNative]) {
+    for (final method in [_check, _guide, _tellNative]) {
       page.native.answers[method] = fail;
     }
 
@@ -487,7 +584,7 @@ void main() {
 
     page.native.answers
       ..remove(_tellNative)
-      ..[_request] = () => {'status': 'granted'};
+      ..[_check] = () => {'status': 'granted'};
     await page.press(_help);
     await expectMode(page, 'Full Screen', saved: 'fullScreen');
   });

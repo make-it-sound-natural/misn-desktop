@@ -17,6 +17,8 @@ struct WindowPalette {
     let dim: NSColor
     /// Hairlines and outlines.
     let line: NSColor
+    /// The outline of what can be pulled.
+    let edge: NSColor
     /// Words about what went wrong.
     let bad: NSColor
     /// The main button.
@@ -36,6 +38,7 @@ struct WindowPalette {
         ink: .hex(0x1B1D20),
         dim: .hex(0x5F6368),
         line: .hex(0xE4E6E8),
+        edge: .hex(0x9AA0A6),
         bad: .hex(0xB71C1C),
         solid: Fill(ground: .hex(0x1B1D20), ink: .hex(0xFFFFFF)),
         soft: Fill(ground: .hex(0xF1F3F5), ink: .hex(0x1B1D20)),
@@ -48,6 +51,7 @@ struct WindowPalette {
         ink: .hex(0xF1F2F4),
         dim: .hex(0xA8ADB4),
         line: .hex(0x32353C),
+        edge: .hex(0x757B84),
         bad: .hex(0xFF9D96),
         solid: Fill(ground: .hex(0xF1F2F4), ink: .hex(0x17181B)),
         soft: Fill(ground: .hex(0x30333B), ink: .hex(0xF1F2F4)),

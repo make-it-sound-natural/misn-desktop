@@ -135,11 +135,23 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
 - `WindowPalette` in Swift has the colors of the page for what AppKit draws:
   the ground of the window and the guides for Screen Recording and
   Accessibility. Keep it equal to `AppPalette`.
-- Grant for Accessibility opens its list in System Settings and a narrow
-  helper beside it, 320 px wide. It says what to do, holds a tile with the
-  icon and name of the app that is pulled into the list, and has one button to
-  look again. It stays over System Settings, takes neither the focus nor the
-  app to the front, and goes by itself once the permission is there.
+- A missing permission, Accessibility or Screen Recording, opens its list in
+  System Settings and one narrow helper beside it, 320 px wide. The app never
+  triggers the question of macOS for Screen Recording.
+  - A title and two numbered steps say what to do. Below them are the way out
+    for an entry of an older copy, and the line that says after Check Again
+    that access is still missing. Its room is always there.
+  - Between the steps is the tile that is pulled into the list. It looks like
+    something to pull: an outline in `WindowPalette.edge`, a small shadow,
+    grip dots and an arrow. The arrow is on the side where System Settings is,
+    the dots on the other. Without its window there is no arrow. The tile
+    fades while it is on its way.
+  - Close and Check Again stand at the end of the reading direction, Check
+    Again above Close where one row is too narrow. Of the window buttons only
+    the red one shows. Return looks again, Escape closes.
+  - It stays over System Settings, takes neither the focus nor the app to the
+    front, and goes by itself once the permission is there. There is never
+    more than one.
 
 ## Motion
 

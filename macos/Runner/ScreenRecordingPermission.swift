@@ -3,7 +3,6 @@ import Foundation
 
 enum ScreenRecordingPermissionStatus: String {
     case granted
-    case promptMayBeVisible
     case manualGrantRequired
     case unsupported
 
@@ -14,22 +13,10 @@ enum ScreenRecordingPermissionStatus: String {
 
 struct ScreenRecordingPermissionProbe {
     let isSupported: () -> Bool
-    let requestAccess: () -> Bool
     let preflight: () -> Bool
-    let didRequestBefore: () -> Bool
-    let markRequested: () -> Void
 }
 
 struct ScreenRecordingPermission {
-    static func request(
-        for mode: ScreenshotContextMode
-    ) -> ScreenRecordingPermissionStatus {
-        status(
-            for: mode,
-            probe: liveProbe
-        )
-    }
-
     static func check(
         for mode: ScreenshotContextMode
     ) -> ScreenRecordingPermissionStatus {
@@ -52,26 +39,10 @@ struct ScreenRecordingPermission {
         return probe.preflight() ? .granted : .manualGrantRequired
     }
 
-    static func status(
-        for mode: ScreenshotContextMode,
-        probe: ScreenRecordingPermissionProbe
-    ) -> ScreenRecordingPermissionStatus {
-        guard mode != .off else {
-            return .granted
-        }
-        guard probe.isSupported() else {
-            return .unsupported
-        }
-        if probe.preflight() {
-            return .granted
-        }
-        guard probe.didRequestBefore() else {
-            probe.markRequested()
-            return probe.requestAccess() ? .granted : .promptMayBeVisible
-        }
-        return .manualGrantRequired
-    }
-
+    /// Never call `CGRequestScreenCaptureAccess` in this app. It runs once per
+    /// process and stores its answer, and from then on this returns that answer
+    /// until the app quits, so a permission given afterwards is not seen. The
+    /// user adds the app to the list with the guide instead.
     static func hasAccess() -> Bool {
         CGPreflightScreenCaptureAccess()
     }
@@ -84,19 +55,7 @@ struct ScreenRecordingPermission {
                 }
                 return false
             },
-            requestAccess: CGRequestScreenCaptureAccess,
-            preflight: CGPreflightScreenCaptureAccess,
-            didRequestBefore: {
-                UserDefaults.standard.bool(
-                    forKey: "screen_recording_permission_requested"
-                )
-            },
-            markRequested: {
-                UserDefaults.standard.set(
-                    true,
-                    forKey: "screen_recording_permission_requested"
-                )
-            }
+            preflight: CGPreflightScreenCaptureAccess
         )
     }
 }

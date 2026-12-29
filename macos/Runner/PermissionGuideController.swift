@@ -1,11 +1,12 @@
 import AppKit
 
-/// The small window from which the app is pulled into the Accessibility list.
+/// The small window from which the app is pulled into a list of System
+/// Settings.
 ///
 /// It waits for nobody: the user works in System Settings meanwhile. It goes
 /// when macOS has given the permission, when it is closed, or when System
 /// Settings quits.
-final class AccessibilityPermissionGuideController: NSObject, NSWindowDelegate {
+final class PermissionGuideController: NSObject, NSWindowDelegate {
     /// How often it looks, and for how long it waits for System Settings.
     struct Timing {
         var placeInterval: TimeInterval = 0.1
@@ -13,7 +14,9 @@ final class AccessibilityPermissionGuideController: NSObject, NSWindowDelegate {
         var accessInterval: TimeInterval = 1
     }
 
-    private let text: AccessibilityPermissionGuideText
+    let permission: GuidedPermission
+
+    private let text: PermissionGuideText
     private let appURL: URL
     private let hasAccess: () -> Bool
     private let settingsFrame: () -> NSRect?
@@ -21,32 +24,39 @@ final class AccessibilityPermissionGuideController: NSObject, NSWindowDelegate {
     private let notifications: NotificationCenter
     private let timing: Timing
     private let present: (NSPanel) -> Void
+    private let onGranted: () -> Void
     private let onClose: () -> Void
 
     private(set) var panel: GuidePanel?
+    private var isPresented = false
     private var placeTimer: Timer?
     private var accessTimer: Timer?
     private var quitObserver: NSObjectProtocol?
 
+    /// Without `hasAccess` it asks macOS about `permission`.
     init(
-        text: AccessibilityPermissionGuideText,
+        permission: GuidedPermission,
+        text: PermissionGuideText,
         appURL: URL = Bundle.main.bundleURL,
-        hasAccess: @escaping () -> Bool = { AccessibilityPermissionProbe.status(prompt: false) },
+        hasAccess: (() -> Bool)? = nil,
         settingsFrame: @escaping () -> NSRect? = GuidePlacement.settingsFrame,
         settingsBundleIdentifier: String = GuidePlacement.settingsBundleIdentifier,
         notifications: NotificationCenter = NSWorkspace.shared.notificationCenter,
         timing: Timing = Timing(),
         present: @escaping (NSPanel) -> Void = { $0.orderFront(nil) },
+        onGranted: @escaping () -> Void = {},
         onClose: @escaping () -> Void = {}
     ) {
+        self.permission = permission
         self.text = text
         self.appURL = appURL
-        self.hasAccess = hasAccess
+        self.hasAccess = hasAccess ?? { permission.hasAccess }
         self.settingsFrame = settingsFrame
         self.settingsBundleIdentifier = settingsBundleIdentifier
         self.notifications = notifications
         self.timing = timing
         self.present = present
+        self.onGranted = onGranted
         self.onClose = onClose
     }
 
@@ -56,8 +66,12 @@ final class AccessibilityPermissionGuideController: NSObject, NSWindowDelegate {
         self.panel = panel
         watchSettings()
         accessTimer = every(timing.accessInterval) { [weak self] in
-            guard let self, self.hasAccess() else { return }
-            self.finishGranted()
+            guard let self else { return }
+            if self.hasAccess() {
+                self.finishGranted()
+            } else if self.isPresented {
+                self.point(at: self.settingsFrame())
+            }
         }
         waitForPlace()
     }
@@ -80,7 +94,7 @@ final class AccessibilityPermissionGuideController: NSObject, NSWindowDelegate {
     // MARK: - The window
 
     private func makePanel() -> GuidePanel {
-        let content = AccessibilityPermissionGuideView(
+        let content = PermissionGuideView(
             text: text,
             appURL: appURL,
             scale: StatusBubble.shared.textScale
@@ -100,11 +114,15 @@ final class AccessibilityPermissionGuideController: NSObject, NSWindowDelegate {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .participatesInCycle]
         panel.delegate = self
         panel.isMovableByWindowBackground = true
-        panel.onEscape = { [weak self] in self?.close() }
         WindowTitleBar.clear(panel)
+        // The two that do nothing here would only be grey.
+        panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
+        panel.standardWindowButton(.zoomButton)?.isHidden = true
         panel.setContentSize(content.frame.size)
         panel.contentView = content
         panel.initialFirstResponder = content.checkAgain
+        content.closeButton.onPress = { [weak self] in self?.close() }
+        content.closeButton.keyEquivalent = "\u{1b}"
         content.checkAgain.onPress = { [weak self, weak content] in
             guard let self else { return }
             if self.hasAccess() {
@@ -120,6 +138,7 @@ final class AccessibilityPermissionGuideController: NSObject, NSWindowDelegate {
     private func finishGranted() {
         announce(text.granted)
         close()
+        onGranted()
     }
 
     private func announce(_ words: String) {
@@ -174,8 +193,17 @@ final class AccessibilityPermissionGuideController: NSObject, NSWindowDelegate {
                 in: visible
             ))
         }
+        point(at: settings)
+        isPresented = true
         present(panel)
-        announce("\(text.instruction) \(text.oldEntry)")
+        let words = [text.drag, text.turnOn, text.reopen, text.oldEntryTitle, text.oldEntry]
+        announce(words.compactMap { $0 }.joined(separator: " "))
+    }
+
+    /// Turns the arrow of the tile to the side where System Settings is now.
+    private func point(at settings: NSRect?) {
+        guard let panel, let content = panel.contentView as? PermissionGuideView else { return }
+        content.tile.arrow = GuidePlacement.arrow(from: panel.frame, to: settings)
     }
 
     private func every(_ interval: TimeInterval, _ action: @escaping () -> Void) -> Timer {

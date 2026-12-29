@@ -72,19 +72,18 @@ void main() {
     });
   }
 
-  test('asks again as long as macOS may show its question', () async {
-    setup.recording = ScreenRecordingPermissionStatus.promptMayBeVisible;
+  test('shows a mode that has turned on while it waited', () async {
     final controller = create()..chooseMode(ScreenshotContextMode.fullScreen);
+    await controller.save();
 
-    expect(await controller.save(), isFalse);
-    setup.recording = ScreenRecordingPermissionStatus.manualGrantRequired;
-    expect(await controller.save(), isFalse);
-    expect(await controller.save(), isTrue);
-    expect(setup.calls, [
-      'request fullScreen',
-      'request fullScreen',
-      'check fullScreen',
-    ]);
+    controller.turnedOn(ScreenshotContextMode.fieldArea);
+    expect(
+      controller.status,
+      ScreenRecordingPermissionStatus.manualGrantRequired,
+    );
+
+    controller.turnedOn(ScreenshotContextMode.fullScreen);
+    expect(controller.status, ScreenRecordingPermissionStatus.granted);
   });
 
   test('another choice has to be asked for first', () async {

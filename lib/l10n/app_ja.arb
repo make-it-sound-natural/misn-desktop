@@ -226,16 +226,17 @@
   "screenshotSkippedWindow": "スクリーンショットは添付されませんでした: ウィンドウが見つかりませんでした",
   "screenshotSkippedFailed": "スクリーンショットは添付されませんでした: macOS で撮影できませんでした",
   "screenRecordingPermissionUnsupported": "スクリーンショットのコンテキストには macOS 14 以降が必要です。",
-  "screenRecordingPermissionGuideTitle": "画面収録の許可が必要です",
-  "screenRecordingPermissionGuideMessage": "画面収録で Make It Sound Natural を有効にしてから、もう一度確認してください。",
-  "screenRecordingPermissionDragInstruction": "このアプリを画面収録リストにドラッグして、有効にしてください。",
-  "screenRecordingPermissionStillMissing": "画面収録の許可がまだ付与されていません。",
-  "screenRecordingPermissionDebugHint": "Debug: macOS が Terminal または iTerm を求めた場合は、その起動元を許可するか、ビルド済みの .app を直接開いてください。",
-  "accessibilityGuideInstruction": "このアプリをアクセシビリティのリストにドラッグして、オンにしてください。",
-  "accessibilityGuideOldEntry": "すでにリストにあってオンになっていますか？選択して − ボタンで削除してから、もう一度ドラッグしてください。",
-  "accessibilityGuideStillMissing": "このアプリにはまだアクセス権がありません。",
-  "openSystemSettings": "システム設定を開く",
-  "revealInFinder": "Finder に表示",
+  "permissionGuideAccessibilityTitle": "アクセシビリティを許可",
+  "permissionGuideScreenRecordingTitle": "画面収録を許可",
+  "permissionGuideDrag": "このアプリをリストにドラッグしてください。",
+  "permissionGuideDragTop": "このアプリを上のリストにドラッグしてください。",
+  "permissionGuideTurnOn": "オンにしてください。このウインドウは閉じます。",
+  "permissionGuideReopen": "macOS がアプリの終了と再起動を求めることがあります。問題ありません。選択内容は保持されます。",
+  "permissionGuideOldEntryTitle": "すでにリストにあってオンになっていますか？",
+  "permissionGuideOldEntry": "それは古いコピーです。選択して\u00a0− をクリックし、このアプリをもう一度ドラッグしてください。",
+  "permissionGuideStillMissing": "このアプリにはまだアクセス権がありません。",
+  "screenRecordingGranted": "画面収録が許可されています。",
+  "openScreenRecordingSettings": "システム設定 > プライバシーとセキュリティ > 画面収録とシステムオーディオ録音を開いてください",
   "appearance": "外観",
   "@appearance": {
     "description": "Settings sidebar appearance item and page title"
@@ -369,10 +370,6 @@
   "onboardingScreenshotPermissionGranted": "スクリーンショットコンテキストが有効です。",
   "@onboardingScreenshotPermissionGranted": {
     "description": "Onboarding status after Screen Recording is granted"
-  },
-  "onboardingScreenshotPermissionNeeded": "スクリーンショットコンテキストを使用するには、画面収録の許可がまだ必要です。",
-  "@onboardingScreenshotPermissionNeeded": {
-    "description": "Onboarding status while the macOS Screen Recording prompt may be visible"
   },
   "onboardingScreenshotUnsupported": "スクリーンショットコンテキストには macOS 14 以降が必要です。",
   "@onboardingScreenshotUnsupported": {

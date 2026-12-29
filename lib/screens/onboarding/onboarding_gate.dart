@@ -4,17 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
+import 'package:make_it_sound_natural/models/guided_permission.dart';
 import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/screens/home_screen.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_screen.dart';
-import 'package:make_it_sound_natural/services/accessibility_permission_guide.dart';
 import 'package:make_it_sound_natural/services/onboarding_service.dart';
-import 'package:make_it_sound_natural/services/screen_recording_permission_guide.dart';
+import 'package:make_it_sound_natural/services/permission_guide.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
+import 'package:make_it_sound_natural/widgets/app_toast.dart';
 
 /// Decides whether to show first-run onboarding or the main app.
 class OnboardingGate extends StatefulWidget {
@@ -101,13 +102,12 @@ class _OnboardingGateState extends State<OnboardingGate> {
       return ScreenRecordingPermissionStatus.granted;
     }
 
-    // Saved before the request: macOS may ask to relaunch the app, and the
-    // next launch turns the pending mode on once permission is granted.
+    // Saved first: macOS may ask to relaunch the app, and the next launch
+    // turns the pending mode on once permission is granted.
     await _settingsService.setPendingScreenshotContextMode(mode);
-    final status = await _shortcutService.requestScreenRecordingPermission(
-      mode,
-    );
+    final status = await _shortcutService.checkScreenRecordingPermission(mode);
     await _saveScreenshotContextMode(mode, status);
+    if (status.isPending) await _openGuide();
     return status;
   }
 
@@ -126,10 +126,21 @@ class _OnboardingGateState extends State<OnboardingGate> {
   Future<ScreenRecordingPermissionStatus> _openScreenRecordingSettings(
     ScreenshotContextMode mode,
   ) async {
-    await _shortcutService.showScreenRecordingPermissionGuide(
-      AppLocalizations.of(context)!,
-    );
+    await _openGuide();
     return _recheckScreenshotContextMode(mode);
+  }
+
+  Future<void> _openGuide() async {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final grant = await _shortcutService.grantScreenRecording(l10n);
+    if (grant != PermissionGrant.notOpened || !mounted) return;
+    showAppToast(
+      context,
+      l10n.openScreenRecordingSettings,
+      kind: AppToastKind.error,
+      subject: OnboardingScreen,
+    );
   }
 
   Future<void> _saveScreenshotContextMode(
@@ -147,7 +158,7 @@ class _OnboardingGateState extends State<OnboardingGate> {
     final grant = await _shortcutService.grantAccessibility(
       AppLocalizations.of(context)!,
     );
-    return grant == AccessibilityGrant.granted;
+    return grant == PermissionGrant.granted;
   }
 
   Future<void> _chooseAccessibilityContextMode(
@@ -175,6 +186,11 @@ class _OnboardingGateState extends State<OnboardingGate> {
       onScreenshotContextSelected: _chooseScreenshotContextMode,
       recheckScreenshotContext: _recheckScreenshotContextMode,
       openScreenRecordingSettings: _openScreenRecordingSettings,
+      screenshotContextTurnedOn:
+          _shortcutService.screenshotContextTurnedOnStream,
+      onAccessibilitySkipped: () => unawaited(
+        _shortcutService.closePermissionGuide(GuidedPermission.accessibility),
+      ),
       onAccessibilityContextSelected: _chooseAccessibilityContextMode,
     );
   }

@@ -3,9 +3,6 @@ enum ScreenRecordingPermissionStatus {
   /// Screen Recording is granted.
   granted('granted'),
 
-  /// macOS may be showing its own permission prompt.
-  promptMayBeVisible('promptMayBeVisible'),
-
   /// The user must grant Screen Recording manually in System Settings.
   manualGrantRequired('manualGrantRequired'),
 
@@ -21,7 +18,7 @@ enum ScreenRecordingPermissionStatus {
   /// Whether a mode saved with this status waits as pending until Screen
   /// Recording is granted.
   bool get isPending => switch (this) {
-    promptMayBeVisible || manualGrantRequired => true,
+    manualGrantRequired => true,
     granted || unsupported => false,
   };
 

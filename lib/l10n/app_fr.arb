@@ -226,16 +226,17 @@
   "screenshotSkippedWindow": "Aucune capture jointe\u00a0: la fenêtre est introuvable",
   "screenshotSkippedFailed": "Aucune capture jointe\u00a0: macOS n’a pas pu la faire",
   "screenRecordingPermissionUnsupported": "Le contexte de capture nécessite macOS 14 ou version ultérieure.",
-  "screenRecordingPermissionGuideTitle": "Autorisation d’enregistrement de l’écran requise",
-  "screenRecordingPermissionGuideMessage": "Activez Make It Sound Natural dans Enregistrement de l’écran, puis vérifiez à nouveau.",
-  "screenRecordingPermissionDragInstruction": "Faites glisser cette app dans la liste d’enregistrement de l’écran, puis activez-la.",
-  "screenRecordingPermissionStillMissing": "L’autorisation d’enregistrement de l’écran n’est toujours pas accordée.",
-  "screenRecordingPermissionDebugHint": "Debug\u00a0: si macOS demande Terminal ou iTerm, autorisez ce lanceur ou ouvrez directement la .app générée.",
-  "accessibilityGuideInstruction": "Faites glisser cette app dans la liste Accessibilité, puis activez-la.",
-  "accessibilityGuideOldEntry": "Déjà dans la liste et activée\u00a0? Sélectionnez-la, retirez-la avec le bouton −, puis faites-la glisser à nouveau.",
-  "accessibilityGuideStillMissing": "Cette app n’a pas encore accès.",
-  "openSystemSettings": "Ouvrir Réglages Système",
-  "revealInFinder": "Afficher dans le Finder",
+  "permissionGuideAccessibilityTitle": "Autoriser l’accessibilité",
+  "permissionGuideScreenRecordingTitle": "Autoriser l’enregistrement de l’écran",
+  "permissionGuideDrag": "Faites glisser cette app dans la liste.",
+  "permissionGuideDragTop": "Faites glisser cette app dans la liste du haut.",
+  "permissionGuideTurnOn": "Activez-la. Cette fenêtre se fermera.",
+  "permissionGuideReopen": "macOS peut demander de quitter et rouvrir l’app. C’est normal\u00a0: votre choix est conservé.",
+  "permissionGuideOldEntryTitle": "Déjà dans la liste et activée\u00a0?",
+  "permissionGuideOldEntry": "C’est une copie plus ancienne. Sélectionnez-la, cliquez sur\u00a0−, puis faites de nouveau glisser cette app.",
+  "permissionGuideStillMissing": "Cette app n’a pas encore accès.",
+  "screenRecordingGranted": "L’enregistrement de l’écran est autorisé.",
+  "openScreenRecordingSettings": "Veuillez ouvrir Réglages Système > Confidentialité et sécurité > Enregistrement de l’écran et de l’audio système",
   "appearance": "Apparence",
   "@appearance": {
     "description": "Settings sidebar appearance item and page title"
@@ -369,10 +370,6 @@
   "onboardingScreenshotPermissionGranted": "Le contexte de capture est activé.",
   "@onboardingScreenshotPermissionGranted": {
     "description": "Onboarding status after Screen Recording is granted"
-  },
-  "onboardingScreenshotPermissionNeeded": "L’autorisation d’enregistrement de l’écran est encore nécessaire avant d’utiliser le contexte de capture.",
-  "@onboardingScreenshotPermissionNeeded": {
-    "description": "Onboarding status while the macOS Screen Recording prompt may be visible"
   },
   "onboardingScreenshotUnsupported": "Le contexte de capture nécessite macOS 14 ou une version ultérieure.",
   "@onboardingScreenshotUnsupported": {

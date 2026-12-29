@@ -226,16 +226,17 @@
   "screenshotSkippedWindow": "Скриншот не приложен: окно не найдено",
   "screenshotSkippedFailed": "Скриншот не приложен: macOS не смогла его сделать",
   "screenRecordingPermissionUnsupported": "Контекст скриншота требует macOS 14 или новее.",
-  "screenRecordingPermissionGuideTitle": "Требуется разрешение на запись экрана",
-  "screenRecordingPermissionGuideMessage": "Включите Make It Sound Natural в настройках записи экрана, затем проверьте снова.",
-  "screenRecordingPermissionDragInstruction": "Перетащите это приложение в список записи экрана, затем включите его.",
-  "screenRecordingPermissionStillMissing": "Разрешение на запись экрана всё ещё не выдано.",
-  "screenRecordingPermissionDebugHint": "Debug: если macOS запросила Terminal или iTerm, разрешите этот запускатель или откройте собранный .app напрямую.",
-  "accessibilityGuideInstruction": "Перетащите это приложение в список «Универсальный доступ», затем включите его.",
-  "accessibilityGuideOldEntry": "Уже есть в списке и включено? Выделите его, удалите кнопкой − и перетащите снова.",
-  "accessibilityGuideStillMissing": "У этого приложения пока нет доступа.",
-  "openSystemSettings": "Открыть Системные настройки",
-  "revealInFinder": "Показать в Finder",
+  "permissionGuideAccessibilityTitle": "Разрешите «Универсальный доступ»",
+  "permissionGuideScreenRecordingTitle": "Разрешите запись экрана",
+  "permissionGuideDrag": "Перетащите это приложение в список.",
+  "permissionGuideDragTop": "Перетащите это приложение в верхний список.",
+  "permissionGuideTurnOn": "Включите его. Это окно закроется.",
+  "permissionGuideReopen": "macOS может попросить завершить приложение и открыть его снова. Это нормально: ваш выбор сохранится.",
+  "permissionGuideOldEntryTitle": "Уже есть в списке и включено?",
+  "permissionGuideOldEntry": "Это старая копия. Выделите её, нажмите\u00a0− и снова перетащите это приложение.",
+  "permissionGuideStillMissing": "У этого приложения пока нет доступа.",
+  "screenRecordingGranted": "Запись экрана разрешена.",
+  "openScreenRecordingSettings": "Откройте Системные настройки > Конфиденциальность и безопасность > Запись экрана и системного аудио",
   "appearance": "Внешний вид",
   "@appearance": {
     "description": "Settings sidebar appearance item and page title"
@@ -369,10 +370,6 @@
   "onboardingScreenshotPermissionGranted": "Контекст скриншота включён.",
   "@onboardingScreenshotPermissionGranted": {
     "description": "Onboarding status after Screen Recording is granted"
-  },
-  "onboardingScreenshotPermissionNeeded": "Перед использованием контекста скриншота всё ещё нужен доступ к записи экрана.",
-  "@onboardingScreenshotPermissionNeeded": {
-    "description": "Onboarding status while the macOS Screen Recording prompt may be visible"
   },
   "onboardingScreenshotUnsupported": "Контекст скриншота требует macOS 14 или новее.",
   "@onboardingScreenshotUnsupported": {

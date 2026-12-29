@@ -35,6 +35,8 @@ class OnboardingScreen extends StatefulWidget {
     required this.openScreenRecordingSettings,
     required this.onAccessibilityContextSelected,
     this.initialScreenshotPermissionStatus,
+    this.screenshotContextTurnedOn,
+    this.onAccessibilitySkipped,
     super.key,
   });
 
@@ -74,6 +76,13 @@ class OnboardingScreen extends StatefulWidget {
   /// Opens Screen Recording in System Settings, then checks it again.
   final ScreenshotContextPermissionAction openScreenRecordingSettings;
 
+  /// Emits the Screenshot context mode that has turned on while it waited for
+  /// Screen Recording.
+  final Stream<ScreenshotContextMode>? screenshotContextTurnedOn;
+
+  /// Called when the user skips Accessibility.
+  final VoidCallback? onAccessibilitySkipped;
+
   /// Saves the App context mode when the nearby text switch changes what is
   /// stored: raised to field and nearby text on Continue, lowered back to
   /// field text on Continue with the switch off or on Skip.
@@ -106,6 +115,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     onSaveFailed: _tellFailure,
   );
   late final AppLifecycleListener _lifecycle;
+  StreamSubscription<ScreenshotContextMode>? _turnedOn;
 
   /// The focus of the main button of every step.
   final List<FocusNode> _mainFocus = [
@@ -128,12 +138,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _access.addListener(_onAccess);
     _context.addListener(_onContext);
     _lifecycle = AppLifecycleListener(onResume: _onResume);
+    _turnedOn = widget.screenshotContextTurnedOn?.listen(_context.turnedOn);
     if (_isAccessStep) unawaited(_access.look());
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    unawaited(_turnedOn?.cancel());
     _success?.cancel();
     _access.dispose();
     _context.dispose();
@@ -145,6 +157,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _onResume() {
     if (_isAccessStep) unawaited(_access.welcomeBack());
+    // The user comes back from System Settings, perhaps with the permission.
+    if (_state.lastStep == OnboardingStep.screenshotContext &&
+        (_context.status?.isPending ?? false)) {
+      unawaited(_context.checkAgain());
+    }
   }
 
   void _onAccess() {
@@ -160,6 +177,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// there is nothing left to skip, and the next step comes by itself.
   void _skipAccess() {
     if (_access.access == OnboardingAccess.granted) return;
+    widget.onAccessibilitySkipped?.call();
     _go(_state.skipAccessibilityPermission());
   }
 

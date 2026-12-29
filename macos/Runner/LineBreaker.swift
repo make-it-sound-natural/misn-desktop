@@ -22,7 +22,7 @@ struct LineBreaker {
     /// As few lines as possible, and these as short as possible.
     func balanced(in width: CGFloat) -> [CTLine] {
         let count = full(in: width).count
-        var tooNarrow: CGFloat = 0
+        var tooNarrow = widestWord(upTo: width)
         var enough = width
         while enough - tooNarrow > 0.5 {
             let middle = (tooNarrow + enough) / 2
@@ -32,13 +32,16 @@ struct LineBreaker {
     }
 
     /// Full lines. A word that would stand alone in the last one gets the word
-    /// before it as company.
+    /// before it as company, if both fit there.
     func tidy(in width: CGFloat) -> [CTLine] {
         var ranges = full(in: width)
         if ranges.count > 1 {
             let last = ranges.removeLast()
             let above = ranges.removeLast()
-            let start = isOneWord(last) ? startOfLastWord(in: above) : last.location
+            var start = isOneWord(last) ? startOfLastWord(in: above) : last.location
+            if line(NSRange(start..<NSMaxRange(last))).width > width {
+                start = last.location
+            }
             ranges.append(NSRange(above.location..<start))
             ranges.append(NSRange(start..<NSMaxRange(last)))
         }
@@ -67,6 +70,22 @@ struct LineBreaker {
             start += count
         }
         return ranges
+    }
+
+    /// The width of the widest word that fits into a line of `width`: a narrower
+    /// line would break it apart.
+    private func widestWord(upTo width: CGFloat) -> CGFloat {
+        var widest: CGFloat = 0
+        var start = 0
+        for word in (text as String).components(separatedBy: " ") {
+            let length = (word as NSString).length
+            if length > 0 {
+                let wide = line(NSRange(location: start, length: length)).width
+                if wide <= width { widest = max(widest, wide) }
+            }
+            start += length + 1
+        }
+        return widest
     }
 
     /// Chinese and Japanese break inside a sentence without spaces: there a line

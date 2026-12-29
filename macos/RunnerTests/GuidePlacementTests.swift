@@ -56,4 +56,14 @@ final class GuidePlacementTests: XCTestCase {
             NSRect(x: 100, y: 350, width: 700, height: 500)
         )
     }
+
+    func testTheArrowTurnsToTheSideOfSystemSettings() {
+        let guide = NSRect(x: 500, y: 100, width: 320, height: 500)
+        let left = NSRect(x: 0, y: 100, width: 700, height: 500)
+        let right = NSRect(x: 600, y: 100, width: 700, height: 500)
+
+        XCTAssertEqual(GuidePlacement.arrow(from: guide, to: left), .left)
+        XCTAssertEqual(GuidePlacement.arrow(from: guide, to: right), .right)
+        XCTAssertNil(GuidePlacement.arrow(from: guide, to: nil))
+    }
 }

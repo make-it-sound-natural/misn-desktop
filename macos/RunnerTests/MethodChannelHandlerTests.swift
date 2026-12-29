@@ -43,6 +43,41 @@ final class MethodChannelHandlerTests: XCTestCase {
         try Data("text".utf8).write(to: file)
     }
 
+    // MARK: - Permission guide
+
+    /// A guide that stays off the screen.
+    private func openGuide(for permission: GuidedPermission) -> PermissionGuideController {
+        let guide = PermissionGuideController(
+            permission: permission,
+            text: PermissionGuideText(permission: permission, arguments: nil),
+            hasAccess: { false },
+            settingsFrame: { nil },
+            present: { _ in },
+            onClose: { [unowned self] in bridge.permissionGuide = nil }
+        )
+        bridge.permissionGuide = guide
+        guide.show()
+        return guide
+    }
+
+    func testClosesOnlyTheGuideOfTheNamedPermission() {
+        let guide = openGuide(for: .accessibility)
+
+        _ = answer(to: "closePermissionGuide", ["permission": "screenRecording"])
+        XCTAssertTrue(bridge.permissionGuide === guide)
+
+        _ = answer(to: "closePermissionGuide", ["permission": "accessibility"])
+        XCTAssertNil(bridge.permissionGuide)
+    }
+
+    func testRefusesAGuideForAnUnknownPermission() {
+        for method in ["showPermissionGuide", "closePermissionGuide"] {
+            let error = answer(to: method, ["permission": "camera"]) as? FlutterError
+
+            XCTAssertEqual(error?.code, "INVALID_ARGUMENT", method)
+        }
+    }
+
     // MARK: - Logs
 
     func testKnowsWhetherThereIsALogOrARecord() throws {

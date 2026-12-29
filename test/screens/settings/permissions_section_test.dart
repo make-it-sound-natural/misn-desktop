@@ -296,14 +296,18 @@ void main() {
 
     final l10n = lookupAppLocalizations(const Locale('en'));
     expect(
-      native.argumentsOf(MethodChannelMethods.requestAccessibilityPermission),
+      native.argumentsOf(MethodChannelMethods.showPermissionGuide),
       [
         {
-          'title': l10n.onboardingAccessibilityTitle,
-          'instruction': l10n.accessibilityGuideInstruction,
-          'oldEntry': l10n.accessibilityGuideOldEntry,
-          'stillMissing': l10n.accessibilityGuideStillMissing,
+          'permission': 'accessibility',
+          'title': l10n.permissionGuideAccessibilityTitle,
+          'drag': l10n.permissionGuideDrag,
+          'turnOn': l10n.permissionGuideTurnOn,
+          'oldEntryTitle': l10n.permissionGuideOldEntryTitle,
+          'oldEntry': l10n.permissionGuideOldEntry,
+          'stillMissing': l10n.permissionGuideStillMissing,
           'checkAgain': l10n.checkAgain,
+          'close': l10n.close,
           'granted': l10n.onboardingAccessibilityGranted,
         },
       ],
@@ -315,8 +319,7 @@ void main() {
       'meanwhile', (tester) async {
     await pumpPage(tester);
     isTrusted = true;
-    native.answers[MethodChannelMethods.requestAccessibilityPermission] = () =>
-        true;
+    native.answers[MethodChannelMethods.showPermissionGuide] = () => true;
     await tap(tester, grant);
 
     expect(launched, isEmpty);

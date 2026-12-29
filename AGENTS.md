@@ -108,10 +108,10 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   #   RequestRecorder, RequestRecord, RequestCapture,
     │   #   MethodChannelHandler+Diagnostics
     │   # MethodChannelHandler+Updates handles Sparkle update calls.
-    │   # Guides beside System Settings: ScreenRecordingPermissionGuide* and
-    │   #   AccessibilityPermissionGuide*, with GuidePanel, GuidePlacement,
-    │   #   DraggableAppView and TextBlock+Guide;
-    │   #   MethodChannelHandler+AccessibilityPermission
+    │   # The helper beside System Settings, one for Accessibility and Screen
+    │   #   Recording (GuidedPermission): PermissionGuide*, GuidePanel,
+    │   #   GuidePlacement, DraggableAppView, TextBlock+Guide and
+    │   #   MethodChannelHandler+PermissionGuide
     │   # A rewrite: RewriteTask (one at a time, can be stopped),
     │   #   RewriteFailure (why it has brought no text),
     │   #   ShortcutHandler+Failures, ShortcutHandler+Styles and StyleSwapper

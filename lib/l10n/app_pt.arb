@@ -226,16 +226,17 @@
   "screenshotSkippedWindow": "Captura não anexada: a janela não foi encontrada",
   "screenshotSkippedFailed": "Captura não anexada: o macOS não conseguiu fazê-la",
   "screenRecordingPermissionUnsupported": "O contexto de captura requer macOS 14 ou posterior.",
-  "screenRecordingPermissionGuideTitle": "Permissão de gravação de tela necessária",
-  "screenRecordingPermissionGuideMessage": "Ative Make It Sound Natural em Gravação de Tela e verifique novamente.",
-  "screenRecordingPermissionDragInstruction": "Arraste este app para a lista de gravação de tela e ative-o.",
-  "screenRecordingPermissionStillMissing": "A permissão de gravação de tela ainda não foi concedida.",
-  "screenRecordingPermissionDebugHint": "Debug: se o macOS pediu Terminal ou iTerm, permita esse iniciador ou abra o .app compilado diretamente.",
-  "accessibilityGuideInstruction": "Arraste este app para a lista de Acessibilidade e ative-o.",
-  "accessibilityGuideOldEntry": "Já está na lista e ativado? Selecione-o, remova-o com o botão − e arraste-o novamente.",
-  "accessibilityGuideStillMissing": "Este app ainda não tem acesso.",
-  "openSystemSettings": "Abrir Ajustes do Sistema",
-  "revealInFinder": "Mostrar no Finder",
+  "permissionGuideAccessibilityTitle": "Permitir Acessibilidade",
+  "permissionGuideScreenRecordingTitle": "Permitir Gravação de Tela",
+  "permissionGuideDrag": "Arraste este app para a lista.",
+  "permissionGuideDragTop": "Arraste este app para a lista de cima.",
+  "permissionGuideTurnOn": "Ative-o. Esta janela será fechada.",
+  "permissionGuideReopen": "O macOS pode pedir para encerrar e reabrir o app. Tudo bem: sua escolha é mantida.",
+  "permissionGuideOldEntryTitle": "Já está na lista e ativado?",
+  "permissionGuideOldEntry": "Essa é uma cópia antiga. Selecione-a, clique em\u00a0− e arraste este app novamente.",
+  "permissionGuideStillMissing": "Este app ainda não tem acesso.",
+  "screenRecordingGranted": "A Gravação de Tela foi concedida.",
+  "openScreenRecordingSettings": "Por favor abra Ajustes do Sistema > Privacidade e Segurança > Gravação de Tela e Áudio do Sistema",
   "appearance": "Aparência",
   "@appearance": {
     "description": "Settings sidebar appearance item and page title"
@@ -369,10 +370,6 @@
   "onboardingScreenshotPermissionGranted": "O contexto de captura está ativado.",
   "@onboardingScreenshotPermissionGranted": {
     "description": "Onboarding status after Screen Recording is granted"
-  },
-  "onboardingScreenshotPermissionNeeded": "A permissão de Gravação de Tela ainda é necessária para usar o contexto de captura.",
-  "@onboardingScreenshotPermissionNeeded": {
-    "description": "Onboarding status while the macOS Screen Recording prompt may be visible"
   },
   "onboardingScreenshotUnsupported": "O contexto de captura requer macOS 14 ou posterior.",
   "@onboardingScreenshotUnsupported": {

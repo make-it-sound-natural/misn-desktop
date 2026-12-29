@@ -61,6 +61,19 @@ class DraggableAppView: NSView, NSDraggingSource {
         true
     }
 
+    /// The view fades while the app is on its way.
+    func draggingSession(_ session: NSDraggingSession, willBeginAt screenPoint: NSPoint) {
+        alphaValue = 0.4
+    }
+
+    func draggingSession(
+        _ session: NSDraggingSession,
+        endedAt screenPoint: NSPoint,
+        operation: NSDragOperation
+    ) {
+        alphaValue = 1
+    }
+
     /// The view as it looks now.
     private func picture() -> NSImage {
         let image = NSImage(size: bounds.size)
@@ -72,96 +85,36 @@ class DraggableAppView: NSView, NSDraggingSource {
     }
 }
 
-/// The icon of the app beside the title of the guide.
-final class DraggableAppIcon: DraggableAppView {
-    static let side: CGFloat = 56
-    /// Room for the outline around the icon.
-    static let outline: CGFloat = 1
-
-    /// `hint` says what the icon is good for.
-    init(appURL: URL, hint: String) {
-        let whole = Self.side + 2 * Self.outline
-        super.init(appURL: appURL, frame: NSRect(x: 0, y: 0, width: whole, height: whole))
-        toolTip = hint
-        setAccessibilityElement(true)
-        setAccessibilityRole(.image)
-        setAccessibilityLabel(appURL.deletingPathExtension().lastPathComponent)
-        setAccessibilityHelp(hint)
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        WindowPalette.matching(effectiveAppearance).line.setFill()
-        NSBezierPath(roundedRect: bounds, xRadius: 14, yRadius: 14).fill()
-        drawIcon(in: bounds.insetBy(dx: Self.outline, dy: Self.outline))
-    }
-}
-
-/// A row with the app, for a Mac whose list does not know the app yet.
-final class DraggableAppPermissionView: DraggableAppView {
-    static let preferredHeight: CGFloat = 104
-    static let iconFrame = NSRect(x: 18, y: 28, width: 48, height: 48)
-    static let titleFrame = NSRect(x: 82, y: 56, width: 406, height: 22)
-    static let subtitleFrame = NSRect(x: 82, y: 20, width: 406, height: 34)
-
-    private let title: String
-    private let subtitle: String
-    private let scale: CGFloat
-
-    init(appURL: URL, title: String, subtitle: String, scale: CGFloat = 1) {
-        self.title = title
-        self.subtitle = subtitle
-        // The row keeps its height.
-        self.scale = min(scale, 1.15)
-        super.init(appURL: appURL)
-        setAccessibilityElement(true)
-        setAccessibilityRole(.image)
-        setAccessibilityLabel(title)
-        setAccessibilityHelp(subtitle)
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        let palette = WindowPalette.matching(effectiveAppearance)
-        palette.soft.ground.setFill()
-        NSBezierPath(roundedRect: bounds, xRadius: 20, yRadius: 20).fill()
-        drawIcon(in: place(Self.iconFrame))
-        NSGraphicsContext.current?.cgContext.setShouldSmoothFonts(false)
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.alignment = isMirrored ? .right : .left
-        title.draw(in: place(Self.titleFrame), withAttributes: [
-            .font: AppFont.of(size: 13.5 * scale, weight: .medium),
-            .foregroundColor: palette.ink,
-            .paragraphStyle: paragraph
-        ])
-        subtitle.draw(in: place(Self.subtitleFrame), withAttributes: [
-            .font: AppFont.of(size: 12 * scale, weight: .regular),
-            .foregroundColor: palette.dim,
-            .paragraphStyle: paragraph
-        ])
-    }
-
-    /// In a text that runs from right to left the icon stands on the right.
-    private var isMirrored: Bool { subtitle.startsRightToLeft }
-
-    private func place(_ frame: NSRect) -> NSRect {
-        guard isMirrored else { return frame }
-        return NSRect(
-            x: bounds.width - frame.maxX,
-            y: frame.minY,
-            width: frame.width,
-            height: frame.height
-        )
-    }
-}
-
 /// A tile with the icon and the name of the app. All of it can be pulled into a
-/// list.
+/// list, and it looks like that: it has an outline, a shadow, the dots of a
+/// handle, and an arrow to the list.
 final class DraggableAppTile: DraggableAppView {
-    private static let iconSide: CGFloat = 48
-    private static let margin: CGFloat = 18
-    private static let gap: CGFloat = 16
+    private static let iconSide: CGFloat = 44
+    private static let padding: CGFloat = 12
+    /// The room of the arrow on one side and of the dots on the other.
+    private static let slot: CGFloat = 16
+    private static let gap: CGFloat = 8
     private static let leastHeight: CGFloat = 80
+    private static let outline: CGFloat = 1.5
+
+    /// The side where System Settings is, or nil while there is no window.
+    var arrow: GuideArrow? {
+        didSet {
+            if arrow != oldValue { needsDisplay = true }
+        }
+    }
 
     private let isMirrored: Bool
+
+    /// The dots take the side that the arrow leaves free, and without an arrow
+    /// the side where reading ends.
+    var gripSide: GuideArrow {
+        switch arrow {
+        case .left: return .right
+        case .right: return .left
+        case nil: return isMirrored ? .left : .right
+        }
+    }
 
     /// `hint` says what the tile is good for. It is as high as the name needs.
     init(
@@ -174,6 +127,8 @@ final class DraggableAppTile: DraggableAppView {
         self.isMirrored = isMirrored
         super.init(appURL: appURL)
         let appName = appURL.deletingPathExtension().lastPathComponent
+        // Where the icon or the name begins, from either edge.
+        let inset = Self.padding + Self.slot + Self.gap
         let name = TextBlock(
             appName,
             style: TextBlock.Style(
@@ -181,16 +136,22 @@ final class DraggableAppTile: DraggableAppView {
                 lineHeight: 1.45,
                 color: \.ink
             ),
-            width: width - 2 * Self.margin - Self.iconSide - Self.gap,
+            width: width - 2 * inset - Self.iconSide - Self.gap,
             isRightToLeft: isMirrored
         )
         // The tile says the name.
         name.setAccessibilityElement(false)
         let height = max(Self.leastHeight, (name.frame.height + 2 * 16).rounded(.up))
         setFrameSize(NSSize(width: width, height: height))
-        let nameLeft = isMirrored ? Self.margin : Self.margin + Self.iconSide + Self.gap
+        let nameLeft = isMirrored ? inset : inset + Self.iconSide + Self.gap
         name.setFrameOrigin(NSPoint(x: nameLeft, y: ((height - name.frame.height) / 2).rounded()))
         addSubview(name)
+        wantsLayer = true
+        let drop = NSShadow()
+        drop.shadowColor = NSColor.black.withAlphaComponent(0.18)
+        drop.shadowOffset = NSSize(width: 0, height: -2)
+        drop.shadowBlurRadius = 6
+        shadow = drop
         toolTip = hint
         setAccessibilityElement(true)
         setAccessibilityRole(.image)
@@ -203,14 +164,68 @@ final class DraggableAppTile: DraggableAppView {
         super.hitTest(point) == nil ? nil : self
     }
 
+    /// macOS may keep the arrow while another app is in front.
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .openHand)
+    }
+
     override func draw(_ dirtyRect: NSRect) {
-        WindowPalette.matching(effectiveAppearance).soft.ground.setFill()
-        NSBezierPath(roundedRect: bounds, xRadius: 20, yRadius: 20).fill()
+        let palette = WindowPalette.matching(effectiveAppearance)
+        let half = Self.outline / 2
+        let shape = NSBezierPath(
+            roundedRect: bounds.insetBy(dx: half, dy: half),
+            xRadius: 20,
+            yRadius: 20
+        )
+        palette.soft.ground.setFill()
+        shape.fill()
+        palette.edge.setStroke()
+        shape.lineWidth = Self.outline
+        shape.stroke()
+        let inset = Self.padding + Self.slot + Self.gap
         drawIcon(in: NSRect(
-            x: isMirrored ? bounds.width - Self.margin - Self.iconSide : Self.margin,
+            x: isMirrored ? bounds.width - inset - Self.iconSide : inset,
             y: (bounds.height - Self.iconSide) / 2,
             width: Self.iconSide,
             height: Self.iconSide
         ))
+        if let arrow { drawArrow(to: arrow, in: palette.ink) }
+        drawGrip(in: palette.dim)
+    }
+
+    private func middle(of side: GuideArrow) -> NSPoint {
+        let edge = Self.padding + Self.slot / 2
+        return NSPoint(x: side == .left ? edge : bounds.width - edge, y: bounds.midY)
+    }
+
+    /// Drawn as lines, so no language turns it around.
+    private func drawArrow(to side: GuideArrow, in color: NSColor) {
+        let center = middle(of: side)
+        let way: CGFloat = side == .left ? -1 : 1
+        let tip = NSPoint(x: center.x + 7 * way, y: center.y)
+        let path = NSBezierPath()
+        path.move(to: NSPoint(x: center.x - 7 * way, y: center.y))
+        path.line(to: tip)
+        path.move(to: NSPoint(x: tip.x - 5 * way, y: center.y + 5))
+        path.line(to: tip)
+        path.line(to: NSPoint(x: tip.x - 5 * way, y: center.y - 5))
+        path.lineWidth = 2
+        path.lineCapStyle = .round
+        path.lineJoinStyle = .round
+        color.setStroke()
+        path.stroke()
+    }
+
+    /// Two columns of three dots.
+    private func drawGrip(in color: NSColor) {
+        let center = middle(of: gripSide)
+        color.setFill()
+        for column: CGFloat in [-2.5, 2.5] {
+            for row: CGFloat in [-5, 0, 5] {
+                let dot = NSRect(x: center.x + column, y: center.y + row, width: 0, height: 0)
+                    .insetBy(dx: -1.25, dy: -1.25)
+                NSBezierPath(ovalIn: dot).fill()
+            }
+        }
     }
 }

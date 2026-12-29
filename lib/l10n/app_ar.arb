@@ -226,16 +226,17 @@
   "screenshotSkippedWindow": "لم تُرفق لقطة الشاشة: لم يُعثر على النافذة",
   "screenshotSkippedFailed": "لم تُرفق لقطة الشاشة: تعذّر على macOS التقاطها",
   "screenRecordingPermissionUnsupported": "يتطلب سياق لقطة الشاشة macOS 14 أو أحدث.",
-  "screenRecordingPermissionGuideTitle": "مطلوب إذن تسجيل الشاشة",
-  "screenRecordingPermissionGuideMessage": "فعّل Make It Sound Natural في تسجيل الشاشة، ثم تحقق مرة أخرى.",
-  "screenRecordingPermissionDragInstruction": "اسحب هذا التطبيق إلى قائمة تسجيل الشاشة، ثم فعّله.",
-  "screenRecordingPermissionStillMissing": "لم يتم منح إذن تسجيل الشاشة بعد.",
-  "screenRecordingPermissionDebugHint": "Debug: إذا طلب macOS تطبيق Terminal أو iTerm، فامنح ذلك المشغّل الإذن أو افتح ملف .app المبني مباشرة.",
-  "accessibilityGuideInstruction": "اسحب هذا التطبيق إلى قائمة تسهيلات الاستخدام، ثم فعّله.",
-  "accessibilityGuideOldEntry": "هل هو موجود في القائمة ومفعّل بالفعل؟ حدّده وأزِله بالزر −، ثم اسحبه إليها من جديد.",
-  "accessibilityGuideStillMissing": "ليس لدى هذا التطبيق إذن الوصول بعد.",
-  "openSystemSettings": "فتح إعدادات النظام",
-  "revealInFinder": "إظهار في Finder",
+  "permissionGuideAccessibilityTitle": "السماح بتسهيلات الاستخدام",
+  "permissionGuideScreenRecordingTitle": "السماح بتسجيل الشاشة",
+  "permissionGuideDrag": "اسحب هذا التطبيق إلى القائمة.",
+  "permissionGuideDragTop": "اسحب هذا التطبيق إلى القائمة العلوية.",
+  "permissionGuideTurnOn": "فعّله. ستُغلق هذه النافذة.",
+  "permissionGuideReopen": "قد يطلب macOS إنهاء التطبيق وإعادة فتحه. لا بأس: سيبقى اختيارك محفوظًا.",
+  "permissionGuideOldEntryTitle": "موجود في القائمة ومفعّل بالفعل؟",
+  "permissionGuideOldEntry": "تلك نسخة أقدم. حدّدها وانقر\u00a0−، ثم اسحب هذا التطبيق إليها من جديد.",
+  "permissionGuideStillMissing": "ليس لدى هذا التطبيق إذن الوصول بعد.",
+  "screenRecordingGranted": "تم منح إذن تسجيل الشاشة.",
+  "openScreenRecordingSettings": "يرجى فتح إعدادات النظام > الخصوصية والأمن > تسجيل الشاشة وصوت النظام",
   "appearance": "المظهر",
   "@appearance": {
     "description": "Settings sidebar appearance item and page title"
@@ -369,10 +370,6 @@
   "onboardingScreenshotPermissionGranted": "تم تفعيل سياق لقطة الشاشة.",
   "@onboardingScreenshotPermissionGranted": {
     "description": "Onboarding status after Screen Recording is granted"
-  },
-  "onboardingScreenshotPermissionNeeded": "لا يزال إذن تسجيل الشاشة مطلوبًا قبل استخدام سياق لقطة الشاشة.",
-  "@onboardingScreenshotPermissionNeeded": {
-    "description": "Onboarding status while the macOS Screen Recording prompt may be visible"
   },
   "onboardingScreenshotUnsupported": "يتطلب سياق لقطة الشاشة macOS 14 أو أحدث.",
   "@onboardingScreenshotUnsupported": {

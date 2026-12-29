@@ -5,7 +5,7 @@ import 'package:make_it_sound_natural/models/screen_recording_permission_status.
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
 
-/// Saves, checks or requests Screen Recording for a Screenshot context mode.
+/// Saves or checks Screen Recording for a Screenshot context mode.
 typedef ScreenshotContextPermissionAction =
     Future<ScreenRecordingPermissionStatus> Function(
       ScreenshotContextMode mode,
@@ -79,6 +79,12 @@ class OnboardingContextController extends ChangeNotifier {
     _mode = mode;
     _status = null;
     notifyListeners();
+  }
+
+  /// Shows that [turnedOn], which waited for the permission, is on now.
+  void turnedOn(ScreenshotContextMode turnedOn) {
+    if (turnedOn != _mode || !(_status?.isPending ?? false)) return;
+    _show(ScreenRecordingPermissionStatus.granted);
   }
 
   /// Saves the choices. Returns whether the user may go on.

@@ -32,6 +32,18 @@ final class TextBlockTests: XCTestCase {
         )
     }
 
+    func testBalancingKeepsALongWordWhole() {
+        // The title of the permission guide at the biggest text size.
+        let title = "Bedienungshilfen erlauben"
+        let font = AppFont.of(size: 15 * 20 / 14, weight: .semibold)
+
+        let lengths = LineBreaker(title, font: font).balanced(in: 280).map {
+            CTLineGetStringRange($0).length
+        }
+
+        XCTAssertEqual(lengths, ["Bedienungshilfen".count, "erlauben".count])
+    }
+
     func testAShortTitleStaysInOneLine() {
         XCTAssertEqual(
             lines("Screen Recording permission required", isTitle: true),
@@ -51,6 +63,21 @@ final class TextBlockTests: XCTestCase {
             lines("Включите Make It Sound Natural в настройках записи экрана, затем проверьте снова."),
             ["Включите Make It Sound Natural в настройках записи экрана,", "затем проверьте снова."]
         )
+    }
+
+    /// Moving a word down would push the last line past the edge.
+    func testNoWordMovesToALastLineThatCannotHoldIt() {
+        let name = "MISN Development 2026-12-29"
+        // The name in the tile of the permission guide, at the biggest size.
+        let room: CGFloat = 156
+        let font = AppFont.of(size: 13.5 * 20 / 14, weight: .medium)
+
+        let broken = LineBreaker(name, font: font).tidy(in: room)
+
+        XCTAssertGreaterThan(broken.count, 1)
+        for line in broken {
+            XCTAssertLessThanOrEqual(line.width, room)
+        }
     }
 
     func testATextWithoutSpacesKeepsItsFullLines() {

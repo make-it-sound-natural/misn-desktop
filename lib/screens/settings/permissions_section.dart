@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/rewrite_failure.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_status.dart';
-import 'package:make_it_sound_natural/services/accessibility_permission_guide.dart';
+import 'package:make_it_sound_natural/services/permission_guide.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/theme/app_button_styles.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
@@ -97,12 +97,12 @@ class _PermissionsSettingsSectionState
     _isAway = false;
     final l10n = AppLocalizations.of(context)!;
     final grant = await ShortcutService().grantAccessibility(l10n);
-    if (grant == AccessibilityGrant.granted) {
+    if (grant == PermissionGrant.granted) {
       // The page has not heard of it yet.
       await _status?.checkAccess();
       return;
     }
-    _isAway = grant == AccessibilityGrant.opened;
+    _isAway = grant == PermissionGrant.opened;
     if (_isAway || !mounted) return;
     showAppToast(
       context,

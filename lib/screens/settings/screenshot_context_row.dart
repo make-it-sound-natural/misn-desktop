@@ -8,7 +8,7 @@ import 'package:make_it_sound_natural/l10n/screenshot_context_localizations.dart
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_status.dart';
-import 'package:make_it_sound_natural/services/screen_recording_permission_guide.dart';
+import 'package:make_it_sound_natural/services/permission_guide.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/theme/app_palette.dart';
@@ -39,6 +39,7 @@ class _ScreenshotContextSettingsRowState
   final _shortcutService = ShortcutService();
   static final Logger _log = getLogger('ScreenshotContextRow');
   late final SettingsStatus? _status;
+  late final StreamSubscription<ScreenshotContextMode> _turnedOn;
 
   /// The mode that is on, or null until the saved one is read.
   ScreenshotContextMode? _mode;
@@ -47,14 +48,24 @@ class _ScreenshotContextSettingsRowState
   ScreenshotContextMode? _waitingMode;
 
   /// Whether the last choice is still being handled: the user or macOS has not
-  /// answered yet.
+  /// answered yet. The permission helper does not keep the row busy.
   bool _isBusy = false;
 
   @override
   void initState() {
     super.initState();
     _status = SettingsStatusScope.maybeRead(context);
+    _turnedOn = _shortcutService.screenshotContextTurnedOnStream.listen((_) {
+      dismissAppToast(subject: ScreenshotContextSettingsRow);
+      unawaited(_showSaved());
+    });
     unawaited(_run(_load));
+  }
+
+  @override
+  void dispose() {
+    unawaited(_turnedOn.cancel());
+    super.dispose();
   }
 
   /// Runs [step] unless another one is still running.
@@ -117,19 +128,29 @@ class _ScreenshotContextSettingsRowState
     final waitedBefore = _waitingMode;
     // macOS may restart the app when it gives the permission.
     await _settingsService.setPendingScreenshotContextMode(mode);
-    var status = await _shortcutService.requestScreenRecordingPermission(mode);
-    if (status == ScreenRecordingPermissionStatus.manualGrantRequired) {
-      // This can take a while, and the page stands beside the guide.
-      _show(mode, status);
-      unawaited(_status?.refresh());
-      if (await _shortcutService.showScreenRecordingPermissionGuide(l10n)) {
-        status = ScreenRecordingPermissionStatus.granted;
-      }
-    }
+    final status = await _shortcutService.checkScreenRecordingPermission(mode);
     await _save(mode, status, waitedBefore: waitedBefore, l10n: l10n);
-    if (status == ScreenRecordingPermissionStatus.unsupported && mounted) {
-      showAppToast(context, l10n.screenRecordingPermissionUnsupported);
+    switch (status) {
+      case ScreenRecordingPermissionStatus.granted:
+        break;
+      case ScreenRecordingPermissionStatus.manualGrantRequired:
+        await _openGuide(l10n);
+      case ScreenRecordingPermissionStatus.unsupported:
+        if (mounted) {
+          showAppToast(context, l10n.screenRecordingPermissionUnsupported);
+        }
     }
+  }
+
+  Future<void> _openGuide(AppLocalizations l10n) async {
+    final grant = await _shortcutService.grantScreenRecording(l10n);
+    if (grant != PermissionGrant.notOpened || !mounted) return;
+    showAppToast(
+      context,
+      l10n.openScreenRecordingSettings,
+      kind: AppToastKind.error,
+      subject: ScreenshotContextSettingsRow,
+    );
   }
 
   /// Shows and stores what [status] makes of [mode]. When native fails, the
