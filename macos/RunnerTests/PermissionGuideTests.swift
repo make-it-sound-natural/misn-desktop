@@ -59,6 +59,7 @@ final class PermissionGuideTests: XCTestCase {
     private var presented: [NSPanel] = []
     private var grants = 0
     private var closings = 0
+    private var dismissals = 0
     private var controllers: [PermissionGuideController] = []
     private var textScale: CGFloat = 1
 
@@ -72,6 +73,7 @@ final class PermissionGuideTests: XCTestCase {
         presented = []
         grants = 0
         closings = 0
+        dismissals = 0
         controllers = []
         textScale = StatusBubble.shared.textScale
         StatusBubble.shared.textScale = 1
@@ -136,7 +138,8 @@ final class PermissionGuideTests: XCTestCase {
             ),
             present: { [unowned self] in presented.append($0) },
             onGranted: { [unowned self] in grants += 1 },
-            onClose: { [unowned self] in closings += 1 }
+            onClose: { [unowned self] in closings += 1 },
+            onDismiss: { [unowned self] in dismissals += 1 }
         )
         controllers.append(controller)
         controller.show()
@@ -162,6 +165,50 @@ final class PermissionGuideTests: XCTestCase {
         waitUntilPresented()
         XCTAssertEqual(presented.last, panel)
         return (controller, panel, try view(of: panel))
+    }
+
+    /// Brings the guide to where a click can give it the keyboard, far beside
+    /// the screens, so nobody sees it.
+    private func orderBesideTheScreens(_ panel: GuidePanel) {
+        screen = NSRect(x: -30_000, y: -2_000, width: 60_000, height: 5_000)
+        panel.setFrameOrigin(NSPoint(x: -20_000, y: 100))
+        panel.orderFrontRegardless()
+        wait(0.3)
+    }
+
+    /// Presses and releases the mouse on the window, on its title bar, on the
+    /// icon and on the link. The link comes last: its press changes the words.
+    private func clickEverywhere(
+        _ panel: GuidePanel,
+        _ view: PermissionGuideView,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws {
+        func middle(_ part: NSView) -> NSPoint {
+            view.convert(NSPoint(x: part.frame.midX, y: part.frame.midY), to: nil)
+        }
+        let spots = [
+            ("the window", NSPoint(x: 10, y: 10)),
+            ("the title bar", NSPoint(x: panel.frame.width / 2, y: panel.frame.height - 10)),
+            ("the icon", middle(view.icon)),
+            ("the link", middle(view.link))
+        ]
+        for (name, point) in spots {
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                panel.sendEvent(try XCTUnwrap(NSEvent.mouseEvent(
+                    with: type,
+                    location: point,
+                    modifierFlags: [],
+                    timestamp: 0,
+                    windowNumber: panel.windowNumber,
+                    context: nil,
+                    eventNumber: 0,
+                    clickCount: 1,
+                    pressure: 1
+                )))
+                XCTAssertFalse(panel.isKeyWindow, "\(name), \(view.step)", file: file, line: line)
+            }
+        }
     }
 
     private func view(of panel: NSPanel) throws -> PermissionGuideView {
@@ -224,7 +271,7 @@ final class PermissionGuideTests: XCTestCase {
             let view = makeView(permission)
 
             view.step = .turnOn
-            XCTAssertEqual(view.words, "Now turn it on")
+            XCTAssertEqual(view.words, "Make sure it's turned on")
             XCTAssertFalse(view.link.isHidden)
 
             view.step = .oldEntry
@@ -599,6 +646,72 @@ final class PermissionGuideTests: XCTestCase {
         XCTAssertEqual(closings, 1)
     }
 
+    /// Else what the user types for System Settings, such as a password, comes
+    /// to this app.
+    func testNoClickGivesItTheKeyboardInAnyStep() throws {
+        for permission in Self.permissions {
+            let (controller, panel, view) = try showBesideSettings(
+                permission,
+                accessInterval: 0.02
+            )
+            orderBesideTheScreens(panel)
+
+            try clickEverywhere(panel, view)
+            XCTAssertEqual(view.step, .oldEntry, "a click on the link works")
+            try clickEverywhere(panel, view)
+
+            drag(view, to: NSPoint(x: 400, y: 400))
+            XCTAssertEqual(view.step, .turnOn)
+            XCTAssertFalse(panel.isKeyWindow, "after a drop")
+            try clickEverywhere(panel, view)
+
+            hasAccess = true
+            wait(until: { view.step == .granted })
+            XCTAssertFalse(panel.isKeyWindow)
+            try clickEverywhere(panel, view)
+            hasAccess = false
+            controller.close()
+        }
+    }
+
+    /// The keys of macOS that move between windows, and VoiceOver, make a window
+    /// key without a click.
+    func testWithoutAClickItTakesTheKeyboardAndItsKeysWork() throws {
+        let (controller, panel, view) = try showBesideSettings()
+        orderBesideTheScreens(panel)
+        drag(view, to: NSPoint(x: 400, y: 400))
+        XCTAssertFalse(panel.isKeyWindow)
+
+        panel.makeKey()
+
+        XCTAssertTrue(panel.isKeyWindow)
+        XCTAssertTrue(panel.firstResponder === view.link)
+        panel.sendEvent(try key("\r", code: 36, in: panel))
+        XCTAssertEqual(view.step, .oldEntry)
+        panel.sendEvent(try key("\u{1b}", code: 53, in: panel))
+        XCTAssertNil(controller.panel)
+        XCTAssertEqual(dismissals, 1)
+    }
+
+    func testOnlyTheUserDismissesIt() throws {
+        let (byButton, first) = try show()
+        try XCTUnwrap(first.standardWindowButton(.closeButton)).performClick(nil)
+        XCTAssertNil(byButton.panel)
+        XCTAssertEqual(dismissals, 1)
+
+        let (byApp, _) = try show()
+        byApp.close()
+
+        let (afterGrant, panel, view) = try showBesideSettings(accessInterval: 0.02)
+        hasAccess = true
+        wait(until: { view.step == .granted })
+        try XCTUnwrap(panel.standardWindowButton(.closeButton)).performClick(nil)
+        XCTAssertNil(afterGrant.panel)
+
+        XCTAssertEqual(closings, 3)
+        XCTAssertEqual(dismissals, 1)
+    }
+
     func testReturnOpensTheHelpAndEscapeCloses() throws {
         let (controller, panel, view) = try showBesideSettings()
         panel.makeFirstResponder(panel.initialFirstResponder)
@@ -679,6 +792,7 @@ final class PermissionGuideTests: XCTestCase {
         quit(.current)
         XCTAssertNil(controller.panel)
         XCTAssertEqual(closings, 1)
+        XCTAssertEqual(dismissals, 0)
     }
 
     func testAClosedGuideLooksForNothing() throws {

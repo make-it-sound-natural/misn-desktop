@@ -18,6 +18,7 @@ import 'package:make_it_sound_natural/models/screenshot_skip_reason.dart';
 import 'package:make_it_sound_natural/models/shortcut_owner.dart';
 import 'package:make_it_sound_natural/models/style_taken.dart';
 import 'package:make_it_sound_natural/models/target_profile.dart';
+import 'package:make_it_sound_natural/services/permission_trip.dart';
 import 'package:make_it_sound_natural/services/provider_catalog_service.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/speed_tracking_service.dart';
@@ -861,6 +862,8 @@ class ShortcutService {
         );
       case MethodChannelMethods.onScreenRecordingGranted:
         await turnOnWaitingScreenshotContext();
+      case MethodChannelMethods.onPermissionGuideDismissed:
+        await PermissionTrip.end();
       case MethodChannelMethods.onSuccess:
         _statusController.add(ShortcutStatus.success);
       case MethodChannelMethods.onNotEditable:

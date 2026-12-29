@@ -230,11 +230,12 @@
   "permissionGuideScreenRecordingTitle": "画面収録を許可",
   "permissionGuideDrag": "これをリストにドラッグ",
   "permissionGuideDragTop": "これを上のリストにドラッグ",
-  "permissionGuideTurnOn": "次にオンにしてください",
+  "permissionGuideTurnOn": "オンになっていることを確認してください",
   "permissionGuideAlreadyOn": "すでにオンですか？",
   "permissionGuideOldEntryTitle": "先に古いコピーを削除してください",
   "permissionGuideOldEntry": "選択してリストの下の\u00a0− をクリックし、アイコンをもう一度ドラッグしてください。",
   "screenRecordingGranted": "画面収録が許可されています。",
+  "allPermissionsGranted": "すべての権限が許可されています。",
   "openScreenRecordingSettings": "システム設定 > プライバシーとセキュリティ > 画面収録とシステムオーディオ録音を開いてください",
   "appearance": "外観",
   "@appearance": {

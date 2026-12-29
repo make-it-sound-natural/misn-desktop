@@ -148,17 +148,25 @@ Japanese, and the symbols of keys fall back to the fonts of macOS. Weights are
   - The icon moves toward the list three times and then rests. It holds still
     under the pointer, and does not move with Reduce Motion.
   - While the app is pulled, only the dashed place stays. After another app has
-    taken it over the window of System Settings, the sentence asks to turn it
-    on. After any other drag it says what it said.
+    taken it over the window of System Settings, the sentence asks to make sure
+    that it is turned on. After any other drag it says what it said.
   - The link gives way to what to do about an entry of an older copy. The
     window grows downward with its words, and stays on the visible screen.
   - Once the permission is there, a check mark and one sentence show for a
     second, and the window goes.
-  - Of the window buttons only the red one shows. It closes, as Escape does.
+  - Of the window buttons only the red one shows. It closes, as Escape does
+    while the window has the keyboard.
   - It stays over System Settings and takes neither the focus nor the app to
     the front. There is never more than one.
+  - No click and no drag gives it the keyboard: a password typed for System
+    Settings must not come to the app. The keys of macOS that move between
+    windows, and VoiceOver, do, and the link has the focus then.
   - A sentence with a word that is wider than the window is set smaller, so
     that no word breaks apart.
+- macOS may restart the app from System Settings. That start opens where the
+  user has left, Settings → Writing for Screen Recording, Settings →
+  Permissions for Accessibility or the step of the first run, and confirms what
+  is given with a success message. Any other start opens the main screen.
 
 ## Motion
 

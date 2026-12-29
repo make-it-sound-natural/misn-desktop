@@ -5,6 +5,7 @@ import 'package:make_it_sound_natural/l10n/correction_variant_localizations.dart
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/l10n/rewrite_failure_localizations.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
+import 'package:make_it_sound_natural/models/guided_permission.dart';
 import 'package:make_it_sound_natural/models/rewrite_failure.dart';
 import 'package:make_it_sound_natural/models/target_profile.dart';
 import 'package:make_it_sound_natural/screens/home/home_header.dart';
@@ -14,9 +15,11 @@ import 'package:make_it_sound_natural/screens/home/rewrite_controller.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_keys.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_workspace.dart';
 import 'package:make_it_sound_natural/screens/home/setup_bar.dart';
+import 'package:make_it_sound_natural/screens/permission_confirmation.dart';
 import 'package:make_it_sound_natural/screens/settings/default_variant_row.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
+import 'package:make_it_sound_natural/services/permission_trip.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/services/target_profile_service.dart';
@@ -36,7 +39,11 @@ import 'package:make_it_sound_natural/widgets/target_profile_picker_dialog.dart'
 /// out.
 class HomeScreen extends StatefulWidget {
   /// Creates the home screen widget.
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.back});
+
+  /// What a start after the way to System Settings has found. The app then
+  /// comes up with the settings where the user has left, over this page.
+  final PermissionReturn? back;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -91,6 +98,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     unawaited(_settings.refresh().whenComplete(_comeUp));
     _rewrite.start();
     unawaited(_askForTargetProfile());
+    final back = widget.back;
+    if (back == null) return;
+    _section.value = switch (back.permission) {
+      GuidedPermission.accessibility => SettingsSectionId.permissions,
+      GuidedPermission.screenRecording => SettingsSectionId.writing,
+    };
+    // Before the first frame is shown, so that this page is not seen first.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _openSettings(null, back);
+    });
   }
 
   Future<void> _comeUp() async {
@@ -277,8 +294,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Opens a [section] of the settings, or the one that was open last. When
   /// the settings are open already, they turn to it. A dialog has to be closed
-  /// first.
-  void _openSettings([SettingsSectionId? section]) {
+  /// first. What a start has found [back] from System Settings comes up at
+  /// once, without the fade.
+  void _openSettings([SettingsSectionId? section, PermissionReturn? back]) {
     closeAppMenu(context);
     if (section != null) _section.value = section;
     if (ModalRoute.of(context)?.isCurrent != true) return;
@@ -292,10 +310,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             color: page,
             child: FadeTransition(
               opacity: animation,
-              child: SettingsScreen(section: _section),
+              child: PermissionConfirmation(
+                back: back,
+                child: SettingsScreen(section: _section),
+              ),
             ),
           ),
-          transitionDuration: AppMotion.of(context, _settingsFade),
+          transitionDuration: back == null
+              ? AppMotion.of(context, _settingsFade)
+              : Duration.zero,
           reverseTransitionDuration: Duration.zero,
         ),
       ).then((_) {

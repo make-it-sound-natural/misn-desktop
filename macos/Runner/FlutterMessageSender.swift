@@ -49,6 +49,13 @@ class FlutterMessageSender {
         }
     }
 
+    /// The user has closed the guide before macOS gave the permission.
+    func sendPermissionGuideDismissed() {
+        DispatchQueue.main.async {
+            self.channel.invokeMethod("onPermissionGuideDismissed", arguments: nil)
+        }
+    }
+
     /// A shortcut has brought no text.
     func sendRewriteFailed(_ failure: RewriteFailure) {
         DispatchQueue.main.async {

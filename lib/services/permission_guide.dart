@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/guided_permission.dart';
+import 'package:make_it_sound_natural/services/permission_trip.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -79,13 +80,14 @@ extension PermissionGuide on ShortcutService {
     if (await showPermissionGuide(permission, texts)) {
       return PermissionGrant.granted;
     }
+    // Saved first: macOS may restart the app from there.
+    await PermissionTrip.begin(permission);
     try {
-      return await launchUrl(list)
-          ? PermissionGrant.opened
-          : PermissionGrant.notOpened;
+      if (await launchUrl(list)) return PermissionGrant.opened;
     } on PlatformException catch (error) {
       getLogger('Permissions').warning('System Settings did not open', error);
-      return PermissionGrant.notOpened;
     }
+    await PermissionTrip.end();
+    return PermissionGrant.notOpened;
   }
 }

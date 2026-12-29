@@ -230,11 +230,12 @@
   "permissionGuideScreenRecordingTitle": "允许屏幕录制",
   "permissionGuideDrag": "将它拖到列表中",
   "permissionGuideDragTop": "将它拖到上方列表中",
-  "permissionGuideTurnOn": "现在打开开关",
+  "permissionGuideTurnOn": "确认开关已打开",
   "permissionGuideAlreadyOn": "已经打开了？",
   "permissionGuideOldEntryTitle": "请先移除旧副本",
   "permissionGuideOldEntry": "选中它，点按列表下方的\u00a0−，然后重新拖入图标。",
   "screenRecordingGranted": "已授予屏幕录制权限。",
+  "allPermissionsGranted": "已授予所有权限。",
   "openScreenRecordingSettings": "请打开系统设置 > 隐私与安全性 > 录屏与系统录音",
   "appearance": "外观",
   "@appearance": {

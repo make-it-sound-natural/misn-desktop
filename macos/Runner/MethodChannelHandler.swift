@@ -641,6 +641,7 @@ extension MethodChannelHandler {
         messageSender.sendScreenshotSkipped(warning)
     }
     func sendScreenRecordingGranted() { messageSender.sendScreenRecordingGranted() }
+    func sendPermissionGuideDismissed() { messageSender.sendPermissionGuideDismissed() }
     func sendSuccess() { messageSender.sendSuccess() }
     func sendNotEditable(_ reason: String) { messageSender.sendNotEditable(reason) }
     func sendOpenSettings() { messageSender.sendOpenSettings() }

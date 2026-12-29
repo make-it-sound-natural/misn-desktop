@@ -33,7 +33,8 @@ extension MethodChannelHandler {
                         self?.sendScreenRecordingGranted()
                     }
                 },
-                onClose: { [weak self] in self?.permissionGuide = nil }
+                onClose: { [weak self] in self?.permissionGuide = nil },
+                onDismiss: { [weak self] in self?.sendPermissionGuideDismissed() }
             )
             permissionGuide = guide
             guide.show()

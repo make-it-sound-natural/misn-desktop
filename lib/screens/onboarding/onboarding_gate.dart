@@ -10,8 +10,10 @@ import 'package:make_it_sound_natural/models/screen_recording_permission_status.
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/screens/home_screen.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_screen.dart';
+import 'package:make_it_sound_natural/screens/permission_confirmation.dart';
 import 'package:make_it_sound_natural/services/onboarding_service.dart';
 import 'package:make_it_sound_natural/services/permission_guide.dart';
+import 'package:make_it_sound_natural/services/permission_trip.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/utils/logger.dart';
@@ -42,6 +44,10 @@ class _OnboardingGateState extends State<OnboardingGate> {
   ScreenRecordingPermissionStatus? _screenshotPermissionStatus;
   bool _showOnboarding = false;
   bool _loaded = false;
+
+  /// What this start has found after the way to System Settings, until the
+  /// first page is left.
+  PermissionReturn? _back;
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -50,8 +56,12 @@ class _OnboardingGateState extends State<OnboardingGate> {
     // Screen Recording may have come while the user was away. This widget is
     // there for as long as the app is, whatever page lies over it.
     _lifecycle = AppLifecycleListener(
-      onResume: () =>
-          unawaited(_shortcutService.turnOnWaitingScreenshotContext()),
+      onResume: () {
+        // Whoever is back here is not restarted from System Settings. Before
+        // the start has asked, this is the way that has led to it.
+        if (_loaded) unawaited(PermissionTrip.end());
+        unawaited(_shortcutService.turnOnWaitingScreenshotContext());
+      },
     );
     // The window comes up with the first real page, not with an empty one.
     WidgetsBinding.instance.deferFirstFrame();
@@ -67,8 +77,10 @@ class _OnboardingGateState extends State<OnboardingGate> {
   /// What cannot be read keeps its first value.
   Future<void> _load() async {
     try {
+      final permission = await PermissionTrip.take();
       _showOnboarding = await _service.shouldShowOnboarding();
       if (_showOnboarding) await _loadProgress();
+      if (permission != null) _back = await _lookAfter(permission);
     } on Exception catch (error) {
       _log.warning('Setup progress could not be read', error);
     } finally {
@@ -89,6 +101,17 @@ class _OnboardingGateState extends State<OnboardingGate> {
     _screenshotPermissionStatus = screenshotContext.status;
   }
 
+  Future<PermissionReturn> _lookAfter(GuidedPermission permission) async => (
+    permission: permission,
+    hasAccessibility: await _shortcutService.checkAccessibilityPermissions(),
+    // Every mode but Off asks macOS the same.
+    hasScreenRecording:
+        await _shortcutService.checkScreenRecordingPermission(
+          ScreenshotContextMode.activeApplication,
+        ) ==
+        ScreenRecordingPermissionStatus.granted,
+  );
+
   /// Progress that cannot be stored does not stop the user. The next launch
   /// goes on from an earlier step then.
   Future<void> _store(Future<void> progress) async {
@@ -101,7 +124,11 @@ class _OnboardingGateState extends State<OnboardingGate> {
 
   Future<void> _complete() async {
     await _store(_service.markCompleted());
-    if (mounted) setState(() => _showOnboarding = false);
+    if (!mounted) return;
+    setState(() {
+      _showOnboarding = false;
+      _back = null;
+    });
   }
 
   Future<ScreenRecordingPermissionStatus> _chooseScreenshotContextMode(
@@ -195,8 +222,15 @@ class _OnboardingGateState extends State<OnboardingGate> {
   @override
   Widget build(BuildContext context) {
     if (!_loaded) return const Scaffold();
-    if (!_showOnboarding) return const HomeScreen();
+    if (!_showOnboarding) return HomeScreen(back: _back);
 
+    return PermissionConfirmation(
+      back: _back,
+      child: _buildOnboarding(),
+    );
+  }
+
+  Widget _buildOnboarding() {
     return OnboardingScreen(
       initialState: _state,
       initialAccessibilityContextMode: _accessibilityContextMode,

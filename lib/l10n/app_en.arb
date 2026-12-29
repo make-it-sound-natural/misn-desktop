@@ -952,7 +952,7 @@
   "@permissionGuideDragTop": {
     "description": "Native guide for Screen Recording: the same, its pane has a second list below"
   },
-  "permissionGuideTurnOn": "Now turn it on",
+  "permissionGuideTurnOn": "Make sure it's turned on",
   "@permissionGuideTurnOn": {
     "description": "Native guide: the app is in the list and has to be turned on"
   },
@@ -971,6 +971,10 @@
   "screenRecordingGranted": "Screen Recording is granted.",
   "@screenRecordingGranted": {
     "description": "Said by VoiceOver when the Screen Recording guide closes"
+  },
+  "allPermissionsGranted": "All permissions are granted.",
+  "@allPermissionsGranted": {
+    "description": "Said after a restart from System Settings when Accessibility and Screen Recording are both there"
   },
   "openScreenRecordingSettings": "Please open System Settings > Privacy & Security > Screen & System Audio Recording",
   "@openScreenRecordingSettings": {

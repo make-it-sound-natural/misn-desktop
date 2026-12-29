@@ -230,11 +230,12 @@
   "permissionGuideScreenRecordingTitle": "السماح بتسجيل الشاشة",
   "permissionGuideDrag": "اسحب الأيقونة إلى القائمة",
   "permissionGuideDragTop": "اسحب الأيقونة إلى القائمة العلوية",
-  "permissionGuideTurnOn": "والآن فعّله",
+  "permissionGuideTurnOn": "تأكد من تفعيله",
   "permissionGuideAlreadyOn": "مفعّل بالفعل؟",
   "permissionGuideOldEntryTitle": "أزل النسخة القديمة أولًا",
   "permissionGuideOldEntry": "حدّدها وانقر\u00a0− أسفل القائمة، ثم اسحب الأيقونة من جديد.",
   "screenRecordingGranted": "تم منح إذن تسجيل الشاشة.",
+  "allPermissionsGranted": "تم منح جميع الأذونات.",
   "openScreenRecordingSettings": "يرجى فتح إعدادات النظام > الخصوصية والأمن > تسجيل الشاشة وصوت النظام",
   "appearance": "المظهر",
   "@appearance": {

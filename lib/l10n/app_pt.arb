@@ -230,11 +230,12 @@
   "permissionGuideScreenRecordingTitle": "Permitir Gravação de Tela",
   "permissionGuideDrag": "Arraste isto para a lista",
   "permissionGuideDragTop": "Arraste isto para a lista de cima",
-  "permissionGuideTurnOn": "Agora ative-o",
+  "permissionGuideTurnOn": "Verifique se está ativado",
   "permissionGuideAlreadyOn": "Já está ativado?",
   "permissionGuideOldEntryTitle": "Remova primeiro a cópia antiga",
   "permissionGuideOldEntry": "Selecione-a, clique em\u00a0− abaixo da lista e arraste o ícone novamente.",
   "screenRecordingGranted": "A Gravação de Tela foi concedida.",
+  "allPermissionsGranted": "Todas as permissões foram concedidas.",
   "openScreenRecordingSettings": "Por favor abra Ajustes do Sistema > Privacidade e Segurança > Gravação de Tela e Áudio do Sistema",
   "appearance": "Aparência",
   "@appearance": {

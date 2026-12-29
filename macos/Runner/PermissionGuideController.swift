@@ -29,8 +29,12 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
     private let present: (NSPanel) -> Void
     private let onGranted: () -> Void
     private let onClose: () -> Void
+    private let onDismiss: () -> Void
 
     private(set) var panel: GuidePanel?
+    /// Whether the guide has done its work or the app takes it away. Else it is
+    /// the user who closes it.
+    private var isOver = false
     private var isPresented = false
     private var placeTimer: Timer?
     private var accessTimer: Timer?
@@ -50,7 +54,8 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
         timing: Timing = Timing(),
         present: @escaping (NSPanel) -> Void = { $0.orderFront(nil) },
         onGranted: @escaping () -> Void = {},
-        onClose: @escaping () -> Void = {}
+        onClose: @escaping () -> Void = {},
+        onDismiss: @escaping () -> Void = {}
     ) {
         self.permission = permission
         self.text = text
@@ -64,6 +69,7 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
         self.present = present
         self.onGranted = onGranted
         self.onClose = onClose
+        self.onDismiss = onDismiss
     }
 
     /// Makes the guide. It comes to the screen once it knows where to stand.
@@ -83,6 +89,7 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
     }
 
     func close() {
+        isOver = true
         panel?.close()
     }
 
@@ -96,6 +103,9 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
         }
         quitObserver = nil
         panel = nil
+        if !isOver {
+            onDismiss()
+        }
         onClose()
     }
 
@@ -115,6 +125,10 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
+        // Nor does the mouse take the keyboard: what is typed for System
+        // Settings, such as a password, must not come here. Nothing in the
+        // window needs it. The keys of macOS and VoiceOver still move it here.
+        panel.becomesKeyOnlyIfNeeded = true
         panel.title = text.title
         panel.isReleasedWhenClosed = false
         panel.level = .floating
@@ -179,6 +193,7 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
 
     private func finishGranted() {
         accessTimer?.invalidate()
+        isOver = true
         guard isPresented else {
             announce(text.granted)
             close()

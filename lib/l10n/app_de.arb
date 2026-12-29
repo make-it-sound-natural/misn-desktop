@@ -230,11 +230,12 @@
   "permissionGuideScreenRecordingTitle": "Bildschirmaufnahme erlauben",
   "permissionGuideDrag": "Ziehe das Symbol in die Liste",
   "permissionGuideDragTop": "Ziehe das Symbol in die obere Liste",
-  "permissionGuideTurnOn": "Aktiviere sie jetzt",
+  "permissionGuideTurnOn": "Prüfe, ob sie aktiviert ist",
   "permissionGuideAlreadyOn": "Schon aktiviert?",
   "permissionGuideOldEntryTitle": "Entferne zuerst die alte Kopie",
   "permissionGuideOldEntry": "Wähle sie aus, klicke unter der Liste auf\u00a0− und ziehe das Symbol erneut hinein.",
   "screenRecordingGranted": "Bildschirmaufnahme ist erlaubt.",
+  "allPermissionsGranted": "Alle Berechtigungen sind erteilt.",
   "openScreenRecordingSettings": "Öffne bitte Systemeinstellungen > Datenschutz & Sicherheit > Bildschirm- & Systemaudioaufnahme",
   "appearance": "Darstellung",
   "@appearance": {

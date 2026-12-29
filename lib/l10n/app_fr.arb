@@ -230,11 +230,12 @@
   "permissionGuideScreenRecordingTitle": "Autoriser l’enregistrement de l’écran",
   "permissionGuideDrag": "Faites glisser ceci dans la liste",
   "permissionGuideDragTop": "Faites glisser ceci dans la liste du haut",
-  "permissionGuideTurnOn": "Activez-la maintenant",
+  "permissionGuideTurnOn": "Vérifiez qu’elle est activée",
   "permissionGuideAlreadyOn": "Déjà activée\u00a0?",
   "permissionGuideOldEntryTitle": "Retirez d’abord l’ancienne copie",
   "permissionGuideOldEntry": "Sélectionnez-la, cliquez sur\u00a0− sous la liste, puis faites de nouveau glisser l’icône.",
   "screenRecordingGranted": "L’enregistrement de l’écran est autorisé.",
+  "allPermissionsGranted": "Toutes les autorisations sont accordées.",
   "openScreenRecordingSettings": "Veuillez ouvrir Réglages Système > Confidentialité et sécurité > Enregistrement de l’écran et de l’audio système",
   "appearance": "Apparence",
   "@appearance": {
