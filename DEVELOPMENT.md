@@ -157,7 +157,11 @@ and pull requests targeting **`master`** (see `.github/workflows/test.yml`).
 Typical flow:
 
 1. Create a branch from `master`.
-2. Run `make lint` and `make test` before opening a PR.
+2. Run the [checks for your changes](AGENTS.md#contribution-instructions).
+   Dart-only changes need `make lint-flutter` and
+   `make test-flutter test-release`. Changes to `macos/`, `lib/l10n/*.arb`,
+   native plugins or dependencies, or the build need `make lint`, `make test`
+   and a debug build.
 3. Open a PR against `master` and ensure the **Test** workflow passes.
 
 ### Formatting and analysis
@@ -191,7 +195,8 @@ Detailed conventions: [AGENTS.md](AGENTS.md).
 
 | Command | Purpose |
 |--------|---------|
-| `make test` | Flutter unit/widget tests (`test/`) then macOS **XCTest** (`macos/RunnerTests/`) |
+| `make test` | Release policy, Flutter unit/widget tests and macOS XCTest |
+| `make test-release` | Nightly release policy tests only |
 | `make test-flutter` | `flutter test --no-pub` only |
 | `make test-macos` | `xcodebuild … test` on `Runner.xcworkspace` |
 

@@ -186,28 +186,6 @@ final class PermissionGuideTests: XCTestCase {
         return (controller, panel, try view(of: panel))
     }
 
-    /// Where the mouse can be pressed. The place of the link is bare window
-    /// once it has nothing to say.
-    private enum Spot: CaseIterable {
-        case window, titleBar, icon, link
-    }
-
-    private func point(
-        of spot: Spot,
-        in panel: GuidePanel,
-        _ view: PermissionGuideView
-    ) -> NSPoint {
-        func middle(_ part: NSView) -> NSPoint {
-            view.convert(NSPoint(x: part.frame.midX, y: part.frame.midY), to: nil)
-        }
-        switch spot {
-        case .window: return NSPoint(x: 10, y: 10)
-        case .titleBar: return NSPoint(x: panel.frame.width / 2, y: panel.frame.height - 10)
-        case .icon: return middle(view.icon)
-        case .link: return middle(view.link)
-        }
-    }
-
     private func mouseEvent(
         _ type: NSEvent.EventType,
         at point: NSPoint,
@@ -606,6 +584,15 @@ final class PermissionGuideTests: XCTestCase {
         }
     }
 
+    func testSchedulesGuideTimersInCommonModesOnTheMainRunLoop() {
+        let timer = Timer(timeInterval: 60, repeats: true) { _ in }
+        defer { timer.invalidate() }
+
+        PermissionGuideController.schedule(timer)
+
+        XCTAssertTrue(CFRunLoopContainsTimer(CFRunLoopGetMain(), timer, .commonModes))
+    }
+
     func testComesOnceTheWindowOfSystemSettingsStandsStill() throws {
         let moving = NSRect(x: 100, y: 100, width: 700, height: 500)
         let still = NSRect(x: 120, y: 100, width: 700, height: 500)
@@ -729,48 +716,42 @@ final class PermissionGuideTests: XCTestCase {
         XCTAssertFalse(NSApp.isActive, what)
     }
 
-    func testNoClickOrDragGivesItTheKeyboardInAnyStep() throws {
-        for permission in Self.permissions {
-            for step in Self.steps {
-                for spot in Spot.allCases {
-                    // The icon's dragging session is simulated separately.
-                    for isDrag in spot == .icon ? [false] : [false, true] {
-                        try checkMouse(permission, step: step, spot: spot, isDrag: isDrag)
-                    }
-                }
-            }
+    func testMouseEventsNeverGiveTheGuideTheKeyboard() throws {
+        let (_, panel, _) = try showBesideSettings()
+        let types: [NSEvent.EventType] = [
+            .leftMouseDown, .leftMouseUp, .leftMouseDragged,
+            .rightMouseDown, .rightMouseUp, .rightMouseDragged,
+            .otherMouseDown, .otherMouseUp, .otherMouseDragged
+        ]
+        for type in types {
+            let event = try mouseEvent(type, at: .zero, in: panel)
+            try dispatchMouse(event, in: panel, "\(type)")
         }
     }
 
-    private func checkMouse(
-        _ permission: GuidedPermission,
-        step: PermissionGuideView.Step,
-        spot: Spot,
-        isDrag: Bool
-    ) throws {
-        let what = "\(permission), \(step), \(spot), drag: \(isDrag)"
-        let (controller, panel, view) = try showHiddenGuide(permission, step: step)
-        defer { controller.close() }
-        let start = point(of: spot, in: panel, view)
-        let down = try mouseEvent(.leftMouseDown, at: start, in: panel)
-        try dispatchMouse(down, in: panel, what)
-        var end = start
-        if isDrag {
-            end.x += 20
-            let drag = try mouseEvent(.leftMouseDragged, at: end, in: panel)
-            try dispatchMouse(drag, in: panel, what)
-        }
-        let up = try mouseEvent(.leftMouseUp, at: end, in: panel)
-        let parent = try XCTUnwrap(view.superview)
-        try dispatchMouse(up, in: panel, what) {
-            guard spot == .link, !isDrag else { return }
-            let hit = view.hitTest(parent.convert(start, from: nil))
-            if step == .start || step == .turnOn {
-                XCTAssertTrue(hit === view.link, what)
-                view.link.mouseUp(with: up)
-                XCTAssertEqual(view.step, .oldEntry, what)
-            } else {
-                XCTAssertFalse(hit === view.link, what)
+    func testOnlyAVisibleLinkOpensHelpOnClick() throws {
+        for permission in Self.permissions {
+            for step in Self.steps {
+                let (controller, panel, view) = try showHiddenGuide(permission, step: step)
+                defer { controller.close() }
+                let what = "\(permission), \(step)"
+                let link = view.link
+                let middle = link.convert(
+                    NSPoint(x: link.bounds.midX, y: link.bounds.midY),
+                    to: nil
+                )
+                let up = try mouseEvent(.leftMouseUp, at: middle, in: panel)
+                let parent = try XCTUnwrap(view.superview)
+                try dispatchMouse(up, in: panel, what) {
+                    let hit = view.hitTest(parent.convert(middle, from: nil))
+                    if step == .start || step == .turnOn {
+                        XCTAssertTrue(hit === link, what)
+                        link.mouseUp(with: up)
+                        XCTAssertEqual(view.step, .oldEntry, what)
+                    } else {
+                        XCTAssertFalse(hit === link, what)
+                    }
+                }
             }
         }
     }
@@ -813,14 +794,15 @@ final class PermissionGuideTests: XCTestCase {
     func testWithoutAClickItTakesTheKeyboardAndItsKeysWork() throws {
         let (controller, panel, view) = try showBesideSettings()
         drag(view, to: onSettings)
-        let title = point(of: .titleBar, in: panel, view)
+        let title = NSPoint(x: panel.frame.width / 2, y: panel.frame.height - 10)
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             try dispatchMouse(mouseEvent(type, at: title, in: panel), in: panel, "title bar")
         }
 
         XCTAssertTrue(panel.initialFirstResponder === view.link)
         hasKeyboard = true
-        panel.focusInitialResponder()
+        panel.becomeKey()
+        defer { panel.resignKey() }
 
         XCTAssertTrue(panel.firstResponder === view.link)
         XCTAssertTrue(view.link.hasRing)
@@ -834,7 +816,8 @@ final class PermissionGuideTests: XCTestCase {
     func testALinkThatStaysKeepsTheKeyboardAfterADrop() throws {
         let (_, panel, view) = try showBesideSettings()
         hasKeyboard = true
-        panel.focusInitialResponder()
+        panel.becomeKey()
+        defer { panel.resignKey() }
         XCTAssertTrue(panel.firstResponder === view.link)
 
         drag(view, to: onSettings)

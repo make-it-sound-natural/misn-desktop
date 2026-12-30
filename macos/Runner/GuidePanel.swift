@@ -60,7 +60,7 @@ final class GuidePanel: NSPanel {
         focusInitialResponder()
     }
 
-    func focusInitialResponder() {
+    private func focusInitialResponder() {
         if firstResponder === self,
            let start = initialFirstResponder,
            !start.isHiddenOrHasHiddenAncestor {

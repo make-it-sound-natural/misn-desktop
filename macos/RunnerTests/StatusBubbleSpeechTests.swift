@@ -20,7 +20,6 @@ final class StatusBubbleSpeechTests: XCTestCase {
     }
 
     override func tearDown() {
-        bubble.hide()
         bubble.isCopying = false
         bubble.texts = BubbleTexts()
         bubble.announce = { _ in }

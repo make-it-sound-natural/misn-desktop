@@ -262,7 +262,6 @@ final class ShortcutHandlerRunTests: XCTestCase {
     func testAContextAfterAPressEndsTheRunThatWasStopped() {
         hasAccess = true
         keepOffScreen(StatusBubble.shared)
-        defer { StatusBubble.shared.hide() }
         let handler = makeHandler()
         copyText(for: handler)
 

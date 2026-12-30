@@ -44,7 +44,6 @@ class AppDelegate: FlutterAppDelegate {
     // MainFlutterWindow.awakeFromNib() to ensure they are ready before
     // the Dart isolate starts calling methods.
 
-    super.applicationDidFinishLaunching(notification)
     configureWindowLifecycle(window: mainFlutterWindow)
     // The nib starts hidden. WindowFader holds the reveal until Flutter
     // has drawn its first frame or the startup timeout expires.

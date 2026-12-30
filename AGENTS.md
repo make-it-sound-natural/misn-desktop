@@ -180,8 +180,10 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
 - For Dart-only changes, run `make lint-flutter` and
   `make test-flutter test-release` locally. Skip `make test-macos` in this case.
 
-- For changes to `macos/`, native plugins or dependencies, or the build,
-  run `make lint` (includes `make lint-swift`) and the full `make test`.
+- For changes to `macos/`, `lib/l10n/*.arb`, native plugins or dependencies,
+  or the build, run `make lint` and the full `make test`. This includes
+  `make test-macos` because `PermissionGuideTests` reads the ARB files
+  to check the guide's wording and layout.
   Build with `flutter build macos --debug --no-pub` and check the output for
   Swift compiler warnings. Tests, release builds and SwiftLint can all pass
   while Xcode still reports debug-only warnings such as unreachable code.

@@ -42,6 +42,8 @@ class MethodChannelHandler {
     var model: String = ""
     /// The open guide for a permission, until it is closed.
     var permissionGuide: PermissionGuideController?
+    // Tests replace the permission check, timer scheduler and presenter
+    // to drive the guide without asking macOS, waiting or showing a panel.
     var permissionAccess: (GuidedPermission) -> Bool = { $0.hasAccess }
     var scheduleGuideTimer = PermissionGuideController.schedule
     var presentPermissionGuide: (NSPanel) -> Void = { $0.orderFront(nil) }
