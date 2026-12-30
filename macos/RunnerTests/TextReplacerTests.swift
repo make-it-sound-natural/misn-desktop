@@ -16,6 +16,25 @@ final class TextReplacerTests: XCTestCase {
         Bundle.main.bundleIdentifier ?? "com.apple.dt.xctest.tool"
     }
 
+    private func makeReplacer(
+        verifyPaste: @escaping TextReplacer.PasteVerifier,
+        performReplacement: @escaping TextReplacer.Replacer,
+        lookAtPaste: @escaping TextReplacer.PasteLook = { _, _ in .unknown },
+        activate: @escaping TextReplacer.Activator = { _ in },
+        comeBack: @escaping TextReplacer.Return = { _ in },
+        recordWait: @escaping (String) -> Void = { _ in }
+    ) -> TextReplacer {
+        TextReplacer(
+            verifyPaste: verifyPaste,
+            performReplacement: performReplacement,
+            lookAtPaste: lookAtPaste,
+            activate: activate,
+            comeBack: comeBack,
+            waitForForeground: { _ in recordWait("waitForForeground") },
+            waitForOptionKey: { recordWait("waitForOptionKey") }
+        )
+    }
+
     private func run(
         bundleId: String?,
         previouslyPasted: String?,
@@ -24,7 +43,7 @@ final class TextReplacerTests: XCTestCase {
         line: UInt = #line
     ) -> (replaced: Bool, replacementCalls: [String]) {
         var replacementCalls: [String] = []
-        let replacer = TextReplacer(
+        let replacer = makeReplacer(
             verifyPaste: { _, _ in verifierResult },
             performReplacement: { replacementCalls.append($0) }
         )
@@ -113,7 +132,7 @@ final class TextReplacerTests: XCTestCase {
         var sent: [String] = []
         var replacer: TextReplacer?
         var isFirst = true
-        let made = TextReplacer(
+        let made = makeReplacer(
             verifyPaste: { _, _ in
                 DispatchQueue.main.sync {
                     guard isFirst, let replacer else { return }
@@ -182,7 +201,7 @@ final class TextReplacerTests: XCTestCase {
     ) -> (steps: [String], isReplaced: Bool?) {
         var steps: [String] = []
         var replacer: TextReplacer?
-        let made = TextReplacer(
+        let made = makeReplacer(
             verifyPaste: { _, _ in
                 steps.append("check")
                 return isIntactInFront
@@ -194,7 +213,8 @@ final class TextReplacerTests: XCTestCase {
                 if isCancelled { DispatchQueue.main.sync { replacer?.cancel() } }
                 return state
             },
-            activate: { _ in steps.append("activate") }
+            activate: { _ in steps.append("activate") },
+            recordWait: { steps.append($0) }
         )
         replacer = made
         var isReplaced: Bool?
@@ -227,7 +247,8 @@ final class TextReplacerTests: XCTestCase {
 
                 XCTAssertEqual(
                     outcome.steps,
-                    ["look", "activate", "check"] + (isIntact ? ["replace"] : []),
+                    ["look", "activate", "waitForForeground", "waitForOptionKey", "check"]
+                        + (isIntact ? ["replace"] : []),
                     "\(state)"
                 )
                 XCTAssertEqual(outcome.isReplaced, isIntact, "\(state)")
@@ -245,7 +266,7 @@ final class TextReplacerTests: XCTestCase {
     ) -> Int {
         var returns = 0
         var replacer: TextReplacer?
-        let made = TextReplacer(
+        let made = makeReplacer(
             verifyPaste: { _, _ in
                 if isCancelled { DispatchQueue.main.sync { replacer?.cancel() } }
                 return isIntact
@@ -294,7 +315,7 @@ final class TextReplacerTests: XCTestCase {
     func testAStyleFromTheBubbleNeedsNoLookFromBehind() {
         let outcome = apply(.changed, source: .bubble)
 
-        XCTAssertEqual(outcome.steps, ["check", "replace"])
+        XCTAssertEqual(outcome.steps, ["waitForOptionKey", "check", "replace"])
         XCTAssertEqual(outcome.isReplaced, true)
     }
 }

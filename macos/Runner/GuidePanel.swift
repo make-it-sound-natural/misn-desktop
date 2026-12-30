@@ -13,6 +13,14 @@ final class GuidePanel: NSPanel {
     private lazy var fader = WindowFader(window: self)
     private var isHandlingMouse = false
 
+    lazy var deliver: (NSEvent) -> Void = { [weak self] event in
+        self?.sendToAppKit(event)
+    }
+
+    private func sendToAppKit(_ event: NSEvent) {
+        super.sendEvent(event)
+    }
+
     override var windowTitlebarLayoutDirection: NSUserInterfaceLayoutDirection {
         .leftToRight
     }
@@ -38,10 +46,10 @@ final class GuidePanel: NSPanel {
             let wasHandlingMouse = isHandlingMouse
             isHandlingMouse = true
             defer { isHandlingMouse = wasHandlingMouse }
-            return super.sendEvent(event)
+            return deliver(event)
         }
         guard event.type == .keyDown, event.keyCode == kVK_Escape else {
-            return super.sendEvent(event)
+            return deliver(event)
         }
         if event.modifierFlags.isDisjoint(with: [.command, .option, .control, .shift]) {
             close()
@@ -53,6 +61,10 @@ final class GuidePanel: NSPanel {
     /// does not lead there from the window itself.
     override func becomeKey() {
         super.becomeKey()
+        focusInitialResponder()
+    }
+
+    private func focusInitialResponder() {
         if firstResponder === self,
            let start = initialFirstResponder,
            !start.isHiddenOrHasHiddenAncestor {

@@ -16,6 +16,10 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
         var grantedPause: TimeInterval = 1
     }
 
+    static func schedule(_ timer: Timer) {
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
     let permission: GuidedPermission
 
     private let text: PermissionGuideText
@@ -26,11 +30,14 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
     private let settingsBundleIdentifier: String
     private let notifications: NotificationCenter
     private let timing: Timing
+    private let scheduleTimer: (Timer) -> Void
+    private let isKey: (GuidePanel) -> Bool
     private let present: (NSPanel) -> Void
     private let onGranted: () -> Void
     private let onClose: () -> Void
     private let onDismiss: () -> Void
 
+    var announce: (String) -> Void = announceToVoiceOver
     private(set) var panel: GuidePanel?
     /// Whether the guide has done its work or the app takes it away. Else it is
     /// the user who closes it.
@@ -56,6 +63,8 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
         settingsBundleIdentifier: String = GuidePlacement.settingsBundleIdentifier,
         notifications: NotificationCenter = NSWorkspace.shared.notificationCenter,
         timing: Timing = Timing(),
+        scheduleTimer: @escaping (Timer) -> Void = PermissionGuideController.schedule,
+        isKey: @escaping (GuidePanel) -> Bool = { $0.isKeyWindow },
         present: @escaping (NSPanel) -> Void = { $0.orderFront(nil) },
         onGranted: @escaping () -> Void = {},
         onClose: @escaping () -> Void = {},
@@ -70,6 +79,8 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
         self.settingsBundleIdentifier = settingsBundleIdentifier
         self.notifications = notifications
         self.timing = timing
+        self.scheduleTimer = scheduleTimer
+        self.isKey = isKey
         self.present = present
         self.onGranted = onGranted
         self.onClose = onClose
@@ -174,12 +185,12 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
         // back to a window that still has the keyboard.
         if content.link.isHidden {
             if panel.firstResponder === content.link { panel.makeFirstResponder(nil) }
-        } else if panel.isKeyWindow, panel.firstResponder === panel {
+        } else if isKey(panel), panel.firstResponder === panel {
             panel.makeFirstResponder(content.link)
             content.link.showRing()
         }
         fit()
-        announceToVoiceOver(content.words)
+        announce(content.words)
     }
 
     /// The window keeps its top and takes the height of its words, within the
@@ -201,18 +212,17 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
         accessTimer?.invalidate()
         isOver = true
         guard isPresented else {
-            announceToVoiceOver(text.granted)
+            announce(text.granted)
             close()
             onGranted()
             return
         }
         say(.granted)
-        closeTimer = Timer(timeInterval: timing.grantedPause, repeats: false) { [weak self] _ in
+        let timer = Timer(timeInterval: timing.grantedPause, repeats: false) { [weak self] _ in
             self?.close()
         }
-        if let closeTimer {
-            RunLoop.main.add(closeTimer, forMode: .common)
-        }
+        closeTimer = timer
+        scheduleTimer(timer)
         onGranted()
     }
 
@@ -260,7 +270,7 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
         present(panel)
         content?.startPulling()
         // The window shows no title, and the sentence names no permission.
-        announceToVoiceOver("\(text.title). \(content?.words ?? "")")
+        announce("\(text.title). \(content?.words ?? "")")
     }
 
     private func move(beside settings: NSRect?) {
@@ -295,7 +305,7 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
         let timer = Timer(timeInterval: interval, repeats: true) { _ in action() }
         // Lets macOS wake up for several timers at once.
         timer.tolerance = interval * 0.1
-        RunLoop.main.add(timer, forMode: .common)
+        scheduleTimer(timer)
         return timer
     }
 }

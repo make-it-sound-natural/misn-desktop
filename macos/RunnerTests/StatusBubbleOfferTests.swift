@@ -18,7 +18,6 @@ final class StatusBubbleOfferTests: XCTestCase {
     }
 
     override func tearDown() {
-        bubble.hide()
         bubble.workspaceCenter = realCenter
         super.tearDown()
     }

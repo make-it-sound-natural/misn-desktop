@@ -40,7 +40,7 @@ final class WindowChannelTests: XCTestCase {
 
         XCTAssertNil(call("startWindowDrag"))
 
-        XCTAssertEqual(window.asked, ["drag"])
+        XCTAssertEqual(window.asked, [.drag])
     }
 
     func testClickTitleBarTwiceIsADoubleClick() throws {
@@ -49,7 +49,7 @@ final class WindowChannelTests: XCTestCase {
         try press(2)
         XCTAssertNil(call("clickTitleBar"))
 
-        XCTAssertEqual(window.asked, ["zoom"])
+        XCTAssertEqual(window.asked, [.zoom])
     }
 
     func testShowWindowShowsAWindowThatWaits() {

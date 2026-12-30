@@ -27,6 +27,7 @@ extension MethodChannelHandler {
                 permission: permission,
                 text: PermissionGuideText(arguments: call.arguments),
                 hasAccess: { [weak self] in self?.permissionAccess(permission) ?? false },
+                scheduleTimer: scheduleGuideTimer,
                 present: presentPermissionGuide,
                 onGranted: { [weak self] in
                     // Dart may wait with a screenshot mode, or show a page that

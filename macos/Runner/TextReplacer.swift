@@ -39,6 +39,8 @@ class TextReplacer {
     private let lookAtPaste: PasteLook
     private let activate: Activator
     private let comeBack: Return
+    private let waitForForeground: (NSRunningApplication) -> Void
+    private let waitForOptionKey: () -> Void
     private let exchange = PasteExchange()
 
     /// Counts the replacements. Only the newest one may bring an app to the
@@ -51,6 +53,8 @@ class TextReplacer {
     ///   - lookAtPaste: defaults to a short Accessibility check.
     ///   - activate: defaults to the real switch to the other app.
     ///   - comeBack: defaults to the real switch back to our window.
+    ///   - waitForForeground: waits for the activated app to receive focus.
+    ///   - waitForOptionKey: waits for the user to release Option.
     init(
         verifyPaste: @escaping PasteVerifier = {
             AccessibilityHelper.focusedTextEndsWith($0, for: $1)
@@ -67,8 +71,12 @@ class TextReplacer {
         comeBack: @escaping Return = {
             guard TextReplacer.isInFront($0) else { return }
             NSApp.activate(ignoringOtherApps: true)
-        }
+        },
+        waitForForeground: @escaping (NSRunningApplication) -> Void = TextReplacer.awaitForeground,
+        waitForOptionKey: @escaping () -> Void = TextReplacer.awaitOptionRelease
     ) {
+        self.waitForForeground = waitForForeground
+        self.waitForOptionKey = waitForOptionKey
         self.verifyPaste = verifyPaste
         self.performReplacementImpl = performReplacement
         self.lookAtPaste = lookAtPaste
@@ -190,12 +198,16 @@ class TextReplacer {
         }
         guard isNewest else { return false }
         appLog.log("Activating app: \(app.bundleIdentifier ?? "unknown")")
+        waitForForeground(app)
+        return true
+    }
+
+    private static func awaitForeground(_ app: NSRunningApplication) {
         for _ in 0..<50 {
             if DispatchQueue.main.sync(execute: { Self.isInFront(app) }) { break }
             usleep(20_000)
         }
         usleep(100_000)
-        return true
     }
 
     /// A new run works with the app in front, so then it stays there.
@@ -213,7 +225,7 @@ class TextReplacer {
 
     /// The styles are taken with ⌥1 to ⌥4. While ⌥ is still down, some apps
     /// would read our ⌘Z as ⌥⌘Z.
-    private func waitForOptionKey() {
+    private static func awaitOptionRelease() {
         for _ in 0..<25 {
             let flags = CGEventSource.flagsState(.hidSystemState)
             guard flags.contains(.maskAlternate) else { return }

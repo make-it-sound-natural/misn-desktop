@@ -30,7 +30,6 @@ final class StatusBubbleSnapshotTests: XCTestCase {
         // A bubble that was hidden by the test before goes back to its start a
         // moment later, unless it is shown again.
         bubble.show(at: .zero)
-        addTeardownBlock { bubble.hide() }
         bubble.setupUI()
 
         let writeFiles = Self.shouldWriteFiles

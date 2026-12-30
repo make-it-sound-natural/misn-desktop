@@ -4,9 +4,14 @@ import XCTest
 /// A window that never comes to the screen, says about itself what a test needs,
 /// and notes what it is asked to do.
 final class SpyWindow: NSWindow {
+    enum Command {
+        case hide, restore, activate, keyAndFront, drag, zoom, minimize
+    }
+
     var isShown = false
     var fillsScreen = false
-    private(set) var asked: [String] = []
+    var isMinimized = false
+    private(set) var asked: [Command] = []
 
     init() {
         super.init(
@@ -20,14 +25,33 @@ final class SpyWindow: NSWindow {
 
     override var isVisible: Bool { isShown }
 
+    override var isMiniaturized: Bool { isMinimized }
+
+    override func orderOut(_ sender: Any?) {
+        asked.append(.hide)
+        isShown = false
+    }
+
+    override func deminiaturize(_ sender: Any?) {
+        asked.append(.restore)
+        isMinimized = false
+    }
+
+    func activate() { asked.append(.activate) }
+
+    override func makeKeyAndOrderFront(_ sender: Any?) {
+        asked.append(.keyAndFront)
+        isShown = true
+    }
+
     override var styleMask: NSWindow.StyleMask {
         get { fillsScreen ? super.styleMask.union(.fullScreen) : super.styleMask }
         set { super.styleMask = newValue }
     }
 
-    override func performDrag(with event: NSEvent) { asked.append("drag") }
-    override func performZoom(_ sender: Any?) { asked.append("zoom") }
-    override func performMiniaturize(_ sender: Any?) { asked.append("minimize") }
+    override func performDrag(with event: NSEvent) { asked.append(.drag) }
+    override func performZoom(_ sender: Any?) { asked.append(.zoom) }
+    override func performMiniaturize(_ sender: Any?) { asked.append(.minimize) }
 }
 
 /// The settings of macOS for a double click on a title bar, whatever this Mac

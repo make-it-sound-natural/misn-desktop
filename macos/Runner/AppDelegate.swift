@@ -20,12 +20,17 @@ class AppDelegate: FlutterAppDelegate {
     windowLifecycleController.showWindow()
   }
 
-  override func applicationDidFinishLaunching(_ notification: Notification) {
+  override func applicationWillFinishLaunching(_ notification: Notification) {
     if Self.isTestHost {
-      // Keep the empty window off screen and leave focus where it is.
-      mainFlutterWindow?.orderOut(nil)
+      let changed = NSApp.setActivationPolicy(.accessory)
+      assert(changed, "The XCTest host must stay in the background")
       return
     }
+    super.applicationWillFinishLaunching(notification)
+  }
+
+  override func applicationDidFinishLaunching(_ notification: Notification) {
+    guard !Self.isTestHost else { return }
 
     // Initialize Sparkle auto-updater
     SparkleUpdater.shared.initialize()
@@ -38,8 +43,12 @@ class AppDelegate: FlutterAppDelegate {
     // MainFlutterWindow.awakeFromNib() to ensure they are ready before
     // the Dart isolate starts calling methods.
 
-    super.applicationDidFinishLaunching(notification)
     configureWindowLifecycle(window: mainFlutterWindow)
+    // The nib starts hidden. WindowFader holds the reveal until Flutter
+    // has drawn its first frame or the startup timeout expires.
+    if let window = mainFlutterWindow, !window.isVisible {
+      window.makeKeyAndOrderFront(nil)
+    }
   }
 
   override func applicationShouldTerminateAfterLastWindowClosed(
@@ -52,7 +61,8 @@ class AppDelegate: FlutterAppDelegate {
     _ sender: NSApplication,
     hasVisibleWindows flag: Bool
   ) -> Bool {
-    windowLifecycleController.handleReopen(hasVisibleWindows: flag)
+    guard !Self.isTestHost else { return false }
+    return windowLifecycleController.handleReopen(hasVisibleWindows: flag)
   }
 
   /// Backs the standard Preferences… menu item.
