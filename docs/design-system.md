@@ -292,9 +292,13 @@ buttons.
 - `AppDialogShell`, `showAppDialog`, `showAppConfirmDialog`, and
   `showAppConsentDialog`.
 - `AppFieldBox`: a field with its name inside and one line below it that is
-  always there, for a hint or for what is wrong. `AppFieldNote` is that line
-  for a select, `AppFieldFrame` the box around a field with another content,
-  and `AppFieldFrameLook` the same box around a control that is no text field.
+  always there, for a hint or for what is wrong. While a required field is
+  empty, a word at the end of its name line says so. It turns pink when the
+  user leaves the field empty and goes to another control of the dialog, but
+  not after a click on an empty spot or a switch to another app.
+  `AppFieldNote` is the line below for a select, `AppFieldFrame` the box
+  around a field with another content, and `AppFieldFrameLook` the same box
+  around a control that is no text field.
 - `PromptField`: a box for a long text that scrolls inside of it.
   `TextFieldMargin` puts the scrollbar beside the lines. The cursor of every
   field is an `AppCursor`.

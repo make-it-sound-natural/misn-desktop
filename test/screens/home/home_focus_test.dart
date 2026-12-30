@@ -10,6 +10,7 @@ import 'package:make_it_sound_natural/widgets/app_splitter.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../press_key.dart';
 import 'home_test_support.dart';
 
 /// Where the keyboard is on the main screen.
@@ -27,11 +28,6 @@ void main() {
     await pumpInApp(tester, const HomeScreen());
     await tester.pumpAndSettle();
     addTearDown(dismissAppToast);
-  }
-
-  Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
-    await tester.sendKeyEvent(key, platform: 'macos');
-    await tester.pumpAndSettle();
   }
 
   Future<void> run(WidgetTester tester) async {
@@ -77,7 +73,7 @@ void main() {
 
   Future<void> tabTo(WidgetTester tester, String place) async {
     for (var i = 0; i < 40 && focused(tester) != place; i++) {
-      await press(tester, LogicalKeyboardKey.tab);
+      await pressAndSettle(tester, LogicalKeyboardKey.tab);
     }
     expect(focused(tester), place);
   }
@@ -108,7 +104,7 @@ void main() {
     final order = <String?>[];
     for (var i = 0; i < 6; i++) {
       order.add(focused(tester));
-      await press(tester, LogicalKeyboardKey.tab);
+      await pressAndSettle(tester, LogicalKeyboardKey.tab);
     }
 
     expect(order, [
@@ -133,7 +129,7 @@ void main() {
           .findAncestorWidgetOfExactType<VariantCard>();
       final place = card?.kind.name ?? focused(tester);
       if (order.isEmpty || order.last != place) order.add(place);
-      await press(tester, LogicalKeyboardKey.tab);
+      await pressAndSettle(tester, LogicalKeyboardKey.tab);
     }
 
     expect(order.take(8), [
@@ -154,11 +150,11 @@ void main() {
 
     await tabTo(tester, 'Retry');
     native.generate = (text) async => markedVariants(text);
-    await press(tester, LogicalKeyboardKey.enter);
+    await pressAndSettle(tester, LogicalKeyboardKey.enter);
     expect(selected(tester), CorrectionVariantKind.balanced);
     expect(focused(tester), isNot('context'));
 
-    await press(tester, LogicalKeyboardKey.arrowRight);
+    await pressAndSettle(tester, LogicalKeyboardKey.arrowRight);
     expect(selected(tester), CorrectionVariantKind.casual);
   });
 

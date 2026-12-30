@@ -824,7 +824,7 @@
   },
   "fieldRequired": "Required",
   "@fieldRequired": {
-    "description": "Helper text for required fields"
+    "description": "Short word at the end of the name line of an empty required field. Screen readers also read it after the field name, as in \"Name, Required\". Keep it short: the field name is cut off when there is no room for both."
   },
   "screenshotContext": "Screenshot context",
   "@screenshotContext": {

@@ -134,8 +134,6 @@ class _TargetProfileEditorDialogState extends State<TargetProfileEditorDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    String? noteFor(TextEditingController field) =>
-        field.text.trim().isEmpty ? l10n.fieldRequired : null;
     return AppDialogShell(
       title: widget.initialProfile == null
           ? l10n.newTargetProfile
@@ -150,7 +148,7 @@ class _TargetProfileEditorDialogState extends State<TargetProfileEditorDialog> {
             controller: _name,
             focusNode: _nameFocus,
             autofocus: true,
-            note: noteFor(_name),
+            requiredText: l10n.fieldRequired,
             error: _isNameTaken ? l10n.targetProfileNameTaken : null,
             onChanged: (_) => setState(() => _isNameTaken = false),
             onSubmitted: (_) => unawaited(_save()),
@@ -159,7 +157,7 @@ class _TargetProfileEditorDialogState extends State<TargetProfileEditorDialog> {
             key: const Key('targetProfileInstructionField'),
             label: l10n.targetProfileInstruction,
             controller: _instruction,
-            note: noteFor(_instruction),
+            requiredText: l10n.fieldRequired,
             lines: 3,
             onChanged: (_) => setState(() {}),
           ),
