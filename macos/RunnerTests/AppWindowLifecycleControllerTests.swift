@@ -20,6 +20,7 @@ private final class CountingStatusItemFactory: StatusItemFactory {
 }
 
 final class AppWindowLifecycleControllerTests: XCTestCase {
+    private let autosaveName = "RunnerTests-\(UUID().uuidString)"
     private let factory = CountingStatusItemFactory()
     private var window: SpyWindow!
     private var controller: AppWindowLifecycleController!
@@ -33,9 +34,9 @@ final class AppWindowLifecycleControllerTests: XCTestCase {
                 XCTFail("Expected the configured window")
                 return nil
             },
+            autosaveName: autosaveName,
             statusItemFactory: factory
         )
-        NSWindow.removeFrame(usingName: MainWindowGeometry.autosaveName)
     }
 
     override func tearDown() {
@@ -43,7 +44,7 @@ final class AppWindowLifecycleControllerTests: XCTestCase {
         window.close()
         window = nil
         controller = nil
-        NSWindow.removeFrame(usingName: MainWindowGeometry.autosaveName)
+        NSWindow.removeFrame(usingName: autosaveName)
         super.tearDown()
     }
 
@@ -123,7 +124,7 @@ final class AppWindowLifecycleControllerTests: XCTestCase {
         controller.configure(window: window)
 
         XCTAssertEqual(window.minSize, MainWindowGeometry.minimumFrameSize)
-        XCTAssertEqual(window.frameAutosaveName, MainWindowGeometry.autosaveName)
+        XCTAssertEqual(window.frameAutosaveName, autosaveName)
         XCTAssertGreaterThanOrEqual(
             window.frame.width,
             MainWindowGeometry.minimumFrameSize.width
@@ -142,7 +143,7 @@ final class AppWindowLifecycleControllerTests: XCTestCase {
         let shouldClose = controller.windowShouldClose(window)
 
         XCTAssertFalse(shouldClose)
-        XCTAssertEqual(window.asked, ["hide"])
+        XCTAssertEqual(window.asked, [.hide])
         XCTAssertFalse(window.isVisible)
         XCTAssertFalse(window.isReleasedWhenClosed)
         XCTAssertTrue(window.delegate === controller)
@@ -153,7 +154,7 @@ final class AppWindowLifecycleControllerTests: XCTestCase {
 
         controller.showWindow()
 
-        XCTAssertEqual(window.asked, ["activate", "keyAndFront"])
+        XCTAssertEqual(window.asked, [.activate, .keyAndFront])
         XCTAssertTrue(window.isVisible)
     }
 
@@ -163,7 +164,7 @@ final class AppWindowLifecycleControllerTests: XCTestCase {
 
         controller.showWindow()
 
-        XCTAssertEqual(window.asked, ["restore", "activate", "keyAndFront"])
+        XCTAssertEqual(window.asked, [.restore, .activate, .keyAndFront])
         XCTAssertFalse(window.isMiniaturized)
         XCTAssertTrue(window.isShown)
     }
@@ -173,6 +174,7 @@ final class AppWindowLifecycleControllerTests: XCTestCase {
         let controller = AppWindowLifecycleController(
             activate: window.activate,
             findWindow: { found },
+            autosaveName: autosaveName,
             statusItemFactory: factory
         )
         controller.openFromStatusItem(nil)
@@ -180,7 +182,7 @@ final class AppWindowLifecycleControllerTests: XCTestCase {
 
         found = window
         controller.openFromStatusItem(nil)
-        XCTAssertEqual(window.asked, ["activate", "keyAndFront"])
+        XCTAssertEqual(window.asked, [.activate, .keyAndFront])
     }
 
     func testTheBubbleIsNotTheWindowOfTheApp() {
@@ -208,7 +210,7 @@ final class AppWindowLifecycleControllerTests: XCTestCase {
         let handled = controller.handleReopen(hasVisibleWindows: false)
 
         XCTAssertTrue(handled)
-        XCTAssertEqual(window.asked, ["activate", "keyAndFront"])
+        XCTAssertEqual(window.asked, [.activate, .keyAndFront])
         XCTAssertTrue(window.isVisible)
     }
 
@@ -219,7 +221,7 @@ final class AppWindowLifecycleControllerTests: XCTestCase {
         let handled = controller.handleReopen(hasVisibleWindows: true)
 
         XCTAssertTrue(handled)
-        XCTAssertEqual(window.asked, ["activate", "keyAndFront"])
+        XCTAssertEqual(window.asked, [.activate, .keyAndFront])
         XCTAssertTrue(window.isVisible)
     }
 

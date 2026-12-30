@@ -184,6 +184,7 @@ final class AppWindowLifecycleController: NSObject, NSWindowDelegate {
     private weak var window: NSWindow?
     private let activate: () -> Void
     private let findWindow: () -> NSWindow?
+    private let autosaveName: NSWindow.FrameAutosaveName
     private let statusItemFactory: StatusItemFactory
     private var statusItem: StatusItem?
 
@@ -192,10 +193,12 @@ final class AppWindowLifecycleController: NSObject, NSWindowDelegate {
         findWindow: @escaping () -> NSWindow? = {
             AppWindowLifecycleController.mainWindow(among: NSApp.windows)
         },
+        autosaveName: NSWindow.FrameAutosaveName = MainWindowGeometry.autosaveName,
         statusItemFactory: StatusItemFactory = SystemStatusItemFactory()
     ) {
         self.activate = activate
         self.findWindow = findWindow
+        self.autosaveName = autosaveName
         self.statusItemFactory = statusItemFactory
     }
 
@@ -212,9 +215,9 @@ final class AppWindowLifecycleController: NSObject, NSWindowDelegate {
 
     private func configureGeometry(for window: NSWindow) {
         window.minSize = MainWindowGeometry.minimumFrameSize
-        _ = window.setFrameAutosaveName(MainWindowGeometry.autosaveName)
+        _ = window.setFrameAutosaveName(autosaveName)
 
-        let restored = window.setFrameUsingName(MainWindowGeometry.autosaveName)
+        let restored = window.setFrameUsingName(autosaveName)
         let visibleFrames = MainWindowGeometry.visibleFrames()
         let targetFrame = restored
             ? MainWindowGeometry.repairedFrame(

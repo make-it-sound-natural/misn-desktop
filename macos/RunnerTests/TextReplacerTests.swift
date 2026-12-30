@@ -21,7 +21,8 @@ final class TextReplacerTests: XCTestCase {
         performReplacement: @escaping TextReplacer.Replacer,
         lookAtPaste: @escaping TextReplacer.PasteLook = { _, _ in .unknown },
         activate: @escaping TextReplacer.Activator = { _ in },
-        comeBack: @escaping TextReplacer.Return = { _ in }
+        comeBack: @escaping TextReplacer.Return = { _ in },
+        recordWait: @escaping (String) -> Void = { _ in }
     ) -> TextReplacer {
         TextReplacer(
             verifyPaste: verifyPaste,
@@ -29,8 +30,8 @@ final class TextReplacerTests: XCTestCase {
             lookAtPaste: lookAtPaste,
             activate: activate,
             comeBack: comeBack,
-            waitForForeground: { _ in },
-            waitForOptionKey: {}
+            waitForForeground: { _ in recordWait("waitForForeground") },
+            waitForOptionKey: { recordWait("waitForOptionKey") }
         )
     }
 
@@ -212,7 +213,8 @@ final class TextReplacerTests: XCTestCase {
                 if isCancelled { DispatchQueue.main.sync { replacer?.cancel() } }
                 return state
             },
-            activate: { _ in steps.append("activate") }
+            activate: { _ in steps.append("activate") },
+            recordWait: { steps.append($0) }
         )
         replacer = made
         var isReplaced: Bool?
@@ -245,7 +247,8 @@ final class TextReplacerTests: XCTestCase {
 
                 XCTAssertEqual(
                     outcome.steps,
-                    ["look", "activate", "check"] + (isIntact ? ["replace"] : []),
+                    ["look", "activate", "waitForForeground", "waitForOptionKey", "check"]
+                        + (isIntact ? ["replace"] : []),
                     "\(state)"
                 )
                 XCTAssertEqual(outcome.isReplaced, isIntact, "\(state)")
@@ -312,7 +315,7 @@ final class TextReplacerTests: XCTestCase {
     func testAStyleFromTheBubbleNeedsNoLookFromBehind() {
         let outcome = apply(.changed, source: .bubble)
 
-        XCTAssertEqual(outcome.steps, ["check", "replace"])
+        XCTAssertEqual(outcome.steps, ["waitForOptionKey", "check", "replace"])
         XCTAssertEqual(outcome.isReplaced, true)
     }
 }

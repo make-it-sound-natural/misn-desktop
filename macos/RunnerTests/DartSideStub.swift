@@ -103,8 +103,8 @@ extension XCTestCase {
         }
     }
 
-    /// Runs everything that waits on the main queue, also what is put there
-    /// meanwhile.
+    /// Makes three rounds through the main queue. Work queued during
+    /// the third round may still be waiting when this returns.
     func drainMainQueue() {
         for _ in 0..<3 {
             let isDrained = expectation(description: "the main queue is empty")

@@ -16,8 +16,6 @@ final class RunnerTests: XCTestCase {
         XCTAssertFalse(window.isKeyWindow)
         XCTAssertFalse(window.isVisible)
 
-        delegate.showMainWindow()
-        delegate.openPreferences(nil)
         for visible in [false, true] {
             XCTAssertFalse(delegate.applicationShouldHandleReopen(NSApp, hasVisibleWindows: visible))
         }

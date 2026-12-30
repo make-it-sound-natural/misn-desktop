@@ -69,10 +69,8 @@ class MainFlutterWindow: NSWindow {
     AppLog.sharedSink = logFileSink
     let requestRecorder = RequestRecorder(settings: diagnosticsSettings)
 
-    // Set up method channel handler BEFORE registering plugins and before
-    // the Dart isolate starts calling methods. With Flutter's merged
-    // UI/platform thread mode, Dart code can execute earlier than
-    // applicationDidFinishLaunching, so the handler must be ready here.
+    // Flutter starts the engine in viewWillAppear. Install the handler
+    // before showing the window so it can answer the first calls from Dart.
     let messenger = flutterViewController.engine.binaryMessenger
     let methodHandler = MethodChannelHandler(
       binaryMessenger: messenger,

@@ -35,7 +35,7 @@ final class WindowDraggerTests: XCTestCase {
 
         dragger.drag()
 
-        XCTAssertEqual(window.asked, ["drag"])
+        XCTAssertEqual(window.asked, [.drag])
         XCTAssertEqual(ended.map(\.type), [.leftMouseUp])
         XCTAssertEqual(ended.first?.locationInWindow, NSPoint(x: 120, y: 280))
     }
@@ -57,11 +57,11 @@ final class WindowDraggerTests: XCTestCase {
 
         try press(2)
         dragger.click()
-        XCTAssertEqual(window.asked, ["zoom"])
+        XCTAssertEqual(window.asked, [.zoom])
 
         try press(3)
         dragger.click()
-        XCTAssertEqual(window.asked, ["zoom"])
+        XCTAssertEqual(window.asked, [.zoom])
     }
 
     func testADoubleClickDoesWhatTheSettingSays() throws {
@@ -70,14 +70,14 @@ final class WindowDraggerTests: XCTestCase {
         dragger.click()
         try press(2)
         dragger.click()
-        XCTAssertEqual(window.asked, ["minimize"])
+        XCTAssertEqual(window.asked, [.minimize])
 
         settings.action = "None"
         try press()
         dragger.click()
         try press(2)
         dragger.click()
-        XCTAssertEqual(window.asked, ["minimize"])
+        XCTAssertEqual(window.asked, [.minimize])
     }
 
     func testReadsTheSettingOfMacOS() {
@@ -116,7 +116,7 @@ final class WindowDraggerTests: XCTestCase {
         dragger.click()
         dragger.click()
 
-        XCTAssertEqual(window.asked, ["zoom"])
+        XCTAssertEqual(window.asked, [.zoom])
     }
 
     func testTwoClicksFarApartAreNoDoubleClick() throws {

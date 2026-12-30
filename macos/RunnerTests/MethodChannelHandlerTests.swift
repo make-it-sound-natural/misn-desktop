@@ -57,6 +57,7 @@ final class MethodChannelHandlerTests: XCTestCase {
             present: { _ in },
             onClose: { [unowned self] in bridge.permissionGuide = nil }
         )
+        guide.announce = { _ in }
         bridge.permissionGuide = guide
         guide.show()
         return guide
@@ -81,7 +82,9 @@ final class MethodChannelHandlerTests: XCTestCase {
         timers = GuideTimers()
         bridge.scheduleGuideTimer = timers.register
         bridge.presentPermissionGuide = { _ in }
-        return answer(to: "showPermissionGuide", ["permission": permission.rawValue]) as? Bool
+        let result = answer(to: "showPermissionGuide", ["permission": permission.rawValue])
+        bridge.permissionGuide?.announce = { _ in }
+        return result as? Bool
     }
 
     func testShowsOneGuideForAMissingPermission() {

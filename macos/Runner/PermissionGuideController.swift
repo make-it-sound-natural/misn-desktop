@@ -37,6 +37,7 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
     private let onClose: () -> Void
     private let onDismiss: () -> Void
 
+    var announce: (String) -> Void = announceToVoiceOver
     private(set) var panel: GuidePanel?
     /// Whether the guide has done its work or the app takes it away. Else it is
     /// the user who closes it.
@@ -189,7 +190,7 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
             content.link.showRing()
         }
         fit()
-        announceToVoiceOver(content.words)
+        announce(content.words)
     }
 
     /// The window keeps its top and takes the height of its words, within the
@@ -211,18 +212,17 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
         accessTimer?.invalidate()
         isOver = true
         guard isPresented else {
-            announceToVoiceOver(text.granted)
+            announce(text.granted)
             close()
             onGranted()
             return
         }
         say(.granted)
-        closeTimer = Timer(timeInterval: timing.grantedPause, repeats: false) { [weak self] _ in
+        let timer = Timer(timeInterval: timing.grantedPause, repeats: false) { [weak self] _ in
             self?.close()
         }
-        if let closeTimer {
-            scheduleTimer(closeTimer)
-        }
+        closeTimer = timer
+        scheduleTimer(timer)
         onGranted()
     }
 
@@ -270,7 +270,7 @@ final class PermissionGuideController: NSObject, NSWindowDelegate {
         present(panel)
         content?.startPulling()
         // The window shows no title, and the sentence names no permission.
-        announceToVoiceOver("\(text.title). \(content?.words ?? "")")
+        announce("\(text.title). \(content?.words ?? "")")
     }
 
     private func move(beside settings: NSRect?) {

@@ -13,6 +13,14 @@ final class GuidePanel: NSPanel {
     private lazy var fader = WindowFader(window: self)
     private var isHandlingMouse = false
 
+    lazy var deliver: (NSEvent) -> Void = { [weak self] event in
+        self?.sendToAppKit(event)
+    }
+
+    private func sendToAppKit(_ event: NSEvent) {
+        super.sendEvent(event)
+    }
+
     override var windowTitlebarLayoutDirection: NSUserInterfaceLayoutDirection {
         .leftToRight
     }
@@ -33,19 +41,15 @@ final class GuidePanel: NSPanel {
     /// every macOS turns the key into `cancelOperation`, so the window takes it
     /// itself.
     override func sendEvent(_ event: NSEvent) {
-        dispatch(event) { super.sendEvent(event) }
-    }
-
-    func dispatch(_ event: NSEvent, to deliver: () -> Void) {
         if Self.mouse.contains(event.type) {
             // A click can run a loop of its own, which brings more of them.
             let wasHandlingMouse = isHandlingMouse
             isHandlingMouse = true
             defer { isHandlingMouse = wasHandlingMouse }
-            return deliver()
+            return deliver(event)
         }
         guard event.type == .keyDown, event.keyCode == kVK_Escape else {
-            return deliver()
+            return deliver(event)
         }
         if event.modifierFlags.isDisjoint(with: [.command, .option, .control, .shift]) {
             close()

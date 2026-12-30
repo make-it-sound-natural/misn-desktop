@@ -17,7 +17,6 @@ class AppDelegate: FlutterAppDelegate {
   }
 
   func showMainWindow() {
-    guard !Self.isTestHost else { return }
     windowLifecycleController.showWindow()
   }
 
@@ -71,8 +70,7 @@ class AppDelegate: FlutterAppDelegate {
   /// The item shipped with its Cmd+, key equivalent but no action connection,
   /// so AppKit rendered it permanently disabled and the shortcut did nothing.
   @IBAction func openPreferences(_ sender: Any?) {
-    guard !Self.isTestHost,
-          let window = mainFlutterWindow as? MainFlutterWindow else { return }
+    guard let window = mainFlutterWindow as? MainFlutterWindow else { return }
     NSApp.activate(ignoringOtherApps: true)
     window.requestSettings()
   }
