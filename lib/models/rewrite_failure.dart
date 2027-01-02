@@ -28,25 +28,25 @@ enum RewriteFailureReason {
   /// Too many requests, or the quota is used up.
   limit,
 
-  /// Hosted rewrite failure.
+  /// Nobody is signed in, and this Mac has no trial any more.
   misnSignIn,
 
-  /// Hosted rewrite failure.
+  /// The trial or the quota of the account is used up.
   misnQuota,
 
-  /// Hosted rewrite failure.
+  /// The text is empty, or MISN cannot read it.
   misnInput,
 
-  /// Hosted rewrite failure.
+  /// The text is longer than MISN takes.
   misnLength,
 
-  /// Hosted rewrite failure.
+  /// MISN got too many requests in a short time.
   misnRate,
 
-  /// Hosted rewrite failure.
+  /// The answer does not have all four styles.
   misnModel,
 
-  /// Hosted rewrite failure.
+  /// MISN did not answer. The rewrite may have been counted all the same.
   misnUnavailable,
 
   /// The user has not accepted the notice for guests yet.

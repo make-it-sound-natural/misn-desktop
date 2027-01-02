@@ -4,10 +4,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
+import 'package:make_it_sound_natural/models/hosted_error.dart';
 import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/services/hosted_sign_in.dart';
 
-/// Shared projection of the native session. Tokens stay on the Mac side.
+/// Shared projection of the native session.
+///
+/// The guest token and the session token stay on the native side. Only the
+/// one-time token of a sign-in passes through here, on its way from the browser
+/// to [exchange].
 class HostedAccount extends ChangeNotifier {
   /// Creates an account with an optional provider sync before switching.
   HostedAccount({this.prepareByok});
@@ -70,18 +75,24 @@ class HostedAccount extends ChangeNotifier {
   /// Plan name from the server.
   String? get plan => _data['plan'] as String?;
 
-  /// Safe error identifier.
-  String? error;
+  HostedError? _error;
+  HostedError? _signInError;
+
+  /// What has gone wrong last. The next good answer clears it.
+  HostedError? get error => _error;
+
+  /// Why the last sign-in has brought no session.
+  ///
+  /// It stays until the next attempt or another error. The balance is read as
+  /// soon as the user comes back from the browser, and its good answer says
+  /// nothing about the sign-in.
+  HostedError? get signInError => _signInError;
 
   bool _isExchanging = false;
-  bool _isErrorOfSignIn = false;
 
-  /// Whether [error] tells why the last sign-in has brought no session.
-  bool get hasSignInError => error != null && _isErrorOfSignIn;
-
-  void _setError(String? value, {required bool isOfSignIn}) {
-    error = value;
-    _isErrorOfSignIn = isOfSignIn;
+  void _setError(HostedError? value, {required bool isOfSignIn}) {
+    _error = value;
+    if (value != null || signedIn) _signInError = isOfSignIn ? value : null;
   }
 
   /// Base address for sign-in and privacy links.
@@ -109,9 +120,6 @@ class HostedAccount extends ChangeNotifier {
   /// Whether the balance is being read.
   bool get loading => _isUnread && error == null;
 
-  /// Whether the balance could not be read.
-  bool get failed => _isUnread && error != null;
-
   /// Whether the notice for guests names the terms of use as well.
   bool get hasTerms => _data['notice'] == 'terms';
 
@@ -126,7 +134,11 @@ class HostedAccount extends ChangeNotifier {
     _revision = revision;
     _data = snapshot;
     _confirmed = snapshot['configured'] != false;
-    _setError(snapshot['error'] as String?, isOfSignIn: _isExchanging);
+    final error = snapshot['error'] as String?;
+    _setError(
+      error == null ? null : HostedError.values.byName(error),
+      isOfSignIn: _isExchanging,
+    );
     notifyListeners();
   }
 
@@ -167,7 +179,7 @@ class HostedAccount extends ChangeNotifier {
       // Keep the previous snapshot for display but block further runs.
     }
     _confirmed = false;
-    _setError('unavailable', isOfSignIn: _isExchanging);
+    _setError(HostedError.unavailable, isOfSignIn: _isExchanging);
     notifyListeners();
   }
 
@@ -185,7 +197,7 @@ class HostedAccount extends ChangeNotifier {
       if (mode == ProcessingMode.byok) await prepareByok?.call();
       await _send(MethodChannelMethods.selectMode, mode.name);
     } on Exception {
-      _setError('unavailable', isOfSignIn: false);
+      _setError(HostedError.unavailable, isOfSignIn: false);
     } finally {
       _changing = false;
       notifyListeners();
@@ -204,7 +216,7 @@ class HostedAccount extends ChangeNotifier {
   /// Remembers that the user has accepted the notice for guests.
   Future<void> acceptNotice() => _send(MethodChannelMethods.acceptNotice);
 
-  /// Hands a one-time token to native storage.
+  /// Has native exchange a one-time token for a session, which it keeps.
   Future<void> exchange(String ott) async {
     _isExchanging = true;
     try {
@@ -214,7 +226,7 @@ class HostedAccount extends ChangeNotifier {
     }
   }
 
-  /// Prevents a late sign-in reply from selecting a route.
+  /// Ends the sign-in. A late reply does not sign the user in any more.
   Future<void> cancelSignIn() async {
     final flow = _flow;
     _flow = null;
@@ -227,11 +239,17 @@ class HostedAccount extends ChangeNotifier {
   /// Whether the user can cancel an open browser handoff.
   bool get signingIn => _flow != null;
 
-  /// Starts an explicit desktop sign-in.
-  Future<void> signIn() async {
+  /// Starts an explicit desktop sign-in. At its end the browser shows
+  /// [browserText], which sends the user back.
+  Future<void> signIn({required String browserText}) async {
     if (!hasEndpoint || signingIn || signedIn || deletionPending) return;
-    final flow = _flow = HostedSignIn(baseURL: baseURL, exchange: exchange);
-    error = null;
+    final flow = _flow = HostedSignIn(
+      baseURL: baseURL,
+      exchange: exchange,
+      browserText: browserText,
+    );
+    _error = null;
+    _signInError = null;
     notifyListeners();
     await flow.start();
     if (_flow != flow) return;

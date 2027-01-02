@@ -4,11 +4,14 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/models/hosted_error.dart';
 import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/screens/home_screen.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_gate.dart';
 import 'package:make_it_sound_natural/screens/settings/account_section.dart';
+import 'package:make_it_sound_natural/screens/settings/advanced_section.dart';
 import 'package:make_it_sound_natural/screens/settings/ai_provider_section.dart';
+import 'package:make_it_sound_natural/screens/settings/writing_section.dart';
 import 'package:make_it_sound_natural/services/hosted_account.dart';
 import 'package:make_it_sound_natural/services/onboarding_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
@@ -118,6 +121,12 @@ void main() {
       'onboarding-skip-optional',
       'onboarding-complete',
     ]) {
+      expect(
+        find.text(
+          'App context and screenshot context work only with your own key.',
+        ),
+        step == 'onboarding-skip-optional' ? findsOneWidget : findsNothing,
+      );
       await tester.tap(find.byKey(Key(step)));
       await tester.pumpAndSettle();
     }
@@ -386,9 +395,14 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 50));
       });
       await tester.pumpAndSettle();
-      expect(account.error, 'unavailable');
+      expect(account.error, HostedError.unavailable);
       expect(network, findsOneWidget);
       expect(checkBalance, findsNothing);
+
+      // The balance is read when the user comes back from the browser.
+      account.applySnapshot(snapshot(status: 'guest', count: 2));
+      await tester.pumpAndSettle();
+      expect(network, findsOneWidget);
 
       // The balance cannot be read later.
       account.applySnapshot(snapshot(status: 'guest', error: 'unavailable'));
@@ -464,6 +478,37 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Checking balance…'), findsOneWidget);
     });
+  });
+
+  testWidgets('the settings tell what MISN does not use', (tester) async {
+    const context =
+        'App context and screenshot context work only with your own key.';
+    const prompt = 'The custom prompt works only with your own key.';
+    const records = "the model's answers";
+    for (final (mode, isOwn) in [('misn', false), ('byok', true)]) {
+      account.applySnapshot(snapshot(mode: mode, status: 'guest'));
+      await show(
+        tester,
+        Scaffold(
+          body: SingleChildScrollView(
+            child: Column(
+              key: ValueKey(mode),
+              children: const [
+                WritingSettingsSection(),
+                AdvancedSettingsSection(),
+              ],
+            ),
+          ),
+        ),
+      );
+      final onlyMisn = isOwn ? findsNothing : findsOneWidget;
+      expect(find.text(context), onlyMisn);
+      expect(find.text(prompt), onlyMisn);
+      expect(find.text('Edit'), isOwn ? findsOneWidget : findsNothing);
+      // The switch covers later rewrites with an own key on both routes.
+      expect(find.textContaining(records), findsOneWidget);
+      expect(find.textContaining('MISN rewrites are excluded'), onlyMisn);
+    }
   });
 
   testWidgets('AI Provider changes the route only by its button', (

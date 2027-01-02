@@ -27,7 +27,7 @@ final class HostedAccessTests: XCTestCase {
 
     private func launch() -> HostedSession {
         let service = HostedSession(client: client, store: store, defaults: defaults)
-        service.configureMode("misn")
+        service.configureMode(.misn)
         return service
     }
 
@@ -101,14 +101,14 @@ final class HostedAccessTests: XCTestCase {
 
     func testReturnToHostedReadsAccessAgain() async throws {
         let service = try await restored()
-        try await service.choose("byok")
-        XCTAssertEqual(service.mode, "byok")
+        try await service.choose(.byok)
+        XCTAssertEqual(service.mode, .byok)
         store.values = [markerItem: "1"]
         XCTAssertEqual(status(of: service), "guest")
 
-        try await service.choose("misn")
+        try await service.choose(.misn)
 
-        XCTAssertEqual(service.mode, "misn")
+        XCTAssertEqual(service.mode, .misn)
         XCTAssertEqual(status(of: service), "signedOut")
     }
 
@@ -126,11 +126,11 @@ final class HostedAccessTests: XCTestCase {
             defer { transport.invalidate() }
             let service = try await restored()
             try await service.refresh()
-            try await service.choose("byok")
+            try await service.choose(.byok)
             XCTAssertNotNil(service.snapshot()["quota"])
             row.change()
 
-            try? await service.choose("misn")
+            try? await service.choose(.misn)
 
             XCTAssertEqual(status(of: service), row.access)
             XCTAssertNil(service.snapshot()["quota"], row.access)
@@ -246,6 +246,17 @@ final class HostedAccessTests: XCTestCase {
             let quota = service.snapshot()["quota"] as? [String: Any]
             XCTAssertEqual(quota?["remaining"] as? Int, code == 200 ? 2 : nil)
         }
+    }
+
+    func testTokenOfAnEndedTrialIsNotSent() async throws {
+        store.values = [markerItem: "1", guestItem: "g"]
+        let transport = ScriptedLLMTransport(responses: [(200, accountBody)])
+        defer { transport.invalidate() }
+        let service = try await restored()
+
+        try await service.exchange(ott: "code")
+
+        XCTAssertNil(transport.requests.first?.value(forHTTPHeaderField: "Authorization"))
     }
 
     func testUnreadableExchangeEndsTrial() async throws {

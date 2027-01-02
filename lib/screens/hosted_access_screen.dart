@@ -164,7 +164,10 @@ class _HostedAccessScreenState extends State<HostedAccessScreen> {
     _Page.signIn => l10n.misnSignInNote,
     _Page.noGuests => l10n.misnGuestLoss,
     _Page.waiting => l10n.misnWaitingNote,
-    _Page.failed => hostedSignInErrorText(l10n, _account.error),
+    _Page.failed => hostedSignInErrorText(
+      l10n,
+      _account.signInError ?? _account.error,
+    ),
   };
 
   List<Widget> _buttonsIn(AppLocalizations l10n) {
@@ -189,7 +192,9 @@ class _HostedAccessScreenState extends State<HostedAccessScreen> {
           FilledButton(
             key: const Key('access-sign-in'),
             onPressed: _account.hasEndpoint
-                ? () => unawaited(_account.signIn())
+                ? () => unawaited(
+                    _account.signIn(browserText: l10n.misnReturn),
+                  )
                 : null,
             child: Text(_page == _Page.failed ? l10n.retry : l10n.misnGoogle),
           ),

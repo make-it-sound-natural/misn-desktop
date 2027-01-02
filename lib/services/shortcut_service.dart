@@ -10,7 +10,6 @@ import 'package:make_it_sound_natural/constants/shortcut_status.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/models/guided_permission.dart';
-import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/models/rewrite_failure.dart';
@@ -176,11 +175,6 @@ class ShortcutService {
   Future<void> initialize() =>
       _tryInvoke<void>(MethodChannelMethods.registerShortcut);
 
-  /// Loads settings from storage and syncs them to the native layer.
-  Future<void> loadAndSyncSettings() async {
-    await syncSettings(account?.mode ?? ProcessingMode.byok);
-  }
-
   /// The single account shared by the two application screens.
   HostedAccount? _account;
   String? _currentRun;
@@ -208,13 +202,6 @@ class ShortcutService {
     _currentRun = null;
     _stoppedRun = null;
     _askedProvider = null;
-  }
-
-  /// Sets the common shortcut preferences for either route.
-  Future<void> syncSettings(ProcessingMode mode) async {
-    await syncShortcuts();
-    await syncDefaultVariant();
-    if (mode == ProcessingMode.byok) await syncByokSettings();
   }
 
   /// Sets the preferred style without registering global shortcuts.
@@ -1017,7 +1004,8 @@ class ShortcutService {
       case MethodChannelMethods.onRewriteFailed:
         final failure = await _readFailure(event ?? value);
         if (id != null && id != _currentRun && id != _stoppedRun) return;
-        _forgetRun();
+        // A shortcut that could not start anything leaves the last run alone.
+        if (id != null) _forgetRun();
         unawaited(bringToForeground());
         _failureController.add(failure);
       case MethodChannelMethods.onStyleTaken:

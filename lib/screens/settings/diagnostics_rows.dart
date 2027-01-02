@@ -114,9 +114,11 @@ class _DiagnosticsSettingsRowsState extends State<DiagnosticsSettingsRows> {
         SettingsSwitchRow(
           id: 'diagnosticLogs',
           name: l10n.diagnosticLogs,
-          note: (_shortcutService.account?.hosted ?? false)
-              ? l10n.misnDiagnostics
-              : l10n.diagnosticLogsDescription,
+          // The switch stays on for later rewrites with an own key.
+          note: [
+            l10n.diagnosticLogsDescription,
+            if (_shortcutService.account?.hosted ?? false) l10n.misnDiagnostics,
+          ].join('\n'),
           isOn: _isEnabled,
           onChanged: _isSaving ? null : _setEnabled,
         ),

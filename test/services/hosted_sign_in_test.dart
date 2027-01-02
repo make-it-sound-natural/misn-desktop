@@ -7,7 +7,13 @@ import 'package:make_it_sound_natural/services/hosted_sign_in.dart';
 
 void main() {
   final base = Uri.https('misn.invalid');
-  Future<int> request(Uri url, {String method = 'GET', String? host}) async {
+
+  /// The whole answer of the listener, with its headers.
+  Future<String> answerTo(
+    Uri url, {
+    String method = 'GET',
+    String? host,
+  }) async {
     final socket = await Socket.connect(InternetAddress.loopbackIPv4, url.port);
     try {
       socket.write(
@@ -15,14 +21,15 @@ void main() {
         'Host: ${host ?? url.authority}\r\nConnection: close\r\n\r\n',
       );
       await socket.flush();
-      final line = await utf8.decoder
-          .bind(socket)
-          .transform(const LineSplitter())
-          .first;
-      return int.parse(line.split(' ')[1]);
+      return await utf8.decoder.bind(socket).join();
     } finally {
       socket.destroy();
     }
+  }
+
+  Future<int> request(Uri url, {String method = 'GET', String? host}) async {
+    final answer = await answerTo(url, method: method, host: host);
+    return int.parse(answer.split(' ')[1]);
   }
 
   test('accepts one valid callback after rejected requests', () async {
@@ -37,6 +44,7 @@ void main() {
       exchange: (code) async {
         codes.add(code);
       },
+      browserText: 'Done',
     );
     final done = flow.start();
     addTearDown(flow.cancel);
@@ -70,9 +78,38 @@ void main() {
     await expectLater(request(callback), throwsA(isA<SocketException>()));
   });
 
+  test('the browser shows the given words', () async {
+    final launched = Completer<Uri>();
+    final flow = HostedSignIn(
+      baseURL: base,
+      open: (url) async {
+        launched.complete(url);
+        return true;
+      },
+      exchange: (_) async {},
+      browserText: 'Вернитесь в приложение.',
+    );
+    final done = flow.start();
+    addTearDown(flow.cancel);
+    final values = (await launched.future).queryParameters;
+
+    final answer = await answerTo(
+      Uri.parse(
+        'http://127.0.0.1:${values['port']}/callback'
+        '?state=${values['state']}&ott=only',
+      ),
+    );
+
+    expect(answer, contains('content-type: text/plain; charset=utf-8'));
+    expect(answer, contains('Вернитесь в приложение.'));
+    await done;
+  });
+
   test('closes listener on every exit', () async {
     for (final action in ['cancel', 'timeout', 'failed', 'exchange']) {
       final launched = Completer<Uri>();
+      final exchanging = Completer<void>();
+      final answer = Completer<void>();
       final flow = HostedSignIn(
         baseURL: base,
         open: (url) async {
@@ -82,21 +119,40 @@ void main() {
         timeout: action == 'timeout'
             ? const Duration(milliseconds: 30)
             : const Duration(minutes: 5),
-        exchange: (code) async => fail('Late exchange'),
+        exchange: (code) {
+          if (action != 'exchange') fail('Late exchange');
+          exchanging.complete();
+          return answer.future;
+        },
+        browserText: 'Done',
       );
       final done = flow.start();
       final url = await launched.future;
       final port = int.parse(url.queryParameters['port']!);
-      if (action == 'cancel' || action == 'exchange') {
+      if (action == 'cancel') {
         await flow.start();
         await flow.cancel();
       }
-      await done;
+      if (action == 'exchange') {
+        final state = url.queryParameters['state'];
+        final callback = Uri.parse(
+          'http://127.0.0.1:$port/callback?state=$state&ott=only',
+        );
+        expect(await request(callback), 200);
+        // The server has not answered yet.
+        await exchanging.future;
+      } else {
+        await done;
+      }
       final listener = await ServerSocket.bind(
         InternetAddress.loopbackIPv4,
         port,
       );
       await listener.close();
+      if (action == 'exchange') {
+        answer.complete();
+        await done;
+      }
     }
   });
 }

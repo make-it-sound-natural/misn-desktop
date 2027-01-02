@@ -24,7 +24,7 @@ extension ShortcutHandler {
             self.showEnd(with: failure)
             self.comeForward.start(after: Self.errorPause) {
                 guard self.runIdentifier == run else { return }
-                self.report(failure)
+                self.report(failure, ofRun: true)
             }
         }
     }
@@ -47,23 +47,26 @@ extension ShortcutHandler {
         appLog.log("Error: No text selected or copy failed")
         statusBubble.hide()
         if hasStoppedRun { methodChannelHandler?.sendRewriteStopped() }
-        report(.noSelection)
+        report(.noSelection, ofRun: true)
     }
 
     /// The window opens the settings, where the user adds what is missing.
     func askForSetup(_ failure: RewriteFailure) {
         log(failure)
         comeForward.start(after: Self.setupPause) {
-            self.methodChannelHandler?.sendRewriteFailed(failure)
+            self.methodChannelHandler?.sendRewriteFailed(failure, ofRun: false)
         }
     }
 
     /// Writes the reason into our window. An older one that still waits for its
     /// time is no news any more.
-    func report(_ failure: RewriteFailure) {
+    ///
+    /// - Parameter ofRun: Whether the current run has failed. Otherwise nothing
+    ///   was started, and a run that our window shows goes on.
+    func report(_ failure: RewriteFailure, ofRun: Bool = false) {
         log(failure)
         comeForward.cancel()
-        methodChannelHandler?.sendRewriteFailed(failure)
+        methodChannelHandler?.sendRewriteFailed(failure, ofRun: ofRun)
     }
 
     /// Only the reason: the message can repeat text of the user.

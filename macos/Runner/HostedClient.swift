@@ -23,13 +23,14 @@ struct QuotaSnapshot: Decodable {
     }
 
     /// Nothing is left, but the server may have filled the quota since.
-    var isOutdated: Bool { remaining <= 0 && (resetDate ?? .distantFuture) <= Date() }
+    func isOutdated(at now: Date = Date()) -> Bool {
+        remaining <= 0 && (resetDate ?? .distantFuture) <= now
+    }
 
     /// The map that goes over the method channel.
     var arguments: [String: Any] {
         [
-            "used": used, "limit": limit, "remaining": remaining,
-            "windowDays": windowDays as Any? ?? NSNull(),
+            "limit": limit, "remaining": remaining,
             "resetAt": resetAt as Any? ?? NSNull()
         ]
     }

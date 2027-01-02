@@ -172,9 +172,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final hasSession = !_isSignedIn && account.signedIn;
     _isSignedIn = account.signedIn;
     if (hasSession && account.signingIn) {
-      _returnToEditor();
       unawaited(_shortcutService.bringToForeground());
-      _onNews(const SignedIn());
+      // With an own key the editor has nothing to do with the account.
+      if (account.hosted) {
+        _returnToEditor();
+        _onNews(const SignedIn());
+      }
     }
     if (previous != _route && _route == ProcessingMode.byok) {
       unawaited(_loadContext());

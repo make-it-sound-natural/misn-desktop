@@ -15,7 +15,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     var runIdentifier: String? { methodChannelHandler?.currentRun?["runId"] as? String }
 
     private var misn: Bool {
-        MainActor.assumeIsolated { methodChannelHandler?.accountSession?.mode == "misn" }
+        MainActor.assumeIsolated { methodChannelHandler?.accountSession?.mode == .misn }
     }
 
     private func clearPendingCopy() {
@@ -36,7 +36,14 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     private let checkField: () -> AccessibilityHelper.EditabilityResult
     typealias HostedFocus = (bundle: String, window: CFTypeRef?)
 
-    private let hostedFocus: () -> HostedFocus?
+    /// Says which window has the focus. A given bundle has to be in front, or
+    /// its app is not asked at all.
+    typealias FindHostedFocus = (_ bundle: String?) -> HostedFocus?
+
+    /// An app that hangs must not hold up our window for longer than this.
+    private static let focusTimeout: Float = 0.5
+
+    private let hostedFocus: FindHostedFocus
     private let activeApplication: () -> NSRunningApplication?
     private let copySelection: ClipboardService.CopySelection
 
@@ -45,16 +52,14 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
     /// The exact text this app last pasted into another application, together
     /// with where it went.
     ///
-    /// Cleared whenever a run starts or its paste is skipped, so a stale value
-    /// can never authorise an undo in an app we did not just write to. Text
-    /// and destination live in one value because they are only ever true as a
-    /// pair — recording them separately let a second run pair the text of one
-    /// run with the destination of the next.
+    /// Cleared whenever a run starts, its paste is skipped or the route changes,
+    /// so a stale value can never authorise an undo in an app we did not just
+    /// write to. Text and destination live in one value because they are only
+    /// ever true as a pair — recorded separately, a second run could pair the
+    /// text of one run with the destination of the next.
     ///
-    /// Owned by the main queue. The completion arrives on a `URLSession`
-    /// thread and `TextReplacer` reports from a background queue, so an
-    /// unsynchronised pair would be a data race, and the undo decision would
-    /// be read while another thread was halfway through rewriting it.
+    /// Owned by the main queue. Results are delivered there, and
+    /// `TextReplacer` reports there what has become of a replacement.
     private var lastPaste: (text: String, bundleId: String)?
     private var lastActiveWindowID: CGWindowID?
     private var lastCursorPosition: NSPoint?
@@ -98,13 +103,17 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         activeApplication: @escaping () -> NSRunningApplication? = {
             NSWorkspace.shared.frontmostApplication
         },
-        hostedFocus: (() -> HostedFocus?)? = nil,
+        hostedFocus: FindHostedFocus? = nil,
         variantHandler: VariantHandler? = nil,
+        textReplacer: TextReplacer = TextReplacer(),
         comeForward: DelayedCall = DelayedCall()
     ) {
-        self.hostedFocus = hostedFocus ?? {
+        self.hostedFocus = hostedFocus ?? { expected in
             guard let app = activeApplication(), let bundle = app.bundleIdentifier,
-                  let focus = AccessibilityHelper.focusedWindow(for: app) else { return nil }
+                  expected == nil || bundle == expected,
+                  let focus = AccessibilityHelper.focusedWindow(
+                      for: app, timeout: Self.focusTimeout
+                  ) else { return nil }
             if let number = focus.number { return (bundle, NSNumber(value: number)) }
             return (bundle, focus.element)
         }
@@ -123,7 +132,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         self.variantHandler = variantHandler ?? VariantHandler(statusBubble: statusBubble)
 
         self.shortcutManager = ShortcutManager(delegate: self)
-        self.textReplacer = TextReplacer()
+        self.textReplacer = textReplacer
 
         self.llmService.delegate = self
         self.contextCapturer.delegate = self
@@ -181,6 +190,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
             self?.cancelRewrite()
             self?.styleSwapper.stop()
             self?.textReplacer?.cancel()
+            self?.lastPaste = nil
             self?.statusBubble.hide()
         }
         self.methodChannelHandler?.onGenerateVariants = { [weak self] text, completion in
@@ -254,26 +264,19 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                 return
             }
 
-            let target = self.lastActiveAppBundleId
-            let pasted = self.lastPaste.flatMap {
-                $0.bundleId == target ? $0.text : nil
-            }
-
+            let paste = self.lastPaste
             textReplacer.replaceTextInOriginalApp(
                 text,
-                lastActiveAppBundleId: target,
-                previouslyPastedText: pasted,
+                lastActiveAppBundleId: paste?.bundleId,
+                previouslyPastedText: paste?.text,
                 source: source
             ) { [weak self] replaced in
-                // TextReplacer reports on the main queue.
-                if let self = self {
+                // TextReplacer reports on the main queue. Meanwhile a new run or
+                // another route may have cleared the record, and it stays so.
+                if let self, let paste, let last = self.lastPaste, last == paste {
                     // Track what now sits in the field so a second swap can
                     // undo it; a skipped swap leaves nothing to undo.
-                    if replaced, let target = target {
-                        self.lastPaste = (text: text, bundleId: target)
-                    } else {
-                        self.lastPaste = nil
-                    }
+                    self.lastPaste = replaced ? (text, paste.bundleId) : nil
                 }
                 completion(replaced)
             }
@@ -296,9 +299,8 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         guard validateEditability() else { return }
         // Our window would take the focus from the app with the text.
         comeForward.cancel()
-        // The last run would paste through the same clipboard that now takes
-        // the next text.
-        if rewrites.cancelShortcutRun() { isEndOwed = true }
+        styleSwapper.stop()
+        takePlaceOfLastRun(provider: config?.provider)
         // Started before Cmd+C so the read overlaps the clipboard poll.
         let accessibilityCapture = config == nil ? nil : startAccessibilityContextCapture()
         trackActiveApplication()
@@ -380,7 +382,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 
         copyId = UUID()
         let current = copyId
-        let target = config == nil ? hostedFocus() : nil
+        let target = config == nil ? hostedFocus(nil) : nil
         copySelection { [weak self] capturedText in
             guard let self, self.copyId == current else { return }
             self.copyId = UUID()
@@ -401,39 +403,6 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
                 config: config,
                 accessibilityCapture: accessibilityCapture
             )
-        }
-    }
-
-    private func startHostedShortcut(_ text: String, target: HostedFocus?) {
-        guard let bridge = methodChannelHandler, let session = bridge.accountSession else { return }
-        bridge.sendTextCaptured(text)
-        let task = rewrites.start(isFromShortcut: true)
-        task.runId = runIdentifier
-        task.appBundleId = target?.bundle
-        MainActor.assumeIsolated {
-            session.rewrite(text: text, task: task) { [weak self] result in
-                guard let self, task.finish() else { return }
-                switch result {
-                case .success(let content):
-                    // Unknown ownership never authorizes a system paste.
-                    guard task.runId == self.runIdentifier else { return }
-                    guard let target, let window = target.window,
-                          let current = self.hostedFocus(),
-                          current.bundle == target.bundle,
-                          let focused = current.window, CFEqual(window, focused) else {
-                        bridge.sendVariantsGenerated(content)
-                        bridge.sendStatus("window_changed")
-                        self.statusBubble.hide()
-                        return
-                    }
-                    let style = bridge.getDefaultVariant()
-                    self.deliver(content, style: style, task: task, record: nil)
-                case .failure(.failed(let failure)):
-                    self.handleRewriteFailure(failure)
-                case .failure(.cancelled):
-                    bridge.sendRewriteStopped()
-                }
-            }
         }
     }
 
@@ -540,7 +509,7 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
             return
         }
 
-        let processingContext = VariantHandler.ProcessingContext(
+        var processingContext = VariantHandler.ProcessingContext(
             fullContent: fullContent,
             correctedText: variant,
             words: self.offerStyles(of: fullContent, pasted: style),
@@ -554,12 +523,16 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
             log: misn ? { _ in } : self.appLog.log
         )
 
-        let isPasted = self.variantHandler.handleProcessingResult(processingContext)
-        // Only now, our window must not get in the way of the paste. And
-        // without a paste the window has more important news.
-        if isPasted, let warning = task.screenshotWarning {
-            self.methodChannelHandler?.sendScreenshotSkipped(warning)
+        processingContext.isCurrent = { [weak self] in
+            self != nil && self?.runIdentifier == task.runId
         }
+        // Only then, our window must not get in the way of the paste. And
+        // without a paste the window has more important news.
+        processingContext.onPasted = { [weak self] in
+            guard let warning = task.screenshotWarning else { return }
+            self?.methodChannelHandler?.sendScreenshotSkipped(warning)
+        }
+        variantHandler.handleProcessingResult(processingContext)
     }
 
     // MARK: - ShortcutManagerDelegate
@@ -629,15 +602,66 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
         appLog.log("Processing completed successfully")
 
         // Only this branch actually pastes, so only it may authorise a later
-        // undo. Arrives on the URLSession callback thread; hop to the queue
-        // that owns the record.
+        // undo. It arrives on the main queue, which owns the record.
         if let pastedText = pastedText, let bundleId = bundleId {
-            DispatchQueue.main.async {
-                self.lastPaste = (text: pastedText, bundleId: bundleId)
-            }
+            lastPaste = (text: pastedText, bundleId: bundleId)
         }
         methodChannelHandler?.sendSuccess()
         // `updateState(.success)` already schedules auto-dismiss; do not hide here.
+    }
+}
+
+// MARK: - The route of a run
+
+private extension ShortcutHandler {
+    /// The last run would paste through the same clipboard that now takes the
+    /// next text. Call it only when nothing keeps the new run from starting.
+    func takePlaceOfLastRun(provider: String?) {
+        guard let bridge = methodChannelHandler, let account = bridge.accountSession else {
+            if rewrites.cancelShortcutRun() { isEndOwed = true }
+            return
+        }
+        stopShortcutRun()
+        var route: [String: Any] = [
+            "runId": UUID().uuidString,
+            "generation": MainActor.assumeIsolated { account.generation },
+            "mode": MainActor.assumeIsolated { account.mode.rawValue }
+        ]
+        route["provider"] = provider
+        bridge.startShortcut(route)
+    }
+
+    func startHostedShortcut(_ text: String, target: HostedFocus?) {
+        guard let bridge = methodChannelHandler, let session = bridge.accountSession else { return }
+        bridge.sendTextCaptured(text)
+        let task = rewrites.start(isFromShortcut: true)
+        task.runId = runIdentifier
+        task.appBundleId = target?.bundle
+        MainActor.assumeIsolated {
+            session.rewrite(text: text, task: task) { [weak self] result in
+                guard let self, task.finish() else { return }
+                switch result {
+                case .success(let content):
+                    // Unknown ownership never authorizes a system paste.
+                    guard task.runId == self.runIdentifier else { return }
+                    guard let target, let window = target.window,
+                          let current = self.hostedFocus(target.bundle),
+                          current.bundle == target.bundle,
+                          let focused = current.window, CFEqual(window, focused) else {
+                        bridge.sendVariantsGenerated(content)
+                        bridge.sendStatus("window_changed")
+                        self.statusBubble.updateState(.cancelled)
+                        return
+                    }
+                    let style = bridge.getDefaultVariant()
+                    self.deliver(content, style: style, task: task, record: nil)
+                case .failure(.failed(let failure)):
+                    self.handleRewriteFailure(failure)
+                case .failure(.cancelled):
+                    bridge.sendRewriteStopped()
+                }
+            }
+        }
     }
 }
 
@@ -646,10 +670,6 @@ class ShortcutHandler: ShortcutManagerDelegate, LLMServiceDelegate,
 extension ShortcutHandler: ShortcutActionHandler {
     func performCorrection() {
         guard let bridge = methodChannelHandler else { return }
-        // Carry the previous run's pending stop through a second copy.
-        copyId = UUID()
-        comeForward.cancel()
-        styleSwapper.stop()
         if let account = bridge.accountSession {
             let allowed = MainActor.assumeIsolated { account.canStart }
             guard allowed else {
@@ -658,30 +678,16 @@ extension ShortcutHandler: ShortcutActionHandler {
             }
         }
         let config = misn ? nil : bridge.rewriteConfiguration()
-        if let account = bridge.accountSession {
-            stopShortcutRun()
-            var route: [String: Any] = [
-                "runId": UUID().uuidString,
-                "generation": MainActor.assumeIsolated { account.generation },
-                "mode": misn ? "misn" : "byok"
-            ]
-            route["provider"] = config?.provider
-            bridge.startShortcut(route)
-        }
-        guard let config else {
-            captureAndProcessText(config: nil) {}
-            return
-        }
         captureAndProcessText(config: config) {
             askForSetup(RewriteFailure(
-                reason: .setup, message: config.setupError ?? ""
+                reason: .setup, message: config?.setupError ?? ""
             ))
         }
     }
 
     func captureContext(replace: Bool) {
         if let account = methodChannelHandler?.accountSession {
-            guard MainActor.assumeIsolated({ account.mode == "byok" && account.canStart }) else { return }
+            guard MainActor.assumeIsolated({ account.mode == .byok && account.canStart }) else { return }
         }
         guard hasAccess() else {
             report(.noAccess)

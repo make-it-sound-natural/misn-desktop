@@ -11,7 +11,8 @@ import 'package:make_it_sound_natural/widgets/app_key_caps.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/hosted_notice.dart';
 
-/// The first step: how the app is used, and that it needs an AI provider.
+/// The first step: how the app is used, and that it starts without an account
+/// or an API key.
 class OnboardingIntroPage extends StatelessWidget {
   /// Creates the page.
   const OnboardingIntroPage({

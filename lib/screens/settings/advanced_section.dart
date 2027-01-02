@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/screens/settings/diagnostics_rows.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/widgets/app_dialog_shell.dart';
+import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_rows.dart';
 import 'package:make_it_sound_natural/widgets/app_toast.dart';
@@ -77,21 +79,25 @@ class _AdvancedSettingsSectionState extends State<AdvancedSettingsSection> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final account = _shortcutService.account;
     return AppSettingsRows(
       children: [
-        AppSettingsRow(
-          title: l10n.customPrompt,
-          subtitle: switch (_customPrompt) {
-            // An empty line keeps the room.
-            null => '',
-            '' => l10n.usingDefault,
-            _ => l10n.customPromptActive,
-          },
-          trailing: OutlinedButton(
-            onPressed: _edit,
-            child: Text(l10n.editPrompt),
-          ),
-        ),
+        if (account == null || account.mode == ProcessingMode.byok)
+          AppSettingsRow(
+            title: l10n.customPrompt,
+            subtitle: switch (_customPrompt) {
+              // An empty line keeps the room.
+              null => '',
+              '' => l10n.usingDefault,
+              _ => l10n.customPromptActive,
+            },
+            trailing: OutlinedButton(
+              onPressed: _edit,
+              child: Text(l10n.editPrompt),
+            ),
+          )
+        else
+          AppParagraph(l10n.misnPromptOwnOnly),
         const DiagnosticsSettingsRows(),
       ],
     );

@@ -6,6 +6,6 @@ enum ProcessingMode {
   /// Direct requests with the user's own key.
   byok,
 
-  /// Authenticated requests using the MISN account.
+  /// Requests through MISN, as a guest or with an account.
   misn,
 }

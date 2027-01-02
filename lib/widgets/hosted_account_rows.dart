@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/models/hosted_error.dart';
 import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/services/hosted_account.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
@@ -28,25 +29,28 @@ String hostedResetText(BuildContext context, DateTime date) {
   return '$reset ${material.formatMediumDate(date)} $time';
 }
 
-/// What the user reads about an [error] of [HostedAccount], or null when there
-/// is nothing to say.
-String? hostedErrorText(AppLocalizations l10n, String? error) =>
+/// What the user reads about an [error] of [HostedAccount].
+String hostedErrorText(AppLocalizations l10n, HostedError error) =>
     switch (error) {
-      'unauthorized' => l10n.misnSignIn,
-      'unconfirmed' => l10n.misnOfflineLogout,
-      'keychain' || 'deletion' => l10n.misnSessionError,
-      'unavailable' || 'timeout' => l10n.misnUnavailable,
-      'guest' => l10n.misnGuest,
-      _ => null,
+      HostedError.unauthorized => l10n.misnSignIn,
+      HostedError.unconfirmed => l10n.misnOfflineLogout,
+      HostedError.keychain || HostedError.deletion => l10n.misnSessionError,
+      HostedError.unavailable || HostedError.timeout => l10n.misnUnavailable,
+      HostedError.guest => l10n.misnGuest,
     };
 
-/// What the user reads after a sign-in that has failed with this [error].
+/// What the user reads after a sign-in that has failed with this [error]. Null
+/// stands for an unknown one.
 ///
 /// Nothing was rewritten, so the balance is not what the user has to check.
-String hostedSignInErrorText(AppLocalizations l10n, String? error) =>
+String hostedSignInErrorText(AppLocalizations l10n, HostedError? error) =>
     switch (error) {
-      'unavailable' || 'timeout' => l10n.misnFailed,
-      _ => hostedErrorText(l10n, error) ?? l10n.misnFailed,
+      null || HostedError.unavailable || HostedError.timeout => l10n.misnFailed,
+      HostedError.unauthorized ||
+      HostedError.unconfirmed ||
+      HostedError.keychain ||
+      HostedError.deletion ||
+      HostedError.guest => hostedErrorText(l10n, error),
     };
 
 /// Tells the last error of [account]. Takes no room without one.
@@ -67,10 +71,15 @@ class HostedErrorNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final message = isAboutSignIn && account.hasSignInError
-        ? hostedSignInErrorText(l10n, account.error)
-        : hostedErrorText(l10n, account.error) ??
-              (account.deletionPending ? l10n.misnSessionError : null);
+    final message = switch ((account.signInError, account.error)) {
+      (final error?, _) when isAboutSignIn => hostedSignInErrorText(
+        l10n,
+        error,
+      ),
+      (_, final error?) => hostedErrorText(l10n, error),
+      _ when account.deletionPending => l10n.misnSessionError,
+      _ => null,
+    };
     if (message == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 14, bottom: 8),
@@ -237,7 +246,9 @@ class _SignIn extends StatelessWidget {
                 child: FilledButton(
                   key: const Key('misn-sign-in'),
                   onPressed: account.hasEndpoint
-                      ? () => unawaited(account.signIn())
+                      ? () => unawaited(
+                          account.signIn(browserText: l10n.misnReturn),
+                        )
                       : null,
                   child: Text(l10n.misnGoogle),
                 ),

@@ -90,10 +90,14 @@ struct AccessibilityHelper {
     }
 
     /// Some apps expose only the AX window. It can still be compared with CFEqual.
+    ///
+    /// - Parameter timeout: How many seconds the app has for each answer. By
+    ///   default the time that macOS gives.
     static func focusedWindow(
-        for app: NSRunningApplication
+        for app: NSRunningApplication, timeout: Float? = nil
     ) -> (element: AXUIElement, number: CGWindowID?)? {
         let appElement = AXUIElementCreateApplication(app.processIdentifier)
+        if let timeout { AXUIElementSetMessagingTimeout(appElement, timeout) }
 
         var focusedWindow: CFTypeRef?
         let focusResult = AXUIElementCopyAttributeValue(
@@ -111,6 +115,7 @@ struct AccessibilityHelper {
 
         guard CFGetTypeID(focusedWindow) == AXUIElementGetTypeID() else { return nil }
         let windowElement = unsafeBitCast(focusedWindow, to: AXUIElement.self)
+        if let timeout { AXUIElementSetMessagingTimeout(windowElement, timeout) }
         var windowNumber: CFTypeRef?
         let numberResult = AXUIElementCopyAttributeValue(
             windowElement,

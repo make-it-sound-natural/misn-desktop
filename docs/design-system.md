@@ -348,7 +348,7 @@ buttons.
   and on the access screen.
 - `HostedRouteChoice` asks who rewrites. It stands above the editor and on the
   page AI Provider until the user has chosen. The route changes only by a
-  button.
+  button. Signing in with an own key does not change it.
 
 ## Rewrite
 

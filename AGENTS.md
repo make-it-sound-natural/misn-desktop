@@ -25,9 +25,11 @@ verification commands, and rules. **Environment setup** (install, clone, IDE) is
 
 **Make It Sound Natural** is a **macOS desktop** app: Flutter UI plus native
 Swift for global shortcuts, accessibility, clipboard, and LLM calls. Users
-select text in any app, trigger a shortcut, and get rewritten variants (OpenAI
-or compatible providers). Settings, API keys, and prompts stay local; the app
-is **not** a web or mobile target—do not add iOS, Android, or web code here.
+select text in any app, trigger a shortcut, and get rewritten variants. They
+come from the MISN service, as a guest or with an account, or from a provider
+with the user's own key (OpenAI, OpenRouter, Anthropic or a compatible one).
+Settings, API keys, and prompts stay local; the app is **not** a web or mobile
+target—do not add iOS, Android, or web code here.
 
 ## Technical context
 
@@ -36,7 +38,7 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
 | **Languages** | Dart (Flutter), Swift (macOS runner) |
 | **Dart SDK** | `>=3.8.0 <4.0.0` (see `pubspec.yaml`) |
 | **Primary deps** | Flutter SDK, app deps in `pubspec.yaml`, CocoaPods |
-| **Storage** | `shared_preferences` (settings), macOS Keychain (API keys); no server DB |
+| **Storage** | `shared_preferences` (settings), macOS Keychain (API keys; MISN guest token, session and mark of the ended trial); no server DB |
 | **Testing** | `flutter_test` / `test/`; XCTest in `macos/RunnerTests/` |
 | **Target platform** | **macOS only** |
 | **Project type** | Desktop application (hybrid Flutter + native) |
@@ -366,8 +368,9 @@ business rules that belong in shared Dart unless required for OS integration.
 
 ### Configuration and documentation
 
-- **User config**: API keys in macOS Keychain; model, shortcuts, and other
-  preferences in local settings. Never commit secrets.
+- **User config**: API keys, the MISN guest token and session, and the mark of
+  the ended trial in macOS Keychain; model, shortcuts, and other preferences in
+  local settings. Never commit secrets.
 - **Settings defaults**: persisted fallback values (provider, model, variant,
   shortcuts, and similar settings) live in `lib/constants/app_defaults.dart`.
   Services, widgets, and tests should reference `AppDefaults` instead of

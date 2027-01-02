@@ -15,11 +15,11 @@ extension MethodChannelHandler {
             case .getAccount:
                 break
             case .configureMode:
-                session.configureMode(value)
+                session.configureMode(ProcessingMode(name: value))
                 try await session.restore()
                 session.report(nil)
             case .selectMode:
-                try await session.choose(value)
+                try await session.choose(ProcessingMode(name: value))
                 session.report(nil)
             case .exchangeOtt:
                 try await session.exchange(ott: value)

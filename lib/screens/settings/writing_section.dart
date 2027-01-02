@@ -27,7 +27,7 @@ class WritingSettingsSection extends StatelessWidget {
           const ScreenshotContextSettingsRow(),
           const AccessibilityContextSettingsRow(),
         ] else
-          AppParagraph(l10n.misnOwnOnly),
+          AppParagraph(l10n.misnContextOwnOnly),
       ],
     );
   }

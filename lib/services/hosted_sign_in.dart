@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:make_it_sound_natural/models/hosted_error.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// A single desktop authorization attempt over IPv4 loopback.
@@ -11,6 +12,7 @@ class HostedSignIn {
   HostedSignIn({
     required this.baseURL,
     required this.exchange,
+    required this.browserText,
     this.open = _open,
     this.timeout = const Duration(minutes: 5),
   });
@@ -20,6 +22,9 @@ class HostedSignIn {
 
   /// Hand off the one-time token without retaining it.
   final Future<void> Function(String) exchange;
+
+  /// What the browser shows once the user has signed in there.
+  final String browserText;
 
   /// System browser launcher.
   final Future<bool> Function(Uri) open;
@@ -35,7 +40,7 @@ class HostedSignIn {
   Completer<void>? _pending;
 
   /// Failure to open the browser or reach the listener.
-  String? error;
+  HostedError? error;
 
   /// Listens only for this attempt. Duplicate clicks do nothing.
   Future<void> start() async {
@@ -60,13 +65,13 @@ class HostedSignIn {
             queryParameters: {'port': '$port', 'state': state},
           );
       var accepted = false;
-      void fail(String code) {
+      void fail(HostedError reason) {
         if (_pending != pending) return;
-        error = code;
+        error = reason;
         unawaited(cancel());
       }
 
-      _timer = Timer(timeout, () => fail('timeout'));
+      _timer = Timer(timeout, () => fail(HostedError.timeout));
       server.listen((request) async {
         try {
           final query = request.uri.queryParametersAll;
@@ -85,14 +90,12 @@ class HostedSignIn {
               values.single.trim().isNotEmpty;
           if (valid) accepted = true;
           final response = request.response;
-          response.headers.set(HttpHeaders.cacheControlHeader, 'no-store');
+          response.headers
+            ..set(HttpHeaders.cacheControlHeader, 'no-store')
+            ..contentType = ContentType.text;
           await (response
                 ..statusCode = valid ? HttpStatus.ok : HttpStatus.badRequest
-                ..write(
-                  valid
-                      ? 'Return to Make It Sound Natural.'
-                      : 'Invalid callback.',
-                ))
+                ..write(valid ? browserText : 'Invalid callback.'))
               .close();
           if (!valid || _pending != pending) return;
           _timer?.cancel();
@@ -101,13 +104,13 @@ class HostedSignIn {
           await exchange(values.single);
           if (_pending == pending) await cancel();
         } on Exception {
-          if (accepted) fail('unavailable');
+          if (accepted) fail(HostedError.unavailable);
         }
-      }, onError: (Object _) => fail('unavailable'));
-      if (!await open(startURL)) fail('unavailable');
+      }, onError: (Object _) => fail(HostedError.unavailable));
+      if (!await open(startURL)) fail(HostedError.unavailable);
       await pending.future;
     } on Exception {
-      if (_pending == pending) error = 'unavailable';
+      if (_pending == pending) error = HostedError.unavailable;
     } finally {
       if (_pending == pending) await cancel();
     }

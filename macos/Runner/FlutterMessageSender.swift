@@ -13,8 +13,8 @@ class FlutterMessageSender {
 
     /// Snapshot the route before enqueueing the message. Never consult the
     /// next run when delivering a delayed notification.
-    private func emit(_ method: String, _ value: Any?) {
-        var payload = run
+    private func emit(_ method: String, _ value: Any?, ofRun: Bool = true) {
+        var payload = ofRun ? run : nil
         if let fields = value as? [String: Any] {
             payload?.merge(fields) { original, _ in original }
         } else {
@@ -77,8 +77,11 @@ class FlutterMessageSender {
     }
 
     /// A shortcut has brought no text.
-    func sendRewriteFailed(_ failure: RewriteFailure) {
-        emit("onRewriteFailed", failure.arguments)
+    ///
+    /// - Parameter ofRun: Whether the current run has failed. A shortcut that
+    ///   could not start one says nothing of it, or Dart would take it for over.
+    func sendRewriteFailed(_ failure: RewriteFailure, ofRun: Bool) {
+        emit("onRewriteFailed", failure.arguments, ofRun: ofRun)
     }
 
     /// A run of the shortcut is over and has brought no text. The reason of a

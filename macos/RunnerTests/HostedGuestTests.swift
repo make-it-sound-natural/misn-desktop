@@ -186,7 +186,7 @@ final class HostedGuestTests: XCTestCase {
             client: server.client, store: store,
             defaults: UserDefaults(suiteName: UUID().uuidString) ?? .standard
         )
-        service.configureMode("misn")
+        service.configureMode(.misn)
         try await service.restore()
         if accepts { service.acceptNotice() }
         return service
@@ -496,13 +496,13 @@ final class HostedGuestTests: XCTestCase {
             service.rewrite(text: "text", task: RewriteTask()) {
                 continuation.resume(returning: $0)
             }
-            service.selectMode("byok")
+            service.selectMode(.byok)
         }
 
         XCTAssertEqual(result, .failure(.cancelled))
         XCTAssertEqual(server.calls, [])
 
-        try await service.choose("misn")
+        try await service.choose(.misn)
         let revoked = await withCheckedContinuation { continuation in
             service.rewrite(text: "text", task: RewriteTask()) {
                 continuation.resume(returning: $0)

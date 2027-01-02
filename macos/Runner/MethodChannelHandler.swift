@@ -672,7 +672,9 @@ extension MethodChannelHandler {
     func sendTextCaptured(_ text: String) { messageSender.sendTextCaptured(text) }
     func sendVariantsGenerated(_ content: String) { messageSender.sendVariantsGenerated(content) }
     func sendStoreContext(text: String, replace: Bool) { messageSender.sendStoreContext(text: text, replace: replace) }
-    func sendRewriteFailed(_ failure: RewriteFailure) { messageSender.sendRewriteFailed(failure) }
+    func sendRewriteFailed(_ failure: RewriteFailure, ofRun: Bool) {
+        messageSender.sendRewriteFailed(failure, ofRun: ofRun)
+    }
     func sendRewriteStopped() { messageSender.sendRewriteStopped() }
     func sendScreenshotSkipped(_ warning: ScreenshotCaptureWarning) {
         messageSender.sendScreenshotSkipped(warning)

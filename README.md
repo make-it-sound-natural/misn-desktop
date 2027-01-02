@@ -82,8 +82,9 @@ choose **Process**. You need neither an account nor an API key to start.
   shared by all your devices. Signing in ends the trial on this Mac: unused
   trial rewrites are lost, and signing out does not bring them back.
 - **Own key.** Open **Settings → AI Provider** and choose **Use your own API
-  key** to send requests directly to a provider. Your provider, language and
-  context settings are available there.
+  key** to send requests directly to a provider. The language and the context
+  for these rewrites are under **Settings → Language** and
+  **Settings → Writing**.
 
 The header shows how many rewrites are left. Click it to open
 **Settings → Account**, which also has the reset time and the sign-out.
@@ -112,12 +113,13 @@ The header shows how many rewrites are left. Click it to open
 
 ### Automatic model updates
 
-With a saved key, the app checks [OpenAI's model list](https://developers.openai.com/api/reference/resources/models/methods/list)
+While you use your own key, the app checks [OpenAI's model list](https://developers.openai.com/api/reference/resources/models/methods/list)
 and [Anthropic's model list](https://platform.claude.com/docs/en/api/models/list)
 independently. It checks at launch and when you open **Settings → AI Provider**
 if the last successful check was at least 24 hours ago. It also checks daily
 while running and whenever you save a key. Click **Refresh models** beside
 **Providers and models** to check now. These requests send no rewrite text.
+While MISN rewrites, the app makes none of these checks.
 
 The picker shows the two newest stable versions of each supported family
 (Astra, Sol, Terra, Luna, Opus, Sonnet, Haiku and Fable). Your selected model

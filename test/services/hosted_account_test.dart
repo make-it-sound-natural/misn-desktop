@@ -91,7 +91,7 @@ void main() {
     expect(read.limit, 5);
   });
 
-  test('tells loading from failed', () {
+  test('is loading until the balance or an error comes', () {
     HostedAccount unread(String status, {String mode = 'misn', String? error}) {
       return accountWith(
         status: status,
@@ -103,11 +103,11 @@ void main() {
 
     for (final status in ['unknown', 'guest', 'signedIn']) {
       final waits = unread(status);
-      expect((waits.loading, waits.failed), (true, false), reason: status);
+      expect(waits.loading, isTrue, reason: status);
       final fails = unread(status, error: 'unavailable');
-      expect((fails.loading, fails.failed), (false, true), reason: status);
+      expect(fails.loading, isFalse, reason: status);
       final direct = unread(status, mode: 'byok', error: 'unavailable');
-      expect((direct.loading, direct.failed), (false, false), reason: status);
+      expect(direct.loading, isFalse, reason: status);
     }
     for (final error in [null, 'unavailable']) {
       final settled = [
@@ -117,7 +117,7 @@ void main() {
         unread('deletion', error: error),
       ];
       for (final account in settled) {
-        expect((account.loading, account.failed), (false, false));
+        expect(account.loading, isFalse);
       }
     }
   });

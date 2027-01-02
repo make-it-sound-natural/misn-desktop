@@ -10,7 +10,7 @@ extension MethodChannelHandler {
         let route = accountSession
         if let route {
             let matches = MainActor.assumeIsolated {
-                route.canStart && values?["mode"] as? String == route.mode
+                route.canStart && values?["mode"] as? String == route.mode.rawValue
                     && values?["generation"] as? Int == route.generation
             }
             guard matches else {

@@ -72,7 +72,7 @@ final class HostedSessionTests: XCTestCase {
             ScriptedURLProtocol.handler = { request in
                 if request.httpMethod == "GET" {
                     // Queue the mode change before the response can be applied.
-                    DispatchQueue.main.async { service.selectMode("byok") }
+                    DispatchQueue.main.async { service.selectMode(.byok) }
                     return (status, hostedUser)
                 }
                 if request.url?.path == "/v1/auth/logout" { return (200, "{}") }
@@ -81,7 +81,7 @@ final class HostedSessionTests: XCTestCase {
             defer { ScriptedURLProtocol.handler = nil }
             try await service.exchange(ott: "a")
             _ = try? await service.refresh()
-            XCTAssertEqual(service.mode, "byok")
+            XCTAssertEqual(service.mode, .byok)
             XCTAssertTrue(service.hasSession)
             try await service.logout()
             ScriptedURLProtocol.handler = { _ in (200, next) }
@@ -93,16 +93,21 @@ final class HostedSessionTests: XCTestCase {
 
     func testModeReadback() {
         let service = session()
-        service.configureMode("undecided")
+        service.configureMode(.undecided)
         let initial = service.snapshot()
-        service.selectMode("byok")
+        service.selectMode(.byok)
         let latest = service.snapshot()
         XCTAssertEqual(latest["mode"] as? String, "byok")
         XCTAssertNotEqual(initial["generation"] as? Int, latest["generation"] as? Int)
         let next = session()
-        next.configureMode("misn")
+        next.configureMode(.misn)
         XCTAssertEqual(next.snapshot()["mode"] as? String, "byok")
-        next.selectMode("unknown")
+        // Dart sends the settings of this route before it configures the mode.
+        let unconfigured = session()
+        XCTAssertEqual(unconfigured.snapshot()["mode"] as? String, "byok")
+        XCTAssertEqual(unconfigured.snapshot()["configured"] as? Bool, false)
+        XCTAssertFalse(unconfigured.canStart)
+        next.selectMode(ProcessingMode(name: "unknown"))
         XCTAssertFalse(next.canStart)
     }
 
@@ -112,23 +117,84 @@ final class HostedSessionTests: XCTestCase {
         ])
         defer { transport.invalidate() }
         let service = session()
-        service.configureMode("undecided")
+        service.configureMode(.undecided)
         try await service.exchange(ott: "code")
         XCTAssertEqual(service.snapshot()["mode"] as? String, "misn")
         XCTAssertNil(service.snapshot()["token"])
-        service.selectMode("byok")
+        service.selectMode(.byok)
         let restarted = session()
-        restarted.configureMode("misn")
+        restarted.configureMode(.misn)
         try await restarted.restore()
         XCTAssertEqual(transport.requests.count, 1)
         XCTAssertTrue(restarted.hasSession)
-        restarted.selectMode("misn")
+        restarted.selectMode(.misn)
         try await restarted.refresh()
         XCTAssertEqual(transport.requests.last?.url?.path, "/v1/me")
-        restarted.selectMode("byok")
+        restarted.selectMode(.byok)
         try await restarted.logout()
         XCTAssertEqual(restarted.snapshot()["mode"] as? String, "byok")
         XCTAssertFalse(restarted.hasSession)
+    }
+
+    func testSignInKeepsTheRouteWithAnOwnKey() async throws {
+        let transport = ScriptedLLMTransport(responses: [(200, exchangeBody())])
+        defer { transport.invalidate() }
+        let service = session()
+        service.configureMode(.byok)
+        try await service.restore()
+        var changes = 0
+        service.beforeChange = { changes += 1 }
+        let generation = service.generation
+
+        try await service.exchange(ott: "code")
+
+        XCTAssertEqual(service.mode, .byok)
+        XCTAssertEqual(service.generation, generation)
+        XCTAssertEqual(changes, 0)
+        XCTAssertTrue(service.hasSession)
+        XCTAssertEqual(service.snapshot()["email"] as? String, "a@example.com")
+    }
+
+    /// A rewrite has brought a newer balance while the old one was on its way.
+    func testLateBalanceIsIgnored() async throws {
+        let read = "GET /v1/me"
+        for status in [200, 401] {
+            let server = HostedServer([
+                "POST /v1/auth/desktop/exchange": [(200, exchangeBody())],
+                read: [(status, hostedUser)], "POST /v1/rewrite": [(200, variantsLeftBody)]
+            ], holding: [read])
+            let service = HostedSession(
+                client: server.client, store: MemorySessionStore(),
+                defaults: UserDefaults(suiteName: UUID().uuidString) ?? .standard
+            )
+            try await service.exchange(ott: "code")
+            let late = Task { @MainActor in try await service.refresh() }
+            let isAsked = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in server.calls.contains(read) }, object: nil
+            )
+            await fulfillment(of: [isAsked], timeout: 5)
+
+            let result = await withCheckedContinuation { continuation in
+                service.rewrite(text: "text", task: RewriteTask()) {
+                    continuation.resume(returning: $0)
+                }
+            }
+            XCTAssertNoThrow(try result.get())
+            server.release(read)
+            _ = await late.result
+
+            XCTAssertEqual(service.quota?.remaining, 1, "\(status)")
+            XCTAssertTrue(service.hasSession, "\(status)")
+        }
+    }
+
+    func testQuotaIsOutdatedFromTheResetOn() throws {
+        let body = #"{"used":2,"limit":2,"remaining":0,"resetAt":"2027-01-13T12:00:00.000Z"}"#
+        let quota = try JSONDecoder().decode(QuotaSnapshot.self, from: Data(body.utf8))
+        let reset = try XCTUnwrap(quota.resetDate)
+
+        XCTAssertFalse(quota.isOutdated(at: reset.addingTimeInterval(-0.001)))
+        XCTAssertTrue(quota.isOutdated(at: reset))
     }
 
     func testExchangeUsesOnlyOtt() async throws {
@@ -152,14 +218,19 @@ final class HostedSessionTests: XCTestCase {
         for request in requests.dropFirst() {
             XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer first")
         }
-        let redirects = ScriptedLLMTransport(responses: [(302, "{}")])
-        defer { redirects.invalidate() }
+    }
+
+    /// The token must not go to another server.
+    func testFollowsNoRedirect() async throws {
+        let transport = ScriptedLLMTransport(responses: [(302, "{}"), (200, hostedUser)])
+        defer { transport.invalidate() }
         do {
             _ = try await client.me(token: "first")
             XCTFail("Redirect accepted")
         } catch {
-            XCTAssertEqual(redirects.requests.count, 1)
+            XCTAssertEqual(error as? HostedError, .unavailable)
         }
+        XCTAssertEqual(transport.requests.map { $0.url?.host }, [client.baseURL.host])
     }
 
     func testRestoreByEnvironment() async throws {
@@ -225,6 +296,64 @@ final class HostedSessionTests: XCTestCase {
         XCTAssertFalse(restarted.hasSession)
     }
 
+    /// The server may still know the session. That is told once it is deleted
+    /// here, no matter how late.
+    func testUnconfirmedLogoutIsToldAfterDeletion() async throws {
+        for restarts in [false, true] {
+            let transport = ScriptedLLMTransport(responses: [(200, exchangeBody()), (503, "{}")])
+            defer { transport.invalidate() }
+            let service = session()
+            try await service.exchange(ott: "one")
+            store.failing = [sessionItem]
+            await check(.deletion) { try await service.logout() }
+
+            store.failing = []
+            let next = restarts ? session() : service
+            await check(.unconfirmed) {
+                if restarts { try await next.restore() } else { try await next.logout() }
+            }
+            XCTAssertFalse(next.deletionPending)
+            XCTAssertNil(store.values[sessionItem])
+
+            // Nobody asks the server here, so the warning stays.
+            next.report(.unconfirmed)
+            try await next.refresh()
+            XCTAssertEqual(next.snapshot()["error"] as? String, "unconfirmed")
+            try await session().restore()
+            XCTAssertEqual(transport.requests.count, 2)
+        }
+    }
+
+    func testQuitDuringLogoutIsToldAtTheNextLaunch() async throws {
+        let revoke = "POST /v1/auth/logout"
+        let server = HostedServer([
+            "POST /v1/auth/desktop/exchange": [(200, exchangeBody())], revoke: [(200, "{}")]
+        ], holding: [revoke])
+        let service = HostedSession(client: server.client, store: store, defaults: defaults)
+        try await service.exchange(ott: "one")
+        let leaving = Task { @MainActor in try await service.logout() }
+        let isAsked = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in server.calls.contains(revoke) }, object: nil
+        )
+        await fulfillment(of: [isAsked], timeout: 5)
+
+        await check(.unconfirmed) { try await session().restore() }
+
+        server.release(revoke)
+        _ = await leaving.result
+    }
+
+    private func check(
+        _ expected: HostedError, line: UInt = #line, _ action: () async throws -> Void
+    ) async {
+        do {
+            try await action()
+            XCTFail("Expected \(expected)", line: line)
+        } catch {
+            XCTAssertEqual(error as? HostedError, expected, line: line)
+        }
+    }
+
     func testUnauthorizedVersusUnavailable() async {
         let transport = ScriptedLLMTransport(responses: [(401, "{}"), (503, "{}")])
         defer { transport.invalidate() }
@@ -235,6 +364,28 @@ final class HostedSessionTests: XCTestCase {
             } catch {
                 XCTAssertEqual(error as? HostedError, expected)
             }
+        }
+    }
+
+    /// Its failure would stand where the next sign-in tells how it has ended.
+    func testCancelledExchangeDoesNotFail() async throws {
+        let call = "POST /v1/auth/desktop/exchange"
+        for answer in [(503, "{}"), (0, ""), (200, "{}")] {
+            let server = HostedServer([call: [answer]], holding: [call])
+            let service = HostedSession(
+                client: server.client, store: MemorySessionStore(),
+                defaults: UserDefaults(suiteName: UUID().uuidString) ?? .standard
+            )
+            let late = Task { @MainActor in try await service.exchange(ott: "code") }
+            let isAsked = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in server.calls == [call] }, object: nil
+            )
+            await fulfillment(of: [isAsked], timeout: 5)
+
+            service.cancelSignIn()
+            server.release(call)
+
+            await check(.cancelled) { try await late.value }
         }
     }
 

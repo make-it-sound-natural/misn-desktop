@@ -94,24 +94,24 @@ class _SourceFieldsState extends State<SourceFields> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final isAlone = ShortcutService().account?.hosted ?? false;
+    final source = RewriteField(
+      key: const Key('rewrite-source'),
+      label: l10n.textToImprove,
+      placeholder: l10n.textToImproveHint,
+      controller: widget.source,
+      onChanged: (_) => widget.onSourceChanged(),
+      onClear: widget.source.clear,
+      onRestoreDraft: widget.onRestoreDraft,
+      isReading: widget.isReading,
+      // Alone it reaches over the middle, where the ring button stands.
+      isCovered: isAlone || _share > 0.5 - _ringShare,
+    );
     // The ring button stands between the fields. Tab goes there after both.
     return AppFocusGroup(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          if (ShortcutService().account?.hosted ?? false) {
-            return RewriteField(
-              key: const Key('rewrite-source'),
-              label: l10n.textToImprove,
-              placeholder: l10n.textToImproveHint,
-              controller: widget.source,
-              onChanged: (_) => widget.onSourceChanged(),
-              onClear: widget.source.clear,
-              onRestoreDraft: widget.onRestoreDraft,
-              isReading: widget.isReading,
-              isCovered: true,
-              heightAtRest: widget.heightAtRest,
-            );
-          }
+          if (isAlone) return source;
           final extent = constraints.maxWidth - AppSplitter.width;
           final first = extent * _share;
           return Stack(
@@ -121,16 +121,7 @@ class _SourceFieldsState extends State<SourceFields> {
                 top: 0,
                 bottom: 0,
                 width: first,
-                child: RewriteField(
-                  key: const Key('rewrite-source'),
-                  label: l10n.textToImprove,
-                  placeholder: l10n.textToImproveHint,
-                  controller: widget.source,
-                  onChanged: (_) => widget.onSourceChanged(),
-                  onClear: widget.source.clear,
-                  isReading: widget.isReading,
-                  isCovered: _share > 0.5 - _ringShare,
-                ),
+                child: source,
               ),
               PositionedDirectional(
                 end: 0,

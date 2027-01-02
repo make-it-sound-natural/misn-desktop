@@ -56,7 +56,8 @@ final class ScriptedLLMTransport {
     }
 }
 
-/// Answers requests through the handler `ScriptedLLMTransport` installs.
+/// Answers requests through the handler `ScriptedLLMTransport` installs. A status
+/// of 3xx sends the client to another server.
 final class ScriptedURLProtocol: URLProtocol {
     static var handler: ((URLRequest) -> (Int, String))?
 
@@ -74,6 +75,11 @@ final class ScriptedURLProtocol: URLProtocol {
         guard let response = HTTPURLResponse(
             url: url, statusCode: status, httpVersion: nil, headerFields: nil
         ) else { return }
+        if 300..<400 ~= status, let other = URL(string: "https://other.test/") {
+            var next = request
+            next.url = other
+            client?.urlProtocol(self, wasRedirectedTo: next, redirectResponse: response)
+        }
         client?.urlProtocol(
             self, didReceive: response, cacheStoragePolicy: .notAllowed
         )

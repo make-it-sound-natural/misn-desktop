@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** December 2026
+**Last updated:** January 2027
 
 ## Overview
 
@@ -36,7 +36,8 @@ shortcut, the app sends your text and the American English profile ID over
 HTTPS to MISN. MISN forwards text to OpenAI to produce four rewrites. The app
 omits saved context, screenshots, nearby text, custom instructions and
 provider keys. These requests are excluded from local diagnostic request
-records. Existing direct-provider records remain until you delete them.
+records. Existing records of requests with your own key stay until you delete
+them or newer ones replace them: the app keeps only the last 20.
 Signing in does not send the editor draft.
 
 See the [service privacy policy](https://misn.maximtop.dev/privacy) for
@@ -52,7 +53,6 @@ When you use the App to rewrite text:
 2. **App context**: Unless you turn it off in Settings, the App also reads text from the app where you press the shortcut and sends it with the selected text. Depending on the mode, this is the app name, window title, field label, the text around your selection, and the text shown above the field, which can include other people's messages. Each part has a length cap. New installs read only the field text; the text above the field is read after you turn it on in onboarding or Settings. If you update from a version where screenshot context was on, the text above the field is read from the first launch without asking; you can turn it off in Settings. Nothing is read from password fields or from any app while a password field is focused.
 3. **Screenshot context**: Off by default for new installs; an update keeps whatever you already had, off included. Once you turn it on in onboarding or Settings, the App takes a screenshot every time you run the shortcut and sends it to your configured AI provider together with the selected text, at high detail (not a shrunk, low-resolution preview), so text in the screenshot stays readable to the provider. What the screenshot shows depends on the mode you pick: the active window cropped to the area around the field you're typing in (the whole window when that area can't be found), the whole active window, or the whole active display. The screenshot is independent of App context: it is sent whenever this setting is on, whether App context is on, off, or unable to read the field, and — unlike App context — it is not skipped while a password field is focused. Screenshot context needs macOS 14 or later and Screen Recording permission (see below); without either, no screenshot is taken and the App shows a warning instead.
 4. **Processing**: The AI provider processes your text to generate rewritten variants.
-
 
 ### API Keys
 
@@ -212,9 +212,14 @@ Depending on your jurisdiction, you may have rights regarding your personal data
 - The right to delete your data
 - The right to data portability
 
-For the MISN account, follow the deletion procedure above. You can clear local data by
+For the MISN account, follow the deletion procedure above. You can clear local data by:
 
-1. Removing your API key from the App settings
-2. Uninstalling the App
-3. Deleting any local preferences (stored in ~/Library/Preferences/)
-4. Choosing **Delete logs** in **Settings › Advanced**
+1. Signing out in **Settings › Account**, which removes the session from
+   Keychain
+2. Removing your API key from the App settings
+3. Choosing **Delete logs** in **Settings › Advanced**
+4. Uninstalling the App
+5. Deleting any local preferences (stored in ~/Library/Preferences/)
+
+The guest token and the marker that the trial has ended stay in macOS Keychain
+after these steps.

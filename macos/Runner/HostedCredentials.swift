@@ -67,10 +67,31 @@ final class HostedCredentials {
     }
 
     private var deletionKey: String { sessionItem + ".delete" }
+    private var unconfirmedKey: String { sessionItem + ".unconfirmed" }
     /// Raised until the mark is stored, also across a restart.
     private var markerKey: String { markerItem + ".pending" }
 
     var deletionPending: Bool { defaults.bool(forKey: deletionKey) }
+
+    /// Whether the server may still know the last session. Kept until the user
+    /// has heard of it, also across a restart.
+    var isUnconfirmed: Bool {
+        get { defaults.bool(forKey: unconfirmedKey) }
+        set {
+            if newValue {
+                defaults.set(true, forKey: unconfirmedKey)
+            } else {
+                defaults.removeObject(forKey: unconfirmedKey)
+            }
+        }
+    }
+
+    /// Whether there is something to tell of the last session. The next call
+    /// says no.
+    func takeUnconfirmed() -> Bool {
+        defer { isUnconfirmed = false }
+        return isUnconfirmed
+    }
 
     var access: HostedAccess {
         if deletionPending { return .deletion }

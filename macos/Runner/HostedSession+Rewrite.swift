@@ -9,7 +9,7 @@ extension HostedSession {
         text: String, task: RewriteTask,
         completion: @escaping (Result<String, RewriteEnd>) -> Void
     ) {
-        guard canStart, mode == "misn" else { return completion(.failure(Self.failed(.setup))) }
+        guard canStart, mode == .misn else { return completion(.failure(Self.failed(.setup))) }
         if let reason = Self.refusal(of: text) ?? refusal {
             return completion(.failure(Self.failed(reason)))
         }
@@ -42,13 +42,13 @@ extension HostedSession {
         case .unknown, .deletion: return .misnKeychain
         case .guest where !noticeAccepted: return .misnTerms
         case .guest, .signedIn:
-            guard let quota, quota.remaining <= 0, !quota.isOutdated else { return nil }
+            guard let quota, quota.remaining <= 0, !quota.isOutdated() else { return nil }
             return .misnQuota
         }
     }
 
     private var isBalanceInDoubt: Bool {
-        (hasSession || hasTrial) && quota?.isOutdated != false
+        (hasSession || hasTrial) && quota?.isOutdated() != false
     }
 
     /// Reads the balance or opens the trial, and waits for that. The text
@@ -76,10 +76,8 @@ extension HostedSession {
             reportFailure(error)
         }
         guard task.isRunning else { return .cancelled }
-        // Asked before the generation: a refused session signs out, and that
-        // is the reason.
-        if let refusal { return Self.failed(refusal) }
         guard generation == current else { return .cancelled }
+        if let refusal { return Self.failed(refusal) }
         if failure == .guest { return Self.failed(.misnGuest) }
         return isBalanceInDoubt ? Self.failed(.misnUnavailable) : nil
     }

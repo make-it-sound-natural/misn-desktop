@@ -42,13 +42,30 @@ final class ShortcutHandlerRunTests: XCTestCase {
 
     private final class PasteSpy: VariantHandler {
         var pastes: [String] = []
+        /// Where the text goes. Without it nobody hears of the paste.
+        var bundle: String?
 
-        override func handleProcessingResult(_ context: ProcessingContext) -> Bool {
+        override func handleProcessingResult(_ context: ProcessingContext) {
             pastes.append(context.correctedText)
             delegate?.variantHandler(self, didGenerateVariants: context.fullContent)
-            return true
+            if let bundle {
+                delegate?.variantHandler(
+                    self, didCompleteSuccessfully: true,
+                    pastedText: context.correctedText, inApp: bundle
+                )
+            }
         }
     }
+
+    /// The texts that have replaced a pasted one. No key is pressed.
+    private var replacements: [String] = []
+    private lazy var replacer = TextReplacer(
+        verifyPaste: { _, _ in true },
+        performReplacement: { [unowned self] in self.replacements.append($0) },
+        lookAtPaste: { _, _ in .intact }, activate: { _ in }, comeBack: { _ in }
+    )
+    /// The bundles that have to be in front when the window is looked for.
+    private var askedBundles: [String?] = []
 
     private var focus: (String, CFTypeRef?)?
     private lazy var spy = PasteSpy(
@@ -66,8 +83,12 @@ final class ShortcutHandlerRunTests: XCTestCase {
             checkField: { [unowned self] in self.field },
             copySelection: { [unowned self] in self.copies.append($0) },
             activeApplication: { nil },
-            hostedFocus: { [unowned self] in self.focus },
+            hostedFocus: { [unowned self] in
+                self.askedBundles.append($0)
+                return self.focus
+            },
             variantHandler: spy,
+            textReplacer: replacer,
             comeForward: DelayedCall { [unowned self] in
                 self.waiting.append(($0, $1))
             }
@@ -164,7 +185,7 @@ final class ShortcutHandlerRunTests: XCTestCase {
         let service = hostedSession()
         hasAccess = true
         let handler = makeHandler()
-        service.selectMode("undecided")
+        service.selectMode(.undecided)
         handler.performCorrection()
         XCTAssertTrue(copies.isEmpty)
         try await service.exchange(ott: "one")
@@ -177,7 +198,7 @@ final class ShortcutHandlerRunTests: XCTestCase {
     @MainActor
     func testUndecidedShortcutAsksForSetup() async {
         let service = hostedSession()
-        service.selectMode("undecided")
+        service.selectMode(.undecided)
         hasAccess = true
         let handler = makeHandler()
 
@@ -198,7 +219,7 @@ final class ShortcutHandlerRunTests: XCTestCase {
         defer { transport.invalidate() }
         let host = HostedClient().baseURL.host ?? ""
         let service = hostedSession(items: ["misn.guest." + host: "g"])
-        service.configureMode("misn")
+        service.configureMode(.misn)
         service.acceptNotice()
         try await service.restore()
         try await service.refresh()
@@ -239,10 +260,10 @@ final class ShortcutHandlerRunTests: XCTestCase {
         handler.performCorrection()
         let first = try XCTUnwrap(copies.first)
         first("stale")
-        service.selectMode("byok")
+        service.selectMode(.byok)
         let second = try XCTUnwrap(copies.last)
         second("second")
-        service.selectMode("misn")
+        service.selectMode(.misn)
         handler.performCorrection()
         let third = try XCTUnwrap(copies.last)
         try await service.logout()
@@ -277,6 +298,174 @@ final class ShortcutHandlerRunTests: XCTestCase {
             let observer = XCTNSPredicateExpectation(predicate: delivered, object: nil)
             await fulfillment(of: [observer], timeout: 3)
             XCTAssertEqual(spy.pastes.count, index == 3 ? 1 : 0)
+            XCTAssertEqual(askedBundles.suffix(2), index == 1 ? [nil] : [nil, "test.bundle"])
+            XCTAssertEqual(bubble.updatedState, index == 3 ? nil : .cancelled)
+            askedBundles = []
+            bubble.updatedState = nil
+        }
+    }
+
+    /// A signed-in user whose text comes to `bundle` with the shortcut.
+    @MainActor
+    private func pasteWithShortcut(
+        _ handler: ShortcutHandler, into bundle: String
+    ) async throws {
+        hasAccess = true
+        focus = (bundle, NSNumber(value: 1))
+        spy.bundle = bundle
+        handler.performCorrection()
+        try XCTUnwrap(copies.last)("selection")
+        let isPasted = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in !self.spy.pastes.isEmpty }, object: nil
+        )
+        await fulfillment(of: [isPasted], timeout: 3)
+    }
+
+    @MainActor
+    private func replace(with text: String) async -> Bool {
+        await withCheckedContinuation { continuation in
+            bridge.onReplaceText?(text) { continuation.resume(returning: $0) }
+        }
+    }
+
+    @MainActor
+    func testAnotherStyleReplacesThePasteUntilTheRouteChanges() async throws {
+        let transport = ScriptedLLMTransport(responses: [
+            (200, accountBody), (200, variantsLeftBody)
+        ])
+        defer { transport.invalidate() }
+        let service = hostedSession()
+        try await service.exchange(ott: "one")
+        let handler = makeHandler()
+        bridge.onReplaceText = { handler.replaceTextInOriginalApp($0, completion: $1) }
+        let bundle = try XCTUnwrap(Bundle.main.bundleIdentifier)
+        try await pasteWithShortcut(handler, into: bundle)
+
+        let first = await replace(with: "casual")
+        let second = await replace(with: "formal")
+        XCTAssertTrue(first && second)
+        XCTAssertEqual(replacements, ["casual", "formal"])
+
+        service.selectMode(.byok)
+        let other = await replace(with: "another text")
+        XCTAssertFalse(other)
+        XCTAssertEqual(replacements, ["casual", "formal"])
+    }
+
+    /// The keys were sent just before the route has changed.
+    @MainActor
+    func testReplacementThatEndsAfterTheRouteIsNotRemembered() async throws {
+        let transport = ScriptedLLMTransport(responses: [
+            (200, accountBody), (200, variantsLeftBody)
+        ])
+        defer { transport.invalidate() }
+        let service = hostedSession()
+        try await service.exchange(ott: "one")
+        replacer = TextReplacer(
+            verifyPaste: { _, _ in true },
+            performReplacement: { [unowned self] in
+                self.replacements.append($0)
+                DispatchQueue.main.sync { service.selectMode(.byok) }
+            },
+            lookAtPaste: { _, _ in .intact }, activate: { _ in }, comeBack: { _ in }
+        )
+        let handler = makeHandler()
+        bridge.onReplaceText = { handler.replaceTextInOriginalApp($0, completion: $1) }
+        let bundle = try XCTUnwrap(Bundle.main.bundleIdentifier)
+        try await pasteWithShortcut(handler, into: bundle)
+
+        _ = await replace(with: "casual")
+        let isReplaced = await replace(with: "another text")
+
+        XCTAssertFalse(isReplaced)
+        XCTAssertEqual(replacements, ["casual"])
+    }
+
+    /// The server does not know the session any more, and the user has to hear
+    /// that. First it refuses the balance, then the rewrite.
+    @MainActor
+    func testRefusedSessionAsksForSignIn() async throws {
+        let host = HostedClient().baseURL.host ?? ""
+        for answers in [[(401, "{}")], [(200, hostedUser), (401, "{}")]] {
+            for isShortcut in [false, true] {
+                let transport = ScriptedLLMTransport(responses: answers)
+                defer { transport.invalidate() }
+                let service = hostedSession(items: ["misn.session." + host: "s"])
+                service.configureMode(.misn)
+                try await service.restore()
+                let handler = makeHandler()
+                var reason: String?
+                let before = dart.messages.count
+                if isShortcut {
+                    hasAccess = true
+                    handler.performCorrection()
+                    try XCTUnwrap(copies.last)("selection")
+                } else {
+                    dart.call("generateVariants", [
+                        "mode": "misn", "generation": service.generation, "text": "window"
+                    ]) {
+                        reason = (($0 as? FlutterError)?.details as? [String: String])?["reason"]
+                            ?? "no reason"
+                    }
+                }
+                let isOver = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                    self.waiting.forEach { $0.action() }
+                    self.waiting = []
+                    let sent = self.dart.messages.dropFirst(before)
+                    if let failure = sent.first(where: { $0.method == "onRewriteFailed" }) {
+                        reason = (failure.arguments as? [String: Any])?["reason"] as? String
+                    }
+                    return reason != nil
+                }, object: nil)
+                await fulfillment(of: [isOver], timeout: 5)
+
+                XCTAssertEqual(reason, "misnSignIn")
+                XCTAssertEqual(service.snapshot()["status"] as? String, "signedOut")
+                XCTAssertEqual(transport.requests.count, answers.count)
+                withExtendedLifetime(handler) {}
+            }
+        }
+    }
+
+    /// A press that cannot start a rewrite leaves the last one alone, be it with
+    /// the server or still waiting for its text.
+    @MainActor
+    func testPressThatCannotStartKeepsTheLastRun() async throws {
+        let transport = ScriptedLLMTransport(responses: [
+            (200, accountBody), (200, variantsLeftBody), (200, variantsLeftBody)
+        ])
+        defer { transport.invalidate() }
+        let service = hostedSession()
+        try await service.exchange(ott: "one")
+        let handler = makeHandler()
+        focus = ("test.bundle", NSNumber(value: 1))
+        for isCopied in [false, true] {
+            let before = dart.messages.count
+            hasAccess = true
+            handler.performCorrection()
+            let copy = try XCTUnwrap(copies.last)
+            if isCopied { copy("selection") }
+
+            field = .init(isEditable: false, reason: "A button")
+            handler.performCorrection()
+            field = .init(isEditable: true, reason: nil)
+            hasAccess = false
+            handler.performCorrection()
+            handler.captureContext(replace: true)
+            if !isCopied { copy("selection") }
+
+            let isPasted = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                self.spy.pastes.count == (isCopied ? 2 : 1)
+            }, object: nil)
+            await fulfillment(of: [isPasted], timeout: 3)
+            let sent = dart.messages.dropFirst(before)
+            XCTAssertEqual(sent.filter { $0.method == "onShortcutStarted" }.count, 1)
+            XCTAssertFalse(sent.contains { $0.method == "onRewriteStopped" })
+            let failures = sent.filter { $0.method == "onRewriteFailed" }
+            XCTAssertEqual(failures.count, 1)
+            for failure in failures {
+                XCTAssertNil((failure.arguments as? [String: Any])?["runId"])
+            }
         }
     }
 
@@ -294,12 +483,19 @@ final class ShortcutHandlerRunTests: XCTestCase {
                 DispatchQueue.main.async { continuation.resume() }
             }
             let events = dart.messages.dropFirst(before)
+            let failure = try XCTUnwrap(events.last?.arguments as? [String: Any])
+            guard reason == "selection" else {
+                // Nothing was started, so this is the failure of no run.
+                XCTAssertEqual(events.map(\.method), ["onRewriteFailed"])
+                XCTAssertNil(failure["runId"])
+                XCTAssertEqual(failure["reason"] as? String, reason)
+                return
+            }
             XCTAssertEqual(events.map(\.method), ["onShortcutStarted", "onRewriteFailed"])
             let start = try XCTUnwrap(events.first?.arguments as? [String: Any])
-            let failure = try XCTUnwrap(events.last?.arguments as? [String: Any])
             XCTAssertNotNil(start["runId"])
             XCTAssertEqual(start["runId"] as? String, failure["runId"] as? String)
-            XCTAssertEqual(start["mode"] as? String, service.mode)
+            XCTAssertEqual(start["mode"] as? String, service.mode.rawValue)
             XCTAssertEqual(start["generation"] as? Int, service.generation)
             XCTAssertEqual(failure["reason"] as? String, reason)
         }
@@ -309,7 +505,7 @@ final class ShortcutHandlerRunTests: XCTestCase {
             handler.performCorrection()
             copies.last?(nil)
         }
-        service.selectMode("byok")
+        service.selectMode(.byok)
         choose(language: true, key: "")
         await Task.yield()
         try await check("setup") {

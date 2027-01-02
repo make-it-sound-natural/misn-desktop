@@ -22,31 +22,38 @@ abstract class MethodChannelMethods {
   /// Reports a click on a part of the page that serves as the title bar.
   static const String clickTitleBar = 'clickTitleBar';
 
-  /// MISN account command or event.
+  // The MISN account (Flutter → Swift). Every call answers with the account.
+  /// Sets the route of this launch: the stored one, or the given one when none
+  /// was stored yet. Reads the session and the trial from Keychain.
   static const configureMode = 'configureMode';
 
-  /// MISN account command or event.
+  /// Stores the route that the user has chosen and ends what runs on the old
+  /// one.
   static const selectMode = 'selectMode';
 
-  /// MISN account command or event.
+  /// Reads the route, who the user is, and the balance. Changes nothing.
   static const getAccount = 'getAccount';
 
-  /// MISN account command or event.
+  /// Exchanges the one-time token of the browser for a session, which native
+  /// keeps in Keychain.
   static const exchangeOtt = 'exchangeOtt';
 
-  /// MISN account command or event.
+  /// Gives up the sign-in. A session that still comes is revoked.
   static const cancelSignIn = 'cancelSignIn';
 
-  /// MISN account command or event.
+  /// Asks the server for the balance, and Keychain before if access is not
+  /// known.
   static const refreshAccount = 'refreshAccount';
 
-  /// MISN account command or event.
+  /// Deletes the session from this Mac and revokes it on the server. Also
+  /// repeats a deletion that has failed.
   static const logout = 'logout';
 
   /// Remembers that the user has accepted the notice for guests.
   static const acceptNotice = 'acceptNotice';
 
-  /// MISN account command or event.
+  /// Brings the route, who the user is, and the balance after every change
+  /// (Swift → Flutter).
   static const accountChanged = 'accountChanged';
 
   // Outgoing methods (Flutter → Swift)

@@ -312,6 +312,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
       OnboardingStep.screenshotContext => OnboardingContextPage(
         isAccessSkipped: _isAccessSkipped,
+        isOwnKeyOnly: widget.account != null,
         nearbyText: OnboardingNearbyTextOption(
           value: _context.hasNearbyText,
           onChanged: (isOn) => _context.chooseNearbyText(isOn: isOn),

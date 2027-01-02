@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
+import 'package:make_it_sound_natural/models/hosted_error.dart';
 import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/models/rewrite_failure.dart';
 import 'package:make_it_sound_natural/screens/home/home_header.dart';
@@ -28,8 +31,7 @@ void main() {
   const byOwnKey = Key('access-byok');
   const byBack = Key('access-back');
   const byCancel = Key('access-cancel');
-  const draftKept =
-      'Your draft is saved. Text is sent only when you choose Process.';
+  const draftKept = 'Your draft is saved. Signing in does not send it.';
 
   const usedUp =
       'Your trial rewrites are used up. Sign in with Google to get '
@@ -189,7 +191,7 @@ void main() {
         if (find.byKey(key).evaluate().isNotEmpty) key,
     };
     final all = {bySignIn, byOwnKey, byBack};
-    const date = '2027-01-13T12:10:00.000Z';
+    final date = DateTime(2027, 1, 13, 12).toUtc().toIso8601String();
     final pages = [
       (
         RewriteFailureReason.misnTerms,
@@ -335,7 +337,7 @@ void main() {
     canOpenBrowser = false;
     await tapForPort(tester, bySignIn);
     const checkNetwork = 'Check your internet connection and try again.';
-    expect(account.error, 'unavailable');
+    expect(account.error, HostedError.unavailable);
     expect(find.text(checkNetwork), findsOneWidget);
 
     for (final (error, text) in [
@@ -371,6 +373,58 @@ void main() {
     await settle(tester);
     expect(news, findsOneWidget);
     await tester.runAsync(account.cancelSignIn);
+  });
+
+  testWidgets('a sign-in with an own key changes nothing else', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'target_profile_selection_confirmed': true,
+      'target_profile_selected_id': 'britishEnglish',
+    });
+    await showHome(tester, snapshot(mode: 'byok', status: 'signedOut'));
+    await tester.tap(find.byKey(const Key('home-openSettings')));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      unawaited(account.signIn(browserText: ''));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await settle(tester);
+    expect(account.signingIn, isTrue);
+
+    account.applySnapshot(
+      snapshot(mode: 'byok', status: 'signedIn', count: 10),
+    );
+    await settle(tester);
+
+    expect(callsOf(MethodChannelMethods.bringToForeground), 1);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.textContaining('You are signed in'), findsNothing);
+    await tester.runAsync(account.cancelSignIn);
+  });
+
+  testWidgets('a session that has ended leads to the sign-in', (tester) async {
+    await showHome(tester, snapshot(status: 'signedIn', count: 2));
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method != MethodChannelMethods.generateVariants) return null;
+      // Native signs the user out first, on the same route.
+      account.applySnapshot(snapshot(status: 'signedOut'));
+      throw PlatformException(
+        code: 'API_ERROR',
+        details: {'reason': 'misnSignIn', 'message': ''},
+      );
+    });
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const Key('rewrite-source')),
+        matching: find.byType(TextField),
+      ),
+      'draft',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('rewrite-process')));
+    await settle(tester);
+
+    expect(page, findsOneWidget);
+    expect(find.text('Sign in to continue'), findsOneWidget);
   });
 
   testWidgets('the own key opens AI Provider', (tester) async {

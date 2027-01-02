@@ -1,11 +1,22 @@
 import AppKit
 
+/// Who rewrites, as the user has chosen. Dart reads the raw value.
+enum ProcessingMode: String {
+    case undecided, misn, byok
+
+    /// A name that this version does not know is no choice.
+    init(name: String?) {
+        self = name.flatMap(Self.init(rawValue:)) ?? .undecided
+    }
+}
+
 @MainActor
 final class HostedSession {
     let client: HostedClient
     let credentials: HostedCredentials
     private let defaults: UserDefaults
     private static let noticeKey = "misn.notice"
+    private static let modeKey = "processing_mode"
     private(set) var generation = 0
     private var attempt = 0
     private var writing = false
@@ -20,7 +31,9 @@ final class HostedSession {
     private var updated: Date?
     private var observers: [NSObjectProtocol] = []
 
-    private(set) var mode = "undecided"
+    /// The stored choice, also before `configureMode`: Dart decides by it what
+    /// else the route needs.
+    private(set) var mode: ProcessingMode
     private(set) var revision = 0
     private(set) var configured = false
     private var lastError: HostedError?
@@ -28,18 +41,19 @@ final class HostedSession {
     var beforeChange: (() -> Void)?
 
     /// Whether a route is chosen. Who may use MISN is decided by `rewrite`.
-    var canStart: Bool { configured && mode != "undecided" }
+    var canStart: Bool { configured && mode != .undecided }
 
-    func configureMode(_ initial: String) {
-        let stored = defaults.string(forKey: "processing_mode")
-        selectMode(stored ?? initial)
+    /// - Parameter initial: The route when none was stored yet.
+    func configureMode(_ initial: ProcessingMode) {
+        let stored = defaults.string(forKey: Self.modeKey)
+        selectMode(stored.map { ProcessingMode(name: $0) } ?? initial)
     }
 
-    func selectMode(_ value: String) {
+    func selectMode(_ value: ProcessingMode) {
         cancelSignIn()
         invalidate()
-        mode = ["misn", "byok"].contains(value) ? value : "undecided"
-        defaults.set(mode, forKey: "processing_mode")
+        mode = value
+        defaults.set(mode.rawValue, forKey: Self.modeKey)
         configured = true
         observe()
         publish()
@@ -47,9 +61,9 @@ final class HostedSession {
 
     /// Selects a route as the user asks for it. MISN needs to know then who
     /// the user is.
-    func choose(_ value: String) async throws {
+    func choose(_ value: ProcessingMode) async throws {
         selectMode(value)
-        if mode == "misn" { try await restore() }
+        if mode == .misn { try await restore() }
     }
 
     func acceptNotice() {
@@ -81,9 +95,9 @@ final class HostedSession {
 
     func snapshot() -> [String: Any] {
         var result: [String: Any] = [
-            "mode": mode, "generation": generation, "revision": revision,
+            "mode": mode.rawValue, "generation": generation, "revision": revision,
             "configured": configured,
-            "stored": defaults.string(forKey: "processing_mode") != nil,
+            "stored": defaults.string(forKey: Self.modeKey) != nil,
             "baseURL": client.baseURL.absoluteString,
             "status": credentials.access.rawValue,
             "notice": AppDefaults.hostedNotice,
@@ -119,6 +133,7 @@ final class HostedSession {
     ) {
         self.client = client
         self.defaults = defaults
+        mode = ProcessingMode(name: defaults.string(forKey: Self.modeKey))
         credentials = HostedCredentials(
             host: client.baseURL.host ?? "", store: store, defaults: defaults
         )
@@ -141,25 +156,38 @@ final class HostedSession {
         }
         try await credentials.restore { generation == start && !writing }
         observe()
+        try tellUnconfirmed()
     }
 
+    /// Once the session is gone from this Mac, the user hears that the server
+    /// may still know it. This is told once.
+    private func tellUnconfirmed() throws {
+        if credentials.takeUnconfirmed() { throw HostedError.unconfirmed }
+    }
+
+    /// Signs in with the one-time token of the browser.
+    ///
+    /// Whoever rewrites with an own key goes on doing so.
     func exchange(ott: String) async throws {
         guard !ott.isEmpty else { throw HostedError.unauthorized }
         guard !deletionPending else { throw HostedError.deletion }
         guard !writing, !deleting, !hasSession else { throw HostedError.cancelled }
         attempt += 1
         let current = attempt
-        let guest = credentials.guest
         let response: DesktopExchangeResponse
         do {
-            response = try await client.exchange(ott: ott, guest: guest.isEmpty ? nil : guest)
+            response = try await client.exchange(
+                ott: ott, guest: hasTrial ? credentials.guest : nil
+            )
         } catch is UnreadableSession {
             // The user has signed in there, so the trial is over.
             try await endTrial()
+            try checkAttempt(current)
             throw HostedError.unavailable
         } catch {
             // The server may have closed the trial before its answer was lost.
-            if !guest.isEmpty, error as? HostedError != .unauthorized { try? await refresh() }
+            if hasTrial, error as? HostedError != .unauthorized { try? await refresh() }
+            try checkAttempt(current)
             throw error
         }
         do {
@@ -182,10 +210,18 @@ final class HostedSession {
             try await credentials.finishDeletion()
             throw HostedError.cancelled
         }
-        selectMode("misn")
+        if mode != .byok { selectMode(.misn) }
         user = response.user
         updateQuota(response.quota)
         report(nil)
+    }
+
+    /// The user has given up this sign-in, so its failure is no news. Access may
+    /// have changed all the same.
+    private func checkAttempt(_ number: Int) throws {
+        guard number != attempt else { return }
+        publish()
+        throw HostedError.cancelled
     }
 
     /// Nobody is a guest here any more, and the balance of the trial is gone.
@@ -209,25 +245,33 @@ final class HostedSession {
         deleting = true
         defer { deleting = false }
         let saved = credentials.session
-        credentials.beginDeletion()
+        // Known before the request: the app can quit while it waits.
+        if !saved.isEmpty { credentials.isUnconfirmed = true }
+        forgetSession()
         invalidate()
-        user = nil
-        quota = nil
-        updated = nil
         publish()
         defer { publish() }
-        var confirmed = true
         if !saved.isEmpty {
             do {
                 try await client.logout(token: saved)
+                credentials.isUnconfirmed = false
             } catch HostedError.unauthorized {
                 // An expired session already has no access.
+                credentials.isUnconfirmed = false
             } catch {
-                confirmed = false
+                // It stays unconfirmed, and that is told below.
             }
         }
         try await credentials.finishDeletion()
-        if !confirmed { throw HostedError.unconfirmed }
+        try tellUnconfirmed()
+    }
+
+    /// The session and what the server has said of it are of no use any more.
+    private func forgetSession() {
+        credentials.beginDeletion()
+        user = nil
+        updateQuota(nil)
+        stopObserving()
     }
 }
 
@@ -251,19 +295,24 @@ extension HostedSession {
 
     private func fetchBalance(_ current: Int, version: Int) async throws {
         guard current == generation, version == quotaVersion else { return }
-        if [.unknown, .deletion].contains(credentials.access) { try await readAccess() }
+        if [.unknown, .deletion].contains(credentials.access) {
+            try await readAccess()
+        }
         do {
             var result: (user: AccountUser?, quota: QuotaSnapshot)?
-            if mode == "misn", hasSession {
+            if mode == .misn, hasSession {
                 let status = try await client.me(token: credentials.session)
                 result = (status.user, status.quota)
-            } else if mode == "misn", hasTrial {
+            } else if mode == .misn, hasTrial {
                 result = (nil, try await client.guest(token: credentials.guest))
             }
             guard generation == current, version == quotaVersion else { return }
             if let result {
                 user = result.user
                 updateQuota(result.quota)
+            } else if lastError == .unconfirmed {
+                // Nobody was asked, so that is still all there is to tell.
+                return
             }
             report(nil)
         } catch {
@@ -274,14 +323,22 @@ extension HostedSession {
     }
 
     /// The server does not know the token any more. It is not replaced.
+    ///
+    /// The route stays the same. A new one would end the refused rewrite, and
+    /// the user would not hear that a sign-in is needed.
     func dropToken() async throws {
         guard hasSession else { return try await endTrial() }
-        credentials.beginDeletion()
-        try await logout()
+        guard !deleting else { throw HostedError.cancelled }
+        deleting = true
+        defer { deleting = false }
+        forgetSession()
+        publish()
+        defer { publish() }
+        try await credentials.finishDeletion()
     }
 
     private func observe() {
-        guard mode == "misn", hasSession || hasTrial, observers.isEmpty else { return }
+        guard mode == .misn, hasSession || hasTrial, observers.isEmpty else { return }
         let wake = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
@@ -302,7 +359,7 @@ extension HostedSession {
     private func scheduleReset() {
         resetTimer?.invalidate()
         resetTimer = nil
-        guard mode == "misn", let date = quota?.resetDate, date > Date() else { return }
+        guard mode == .misn, let date = quota?.resetDate, date > Date() else { return }
         let delay = date.timeIntervalSinceNow
         resetTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
             Task { @MainActor in self?.reconcile() }
