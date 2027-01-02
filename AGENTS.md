@@ -25,9 +25,11 @@ verification commands, and rules. **Environment setup** (install, clone, IDE) is
 
 **Make It Sound Natural** is a **macOS desktop** app: Flutter UI plus native
 Swift for global shortcuts, accessibility, clipboard, and LLM calls. Users
-select text in any app, trigger a shortcut, and get rewritten variants (OpenAI
-or compatible providers). Settings, API keys, and prompts stay local; the app
-is **not** a web or mobile target—do not add iOS, Android, or web code here.
+select text in any app, trigger a shortcut, and get rewritten variants. They
+come from the MISN service, as a guest or with an account, or from a provider
+with the user's own key (OpenAI, OpenRouter, Anthropic or a compatible one).
+Settings, API keys, and prompts stay local; the app is **not** a web or mobile
+target—do not add iOS, Android, or web code here.
 
 ## Technical context
 
@@ -36,7 +38,7 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
 | **Languages** | Dart (Flutter), Swift (macOS runner) |
 | **Dart SDK** | `>=3.8.0 <4.0.0` (see `pubspec.yaml`) |
 | **Primary deps** | Flutter SDK, app deps in `pubspec.yaml`, CocoaPods |
-| **Storage** | `shared_preferences` (settings), macOS Keychain (API keys); no server DB |
+| **Storage** | `shared_preferences` (settings), macOS Keychain (API keys; MISN guest token, session and mark of the ended trial); no server DB |
 | **Testing** | `flutter_test` / `test/`; XCTest in `macos/RunnerTests/` |
 | **Target platform** | **macOS only** |
 | **Project type** | Desktop application (hybrid Flutter + native) |
@@ -55,7 +57,9 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
 ├── assets/fonts/             # Rubik, the font of the app, and its license
 ├── lib/                      # Flutter/Dart UI and logic
 │   ├── main.dart             # App entry
-│   ├── screens/              # One folder of parts for every screen
+│   ├── screens/              # One folder of parts for every screen;
+│   │   │                     # hosted_access_screen.dart tells why MISN has
+│   │   │                     # refused a text and what the user can do
 │   │   ├── home/             # Rewrite: fields, run button, cards, keys
 │   │   ├── onboarding/       # First run: picture, steps, their controllers
 │   │   └── settings/         # Sidebar and sections; ai_provider/ is the
@@ -115,6 +119,12 @@ is **not** a web or mobile target—do not add iOS, Android, or web code here.
     │   #   Recording (GuidedPermission): PermissionGuide*, GuidePanel,
     │   #   GuidePlacement, DraggableAppView, GuideLink, TextBlock+Guide and
     │   #   MethodChannelHandler+PermissionGuide
+    │   # MISN (rewrites as a guest or with an account): HostedSession
+    │   #   (route, access, balance; the Dart half is
+    │   #   lib/services/hosted_account.dart), HostedSession+Rewrite,
+    │   #   HostedCredentials (guest token, session and the marker of the
+    │   #   ended trial in Keychain), HostedClient,
+    │   #   MethodChannelHandler+Hosted
     │   # A rewrite: RewriteTask (one at a time, can be stopped),
     │   #   RewriteFailure (why it has brought no text),
     │   #   ShortcutHandler+Failures, ShortcutHandler+Styles and StyleSwapper
@@ -361,8 +371,9 @@ business rules that belong in shared Dart unless required for OS integration.
 
 ### Configuration and documentation
 
-- **User config**: API keys in macOS Keychain; model, shortcuts, and other
-  preferences in local settings. Never commit secrets.
+- **User config**: API keys, the MISN guest token and session, and the mark of
+  the ended trial in macOS Keychain; model, shortcuts, and other preferences in
+  local settings. Never commit secrets.
 - **Settings defaults**: persisted fallback values (provider, model, variant,
   shortcuts, and similar settings) live in `lib/constants/app_defaults.dart`.
   Services, widgets, and tests should reference `AppDefaults` instead of

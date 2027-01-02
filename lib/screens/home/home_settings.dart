@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
+import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/services/provider_catalog_service.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
@@ -74,6 +75,13 @@ class HomeSettings extends ChangeNotifier {
 
     var ready = false;
     try {
+      final account = ShortcutService().account;
+      if (account != null && account.mode != ProcessingMode.byok) {
+        setup = ProviderSetup.ready;
+        _showsPrompt = false;
+        notifyListeners();
+        return;
+      }
       ready = await _settingsService.hasReadyActiveProviderForRewrite();
     } on PlatformException catch (error) {
       getLogger('HomeSettings').warning('Provider setup check failed', error);

@@ -15,6 +15,7 @@ void main() {
     WidgetTester tester, {
     String source = '',
     bool isReading = false,
+    VoidCallback? onRestoreDraft,
   }) async {
     final text = TextEditingController(text: source);
     final contextText = TextEditingController();
@@ -31,6 +32,7 @@ void main() {
               source: text,
               contextText: contextText,
               isReading: isReading,
+              onRestoreDraft: onRestoreDraft,
               replaceShortcut: AppDefaults.replaceShortcut,
               appendShortcut: AppDefaults.appendShortcut,
               onSourceChanged: () {},
@@ -65,6 +67,16 @@ void main() {
 
     expect(sourceWidth(tester), moreOrLessEquals(600));
     expect(find.textContaining('Select text and press'), findsWidgets);
+  });
+
+  /// It was kept while MISN rewrote, and the user has an own key now.
+  testWidgets('offer a kept draft beside the context too', (tester) async {
+    var restored = 0;
+    await pumpFields(tester, source: 'text', onRestoreDraft: () => restored++);
+
+    await tester.tap(find.text('Previous draft'));
+
+    expect(restored, 1);
   });
 
   testWidgets('remember where the border was left', (tester) async {

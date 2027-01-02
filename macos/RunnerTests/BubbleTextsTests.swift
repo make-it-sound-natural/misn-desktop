@@ -5,6 +5,22 @@ import XCTest
 /// What Dart sends for the bubble.
 final class BubbleTextsTests: XCTestCase {
 
+    func testHostedBubble() {
+        let reasons: [RewriteFailureReason] = [.misnSignIn, .misnQuota, .misnInput, .misnLength, .misnRate, .misnModel, .misnUnavailable]
+        for reason in reasons {
+            let texts = BubbleTexts([reason.rawValue: "local"])
+            XCTAssertEqual(texts.word(for: reason), "local")
+        }
+    }
+
+    func testGuestBubble() {
+        let reasons: [RewriteFailureReason] = [.misnTerms, .misnGuest, .misnKeychain]
+        for reason in reasons {
+            let texts = BubbleTexts([reason.rawValue: "local"])
+            XCTAssertEqual(texts.word(for: reason), "local")
+        }
+    }
+
     func testWhatIsMissingStaysEnglish() {
         let texts = BubbleTexts([
             "Casual": "Разговорный",

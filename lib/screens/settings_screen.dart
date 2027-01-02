@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/screens/settings/about_section.dart';
+import 'package:make_it_sound_natural/screens/settings/account_section.dart';
 import 'package:make_it_sound_natural/screens/settings/advanced_section.dart';
 import 'package:make_it_sound_natural/screens/settings/ai_provider_section.dart';
 import 'package:make_it_sound_natural/screens/settings/appearance_section.dart';
@@ -111,6 +112,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   static Widget _contentOf(SettingsSectionId section) => switch (section) {
+    SettingsSectionId.account => const AccountSettingsSection(),
     SettingsSectionId.aiProvider => const AiProviderSettingsSection(),
     SettingsSectionId.appearance => const AppearanceSettingsSection(),
     SettingsSectionId.writing => const WritingSettingsSection(),

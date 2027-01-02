@@ -49,6 +49,11 @@ enum AppDefaults {
     /// Default user context value used when no context has been saved.
     static let context = ""
 
+    /// The notice that a guest accepts before the first rewrite: `privacy`
+    /// names the privacy policy, `terms` names the terms of use as well.
+    /// Another value asks everybody once more.
+    static let hostedNotice = "privacy"
+
     /// Default keyboard shortcut for text correction
     static let correctionShortcut = "cmd+shift+k"
 

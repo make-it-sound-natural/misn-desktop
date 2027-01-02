@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
+import 'package:make_it_sound_natural/models/processing_mode.dart';
 
 /// The names of the keys of a US keyboard by their codes, as native tells them.
 /// These are the ones that the tests press.
@@ -59,6 +60,26 @@ class NativeSideStub {
   final Map<String, Object? Function()> answers = {
     MethodChannelMethods.getKeyNames: () => usKeyNames,
   };
+
+  /// Keeps the route as native does: a [stored] one is known from the start,
+  /// but it is not configured before Dart asks for that.
+  void keepRoute(ProcessingMode? stored) {
+    var revision = 0;
+    Object? account({bool isConfigured = false}) => {
+      'stored': isConfigured || stored != null,
+      'mode': isConfigured && stored == null
+          ? calls.last.arguments
+          : (stored ?? ProcessingMode.undecided).name,
+      'configured': isConfigured,
+      'revision': isConfigured ? ++revision : revision,
+      'generation': revision,
+      'status': 'guest',
+    };
+    answers.addAll({
+      MethodChannelMethods.getAccount: account,
+      MethodChannelMethods.configureMode: () => account(isConfigured: true),
+    });
+  }
 
   /// The arguments of every call of [method].
   List<Object?> argumentsOf(String method) => [

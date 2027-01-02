@@ -86,7 +86,18 @@ struct AccessibilityHelper {
 
     /// Returns the focused window's Core Graphics window id when macOS exposes it.
     static func focusedWindowID(for app: NSRunningApplication) -> CGWindowID? {
+        focusedWindow(for: app)?.number
+    }
+
+    /// Some apps expose only the AX window. It can still be compared with CFEqual.
+    ///
+    /// - Parameter timeout: How many seconds the app has for each answer. By
+    ///   default the time that macOS gives.
+    static func focusedWindow(
+        for app: NSRunningApplication, timeout: Float? = nil
+    ) -> (element: AXUIElement, number: CGWindowID?)? {
         let appElement = AXUIElementCreateApplication(app.processIdentifier)
+        if let timeout { AXUIElementSetMessagingTimeout(appElement, timeout) }
 
         var focusedWindow: CFTypeRef?
         let focusResult = AXUIElementCopyAttributeValue(
@@ -102,7 +113,9 @@ struct AccessibilityHelper {
             return nil
         }
 
+        guard CFGetTypeID(focusedWindow) == AXUIElementGetTypeID() else { return nil }
         let windowElement = unsafeBitCast(focusedWindow, to: AXUIElement.self)
+        if let timeout { AXUIElementSetMessagingTimeout(windowElement, timeout) }
         var windowNumber: CFTypeRef?
         let numberResult = AXUIElementCopyAttributeValue(
             windowElement,
@@ -116,10 +129,10 @@ struct AccessibilityHelper {
                 "Could not get focused window id " +
                 "(error: \(numberResult.rawValue))"
             )
-            return nil
+            return (windowElement, nil)
         }
 
-        return CGWindowID(number.uint32Value)
+        return (windowElement, CGWindowID(number.uint32Value))
     }
 
     private static func getFocusedElement(for app: NSRunningApplication) -> AXUIElement? {

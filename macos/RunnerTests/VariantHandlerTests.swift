@@ -141,26 +141,85 @@ final class VariantHandlerTests: XCTestCase {
     /// What the window has to hear besides may come only after a paste.
     func testSaysWhetherItHasPasted() {
         let isPasted = ["com.example.other", activeBundleId].map { bundleId in
+            var isPasted = false
             makeHandler().handleProcessingResult(VariantHandler.ProcessingContext(
                 fullContent: "variants",
                 correctedText: "polished text",
                 words: .nothing,
                 lastActiveAppBundleId: bundleId,
                 simulateKeyPress: { _, _ in },
-                log: { _ in }
+                log: { _ in },
+                onPasted: { isPasted = true }
             ))
+            return isPasted
         }
 
         XCTAssertEqual(isPasted, [false, true])
         waitForDelay(0.12)
     }
 
-    private func makeHandler() -> VariantHandler {
+    /// The pause before ⌘V must not hold up our window, and what happens in it
+    /// can make the paste wrong.
+    func testWaitsForThePasteWithoutBlocking() {
+        enum Change: CaseIterable { case nothing, newRun, otherApp, copiedText, copyInProgress }
+        for change in Change.allCases {
+            pasteboard.clearContents()
+            pasteboard.setString("before", forType: .string)
+            var isCurrent = true
+            var front = activeBundleId
+            var pasted: [String?] = []
+            var resume: (() -> Void)?
+            let before = bubble.updateStateCallCount
+
+            makeHandler(front: { front }, wait: { resume = $1 }).handleProcessingResult(
+                VariantHandler.ProcessingContext(
+                    fullContent: "variants",
+                    correctedText: "polished text",
+                    words: .nothing,
+                    lastActiveAppBundleId: activeBundleId,
+                    simulateKeyPress: { _, _ in
+                        pasted.append(self.pasteboard.string(forType: .string))
+                    },
+                    log: { _ in },
+                    isCurrent: { isCurrent }
+                )
+            )
+            XCTAssertTrue(pasted.isEmpty, "\(change)")
+            switch change {
+            case .nothing: break
+            case .newRun: isCurrent = false
+            case .otherApp: front = "com.example.other"
+            case .copiedText: ClipboardService.setContent("newer", pasteboard: pasteboard)
+            case .copyInProgress:
+                ClipboardService.captureSelectedText(
+                    timeout: 2, pasteboard: pasteboard, simulateKeyPress: {}, completion: { _ in }
+                )
+            }
+            waitForMainQueue()
+            resume?()
+            waitForMainQueue()
+
+            XCTAssertEqual(pasted, change == .nothing ? ["polished text"] : [], "\(change)")
+            let restored = change == .copiedText ? "newer" : "before"
+            wait(for: [expectation(for: NSPredicate { _, _ in
+                self.pasteboard.string(forType: .string) == restored
+            }, evaluatedWith: nil)], timeout: 3)
+            // The bubble belongs to the newer run by then.
+            XCTAssertEqual(
+                bubble.updateStateCallCount - before, change == .newRun ? 0 : 1, "\(change)"
+            )
+        }
+    }
+
+    private func makeHandler(
+        front: (() -> String?)? = nil, wait: DelayedCall.Wait? = nil
+    ) -> VariantHandler {
         VariantHandler(
             pasteboard: pasteboard,
             statusBubble: bubble,
-            frontmostBundleId: { [activeBundleId] in activeBundleId },
-            pasteDelayMicroseconds: 0,
+            frontmostBundleId: front ?? { [activeBundleId] in activeBundleId },
+            pasteDelayMicroseconds: wait == nil ? 0 : 1,
+            wait: wait ?? { $1() },
             restoreDelay: { _ in 0.05 }
         )
     }

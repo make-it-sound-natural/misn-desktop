@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/screens/settings/ai_provider/ai_provider_actions.dart';
 import 'package:make_it_sound_natural/screens/settings/ai_provider/ai_provider_settings.dart';
 import 'package:make_it_sound_natural/screens/settings/ai_provider/model_picker_row.dart';
@@ -12,28 +13,66 @@ import 'package:make_it_sound_natural/screens/settings/reasoning_effort_row.dart
 import 'package:make_it_sound_natural/screens/settings/request_speed_row.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_status.dart';
 import 'package:make_it_sound_natural/services/model_discovery.dart';
+import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/widgets/app_animated_rows.dart';
 import 'package:make_it_sound_natural/widgets/app_button_label.dart';
 import 'package:make_it_sound_natural/widgets/app_fold.dart';
 import 'package:make_it_sound_natural/widgets/app_icon.dart';
 import 'package:make_it_sound_natural/widgets/app_paragraph.dart';
+import 'package:make_it_sound_natural/widgets/app_settings_row.dart';
 import 'package:make_it_sound_natural/widgets/app_settings_rows.dart';
+import 'package:make_it_sound_natural/widgets/hosted_account_rows.dart';
+import 'package:make_it_sound_natural/widgets/hosted_route_choice.dart';
 
 /// The page AI provider: the model that rewrites, how it works, and all
 /// providers with their keys and models.
 ///
 /// The user selects only a model. Its provider comes with it.
-class AiProviderSettingsSection extends StatefulWidget {
+class AiProviderSettingsSection extends StatelessWidget {
   /// Creates the page.
   const AiProviderSettingsSection({super.key});
 
   @override
-  State<AiProviderSettingsSection> createState() =>
-      _AiProviderSettingsSectionState();
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final account = ShortcutService().account;
+    if (account == null) return const _DirectProvider();
+    return ListenableBuilder(
+      listenable: account,
+      builder: (context, _) => switch (account.mode) {
+        ProcessingMode.byok => const _DirectProvider(),
+        ProcessingMode.undecided => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          child: HostedRouteChoice(account: account),
+        ),
+        ProcessingMode.misn => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            HostedErrorNote(account: account),
+            AppSettingsRow(
+              title: l10n.misnOwnDirect,
+              trailing: OutlinedButton(
+                key: const Key('misn-byok'),
+                onPressed: () => unawaited(account.select(ProcessingMode.byok)),
+                child: Text(l10n.misnUseOwn),
+              ),
+            ),
+          ],
+        ),
+      },
+    );
+  }
 }
 
-class _AiProviderSettingsSectionState extends State<AiProviderSettingsSection> {
+class _DirectProvider extends StatefulWidget {
+  const _DirectProvider();
+
+  @override
+  State<_DirectProvider> createState() => _AiProviderSettingsSectionState();
+}
+
+class _AiProviderSettingsSectionState extends State<_DirectProvider> {
   late final AiProviderSettings _settings;
   late final _actions = AiProviderActions(context, _settings);
 

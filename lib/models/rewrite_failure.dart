@@ -28,6 +28,37 @@ enum RewriteFailureReason {
   /// Too many requests, or the quota is used up.
   limit,
 
+  /// Nobody is signed in, and this Mac has no trial any more.
+  misnSignIn,
+
+  /// The trial or the quota of the account is used up.
+  misnQuota,
+
+  /// The text is empty, or MISN cannot read it.
+  misnInput,
+
+  /// The text is longer than MISN takes.
+  misnLength,
+
+  /// MISN got too many requests in a short time.
+  misnRate,
+
+  /// The answer does not have all four styles.
+  misnModel,
+
+  /// MISN did not answer. The rewrite may have been counted all the same.
+  misnUnavailable,
+
+  /// The user has not accepted the notice for guests yet.
+  misnTerms,
+
+  /// The server does not serve guests now.
+  misnGuest,
+
+  /// Keychain does not tell who the user is, or a session waits for its
+  /// deletion.
+  misnKeychain,
+
   /// Anything else. Only the message says what.
   other;
 

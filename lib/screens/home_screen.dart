@@ -6,6 +6,7 @@ import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/l10n/rewrite_failure_localizations.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
 import 'package:make_it_sound_natural/models/guided_permission.dart';
+import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/models/rewrite_failure.dart';
 import 'package:make_it_sound_natural/models/target_profile.dart';
 import 'package:make_it_sound_natural/screens/home/home_header.dart';
@@ -15,10 +16,12 @@ import 'package:make_it_sound_natural/screens/home/rewrite_controller.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_keys.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_workspace.dart';
 import 'package:make_it_sound_natural/screens/home/setup_bar.dart';
+import 'package:make_it_sound_natural/screens/hosted_access_screen.dart';
 import 'package:make_it_sound_natural/screens/permission_confirmation.dart';
 import 'package:make_it_sound_natural/screens/settings/default_variant_row.dart';
 import 'package:make_it_sound_natural/screens/settings/settings_section_id.dart';
 import 'package:make_it_sound_natural/screens/settings_screen.dart';
+import 'package:make_it_sound_natural/services/hosted_account.dart';
 import 'package:make_it_sound_natural/services/permission_trip.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
@@ -50,7 +53,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
-  static const Duration _settingsFade = Duration(milliseconds: 140);
+  static const Duration _pageFade = Duration(milliseconds: 140);
 
   final _settingsService = SettingsService();
   final _shortcutService = ShortcutService();
@@ -69,6 +72,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     SettingsSectionId.aiProvider,
   );
   bool _isActive = true;
+
+  /// Why MISN has refused the last text, for the page that tells it.
+  final ValueNotifier<RewriteFailureReason> _refusal = ValueNotifier(
+    RewriteFailureReason.misnSignIn,
+  );
+  bool _isAccessOpen = false;
 
   /// Whether the dialog with the target languages waits for an answer.
   bool _isAskingForLanguage = false;
@@ -97,7 +106,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     unawaited(_loadContext());
     unawaited(_settings.refresh().whenComplete(_comeUp));
     _rewrite.start();
-    unawaited(_askForTargetProfile());
+    _shortcutService.account?.addListener(_accountChanged);
+    _route = _shortcutService.account?.mode;
+    _isSignedIn = _shortcutService.account?.signedIn ?? false;
+    if (_route == null || _route == ProcessingMode.byok) {
+      unawaited(_askForTargetProfile());
+    }
     final back = widget.back;
     if (back == null) return;
     _section.value = switch (back.permission) {
@@ -127,11 +141,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     if (_isAwaited) _stopWaiting();
+    _shortcutService.account?.removeListener(_accountChanged);
     _rewrite.dispose();
     _settings.dispose();
     _source.dispose();
     _contextText.dispose();
     _section.dispose();
+    _refusal.dispose();
     super.dispose();
   }
 
@@ -145,13 +161,44 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (unread != null) _onNews(unread);
   }
 
-  /// Nothing is rewritten before the user has chosen a target language.
+  ProcessingMode? _route;
+  bool _isSignedIn = false;
+
+  void _accountChanged() {
+    final account = _shortcutService.account;
+    if (!mounted || account == null) return;
+    final previous = _route;
+    setState(() => _route = account.mode);
+    final hasSession = !_isSignedIn && account.signedIn;
+    _isSignedIn = account.signedIn;
+    if (hasSession && account.signingIn) {
+      unawaited(_shortcutService.bringToForeground());
+      // With an own key the editor has nothing to do with the account.
+      if (account.hosted) {
+        _returnToEditor();
+        _onNews(const SignedIn());
+      }
+    }
+    if (previous != _route && _route == ProcessingMode.byok) {
+      unawaited(_loadContext());
+      if (ModalRoute.of(context)?.isCurrent ?? false) {
+        unawaited(_askForTargetProfile());
+      }
+    }
+  }
+
+  /// Only direct providers use the locally selected target.
   Future<void> _askForTargetProfile() async {
+    if (_isAskingForLanguage) return;
     final service = _targetProfileService;
     if (!await service.isSelectionRequired()) return;
     final current = await service.getSelectedProfile();
     await Future<void>.delayed(Duration.zero);
-    if (!mounted) return;
+    if (!mounted ||
+        _isAskingForLanguage ||
+        (_route != null && _route != ProcessingMode.byok)) {
+      return;
+    }
     _isAskingForLanguage = true;
     final selected = await showAppDialog<TargetProfile>(
       // It must come, also when the settings lie over this page by now.
@@ -172,6 +219,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _loadContext() async {
+    if (_shortcutService.account?.hosted ?? false) return;
     final text = await _settingsService.getContext();
     if (mounted && text != _contextText.text) _contextText.text = text;
   }
@@ -214,7 +262,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case RunStarted():
         _unread = null;
         dismissAppToast();
-      case ResultNotPasted() || ScreenshotSkipped() when !_isActive:
+      case ResultNotPasted() || ScreenshotSkipped() || SignedIn()
+          when !_isActive:
         _unread = news;
       case RunFailed(:final failure):
         _tellFailure(failure);
@@ -232,6 +281,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _say(l10n.processingCancelled);
       case ResultNotPasted():
         _say(l10n.windowChanged);
+      case SignedIn():
+        _say(l10n.misnSignedIn);
       case ScreenshotSkipped(:final reason):
         _say(l10n.screenshotSkippedText(reason), kind: AppToastKind.warning);
       case TextNotEditable():
@@ -255,6 +306,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _tellFailure(RewriteFailure failure) {
+    const leadsToAccess = {
+      RewriteFailureReason.misnTerms,
+      RewriteFailureReason.misnQuota,
+      RewriteFailureReason.misnSignIn,
+      RewriteFailureReason.misnGuest,
+    };
+    if (leadsToAccess.contains(failure.reason)) {
+      _openAccess(failure.reason);
+    } else {
+      _tellInToast(failure);
+    }
+  }
+
+  void _tellInToast(RewriteFailure failure) {
     final l10n = AppLocalizations.of(context)!;
     // A provider speaks English also to users of an Arabic app.
     final words = isolatedIn(
@@ -267,6 +332,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       kind: AppToastKind.error,
       subject: failure.reason,
       action: switch (failure.reason) {
+        RewriteFailureReason.misnKeychain => AppToastAction(
+          label: l10n.misnManage,
+          onPressed: _openAccount,
+        ),
         RewriteFailureReason.auth => AppToastAction(
           label: l10n.checkApiKey,
           onPressed: _checkKey,
@@ -287,6 +356,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _openSettings(SettingsSectionId.aiProvider);
   }
 
+  void _openAccount() {
+    dismissAppToast();
+    _openSettings(SettingsSectionId.account);
+  }
+
   void _chooseLanguage() {
     dismissAppToast();
     _openSettings(SettingsSectionId.language);
@@ -300,33 +374,82 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     closeAppMenu(context);
     if (section != null) _section.value = section;
     if (ModalRoute.of(context)?.isCurrent != true) return;
-    DoubleClickGuard.screenChanges();
-    final page = AppPalette.of(context).page;
     unawaited(
-      Navigator.push(
-        context,
-        PageRouteBuilder<void>(
-          pageBuilder: (context, animation, _) => ColoredBox(
-            color: page,
-            child: FadeTransition(
-              opacity: animation,
-              child: PermissionConfirmation(
-                back: back,
-                child: SettingsScreen(section: _section),
-              ),
-            ),
-          ),
-          transitionDuration: back == null
-              ? AppMotion.of(context, _settingsFade)
-              : Duration.zero,
-          reverseTransitionDuration: Duration.zero,
+      _push(
+        PermissionConfirmation(
+          back: back,
+          child: SettingsScreen(section: _section),
         ),
+        isAtOnce: back != null,
       ).then((_) {
-        DoubleClickGuard.screenChanges();
-        if (mounted) unawaited(_settings.refresh());
+        if (!mounted) return;
+        unawaited(_settings.refresh());
+        if (_route == ProcessingMode.byok) unawaited(_askForTargetProfile());
       }),
     );
   }
+
+  /// Lays a [screen] over this page until it is closed. It fades in, or comes
+  /// up [isAtOnce].
+  Future<void> _push(Widget screen, {bool isAtOnce = false}) async {
+    DoubleClickGuard.screenChanges();
+    final page = AppPalette.of(context).page;
+    await Navigator.push(
+      context,
+      PageRouteBuilder<void>(
+        pageBuilder: (context, animation, _) => ColoredBox(
+          color: page,
+          child: FadeTransition(opacity: animation, child: screen),
+        ),
+        transitionDuration: isAtOnce
+            ? Duration.zero
+            : AppMotion.of(context, _pageFade),
+        reverseTransitionDuration: Duration.zero,
+      ),
+    );
+    DoubleClickGuard.screenChanges();
+  }
+
+  /// Closes everything that lies over this page.
+  void _returnToEditor() {
+    closeAppMenu(context);
+    final editor = ModalRoute.of(context);
+    Navigator.of(context).popUntil((route) => route == editor);
+  }
+
+  /// Tells why MISN has refused a text. The page that is open turns to the new
+  /// [reason].
+  void _openAccess(RewriteFailureReason reason) {
+    final account = _shortcutService.account;
+    if (account == null) return;
+    _refusal.value = reason;
+    if (_isAccessOpen) return;
+    _returnToEditor();
+    _isAccessOpen = true;
+    unawaited(
+      _push(
+        HostedAccessScreen(
+          account: account,
+          reason: _refusal,
+          onUseOwnKey: () => unawaited(_useOwnKey(account)),
+        ),
+      ).whenComplete(() => _isAccessOpen = false),
+    );
+  }
+
+  Future<void> _useOwnKey(HostedAccount account) async {
+    await account.select(ProcessingMode.byok);
+    if (!mounted || !_isAccessOpen) return;
+    _returnToEditor();
+    _openSettings(SettingsSectionId.aiProvider);
+  }
+
+  /// Whether nothing can be rewritten before the user has decided something.
+  bool get _isSetupMissing => switch (_route) {
+    ProcessingMode.undecided => true,
+    ProcessingMode.misn => false,
+    ProcessingMode.byok || null => _settings.showsSetupPrompt,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -345,6 +468,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   onDefaultVariantChanged: (variant) =>
                       unawaited(_saveDefaultVariant(variant)),
                   onOpenSettings: _openSettings,
+                  account: _shortcutService.account,
+                  onOpenAccount: () => _openSettings(SettingsSectionId.account),
                 ),
               ),
               Expanded(
@@ -355,9 +480,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ListenableBuilder(
                         listenable: _settings,
                         builder: (context, _) => AppFold(
-                          child: _settings.showsSetupPrompt
+                          child: _isSetupMissing
                               ? PassingPart(
                                   child: SetupBar(
+                                    account: _route == ProcessingMode.undecided
+                                        ? _shortcutService.account
+                                        : null,
                                     onConfigure: _checkKey,
                                     onDismiss: _settings.dismissSetup,
                                   ),

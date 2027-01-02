@@ -7,13 +7,16 @@ import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/constants/shortcut_status.dart';
+import 'package:make_it_sound_natural/main.dart' as app;
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/models/guided_permission.dart';
+import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/models/target_profile.dart';
+import 'package:make_it_sound_natural/services/hosted_account.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/services/target_profile_service.dart';
@@ -21,8 +24,213 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'held_writes.dart';
 
+import 'native_side_stub.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('route isolation', () {
+    final service = ShortcutService();
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const channel = MethodChannel(MethodChannelMethods.channelName);
+    final settings = SettingsService();
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({'api_provider': 'openrouter'});
+      service.account = HostedAccount()
+        ..applySnapshot({
+          'mode': 'misn',
+          'status': 'signedIn',
+          'revision': 1,
+          'generation': 2,
+        });
+      await settings.recordProviderAuthFailure(
+        provider: 'openrouter',
+        message: 'original',
+      );
+    });
+    tearDown(() {
+      service.account?.dispose();
+      service.account = null;
+      messenger.setMockMethodCallHandler(channel, null);
+    });
+
+    test('startup confirms route before applying all saved keys', () async {
+      SharedPreferences.setMockInitialValues({
+        'app_shortcut': 'Cmd+Shift+J',
+        'app_shortcut_replace': 'Cmd+Shift+K',
+        'app_shortcut_append': 'Cmd+Shift+L',
+      });
+      final calls = <String>[];
+      final registrations = <String, Object?>{};
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        if (call.method == 'registerShortcut') registrations.clear();
+        if (call.method.endsWith('Shortcut') &&
+            call.method.startsWith('update')) {
+          registrations[call.method] = call.arguments;
+        }
+        if (call.method == 'getAccount' || call.method == 'configureMode') {
+          return {
+            'stored': true,
+            'mode': 'misn',
+            'revision': 2,
+            'generation': 2,
+          };
+        }
+        return null;
+      });
+      final previous = service.account;
+      final account = await app.startShortcuts(() async {});
+      addTearDown(() {
+        service.account = previous;
+        account.dispose();
+      });
+      for (final method in [
+        'registerShortcut',
+        'enableShortcuts',
+        'updateShortcut',
+      ]) {
+        expect(
+          calls.indexOf(method),
+          greaterThan(calls.indexOf('configureMode')),
+        );
+      }
+      expect(calls, contains('configureMode'));
+      expect(registrations, {
+        'updateShortcut': 'Cmd+Shift+J',
+        'updateReplaceShortcut': 'Cmd+Shift+K',
+        'updateAppendShortcut': 'Cmd+Shift+L',
+      });
+    });
+
+    test('reports early shortcut errors only for the newest run', () async {
+      messenger.setMockMethodCallHandler(channel, (_) async => null);
+      final reasons = <String>[];
+      final subscription = service.failureStream.listen(
+        (failure) => reasons.add(failure.reason.name),
+      );
+      addTearDown(subscription.cancel);
+      Future<void> send(String method, String id, [String? reason]) async {
+        await messenger.handlePlatformMessage(
+          MethodChannelMethods.channelName,
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall(method, {
+              'mode': 'misn',
+              'generation': 2,
+              'runId': id,
+              'reason': ?reason,
+            }),
+          ),
+          (_) {},
+        );
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      for (final reason in ['access', 'selection', 'setup']) {
+        await send('onShortcutStarted', reason);
+        await send('onRewriteFailed', 'old', 'auth');
+        await send('onRewriteFailed', reason, reason);
+      }
+      expect(reasons, ['access', 'selection', 'setup']);
+      expect(
+        (await settings.getProviderAuthFailure('openrouter'))?.message,
+        'original',
+      );
+    });
+
+    test('a shortcut that starts nothing leaves the run alone', () async {
+      messenger.setMockMethodCallHandler(channel, (_) async => null);
+      final heard = <String>[];
+      final subscriptions = [
+        service.failureStream.listen((f) => heard.add(f.reason.name)),
+        service.variantsGeneratedStream.listen(heard.add),
+      ];
+      addTearDown(() async {
+        for (final subscription in subscriptions) {
+          await subscription.cancel();
+        }
+      });
+      Future<void> send(String method, Map<String, Object> values) async {
+        await sendFromNative(method, values);
+        await pumpEventQueue();
+      }
+
+      const run = {'mode': 'misn', 'generation': 2, 'runId': 'A'};
+      await send('onShortcutStarted', run);
+      await send('onTextCaptured', {...run, 'value': 'text'});
+      await send('onRewriteFailed', {'reason': 'selection'});
+      await send('onRewriteFailed', {'reason': 'access'});
+      await send('onVariantsGenerated', {...run, 'value': 'variants'});
+
+      expect(heard, ['selection', 'access', 'variants']);
+    });
+
+    test('keeps provider failure after hosted success', () async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.arguments, {
+          'text': 'source',
+          'mode': 'misn',
+          'generation': 2,
+        });
+        return 'answer';
+      });
+      await service.generateVariants('source');
+      expect(
+        (await settings.getProviderAuthFailure('openrouter'))?.message,
+        'original',
+      );
+    });
+
+    test('never falls back', () async {
+      var requests = 0;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        requests++;
+        throw PlatformException(
+          code: 'API_ERROR',
+          details: {'reason': 'misnUnavailable'},
+        );
+      });
+      await expectLater(
+        service.generateVariants('source'),
+        throwsA(isA<PlatformException>()),
+      );
+      expect(requests, 1);
+      expect(
+        (await settings.getProviderAuthFailure('openrouter'))?.message,
+        'original',
+      );
+    });
+
+    test('uses actual provider despite settings change', () async {
+      service.account!.applySnapshot({
+        'mode': 'byok',
+        'revision': 2,
+        'generation': 3,
+      });
+      final route = {
+        'runId': 'X',
+        'mode': 'byok',
+        'provider': 'openrouter',
+        'generation': 3,
+      };
+      Future<void> deliver(String event) async {
+        await messenger.handlePlatformMessage(
+          MethodChannelMethods.channelName,
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall(event, {...route, 'value': 'sample'}),
+          ),
+          (_) {},
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+
+      await settings.setProvider('anthropic');
+      await deliver('onTextCaptured');
+      await deliver('onVariantsGenerated');
+      expect(await settings.getProviderAuthFailure('openrouter'), isNull);
+    });
+  });
 
   group('ShortcutService logging', () {
     const channel = MethodChannel(MethodChannelMethods.channelName);
@@ -624,7 +832,7 @@ void main() {
         methodCalls.singleWhere((call) => call.method == method).arguments;
 
     test(
-      'loadAndSyncSettings restores reasoning and defaults stale values',
+      'syncByokSettings restores reasoning and defaults stale values',
       () async {
         final prefs = await SharedPreferences.getInstance();
         for (final value in [
@@ -636,7 +844,7 @@ void main() {
         ]) {
           await prefs.setString('reasoning_effort', value);
           methodCalls.clear();
-          await ShortcutService().loadAndSyncSettings();
+          await ShortcutService().syncByokSettings();
           expect(
             argumentOf(MethodChannelMethods.setReasoningEffort),
             value == 'retired-level' ? 'low' : value,
@@ -645,13 +853,19 @@ void main() {
       },
     );
 
-    test('loadAndSyncSettings sends what the user has set up', () async {
+    test('the start sends what the user has set up', () async {
       SharedPreferences.setMockInitialValues({
         'user_context': 'For a client',
         'custom_prompt': 'Be brief',
         'default_variant': 'Formal',
       });
-      await ShortcutService().loadAndSyncSettings();
+      final native = NativeSideStub()..keepRoute(ProcessingMode.byok);
+      methodCalls = native.calls;
+      final account = await app.startShortcuts(() async {});
+      addTearDown(() {
+        ShortcutService().account = null;
+        account.dispose();
+      });
 
       expect(argumentOf(MethodChannelMethods.setContext), 'For a client');
       expect(argumentOf(MethodChannelMethods.setCustomPrompt), 'Be brief');
@@ -676,13 +890,13 @@ void main() {
       ]) {
         SharedPreferences.setMockInitialValues(saved);
         methodCalls.clear();
-        await ShortcutService().loadAndSyncSettings();
+        await ShortcutService().syncByokSettings();
         expect(argumentOf(MethodChannelMethods.setProvider), isEmpty);
         expect(argumentOf(MethodChannelMethods.setModel), isEmpty);
       }
     });
 
-    test('loadAndSyncSettings sends the effective speed once', () async {
+    test('syncByokSettings sends the effective speed once', () async {
       for (final savedSpeed in ['ultrafast', 'retired-tier']) {
         SharedPreferences.setMockInitialValues({
           'api_provider': AppDefaults.openAiProvider,
@@ -691,7 +905,7 @@ void main() {
         });
         methodCalls.clear();
 
-        await ShortcutService().loadAndSyncSettings();
+        await ShortcutService().syncByokSettings();
 
         expect(
           argumentOf(MethodChannelMethods.setRequestSpeed),
@@ -787,12 +1001,12 @@ void main() {
       expect(argumentOf(MethodChannelMethods.setReasoningEffort), 'low');
     });
 
-    test('loadAndSyncSettings sends selected target profile', () async {
+    test('syncByokSettings sends selected target profile', () async {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('target_profile_selected_id', 'britishEnglish');
       await prefs.setBool('target_profile_selection_confirmed', true);
 
-      await ShortcutService().loadAndSyncSettings();
+      await ShortcutService().syncByokSettings();
 
       final calls = methodCalls
           .where((call) => call.method == MethodChannelMethods.setTargetProfile)
@@ -802,7 +1016,7 @@ void main() {
       expect(calls.single.arguments, containsPair('selectionRequired', false));
     });
 
-    test('loadAndSyncSettings sends screenshot context mode', () async {
+    test('syncByokSettings sends screenshot context mode', () async {
       final settings = SettingsService();
       await settings.setScreenshotContextMode(ScreenshotContextMode.fullScreen);
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -818,7 +1032,7 @@ void main() {
             },
           );
 
-      await ShortcutService().loadAndSyncSettings();
+      await ShortcutService().syncByokSettings();
 
       final calls = methodCalls
           .where(
@@ -831,7 +1045,7 @@ void main() {
     });
 
     test(
-      'loadAndSyncSettings promotes pending mode when permission granted',
+      'syncByokSettings promotes pending mode when permission granted',
       () async {
         SharedPreferences.setMockInitialValues({
           'screenshot_context_mode': 'off',
@@ -850,7 +1064,7 @@ void main() {
               },
             );
 
-        await ShortcutService().loadAndSyncSettings();
+        await ShortcutService().syncByokSettings();
 
         final prefs = await SharedPreferences.getInstance();
         expect(prefs.getString('screenshot_context_mode'), 'fullScreen');
@@ -867,7 +1081,7 @@ void main() {
     );
 
     test(
-      'loadAndSyncSettings keeps pending mode inactive when permission missing',
+      'syncByokSettings keeps pending mode inactive when permission missing',
       () async {
         SharedPreferences.setMockInitialValues({
           'screenshot_context_mode': 'off',
@@ -886,7 +1100,7 @@ void main() {
               },
             );
 
-        await ShortcutService().loadAndSyncSettings();
+        await ShortcutService().syncByokSettings();
 
         final prefs = await SharedPreferences.getInstance();
         expect(prefs.getString('screenshot_context_mode'), 'off');
@@ -906,7 +1120,7 @@ void main() {
     );
 
     test(
-      'loadAndSyncSettings preserves active screenshot context when granted',
+      'syncByokSettings preserves active screenshot context when granted',
       () async {
         SharedPreferences.setMockInitialValues({
           'screenshot_context_mode': 'activeApplication',
@@ -924,7 +1138,7 @@ void main() {
               },
             );
 
-        await ShortcutService().loadAndSyncSettings();
+        await ShortcutService().syncByokSettings();
 
         final prefs = await SharedPreferences.getInstance();
         expect(prefs.getString('screenshot_context_mode'), 'activeApplication');
@@ -947,12 +1161,12 @@ void main() {
       expect(calls.single.arguments, 'activeApplication');
     });
 
-    test('loadAndSyncSettings sends accessibility context mode', () async {
+    test('syncByokSettings sends accessibility context mode', () async {
       await SettingsService().setAccessibilityContextMode(
         AccessibilityContextMode.fieldAndNearby,
       );
 
-      await ShortcutService().loadAndSyncSettings();
+      await ShortcutService().syncByokSettings();
 
       final calls = methodCalls
           .where(
@@ -965,9 +1179,9 @@ void main() {
     });
 
     test(
-      'loadAndSyncSettings sends off when accessibility context was never set',
+      'syncByokSettings sends off when accessibility context was never set',
       () async {
-        await ShortcutService().loadAndSyncSettings();
+        await ShortcutService().syncByokSettings();
 
         final call = methodCalls.singleWhere(
           (call) =>
@@ -978,7 +1192,7 @@ void main() {
     );
 
     test(
-      'loadAndSyncSettings keeps accessibility context when screenshot '
+      'syncByokSettings keeps accessibility context when screenshot '
       'permission is missing',
       () async {
         SharedPreferences.setMockInitialValues({
@@ -998,7 +1212,7 @@ void main() {
               },
             );
 
-        await ShortcutService().loadAndSyncSettings();
+        await ShortcutService().syncByokSettings();
 
         final screenshotCall = methodCalls.singleWhere(
           (call) =>
@@ -1084,7 +1298,7 @@ void main() {
       },
     );
 
-    test('loadAndSyncSettings sends selected custom target profile', () async {
+    test('syncByokSettings sends selected custom target profile', () async {
       final targetProfileService = TargetProfileService(
         idFactory: () => 'custom_gopnik',
       );
@@ -1094,7 +1308,7 @@ void main() {
       );
       await targetProfileService.selectProfile(custom.id);
 
-      await ShortcutService().loadAndSyncSettings();
+      await ShortcutService().syncByokSettings();
 
       final calls = methodCalls
           .where((call) => call.method == MethodChannelMethods.setTargetProfile)
@@ -1109,12 +1323,12 @@ void main() {
     });
 
     test(
-      'loadAndSyncSettings falls back when confirmed selection is missing',
+      'syncByokSettings falls back when confirmed selection is missing',
       () async {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setBool('target_profile_selection_confirmed', true);
 
-        await ShortcutService().loadAndSyncSettings();
+        await ShortcutService().syncByokSettings();
 
         final calls = methodCalls
             .where(
@@ -1128,9 +1342,9 @@ void main() {
     );
 
     test(
-      'loadAndSyncSettings sends selectionRequired when unconfirmed',
+      'syncByokSettings sends selectionRequired when unconfirmed',
       () async {
-        await ShortcutService().loadAndSyncSettings();
+        await ShortcutService().syncByokSettings();
 
         final calls = methodCalls
             .where(
@@ -1143,7 +1357,7 @@ void main() {
     );
 
     test(
-      'loadAndSyncSettings does not sync removed custom instruction',
+      'syncByokSettings does not sync removed custom instruction',
       () async {
         final targetProfileService = TargetProfileService(
           idFactory: () => 'custom_removed',
@@ -1156,7 +1370,7 @@ void main() {
         await targetProfileService.selectProfile(custom.id);
         await targetProfileService.removeCustomProfile(custom.id);
 
-        await ShortcutService().loadAndSyncSettings();
+        await ShortcutService().syncByokSettings();
 
         final calls = methodCalls
             .where(
@@ -1223,8 +1437,8 @@ void main() {
           );
     });
 
-    test('loadAndSyncSettings sends selected custom provider config', () async {
-      await ShortcutService().loadAndSyncSettings();
+    test('syncByokSettings sends selected custom provider config', () async {
+      await ShortcutService().syncByokSettings();
 
       final calls = methodCalls.where((call) {
         return call.method == MethodChannelMethods.setCustomProviderConfig;
@@ -1280,8 +1494,8 @@ void main() {
           );
     });
 
-    test('loadAndSyncSettings has native read the Anthropic key', () async {
-      await ShortcutService().loadAndSyncSettings();
+    test('syncByokSettings has native read the Anthropic key', () async {
+      await ShortcutService().syncByokSettings();
 
       final calls = methodCalls
           .where(

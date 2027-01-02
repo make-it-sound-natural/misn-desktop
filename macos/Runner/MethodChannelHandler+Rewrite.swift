@@ -6,7 +6,19 @@ extension MethodChannelHandler {
         _ call: FlutterMethodCall,
         result: @escaping FlutterResult
     ) {
-        guard let text = call.arguments as? String else {
+        let values = call.arguments as? [String: Any]
+        let route = accountSession
+        if let route {
+            let matches = MainActor.assumeIsolated {
+                route.canStart && values?["mode"] as? String == route.mode.rawValue
+                    && values?["generation"] as? Int == route.generation
+            }
+            guard matches else {
+                result(Self.answer(to: .failure(.cancelled)))
+                return
+            }
+        }
+        guard let text = (values?["text"] ?? call.arguments) as? String else {
             result(FlutterError(
                 code: "INVALID_ARGUMENT",
                 message: "Text must be a string",
@@ -14,10 +26,17 @@ extension MethodChannelHandler {
             ))
             return
         }
+        let generation = values?["generation"] as? Int
         onGenerateVariants?(text) { outcome in
             // On the main queue like every message, so that the window hears of
             // the end of this rewrite before it hears of the next one.
-            DispatchQueue.main.async { result(Self.answer(to: outcome)) }
+            DispatchQueue.main.async {
+                guard generation == route?.generation else {
+                    result(Self.answer(to: .failure(.cancelled)))
+                    return
+                }
+                result(Self.answer(to: outcome))
+            }
         }
     }
 

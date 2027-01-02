@@ -25,6 +25,14 @@ enum RewriteFailureReason: String {
     case limit
     /// Anything else. Only the message says what.
     case other
+    case misnSignIn, misnQuota, misnInput, misnLength, misnRate, misnModel, misnUnavailable
+    /// The user has not accepted the notice for guests yet.
+    case misnTerms
+    /// The server does not serve guests now.
+    case misnGuest
+    /// Keychain does not tell who the user is, or a session waits for its
+    /// deletion.
+    case misnKeychain
 }
 
 /// A failure as the window gets it.

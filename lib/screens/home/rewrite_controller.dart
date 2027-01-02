@@ -49,6 +49,19 @@ class RewriteController extends ChangeNotifier {
   /// Counts the runs. The answer of a run that is not the last one any more
   /// is thrown away.
   int _run = 0;
+  int? _route;
+
+  void _checkRoute() {
+    final generation = _shortcutService.account?.generation;
+    if (_route == generation) return;
+    _route = generation;
+    _run++;
+    _paste++;
+    _wanted = null;
+    _capturedText = '';
+    if (_state.isProcessing) _show(_state.stopProcessing());
+    unawaited(_settings.refresh());
+  }
 
   /// Counts what was put into the other app, for the same reason.
   int _paste = 0;
@@ -64,6 +77,13 @@ class RewriteController extends ChangeNotifier {
   /// The text that the shortcut has taken last.
   String _capturedText = '';
 
+  /// What a shortcut has put into the source field last. Any other text there
+  /// is the user's own.
+  String _shortcutText = '';
+
+  /// The user's own text that a shortcut has replaced.
+  String? _draft;
+
   /// Done when the last result of the shortcut is on screen. The report about
   /// its paste has to wait for it.
   Future<void> _resultShown = Future<void>.value();
@@ -78,6 +98,9 @@ class RewriteController extends ChangeNotifier {
   /// Whether the user has typed something since the last results came.
   bool get isWritingOn => _isWritingOn;
 
+  /// Whether [restoreDraft] has a text to bring back.
+  bool get hasDraft => _draft != null;
+
   /// The variant that the user has applied a moment ago.
   int? get flashIndex => _flashIndex;
 
@@ -86,6 +109,8 @@ class RewriteController extends ChangeNotifier {
   void start() {
     assert(_subscriptions.isEmpty, 'The controller has been started already');
     final service = _shortcutService;
+    _route = service.account?.generation;
+    service.account?.addListener(_checkRoute);
     _subscriptions.addAll([
       service.textCapturedStream.listen(_showRunOfShortcut),
       service.variantsGeneratedStream.listen(_showResultOfShortcut),
@@ -102,13 +127,29 @@ class RewriteController extends ChangeNotifier {
       ),
     ]);
     _capturedText = service.lastCapturedText ?? '';
-    if (_capturedText.isNotEmpty) _source.text = _capturedText;
+    if (_capturedText.isNotEmpty) {
+      _source.text = _capturedText;
+      _shortcutText = _capturedText;
+    }
     final variants = service.lastVariants ?? '';
     if (variants.isNotEmpty) _showResultOfShortcut(variants);
   }
 
   /// Must hear of everything that the user types in the window.
   void noteTyping() => _isWritingOn = true;
+
+  /// Puts the text back that the user had in the source field before a
+  /// shortcut has replaced it. What the user has written there since becomes
+  /// the draft.
+  void restoreDraft() {
+    final draft = _draft;
+    if (draft == null) return;
+    _draft = null;
+    _keepDraft(draft);
+    _source.text = draft;
+    noteTyping();
+    notifyListeners();
+  }
 
   /// Rewrites the text of the source field, or stops the run that goes on.
   Future<void> toggle() async {
@@ -118,7 +159,16 @@ class RewriteController extends ChangeNotifier {
     }
     final text = _source.text.trim();
     if (text.isEmpty) return;
+    final account = _shortcutService.account;
+    final generation = account?.generation;
+    if (account != null && !account.ready) return;
+    if (account != null && account.hosted) {
+      // The native side knows best who may rewrite and what is left.
+      await _rewrite(text);
+      return;
+    }
     if (_settings.setup == ProviderSetup.checking) await _settings.checked;
+    if (account?.generation != generation || account?.ready == false) return;
     if (_isDisposed || _state.isProcessing) return;
     if (_settings.setup != ProviderSetup.ready) {
       _tell(const SetupNeeded());
@@ -146,31 +196,38 @@ class RewriteController extends ChangeNotifier {
 
   Future<void> _rewrite(String text) async {
     final run = ++_run;
+    final account = _shortcutService.account;
+    final generation = account?.generation;
+    final hosted = account?.hosted ?? false;
     final startedAt = DateTime.now().toUtc();
     _lastText = text;
     _tell(const RunStarted());
     _show(_state.startProcessing(text: text));
     try {
       final variants = await _openAIService.generateVariants(text);
+      if (run != _run || generation != account?.generation) return;
       final selected = await _settings.preferredVariantIndex(variants);
-      if (run != _run) return;
+      if (run != _run || generation != account?.generation) return;
       _showResults(_state, variants, selected);
     } on RewriteCancelledException {
       // A newer run has taken its place, or somebody has stopped it.
       if (run == _run) _show(_state.stopProcessing());
     } on RewriteException catch (error) {
       _log.warning('Rewrite failed: ${error.failure.reason.name}', error);
-      final rejected = switch (error.failure) {
-        // The user may have turned to another provider meanwhile.
-        RewriteFailure(
-          reason: RewriteFailureReason.auth,
-          :final providerName?,
-          :final message,
-        ) =>
-          (providerName: providerName, message: message),
-        _ => await _settings.authFailureSince(startedAt),
-      };
-      if (run != _run) return;
+      if (run != _run || generation != account?.generation) return;
+      final rejected = hosted
+          ? null
+          : switch (error.failure) {
+              // The user may have turned to another provider meanwhile.
+              RewriteFailure(
+                reason: RewriteFailureReason.auth,
+                :final providerName?,
+                :final message,
+              ) =>
+                (providerName: providerName, message: message),
+              _ => await _settings.authFailureSince(startedAt),
+            };
+      if (run != _run || generation != account?.generation) return;
       if (rejected == null) {
         _show(_state.failProcessing());
         _tell(
@@ -195,11 +252,21 @@ class RewriteController extends ChangeNotifier {
     _run++;
     _capturedText = text;
     _lastText = text;
+    if (_shortcutService.account?.hosted ?? false) _keepDraft(text);
     _source.text = text;
+    _shortcutText = text;
     _tell(const RunStarted());
     _show(
       _state.startProcessing(text: text, starter: RewriteStarter.shortcut),
     );
+  }
+
+  /// Remembers the text that [next] is about to replace. It stays in memory
+  /// only.
+  void _keepDraft(String next) {
+    final text = _source.text;
+    if (text.trim().isEmpty || text == _shortcutText || text == next) return;
+    _draft = text;
   }
 
   void _showResultOfShortcut(String content) {
@@ -392,6 +459,7 @@ class RewriteController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _shortcutService.account?.removeListener(_checkRoute);
     _isDisposed = true;
     _run++;
     _flashTimer?.cancel();

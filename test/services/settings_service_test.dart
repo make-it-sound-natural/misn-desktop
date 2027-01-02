@@ -7,6 +7,7 @@ import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/models/appearance_preferences.dart';
 import 'package:make_it_sound_natural/models/correction_variant.dart';
+import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/models/reasoning_effort.dart';
 import 'package:make_it_sound_natural/models/request_speed.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
@@ -29,6 +30,54 @@ void main() {
     tearDown(() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, null);
+    });
+
+    test('preserves legacy provider before migration', () async {
+      for (final seed in [
+        {'onboarding_completed': true},
+        {'api_provider': 'openrouter'},
+        {'openai_model': 'old'},
+        {'target_profile_selection_confirmed': true},
+        {'settings_schema_version': 5, 'openrouter_api_key': 'legacy'},
+      ]) {
+        SharedPreferences.setMockInitialValues(seed);
+        expect(
+          await SettingsService().initialProcessingMode(),
+          ProcessingMode.byok,
+        );
+      }
+    });
+
+    test('keeps a fresh install undecided across onboarding', () async {
+      SharedPreferences.setMockInitialValues({'openrouter_api_key': 'old'});
+      final settings = SettingsService();
+      expect(await settings.initialProcessingMode(), ProcessingMode.undecided);
+      await settings.migrateIfNeeded();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('onboarding_completed', true);
+      expect(
+        await SettingsService().initialProcessingMode(),
+        ProcessingMode.undecided,
+      );
+      expect(prefs.containsKey('api_provider'), isFalse);
+      expect(prefs.containsKey('openai_model'), isFalse);
+    });
+
+    test('retries migration after locked keychain', () async {
+      SharedPreferences.setMockInitialValues({'settings_schema_version': 3});
+      var locked = true;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (locked) throw PlatformException(code: 'KEYCHAIN_ERROR');
+            return 'router-key';
+          });
+      final settings = SettingsService();
+      await expectLater(
+        settings.initialProcessingMode(),
+        throwsA(isA<PlatformException>()),
+      );
+      locked = false;
+      expect(await settings.initialProcessingMode(), ProcessingMode.byok);
     });
 
     group('OpenRouter upgrade', () {

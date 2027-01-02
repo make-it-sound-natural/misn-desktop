@@ -4,6 +4,8 @@ import Security
 final class KeychainService {
     enum KeychainError: Error {
         case unexpectedStatus(OSStatus)
+        /// The item holds no text.
+        case unreadable
     }
 
     static let shared = KeychainService()
@@ -14,7 +16,17 @@ final class KeychainService {
         self.service = service
     }
 
+    /// The text of the item, or "" for a missing or an unreadable one.
     func read(account: String) throws -> String {
+        do {
+            return try readStrictly(account: account)
+        } catch KeychainError.unreadable {
+            return ""
+        }
+    }
+
+    /// The text of the item. Only a missing one gives "".
+    func readStrictly(account: String) throws -> String {
         var query = baseQuery(account: account)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -29,7 +41,7 @@ final class KeychainService {
         }
         guard let data = item as? Data,
               let value = String(data: data, encoding: .utf8) else {
-            return ""
+            throw KeychainError.unreadable
         }
         return value
     }

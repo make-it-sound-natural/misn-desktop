@@ -6,6 +6,7 @@ import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
 import 'package:make_it_sound_natural/models/accessibility_context_mode.dart';
 import 'package:make_it_sound_natural/models/guided_permission.dart';
 import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
+import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/screens/home_screen.dart';
@@ -123,7 +124,10 @@ class _OnboardingGateState extends State<OnboardingGate> {
     }
   }
 
+  /// Whoever has not chosen a route yet goes on with MISN.
   Future<void> _complete() async {
+    final account = _shortcutService.account;
+    if (account?.mode == ProcessingMode.undecided) await account?.useHosted();
     await _store(_service.markCompleted());
     if (!mounted) return;
     setState(() {
@@ -260,6 +264,7 @@ class _OnboardingGateState extends State<OnboardingGate> {
         _shortcutService.closePermissionGuide(GuidedPermission.accessibility),
       ),
       onAccessibilityContextSelected: _chooseAccessibilityContextMode,
+      account: _shortcutService.account,
     );
   }
 }

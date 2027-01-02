@@ -48,9 +48,9 @@ in several styles without copying text into a separate chat window.
 
 - Mac with Apple silicon
 - macOS 12 Monterey or later
-- An API key for OpenAI, OpenRouter, Anthropic, or a custom OpenAI-compatible
-  provider
-- Accessibility permission, granted in macOS System Settings
+- Accessibility permission only for the global shortcut, granted in macOS
+  System Settings
+- A provider's API key only if you do not use MISN
 - macOS 14 Sonoma or later and Screen Recording permission, only if screenshot
   context is enabled
 
@@ -61,15 +61,35 @@ Download the latest DMG from
 open it, and drag the app to Applications.
 
 On first launch, macOS may ask for confirmation because the app uses native
-automation APIs. The app needs Accessibility permission: without it the global
-shortcut cannot capture and replace selected text. Click **Grant** in
+automation APIs. The global shortcut needs Accessibility permission: without it
+the shortcut cannot capture and replace selected text. Click **Grant** in
 onboarding, drag the app from the small window into the list of System
 Settings and turn it on.
 
 ## First setup
 
-You can finish onboarding without choosing a provider and enable rewrites
-later in Settings.
+You can skip both permissions. After onboarding, paste text in Rewrite and
+choose **Process**. You need neither an account nor an API key to start.
+
+- **Guest.** A new Mac starts with a trial, currently 10 rewrites. A rewrite
+  sends your text via MISN to OpenAI with the American English profile.
+  Context, screenshots, API keys and personal prompts stay on this Mac. The
+  limit is 3,000 UTF-16 units. Copying another style does not use another
+  rewrite.
+- **MISN account.** Open **Settings → Account** and choose **Sign in with
+  Google**. The system browser opens, and you return to your draft. The free
+  account currently includes 10 rewrites in the seven days from the first one,
+  shared by all your devices. Signing in ends the trial on this Mac: unused
+  trial rewrites are lost, and signing out does not bring them back.
+- **Own key.** Open **Settings → AI Provider** and choose **Use your own API
+  key** to send requests directly to a provider. The language and the context
+  for these rewrites are under **Settings → Language** and
+  **Settings → Writing**.
+
+The header shows how many rewrites are left. Click it to open
+**Settings → Account**, which also has the reset time and the sign-out.
+
+### Set up a direct provider
 
 1. Open **Settings → AI Provider**.
 2. For a built-in provider, add its API key. For Anthropic, use a key
@@ -93,12 +113,13 @@ later in Settings.
 
 ### Automatic model updates
 
-With a saved key, the app checks [OpenAI's model list](https://developers.openai.com/api/reference/resources/models/methods/list)
+While you use your own key, the app checks [OpenAI's model list](https://developers.openai.com/api/reference/resources/models/methods/list)
 and [Anthropic's model list](https://platform.claude.com/docs/en/api/models/list)
 independently. It checks at launch and when you open **Settings → AI Provider**
 if the last successful check was at least 24 hours ago. It also checks daily
 while running and whenever you save a key. Click **Refresh models** beside
 **Providers and models** to check now. These requests send no rewrite text.
+While MISN rewrites, the app makes none of these checks.
 
 The picker shows the two newest stable versions of each supported family
 (Astra, Sol, Terra, Luna, Opus, Sonnet, Haiku and Fable). Your selected model
@@ -193,11 +214,16 @@ icon. Use Quit from the app menu or menu bar icon to stop the app completely.
 API keys are stored in macOS Keychain. Provider, model, shortcut, appearance,
 context, and target profile settings are stored locally with app preferences.
 
-Selected text and optional context are sent directly from the app to the chosen
-provider. The app does not run a server and does not store user text in a remote
-database.
+As a guest or with a MISN account, your text goes via MISN to OpenAI. The app
+stores the guest token or the session in macOS Keychain. Sign out to remove the
+session on this Mac. For deletion requests see the
+[MISN privacy policy](https://misn.maximtop.dev/privacy).
+Diagnostic request records exclude MISN rewrites.
 
-App context is read from the app you rewrite in for each shortcut use. Depending
+With your own API key, selected text and optional context go directly to
+the provider you choose.
+
+With your own key, App context is read from the app where you use the shortcut. Depending
 on the mode, it includes the app name, window title, field label, the text
 around your selection and, in *Field and nearby text* mode, the text above the
 field, which can be other people's messages. Each part has a length cap. It

@@ -13,6 +13,7 @@ import 'package:make_it_sound_natural/screens/home/run_button.dart';
 import 'package:make_it_sound_natural/screens/home/source_fields.dart';
 import 'package:make_it_sound_natural/screens/home_flow_state.dart';
 import 'package:make_it_sound_natural/services/appearance_controller.dart';
+import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:make_it_sound_natural/theme/app_design_tokens.dart';
 import 'package:make_it_sound_natural/theme/app_motion.dart';
 import 'package:make_it_sound_natural/utils/shortcut_formatter.dart';
@@ -168,8 +169,9 @@ class _RewriteWorkspaceState extends State<RewriteWorkspace>
 
   @override
   Widget build(BuildContext context) {
+    final account = ShortcutService().account;
     return ListenableBuilder(
-      listenable: Listenable.merge([widget.rewrite, widget.settings]),
+      listenable: Listenable.merge([widget.rewrite, widget.settings, account]),
       builder: (context, _) => LayoutBuilder(
         builder: (context, constraints) {
           final flow = widget.rewrite.state;
@@ -186,9 +188,15 @@ class _RewriteWorkspaceState extends State<RewriteWorkspace>
               widget.onContextChanged();
             },
             onClearContext: widget.onClearContext,
+            onRestoreDraft: widget.rewrite.hasDraft
+                ? widget.rewrite.restoreDraft
+                : null,
             heightAtRest: aimed.bandHeight(),
           );
-          final hint = _EmptyHint(shortcut: widget.settings.shortcut);
+          final hint = _EmptyHint(
+            shortcut: widget.settings.shortcut,
+            isHosted: account?.hosted ?? false,
+          );
           final run = AppToastTarget(
             placement: AppToastPlacement.beside,
             room: aimed.messageRoom,
@@ -197,7 +205,9 @@ class _RewriteWorkspaceState extends State<RewriteWorkspace>
                 listenable: widget.source,
                 builder: (context, _) {
                   final canRun =
-                      flow.isProcessing || widget.source.text.trim().isNotEmpty;
+                      flow.isProcessing ||
+                      ((account?.ready ?? true) &&
+                          widget.source.text.trim().isNotEmpty);
                   return RunButton(
                     isRunning: flow.isProcessing,
                     onPressed: canRun ? widget.rewrite.toggle : null,
@@ -400,9 +410,10 @@ class _Fading extends StatelessWidget {
 
 /// Explains the empty page.
 class _EmptyHint extends StatelessWidget {
-  const _EmptyHint({required this.shortcut});
+  const _EmptyHint({required this.shortcut, required this.isHosted});
 
   final String shortcut;
+  final bool isHosted;
 
   @override
   Widget build(BuildContext context) {
@@ -414,6 +425,7 @@ class _EmptyHint extends StatelessWidget {
         textAlign: TextAlign.center,
         isBalanced: true,
         parts: [
+          if (isHosted) AppKeySentencePart.words(l10n.misnWelcome),
           AppKeySentencePart.words(l10n.emptyPrimerLead),
           AppKeySentencePart.keys(
             ShortcutFormatter.keysOf(shortcut),

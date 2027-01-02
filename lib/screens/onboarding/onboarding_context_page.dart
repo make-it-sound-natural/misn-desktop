@@ -22,7 +22,11 @@ class OnboardingContextPage extends StatelessWidget {
     required this.onContinue,
     required this.onSkip,
     super.key,
+    this.isOwnKeyOnly = false,
   });
+
+  /// Whether MISN can rewrite as well. It gets none of this.
+  final bool isOwnKeyOnly;
 
   /// Whether the user goes on without Accessibility.
   final bool isAccessSkipped;
@@ -51,6 +55,7 @@ class OnboardingContextPage extends StatelessWidget {
       description: l10n.onboardingScreenshotDescription,
       details: [
         if (isAccessSkipped) _Warning(l10n.onboardingAccessibilitySkipped),
+        if (isOwnKeyOnly) AppParagraph(l10n.misnContextOwnOnly),
         nearbyText,
         screenshot,
       ],

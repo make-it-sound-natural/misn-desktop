@@ -22,6 +22,40 @@ abstract class MethodChannelMethods {
   /// Reports a click on a part of the page that serves as the title bar.
   static const String clickTitleBar = 'clickTitleBar';
 
+  // The MISN account (Flutter → Swift). Every call answers with the account.
+  /// Sets the route of this launch: the stored one, or the given one when none
+  /// was stored yet. Reads the session and the trial from Keychain.
+  static const configureMode = 'configureMode';
+
+  /// Stores the route that the user has chosen and ends what runs on the old
+  /// one.
+  static const selectMode = 'selectMode';
+
+  /// Reads the route, who the user is, and the balance. Changes nothing.
+  static const getAccount = 'getAccount';
+
+  /// Exchanges the one-time token of the browser for a session, which native
+  /// keeps in Keychain.
+  static const exchangeOtt = 'exchangeOtt';
+
+  /// Gives up the sign-in. A session that still comes is revoked.
+  static const cancelSignIn = 'cancelSignIn';
+
+  /// Asks the server for the balance, and Keychain before if access is not
+  /// known.
+  static const refreshAccount = 'refreshAccount';
+
+  /// Deletes the session from this Mac and revokes it on the server. Also
+  /// repeats a deletion that has failed.
+  static const logout = 'logout';
+
+  /// Remembers that the user has accepted the notice for guests.
+  static const acceptNotice = 'acceptNotice';
+
+  /// Brings the route, who the user is, and the balance after every change
+  /// (Swift → Flutter).
+  static const accountChanged = 'accountChanged';
+
   // Outgoing methods (Flutter → Swift)
   /// Registers the global keyboard shortcut with the system.
   static const String registerShortcut = 'registerShortcut';
@@ -193,6 +227,9 @@ abstract class MethodChannelMethods {
 
   /// Notifies Flutter of shortcut status changes.
   static const String onStatusChanged = 'onStatusChanged';
+
+  /// Identifies a shortcut before access, setup or selection can fail.
+  static const String onShortcutStarted = 'onShortcutStarted';
 
   /// Notifies Flutter when text is captured.
   static const String onTextCaptured = 'onTextCaptured';

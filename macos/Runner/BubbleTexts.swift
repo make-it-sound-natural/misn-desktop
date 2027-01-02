@@ -19,6 +19,16 @@ struct BubbleTexts: Equatable {
     var auth = "Key rejected"
     var offline = "No connection"
     var notEditable = "Cursor is not in an editable field"
+    var misnSignIn = "Sign in to MISN"
+    var misnQuota = "Quota used up"
+    var misnInput = "Enter text"
+    var misnLength = "Text too long"
+    var misnRate = "Try again later"
+    var misnModel = "No variants"
+    var misnUnavailable = "MISN unavailable"
+    var misnTerms = "Read the notice in the app first"
+    var misnGuest = "Guest access unavailable"
+    var misnKeychain = "Keychain unavailable"
     var error = "Error"
 
     init() {
@@ -48,12 +58,25 @@ struct BubbleTexts: Equatable {
         read("auth", \.auth)
         read("offline", \.offline)
         read("notEditable", \.notEditable)
+        read("misnSignIn", \.misnSignIn)
+        read("misnQuota", \.misnQuota)
+        read("misnInput", \.misnInput)
+        read("misnLength", \.misnLength)
+        read("misnRate", \.misnRate)
+        read("misnModel", \.misnModel)
+        read("misnUnavailable", \.misnUnavailable)
+        read("misnTerms", \.misnTerms)
+        read("misnGuest", \.misnGuest)
+        read("misnKeychain", \.misnKeychain)
         read("error", \.error)
     }
 
     /// The word for a failed run. The window tells the whole reason.
     func word(for reason: RewriteFailureReason) -> String {
         switch reason {
+        case .misnSignIn, .misnQuota, .misnInput, .misnLength, .misnRate, .misnModel, .misnUnavailable,
+             .misnTerms, .misnGuest, .misnKeychain:
+            return accountWord(for: reason)
         case .setup: return setup
         case .language: return language
         case .auth: return auth
@@ -61,5 +84,16 @@ struct BubbleTexts: Equatable {
         case .notEditable: return notEditable
         case .access, .selection, .network, .limit, .other: return error
         }
+    }
+
+    private func accountWord(for reason: RewriteFailureReason) -> String {
+        let words: [RewriteFailureReason: String] = [
+            .misnSignIn: misnSignIn, .misnQuota: misnQuota,
+            .misnInput: misnInput, .misnLength: misnLength,
+            .misnRate: misnRate, .misnModel: misnModel,
+            .misnUnavailable: misnUnavailable, .misnTerms: misnTerms,
+            .misnGuest: misnGuest, .misnKeychain: misnKeychain
+        ]
+        return words[reason] ?? error
     }
 }

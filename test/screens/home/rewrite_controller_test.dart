@@ -10,7 +10,9 @@ import 'package:make_it_sound_natural/screens/home/home_news.dart';
 import 'package:make_it_sound_natural/screens/home/home_settings.dart';
 import 'package:make_it_sound_natural/screens/home/rewrite_controller.dart';
 import 'package:make_it_sound_natural/screens/home_flow_state.dart';
+import 'package:make_it_sound_natural/services/hosted_account.dart';
 import 'package:make_it_sound_natural/services/settings_service.dart';
+import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -44,6 +46,178 @@ void main() {
     await pumpEventQueue();
   }
 
+  test('ignores delayed shortcut events after next run', () async {
+    final service = ShortcutService();
+    final account = HostedAccount();
+    service.account = account;
+    addTearDown(() {
+      service.account = null;
+      account.dispose();
+    });
+    account.applySnapshot({'revision': 1, 'generation': 1, 'mode': 'byok'});
+    Map<String, Object> event(String id, String text) => {
+      'runId': id,
+      'mode': 'byok',
+      'generation': 1,
+      'provider': 'openrouter',
+      'value': text,
+    };
+    await report('onTextCaptured', event('A', 'first'));
+    await report('onTextCaptured', event('B', 'second'));
+    await report('onVariantsGenerated', event('A', marked('old')));
+    await report('onRewriteFailed', {
+      ...event('A', ''),
+      'reason': 'auth',
+      'message': 'old',
+    });
+    await report('onRewriteStopped', event('A', ''));
+    expect(source.text, 'second');
+    expect(controller.state.isProcessing, isTrue);
+    await report('onVariantsGenerated', event('B', marked('new')));
+    expect(controller.state.variants.first.text, 'new balanced');
+    account.applySnapshot({
+      'revision': 2,
+      'generation': 2,
+      'mode': 'misn',
+      'status': 'signedIn',
+    });
+    await report('onTextCaptured', event('A', 'late'));
+    expect(source.text, 'second');
+  });
+
+  /// Puts MISN to work until the test is over.
+  HostedAccount useHosted({
+    String status = 'signedIn',
+    int? remaining,
+    int generation = 1,
+  }) {
+    final service = ShortcutService();
+    final account = HostedAccount()
+      ..applySnapshot({
+        'revision': 1,
+        'generation': generation,
+        'mode': 'misn',
+        'status': status,
+        if (remaining != null) 'quota': {'limit': 10, 'remaining': remaining},
+      });
+    service.account = account;
+    addTearDown(() {
+      service.account = null;
+      account.dispose();
+    });
+    return account;
+  }
+
+  /// Presses the shortcut of the MISN route over [text].
+  Future<void> captureHosted(String id, String text, {int generation = 1}) =>
+      report(MethodChannelMethods.onTextCaptured, {
+        'runId': id,
+        'mode': 'misn',
+        'generation': generation,
+        'provider': 'misn',
+        'value': text,
+      });
+
+  test('native decides about every hosted rewrite', () async {
+    source.text = 'earlier';
+    await controller.toggle();
+    final results = controller.state.variants;
+    expect(results, hasLength(4));
+
+    for (final (status, remaining, reason) in [
+      ('guest', 0, RewriteFailureReason.misnQuota),
+      ('signedIn', 0, RewriteFailureReason.misnQuota),
+      ('signedOut', null, RewriteFailureReason.misnSignIn),
+      ('unknown', null, RewriteFailureReason.misnKeychain),
+    ]) {
+      useHosted(status: status, remaining: remaining);
+      calls.clear();
+      news.clear();
+      generate = (_) => throw PlatformException(
+        code: 'API_ERROR',
+        details: {'reason': reason.name, 'message': ''},
+      );
+      source.text = 'next';
+
+      await controller.toggle();
+
+      expect(calls.where((name) => name == 'generateVariants'), hasLength(1));
+      expect(news.whereType<RunFailed>().single.failure.reason, reason);
+      expect(controller.state.variants, results);
+      expect(source.text, 'next');
+    }
+  });
+
+  test('a shortcut keeps the draft it replaces', () async {
+    final account = useHosted();
+    expect(controller.hasDraft, isFalse);
+
+    await captureHosted('A', 'first');
+    await captureHosted('B', 'second');
+    expect(controller.hasDraft, isFalse);
+
+    account.applySnapshot({
+      'revision': 2,
+      'generation': 2,
+      'mode': 'misn',
+      'status': 'signedIn',
+    });
+    await captureHosted('C', 'third', generation: 2);
+    expect(controller.hasDraft, isFalse);
+
+    source.text = 'my draft';
+    await captureHosted('D', 'fourth', generation: 2);
+    expect(source.text, 'fourth');
+    expect(controller.hasDraft, isTrue);
+
+    account.applySnapshot({
+      'revision': 3,
+      'generation': 3,
+      'mode': 'misn',
+      'status': 'signedOut',
+    });
+    expect(controller.hasDraft, isTrue);
+
+    controller.restoreDraft();
+    expect(source.text, 'my draft');
+    expect(controller.hasDraft, isFalse);
+
+    source.text = 'edited';
+    controller.restoreDraft();
+    expect(source.text, 'edited');
+
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in prefs.getKeys()) {
+      expect('${prefs.get(key)}', isNot(contains('my draft')));
+      expect('${prefs.get(key)}', isNot(contains('fourth')));
+    }
+  });
+
+  test('the draft changes places with an edited text', () async {
+    useHosted();
+    source.text = 'my draft';
+    await captureHosted('A', 'selection');
+    source.text = 'edited selection';
+
+    controller.restoreDraft();
+    expect(source.text, 'my draft');
+    expect(controller.hasDraft, isTrue);
+
+    controller.restoreDraft();
+    expect(source.text, 'edited selection');
+
+    source.text = ' ';
+    controller.restoreDraft();
+    expect(source.text, 'my draft');
+    expect(controller.hasDraft, isFalse);
+  });
+
+  test('a direct provider keeps no draft', () async {
+    source.text = 'my draft';
+    await report(MethodChannelMethods.onTextCaptured, 'selection');
+    expect(controller.hasDraft, isFalse);
+  });
+
   Future<void> runShortcut({required String word}) async {
     await report(MethodChannelMethods.onTextCaptured, word);
     await report(MethodChannelMethods.onVariantsGenerated, marked(word));
@@ -67,7 +241,11 @@ void main() {
       return switch (call.method) {
         MethodChannelMethods.getStoredOpenRouterApiKey => 'key',
         MethodChannelMethods.generateVariants => await generate(
-          call.arguments as String,
+          switch (call.arguments) {
+            // With an account the route goes with the text.
+            final Map<Object?, Object?> request => request['text']! as String,
+            final text => text! as String,
+          },
         ),
         MethodChannelMethods.replaceTextInOriginalApp => await replace(),
         _ => null,

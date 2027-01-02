@@ -7,6 +7,7 @@ import 'package:make_it_sound_natural/models/onboarding_setup_state.dart';
 import 'package:make_it_sound_natural/models/screen_recording_permission_status.dart';
 import 'package:make_it_sound_natural/models/screenshot_context_mode.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_screen.dart';
+import 'package:make_it_sound_natural/services/hosted_account.dart';
 import 'package:make_it_sound_natural/widgets/app_single_press.dart';
 
 import '../../widgets/control_harness.dart';
@@ -79,6 +80,7 @@ Future<void> pumpOnboarding(
   double menuFontSize = 14,
   Locale locale = const Locale('en'),
   bool reducesMotion = false,
+  HostedAccount? account,
 }) async {
   await pumpControl(
     tester,
@@ -100,6 +102,7 @@ Future<void> pumpOnboarding(
         recheckScreenshotContext: setup.recheck,
         openScreenRecordingSettings: setup.openSettings,
         onAccessibilityContextSelected: setup.saveContext,
+        account: account,
       ),
     ),
     window: window,

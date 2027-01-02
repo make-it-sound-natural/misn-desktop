@@ -7,8 +7,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/constants/app_metadata.dart';
 import 'package:make_it_sound_natural/l10n/gen/app_localizations.dart';
+import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/screens/onboarding/onboarding_gate.dart';
 import 'package:make_it_sound_natural/services/appearance_controller.dart';
+import 'package:make_it_sound_natural/services/hosted_account.dart';
 import 'package:make_it_sound_natural/services/keyboard_input_watchdog.dart';
 import 'package:make_it_sound_natural/services/model_catalog_migration.dart';
 import 'package:make_it_sound_natural/services/model_discovery.dart';
@@ -43,35 +45,54 @@ void main() async {
   KeyboardInputWatchdog().start();
   InputModality.ensureListening();
 
-  // Migrate settings schema if needed
-  final settingsService = SettingsService();
-  await settingsService.migrateIfNeeded();
-  await ModelCatalogMigration().run();
-
-  // The first frame has the chosen theme already.
-  final appearance = AppearanceController();
-  await appearance.load();
-  // Before the shortcuts are there: the first press shows the bubble at once.
-  await NativeUiSync(appearance: appearance).start();
-
-  // Initialize shortcut service and load saved settings
-  final shortcutService = ShortcutService();
-  await shortcutService.initialize();
-
-  // Load and sync settings; may fail during startup race with native layer
-  try {
-    await shortcutService.loadAndSyncSettings();
-  } on Exception catch (e) {
-    _log.warning('Failed to sync settings on startup: ${e.runtimeType}', e);
-  }
-
   final motion = MotionPreference();
+  final appearance = AppearanceController();
+  final account = await startShortcuts(() async {
+    await appearance.load();
+    await NativeUiSync(appearance: appearance).start();
+  });
   await motion.load();
 
   runApp(MyApp(appearance: appearance, motion: motion));
 
   await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
   await WindowService.show();
+  // The launch has just asked Keychain. macOS would show its prompt again.
+  if (account.hosted && !account.unknown && !account.deletionPending) {
+    unawaited(account.refresh());
+  }
+}
+
+/// Restores the route and prepares native UI before accepting key presses.
+Future<HostedAccount> startShortcuts(Future<void> Function() prepareUi) async {
+  // Migrate settings schema if needed
+  final settingsService = SettingsService();
+  final shortcutService = ShortcutService();
+  Future<void> prepareByok() async {
+    await settingsService.migrateIfNeeded();
+    await ModelCatalogMigration().run();
+    await shortcutService.syncByokSettings();
+  }
+
+  final account = HostedAccount(prepareByok: prepareByok);
+  shortcutService.account = account;
+  try {
+    final initial =
+        await account.readMode() ??
+        await settingsService.initialProcessingMode();
+    await shortcutService.syncDefaultVariant();
+    if (initial == ProcessingMode.byok) await prepareByok();
+    await account.configure(initial);
+  } on Exception catch (error) {
+    _log.warning('Failed to configure route: ${error.runtimeType}');
+  }
+
+  await prepareUi();
+  if (account.configured) {
+    await shortcutService.initialize();
+    await shortcutService.syncShortcuts();
+  }
+  return account;
 }
 
 /// Root application widget.
@@ -100,18 +121,42 @@ class _MyAppState extends State<MyApp> {
     ),
   );
 
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
-    _discovery.start();
+    _lifecycle = AppLifecycleListener(
+      onDetach: () {
+        final account = ShortcutService().account;
+        if (account != null && account.signingIn) {
+          unawaited(account.cancelSignIn());
+        }
+      },
+    );
+    ShortcutService().account?.addListener(_syncDiscovery);
+    _syncDiscovery();
     _appearanceController = widget.appearance ?? AppearanceController();
     if (widget.appearance == null) unawaited(_appearanceController.load());
     _motion = widget.motion ?? MotionPreference();
     if (widget.motion == null) unawaited(_motion.load());
   }
 
+  void _syncDiscovery() {
+    final account = ShortcutService().account;
+    if (account != null &&
+        account.ready &&
+        account.mode == ProcessingMode.byok) {
+      _discovery.start();
+    } else {
+      _discovery.stop();
+    }
+  }
+
   @override
   void dispose() {
+    ShortcutService().account?.removeListener(_syncDiscovery);
+    _lifecycle.dispose();
     _discovery.dispose();
     if (widget.appearance == null) _appearanceController.dispose();
     if (widget.motion == null) _motion.dispose();

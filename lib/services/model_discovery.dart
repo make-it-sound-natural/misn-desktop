@@ -52,6 +52,7 @@ class ModelDiscovery extends ChangeNotifier {
 
   /// Starts background checks, including for long-running menu bar sessions.
   void start() {
+    if (_running) return;
     _running = true;
     for (final provider in providers) {
       unawaited(refresh(provider));
@@ -171,8 +172,8 @@ class ModelDiscovery extends ChangeNotifier {
     }
   }
 
-  @override
-  void dispose() {
+  /// Cancels provider checks outside direct mode.
+  void stop() {
     for (final timer in _timers.values) {
       timer.cancel();
     }
@@ -181,6 +182,12 @@ class ModelDiscovery extends ChangeNotifier {
       pending.client.close();
     }
     _pending.clear();
+    _timers.clear();
+  }
+
+  @override
+  void dispose() {
+    stop();
     super.dispose();
   }
 }

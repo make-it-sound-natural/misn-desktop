@@ -16,6 +16,7 @@ final class RewriteTask {
     let isFromShortcut: Bool
     /// The app in which the shortcut was pressed. The result belongs there.
     var appBundleId: String?
+    var runId: String?
     /// Why the model gets no screenshot although the user wants to send one.
     var screenshotWarning: ScreenshotCaptureWarning?
     /// What went wrong. The service sets it before it reports the end.

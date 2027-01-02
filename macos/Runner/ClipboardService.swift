@@ -185,6 +185,12 @@ class ClipboardService {
         }
     }
 
+    /// Whether a ⌘C waits for the answer of the other app. Call it on the main
+    /// queue.
+    static func isCopying(from pasteboard: NSPasteboard) -> Bool {
+        runningCopies[pasteboard.name] != nil
+    }
+
     /// What this app writes is no answer to a ⌘C that still waits for one.
     private static func ignoreOwnChange(of pasteboard: NSPasteboard) {
         let copy = runningCopies[pasteboard.name]

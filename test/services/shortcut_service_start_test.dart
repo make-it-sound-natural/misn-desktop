@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:logging/logging.dart';
 import 'package:make_it_sound_natural/constants/app_defaults.dart';
 import 'package:make_it_sound_natural/constants/method_channel_methods.dart';
+import 'package:make_it_sound_natural/main.dart';
+import 'package:make_it_sound_natural/models/processing_mode.dart';
 import 'package:make_it_sound_natural/services/shortcut_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -66,14 +68,67 @@ void main() {
     native = NativeSideStub();
     hotKeys = _HotKeys(native);
   });
+  tearDown(() {
+    service.account?.dispose();
+    service.account = null;
+  });
 
   /// The shortcuts that work when the app has started with [saved] settings.
-  Future<List<String?>> start(Map<String, Object> saved) async {
+  Future<List<String?>> start(
+    Map<String, Object> saved, {
+    ProcessingMode? mode = ProcessingMode.byok,
+  }) async {
     SharedPreferences.setMockInitialValues(saved);
-    await service.initialize();
-    await service.loadAndSyncSettings();
+    native.keepRoute(mode);
+    await startShortcuts(() async {});
     return hotKeys.working;
   }
+
+  for (final mode in [null, ProcessingMode.undecided, ProcessingMode.misn]) {
+    test('asks no provider without an own key, $mode', () async {
+      await start({}, mode: mode);
+
+      expect(service.account!.configured, isTrue);
+      final asked = native.calls.map((call) => call.method);
+      for (final method in [
+        MethodChannelMethods.getStoredApiKey,
+        MethodChannelMethods.setProvider,
+        MethodChannelMethods.refreshAccount,
+      ]) {
+        expect(asked, isNot(contains(method)));
+      }
+    });
+  }
+
+  test('an own key has its settings before the route is there', () async {
+    await start({
+      'api_provider': AppDefaults.openAiProvider,
+      'openai_model': 'gpt-6-luna',
+      'target_profile_selection_confirmed': true,
+      'target_profile_selected_id': 'britishEnglish',
+    });
+
+    expect(service.account!.ready, isTrue);
+    expect(native.argumentsOf(MethodChannelMethods.setProvider), [
+      AppDefaults.openAiProvider,
+    ]);
+    expect(native.argumentsOf(MethodChannelMethods.setModel), ['gpt-6-luna']);
+    expect(native.argumentsOf(MethodChannelMethods.setTargetProfile), [
+      containsPair('id', 'britishEnglish'),
+    ]);
+    final asked = [for (final call in native.calls) call.method];
+    for (final method in [
+      MethodChannelMethods.setProvider,
+      MethodChannelMethods.setModel,
+      MethodChannelMethods.setTargetProfile,
+    ]) {
+      expect(
+        asked.indexOf(method),
+        lessThan(asked.indexOf(MethodChannelMethods.configureMode)),
+        reason: method,
+      );
+    }
+  });
 
   test('a shortcut can have the default keys of another one', () async {
     expect(

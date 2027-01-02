@@ -12,7 +12,9 @@ extension ShortcutHandler {
             llmService.pasteableVariant(from: content, variant: tone.rawValue).map { (tone, $0) }
         }
         let texts = Dictionary(uniqueKeysWithValues: found)
+        let run = runIdentifier
         DispatchQueue.main.async {
+            guard self.runIdentifier == run else { return }
             self.styleSwapper.start(texts, current: current)
         }
         return .styles(StyleOffer(

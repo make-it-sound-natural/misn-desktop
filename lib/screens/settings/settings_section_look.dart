@@ -7,6 +7,7 @@ import 'package:make_it_sound_natural/theme/app_palette.dart';
 extension SettingsSectionLook on SettingsSectionId {
   /// Its name.
   String titleIn(AppLocalizations l10n) => switch (this) {
+    SettingsSectionId.account => l10n.misnManage,
     SettingsSectionId.aiProvider => l10n.apiProvider,
     SettingsSectionId.appearance => l10n.appearance,
     SettingsSectionId.writing => l10n.settingsNavWriting,
@@ -20,6 +21,7 @@ extension SettingsSectionLook on SettingsSectionId {
 
   /// What it is about. The [version] of the app stands on its updates page.
   String noteIn(AppLocalizations l10n, {String? version}) => switch (this) {
+    SettingsSectionId.account => l10n.misnPrivacyNote,
     SettingsSectionId.aiProvider => l10n.aiProviderSectionDescription,
     SettingsSectionId.appearance => l10n.appearanceSectionDescription,
     SettingsSectionId.writing => l10n.writingSectionDescription,
@@ -37,6 +39,7 @@ extension SettingsSectionLook on SettingsSectionId {
 
   /// The colour of its controls and of its dialogs.
   AppHue hueIn(AppPalette palette) => switch (this) {
+    SettingsSectionId.account ||
     SettingsSectionId.aiProvider ||
     SettingsSectionId.permissions => palette.blue,
     SettingsSectionId.appearance ||
